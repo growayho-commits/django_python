@@ -621,7 +621,7 @@ def catalogue_marketplace_view(request):
     except Exception:
         pass
 
-    used_cats = list(CategoryProfile.objects.filter(is_active=True, core_catalogs__approval_status="approved").distinct().order_by("name")[:8])
+    used_cats = list(CategoryProfile.objects.filter(is_active=True, catalogues__approval_status="approved").distinct().order_by("name")[:8])
     seen_ids = {c.id for c in used_cats}
     extra_cats = []
     for c in CategoryProfile.objects.filter(is_active=True, parent__isnull=True).order_by("name")[:30]:
