@@ -621,9 +621,14 @@ def catalogue_marketplace_view(request):
     except Exception:
         pass
 
-    quick_categories = list(
-        CategoryProfile.objects.filter(is_active=True, parent__isnull=True).order_by("name")[:12]
-    ) or list(CategoryProfile.objects.filter(is_active=True).order_by("name")[:12])
+    used_cats = list(CategoryProfile.objects.filter(is_active=True, core_catalogs__approval_status="approved").distinct().order_by("name")[:8])
+    seen_ids = {c.id for c in used_cats}
+    extra_cats = []
+    for c in CategoryProfile.objects.filter(is_active=True, parent__isnull=True).order_by("name")[:30]:
+        if c.id not in seen_ids and len(used_cats) + len(extra_cats) < 12:
+            extra_cats.append(c)
+            seen_ids.add(c.id)
+    quick_categories = used_cats + extra_cats
 
     return render(request, "catalogs/catalogue_marketplace.html", {
         "current_role": current_role,
@@ -650,19 +655,18 @@ def catalogue_marketplace_view(request):
     })
 
 
-@login_required
 def catalogue_detail_view(request, pk):
     """
-    Full Buyer-Facing Catalogue Detail Page:
-    - Media Gallery, Variants, Specifications, Bulk Pricing Tiers
-    - Live Quantity Price Breakdown
-    - Location / Pincode Delivery Coverage Check via apps/common/location_service.py
+    Full Buyer-Facing Catalogue Detail Page (Accessible to Guests & All Logged-in Roles):
+    - Interactive Multi-Image Gallery & 360/3D Drag-to-Rotate Viewer
+    - Variants, Specifications, Bulk Pricing Tiers, Pincode Delivery Check
     - Verified Reviews & Ratings + Add to Wishlist + Add to Cart
     """
     catalogue = get_object_or_404(CoreCatalogProfile, pk=pk)
-    if catalogue.approval_status != "approved" and catalogue.owner_id != request.user.id and not _can_manage_commissions(request.user):
+    is_auth = request.user.is_authenticated
+    if catalogue.approval_status != "approved" and (not is_auth or (catalogue.owner_id != request.user.id and not _can_manage_commissions(request.user))):
         messages.error(request, "This catalogue is not yet approved for marketplace viewing.")
-        return redirect("catalogs:core_catalogs:catalogue_marketplace")
+        return redirect("catalogs:core_catalogs:catalogue_marketplace" if is_auth else "/")
 
     min_qty = catalogue.min_order_quantity or 1
     try:
@@ -696,7 +700,7 @@ def catalogue_detail_view(request, pk):
 
     reviews_qs = ReviewRatingProfile.objects.filter(catalogue=catalogue, is_approved=True).order_by("-created_at")
     avg_rating = reviews_qs.aggregate(avg=Avg("rating_score"))["avg"] or 0
-    is_wishlisted = CatalogWishlistProfile.objects.filter(user=request.user, catalogue=catalogue).exists()
+    is_wishlisted = CatalogWishlistProfile.objects.filter(user=request.user, catalogue=catalogue).exists() if is_auth else False
     supplier_role = get_user_current_role(catalogue.owner).title() if catalogue.owner else "Platform"
 
     return render(request, "catalogs/catalogue_detail.html", {

@@ -3,47 +3,98 @@
 {% block title %}Hybrid Marketplace | Catalogues &amp; Services{% endblock %}
 
 {% block body_content %}
-<div class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-3 space-y-4">
+<div class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-3 pb-20 md:pb-6 space-y-4">
 
-    <!-- Compact Storefront Header -->
-    <div id="catalogs" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white dark:bg-slate-900 px-4 py-3 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800">
-        <div>
-            <h2 class="text-base sm:text-xl font-extrabold text-slate-900 dark:text-slate-100">Catalogue Marketplace</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Browse verified Seller catalogues in your delivery area &amp; professional services below.</p>
+    <!-- Dual-Engine Hero & Trust Strip -->
+    <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white p-4 sm:p-5 rounded-2xl shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+                <h2 class="text-lg sm:text-2xl font-black tracking-tight">Verified Catalogues &amp; Trusted Services</h2>
+                <p class="text-xs sm:text-sm text-slate-300 mt-0.5">Direct from verified local Sellers &amp; Service Experts ? tailored to your delivery pincode.</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <a href="{% url 'users:login' %}" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition">Login to Order</a>
+                <a href="{% url 'users:register' %}" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition">Join Free</a>
+            </div>
         </div>
-        <a href="{% url 'users:login' %}" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 text-xs font-bold hover:opacity-90 text-center shrink-0">
-            Login to Order
-        </a>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-[11px] font-bold">
+            <div class="flex items-center gap-1.5 bg-white/10 px-2.5 py-1.5 rounded-lg"><i class="fa-solid fa-shield-check text-emerald-400"></i> Verified Suppliers</div>
+            <div class="flex items-center gap-1.5 bg-white/10 px-2.5 py-1.5 rounded-lg"><i class="fa-solid fa-location-dot text-amber-400"></i> Local Pincode Match</div>
+            <div class="flex items-center gap-1.5 bg-white/10 px-2.5 py-1.5 rounded-lg"><i class="fa-solid fa-bolt text-sky-400"></i> Live Availability</div>
+            <div class="flex items-center gap-1.5 bg-white/10 px-2.5 py-1.5 rounded-lg"><i class="fa-solid fa-tags text-rose-400"></i> Direct Best Quotes</div>
+        </div>
     </div>
 
-    <!-- Compact Search, Category & Pincode Filter (Seller Catalogues Only) -->
+    <!-- Search & Filter Bar -->
     <form method="GET" class="bg-white dark:bg-slate-900 p-3 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
-        <input type="text" name="q" value="{{ filters.q }}" placeholder="Search seller catalogue..." class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-100">
-        <select name="category" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-100">
-            <option value="">All Categories</option>
+        <input type="text" name="q" value="{{ filters.q }}" placeholder="Search seller catalogue..." class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-slate-100">
+        <select name="category" class="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-100">
+            <option value=""></option>
         </select>
-        <input type="text" name="pincode" value="{{ filters.pincode }}" placeholder="Delivery Pincode (e.g. 641652)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-100">
-        <button type="submit" class="px-4 py-1.5 rounded-lg bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold hover:opacity-90 cursor-pointer">
-            Filter
+        <input type="text" name="pincode" value="{{ filters.pincode }}" placeholder="Delivery Pincode (e.g. 641652)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-slate-100">
+        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold hover:opacity-90 cursor-pointer">
+            <i class="fa-solid fa-magnifying-glass mr-1"></i> Search
         </button>
     </form>
 
-    <!-- 1. Seller Catalogues Grid Only (2-Col Mobile, 4-Col Desktop) -->
+    <!-- 1. Seller Catalogues Grid (2-Col Mobile, 4-Col Desktop) -->
+    <div id="catalogs" class="flex items-center justify-between px-1">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100"><i class="fa-solid fa-boxes-stacked text-amber-500 mr-1.5"></i> Seller Catalogues</h3>
+        <span class="text-xs font-semibold text-slate-500">Showing {{ catalogues|length }}</span>
+    </div>
+
     <div id="guestCatalogsGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         {% for cat in catalogues %}
-        <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-3 sm:p-4 flex flex-col justify-between gap-2.5">
-            <div>
-                <div class="flex items-center justify-between gap-1 mb-1">
-                    <span class="px-2 py-0.5 text-[9px] sm:text-[10px] font-bold uppercase rounded-full bg-emerald-50 text-emerald-700">Seller</span>
-                    <span class="text-[10px] text-slate-400 truncate">{{ cat.get_delivery_scope_display|default:"All India" }}</span>
-                </div>
-                <h3 class="text-xs sm:text-base font-bold text-slate-900 dark:text-slate-100 line-clamp-2">{{ cat.name }}</h3>
-                <p class="text-sm sm:text-lg font-extrabold text-amber-600 dark:text-amber-400 mt-1">&#8377;{{ cat.base_price }}</p>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">{{ cat.description|default:"Verified catalogue"|truncatechars:60 }}</p>
+        <div class="bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md overflow-hidden flex flex-col justify-between transition">
+            <div class="relative bg-gradient-to-br from-slate-100 to-amber-50/60 dark:from-slate-800 dark:to-slate-900 h-36 sm:h-44 group flex items-center justify-center overflow-hidden">
+                <a href="{% url 'catalogs:core_catalogs:catalogue_detail' cat.pk %}?qty={{ cat.min_order_quantity|default:1 }}" class="w-full h-full flex items-center justify-center">
+                {% with media=cat.medias.first %}
+                    {% if media and media.media_url %}
+                    <img src="{{ media.media_url }}" alt="{{ cat.name }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                    {% else %}
+                    <div class="text-center px-2">
+                        <i class="fa-solid fa-boxes-stacked text-2xl sm:text-4xl text-amber-500/80 mb-1"></i>
+                        <p class="text-[10px] font-bold uppercase text-slate-400 line-clamp-1">{{ cat.category.name|default:"Verified"|truncatechars:20 }}</p>
+                    </div>
+                    {% endif %}
+                {% endwith %}
+                </a>
+                <span class="absolute top-2 left-2 px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase rounded-full bg-emerald-600 text-white shadow-sm">Seller</span>
             </div>
-            <a href="{% url 'users:login' %}" class="block text-center px-2.5 py-1.5 sm:py-2 rounded-lg bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 text-[11px] sm:text-xs font-bold hover:opacity-90">
-                View &amp; Order
-            </a>
+
+            <div class="p-2.5 sm:p-4 flex-grow flex flex-col justify-between gap-2">
+                <div>
+                    <div class="flex items-center justify-between gap-1 text-[10px] text-slate-500 mb-0.5">
+                        <span class="font-bold text-indigo-600 dark:text-indigo-400 truncate"><i class="fa-solid fa-circle-check text-emerald-500 mr-0.5"></i>{{ cat.brand_name|default:"Verified" }}</span>
+                        <span class="font-mono">MOQ {{ cat.min_order_quantity|default:1 }}</span>
+                    </div>
+                    <a href="{% url 'catalogs:core_catalogs:catalogue_detail' cat.pk %}?qty={{ cat.min_order_quantity|default:1 }}" class="block hover:text-amber-600">
+                        <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100 line-clamp-2">{{ cat.name }}</h3>
+                    </a>
+                </div>
+                <div class="border-t border-slate-100 dark:border-slate-800 pt-2 space-y-1.5">
+                    <div class="flex items-baseline gap-1.5">
+                        <span class="text-sm sm:text-lg font-black text-slate-900 dark:text-emerald-400">&#8377;{{ cat.base_price }}</span>
+                        {% if cat.mrp_price > cat.base_price %}
+                        <span class="text-[10px] sm:text-xs text-slate-400 line-through">&#8377;{{ cat.mrp_price }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="flex items-center justify-between text-[10px]">
+                        <span class="px-1.5 py-0.5 rounded font-bold {% if cat.transport_included %}bg-emerald-50 text-emerald-700{% else %}bg-amber-50 text-amber-700{% endif %}">
+                            {% if cat.transport_included %}Free Delivery{% else %}+ Delivery{% endif %}
+                        </span>
+                        <span class="text-slate-400 truncate max-w-[80px]">{{ cat.get_delivery_scope_display|default:"All India" }}</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
+                        <a href="{% url 'catalogs:core_catalogs:catalogue_detail' cat.pk %}?qty={{ cat.min_order_quantity|default:1 }}" class="block text-center py-1.5 px-2 rounded-lg bg-slate-900 dark:bg-slate-800 text-white text-[11px] font-bold hover:bg-black">
+                            360&deg; &amp; Details
+                        </a>
+                        <a href="{% url 'users:login' %}" class="block text-center py-1.5 px-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-extrabold">
+                            Order
+                        </a>
+                    </div>
+                </div>
+            </div>
         </div>
         {% empty %}
         <div class="col-span-full bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500">
@@ -55,8 +106,8 @@
     <!-- 2. Professional Services & Live Availability (1-Col Mobile, 3-Col Desktop) -->
     <div id="services" class="bg-white dark:bg-slate-900 px-4 py-3 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-            <h2 class="text-base sm:text-xl font-extrabold text-slate-900 dark:text-slate-100">Professional Services &amp; Availability</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Verified service specialists, working hours &amp; instant quote requests.</p>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100"><i class="fa-solid fa-briefcase text-indigo-500 mr-1.5"></i> Professional Services &amp; Availability</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Verified specialists, live availability, working hours &amp; instant quote requests.</p>
         </div>
         <a href="{% url 'users:login' %}" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:opacity-90 text-center">
             Request Service
@@ -65,23 +116,32 @@
 
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pb-6">
         {% for prov in providers %}
-        <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 flex flex-col justify-between gap-3">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 flex flex-col justify-between gap-3">
             <div>
-                <div class="flex items-center justify-between gap-2">
-                    <h3 class="text-base font-bold text-slate-900 dark:text-slate-100">{{ prov.skill_title|default:prov.user.email }}</h3>
-                    {% if prov.availability and prov.availability.is_available and not prov.availability.is_on_leave %}
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span> Available
-                    </span>
-                    {% else %}
-                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-600">Busy</span>
-                    {% endif %}
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-50 text-indigo-700">{{ prov.category.name|default:"Professional Service" }}</span>
+                    <div class="flex items-center gap-1.5">
+                        {% if prov.availability and prov.availability.is_available and not prov.availability.is_on_leave %}
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span> Available
+                        </span>
+                        {% else %}
+                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-600">Busy</span>
+                        {% endif %}
+                        {% if prov.is_verified %}
+                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-900"><i class="fa-solid fa-shield-check mr-0.5"></i> Verified</span>
+                        {% endif %}
+                    </div>
                 </div>
-                <p class="text-xs text-slate-500 mt-1">{{ prov.category.name|default:"Professional Service" }} &middot; {{ prov.availability.working_hours|default:"9:00 AM - 6:00 PM" }}</p>
+                <h3 class="text-base font-extrabold text-slate-900 dark:text-slate-100">{{ prov.skill_title|default:prov.user.email }}</h3>
+                <p class="text-xs text-slate-500 mt-0.5"><i class="fa-regular fa-clock mr-1"></i> {{ prov.availability.working_hours|default:"9:00 AM - 6:00 PM" }} &middot; {{ prov.experience_years|default:1 }} yrs exp</p>
             </div>
-            <a href="{% url 'users:login' %}" class="block text-center py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
-                Get Best Quote &rarr;
-            </a>
+            <div class="border-t border-slate-100 dark:border-slate-800 pt-2.5 flex items-center justify-between">
+                <span class="text-xs font-extrabold text-emerald-600">From &#8377;{{ prov.starting_fee|default:"0" }}</span>
+                <a href="{% url 'users:login' %}" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+                    Get Best Quote &rarr;
+                </a>
+            </div>
         </div>
         {% empty %}
         <div class="col-span-full bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 text-center text-sm text-slate-500">
@@ -90,5 +150,12 @@
         {% endfor %}
     </div>
 
+</div>
+
+<!-- Sticky Mobile Bottom Quick-Bar -->
+<div class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 grid grid-cols-3 text-center text-[11px] font-bold py-2 shadow-lg">
+    <a href="#catalogs" class="text-amber-600 dark:text-amber-400 flex flex-col items-center gap-0.5"><i class="fa-solid fa-boxes-stacked text-sm"></i><span>Catalogs</span></a>
+    <a href="#services" class="text-indigo-600 dark:text-indigo-400 flex flex-col items-center gap-0.5"><i class="fa-solid fa-briefcase text-sm"></i><span>Services</span></a>
+    <a href="{% url 'users:login' %}" class="text-slate-700 dark:text-slate-200 flex flex-col items-center gap-0.5"><i class="fa-solid fa-right-to-bracket text-sm"></i><span>Login</span></a>
 </div>
 {% endblock %}
