@@ -1,27 +1,26 @@
 def answer_copilot_query(query: str, metrics: dict) -> str:
-    q = (query or "").lower()
+    q = (query or "").lower().strip()
     if not q:
         return ""
-    if "revenue" in q or "sales" in q or "order" in q:
+    if any(k in q for k in ("revenue", "sales", "order", "escrow", "money")):
         return (
-            f"Total Orders: {metrics['total_orders']} | "
-            f"Total Revenue: INR {metrics['total_revenue']} | "
-            f"Escrow Held: INR {metrics['escrow_held']}."
+            f"AI Revenue Intelligence ? Total Orders: {metrics['total_orders']} | "
+            f"Revenue: INR {metrics['total_revenue']} | Escrow Held: INR {metrics['escrow_held']}. "
+            f"Action: Release delivered escrow orders promptly to accelerate seller payouts."
         )
-    if "pending" in q or "approval" in q:
+    if any(k in q for k in ("pending", "approval", "queue", "review")):
+        total_pending = metrics['pending_catalogues'] + metrics['pending_services'] + metrics['pending_roles']
         return (
-            f"Pending Approvals ? Catalogues: {metrics['pending_catalogues']}, "
-            f"Service Providers: {metrics['pending_services']}, "
-            f"Role Requests: {metrics['pending_roles']}."
+            f"AI Bottleneck Alert ? {total_pending} Pending Approvals "
+            f"(Catalogues: {metrics['pending_catalogues']}, Services: {metrics['pending_services']}, Roles: {metrics['pending_roles']})."
         )
-    if "fraud" in q or "alert" in q or "audit" in q:
+    if any(k in q for k in ("fraud", "alert", "audit", "risk")):
         return (
-            f"High-Value Orders (> INR 50,000): {metrics['high_value_orders']} | "
-            f"Recent Audit Logs: {metrics['audit_count']}."
+            f"AI Risk & Anomaly Monitor ? High-Value Orders (> INR 50,000): {metrics['high_value_orders']} | "
+            f"Audit Logs Tracked: {metrics['audit_count']}."
         )
     return (
-        f"Platform Snapshot ? Users: {metrics['total_users']}, "
-        f"Approved Catalogues: {metrics['approved_catalogues']}, "
-        f"Approved Services: {metrics['approved_services']}, "
-        f"Orders: {metrics['total_orders']} (INR {metrics['total_revenue']})."
+        f"AI Executive Briefing ? {metrics['total_users']} Users | "
+        f"{metrics['approved_catalogues']} Approved Catalogues | {metrics['approved_services']} Verified Services | "
+        f"{metrics['total_orders']} Orders (INR {metrics['total_revenue']})."
     )

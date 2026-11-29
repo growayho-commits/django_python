@@ -1,0 +1,114 @@
+<button id="hmAiFab" type="button" onclick="document.getElementById('hmAiModal').classList.remove('hidden')"
+    class="fixed bottom-16 md:bottom-6 right-4 z-40 flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white text-xs font-extrabold shadow-xl hover:scale-105 transition">
+    <i class="fa-solid fa-wand-magic-sparkles"></i>
+    <span>AI Concierge</span>
+</button>
+
+<div id="hmAiModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-end md:items-center justify-center p-3">
+    <div class="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col">
+        <div class="px-4 py-3 bg-gradient-to-r from-indigo-600 to-violet-600 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-robot"></i>
+                <div>
+                    <h3 class="text-sm font-extrabold">Hybrid AI Shopping & Sourcing Concierge</h3>
+                    <p class="text-[10px] text-indigo-100">Smart NLP Match across B2B, B2C Catalogues & Verified Services</p>
+                </div>
+            </div>
+            <button type="button" onclick="document.getElementById('hmAiModal').classList.add('hidden')" class="text-white/80 hover:text-white text-lg font-bold">&times;</button>
+        </div>
+
+        <div class="p-4 space-y-3 overflow-y-auto flex-1">
+            <div class="flex gap-2">
+                <input id="hmAiQuery" type="text" placeholder="e.g. Cotton shirt under 800, Bulk LED bulbs 50 pcs, AC repair..."
+                    class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100"
+                    onkeydown="if(event.key==='Enter'){hmRunAiConcierge();}">
+                <button type="button" onclick="hmRunAiConcierge()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">Ask AI</button>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-[11px]">
+                <button type="button" onclick="hmSetAiQ('Best deals under 1000')" class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">Deals under ?1000</button>
+                <button type="button" onclick="hmSetAiQ('Bulk wholesale B2B 50 pcs')" class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">Bulk B2B Sourcing</button>
+                <button type="button" onclick="hmSetAiQ('Verified service technician near me')" class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">Verified Services</button>
+            </div>
+            <div id="hmAiIntent" class="hidden flex flex-wrap gap-1.5 text-[10px]"></div>
+            <div id="hmAiResults" class="space-y-2 text-xs text-slate-600 dark:text-slate-300">
+                <p class="text-center py-6 text-slate-400">Type what you want to buy, source in bulk, or book as a service.</p>
+            </div>
+        </div>
+
+        {% if user.is_authenticated %}
+        <div id="hmAiRfqBar" class="hidden px-4 py-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 flex items-center justify-between gap-2">
+            <span id="hmAiRfqStatus" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Send instant quote request to top matched suppliers/providers</span>
+            <button type="button" onclick="hmSendAutoRfq()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap">
+                <i class="fa-solid fa-paper-plane mr-1"></i> AI Auto-RFQ
+            </button>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+let hmLastCatIds = [], hmLastProvIds = [], hmLastQuery = "";
+function hmSetAiQ(q) { document.getElementById("hmAiQuery").value = q; hmRunAiConcierge(); }
+function hmGetCookie(name) {
+    const m = document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)"));
+    return m ? decodeURIComponent(m[2]) : "";
+}
+async function hmRunAiConcierge() {
+    const q = (document.getElementById("hmAiQuery").value || "").trim();
+    if (!q) return;
+    hmLastQuery = q;
+    const resBox = document.getElementById("hmAiResults");
+    resBox.innerHTML = '<p class="text-center py-6 text-indigo-500 font-bold">AI matching catalogues &amp; services...</p>';
+    const r = await fetch(`/api/v1/systems/portal/ai-concierge/?q=${encodeURIComponent(q)}`);
+    const d = await r.json();
+    if (!r.ok) { resBox.innerHTML = `<p class="text-rose-500">${d.error || "Failed"}</p>`; return; }
+
+    const intentBox = document.getElementById("hmAiIntent");
+    intentBox.classList.remove("hidden");
+    const p = d.parsed || {};
+    intentBox.innerHTML = `
+        <span class="px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold">Mode: ${p.ai_mode || "smart"}</span>
+        <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-semibold">Intent: ${p.intent || "all"}</span>
+        ${p.max_budget ? `<span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-semibold">Max ?${p.max_budget}</span>` : ""}
+        ${p.location ? `<span class="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 font-semibold">Loc: ${p.location}</span>` : ""}
+    `;
+
+    const all = [...(d.catalogues || []), ...(d.services || [])];
+    hmLastCatIds = (d.catalogues || []).map(x => x.id);
+    hmLastProvIds = (d.services || []).map(x => x.id);
+    const rfqBar = document.getElementById("hmAiRfqBar");
+    if (rfqBar) rfqBar.classList.toggle("hidden", all.length === 0);
+
+    if (!all.length) {
+        resBox.innerHTML = '<p class="text-center py-6 text-slate-400">No exact matches found. Try broader keywords or remove budget limit.</p>';
+        return;
+    }
+    resBox.innerHTML = all.map(item => `
+        <a href="${item.url}" class="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 transition bg-slate-50/70 dark:bg-slate-800/60">
+            <div class="min-w-0">
+                <div class="flex items-center gap-1.5 mb-0.5">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">${item.match_score}% Match</span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">${item.badge}</span>
+                </div>
+                <p class="font-bold text-slate-900 dark:text-white truncate">${item.title}</p>
+                <p class="text-[11px] text-slate-500">${item.subtitle}</p>
+            </div>
+            <div class="text-right shrink-0">
+                <p class="text-sm font-black text-slate-900 dark:text-white">?${item.price}</p>
+                <span class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400">View &rarr;</span>
+            </div>
+        </a>
+    `).join("");
+}
+async function hmSendAutoRfq() {
+    const st = document.getElementById("hmAiRfqStatus");
+    st.textContent = "Dispatching AI Auto-RFQ to top matches...";
+    const r = await fetch("/api/v1/systems/portal/ai-auto-rfq/", {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "X-CSRFToken": hmGetCookie("csrftoken")},
+        body: JSON.stringify({query: hmLastQuery, catalogue_ids: hmLastCatIds, provider_ids: hmLastProvIds, quantity: 10}),
+    });
+    const d = await r.json();
+    st.textContent = r.ok ? `Sent ${d.leads_created} Catalogue RFQ(s) & ${d.enquiries_created} Service Enquiry(ies)!` : (d.error || "Error");
+}
+</script>
