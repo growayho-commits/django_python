@@ -87,3 +87,21 @@ def in_account_register_view(request):
     })
 
 
+
+
+def guest_services_view(request):
+    q = request.GET.get("q", "").strip()
+    providers = []
+    try:
+        from django.db.models import Q
+        from apps.professional_network.profiles.models.skill_profile import ProfessionalProfile
+        qs = ProfessionalProfile.objects.filter(approval_status="approved").select_related("service_category", "user", "availability").prefetch_related("galleries")
+        if q:
+            qs = qs.filter(Q(skill_title__icontains=q) | Q(description__icontains=q) | Q(city__icontains=q))
+        providers = list(qs.order_by("-is_verified", "-created_at")[:24])
+    except Exception:
+        pass
+    return render(request, "superusers/guest_services.html", {
+        "providers": providers,
+        "filters": {"q": q},
+    })

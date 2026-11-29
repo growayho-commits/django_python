@@ -4,6 +4,7 @@ from .views import assignment_views, common_profile_views, role_request_views
 
 urlpatterns = [
     path('guest-home/', views.guest_home_view, name='guest_home'),
+    path('guest-services/', views.guest_services_view, name='guest_services'),
     path('in-account-register/', views.in_account_register_view, name='in_account_register'),
     path('role-dashboard-redirect/', views.role_dashboard_redirect, name='role_dashboard_redirect'),
     path('dashboard/', views.dashboard_view, name='dashboard'),

@@ -91,7 +91,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 <p class="text-xs sm:text-sm text-slate-300 mt-0.5">Direct from verified local Sellers &amp; Service Experts ? tailored to your delivery pincode.</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-                <a href="{% url 'common:login' %}" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition">Login to Order</a>
+                <a href="{% url 'common:auth_portal' %}" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition">Login to Order</a>
                 <a href="{% url 'common:register' %}" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition">Join Free</a>
             </div>
         </div>
@@ -168,7 +168,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         <a href="{% url 'catalogs:core_catalogs:catalogue_detail' cat.pk %}?qty={{ cat.min_order_quantity|default:1 }}" class="block text-center py-1.5 px-2 rounded-lg bg-slate-900 dark:bg-slate-800 text-white text-[11px] font-bold hover:bg-black">
                             360&deg; &amp; Details
                         </a>
-                        <a href="{% url 'common:login' %}" class="block text-center py-1.5 px-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-extrabold">
+                        <a href="{% url 'common:auth_portal' %}" class="block text-center py-1.5 px-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-extrabold">
                             Order
                         </a>
                     </div>
@@ -177,61 +177,7 @@ document.addEventListener("DOMContentLoaded", function() {
         </div>
         {% empty %}
         <div class="col-span-full bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500">
-            No catalogues match your filter yet. <a href="{% url 'common:login' %}" class="text-amber-600 font-bold underline">Login</a> to browse the full marketplace.
-        </div>
-        {% endfor %}
-    </div>
-
-    <!-- 2. Professional Services & Live Availability (1-Col Mobile, 3-Col Desktop) -->
-    <div id="services" class="bg-white dark:bg-slate-900 px-4 py-3 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-        <div>
-            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100"><i class="fa-solid fa-briefcase text-indigo-500 mr-1.5"></i> Professional Services &amp; Availability</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Verified specialists, live availability, working hours &amp; instant quote requests.</p>
-        </div>
-        <a href="{% url 'common:login' %}" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:opacity-90 text-center">
-            Request Service
-        </a>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pb-6">
-        {% for prov in providers %}
-        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 flex flex-col justify-between gap-3">
-            <div>
-                {% with g=prov.galleries.first %}
-                {% if g and g.file %}
-                <div class="h-32 -mx-4 -mt-4 mb-2.5 overflow-hidden rounded-t-2xl bg-slate-100 dark:bg-slate-800">
-                    <img src="{{ g.file.url }}" alt="{{ prov.skill_title }}" class="w-full h-full object-cover">
-                </div>
-                {% endif %}
-                {% endwith %}
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-50 text-indigo-700">{{ prov.service_category.name|default:"Professional Service" }}</span>
-                    <div class="flex items-center gap-1.5">
-                        {% if prov.availability and prov.availability.is_available and not prov.availability.is_on_leave %}
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span> Available
-                        </span>
-                        {% else %}
-                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-600">Busy</span>
-                        {% endif %}
-                        {% if prov.is_verified %}
-                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-900"><i class="fa-solid fa-shield-check mr-0.5"></i> Verified</span>
-                        {% endif %}
-                    </div>
-                </div>
-                <h3 class="text-base font-extrabold text-slate-900 dark:text-slate-100">{{ prov.skill_title|default:prov.user.email }}</h3>
-                <p class="text-xs text-slate-500 mt-0.5"><i class="fa-regular fa-clock mr-1"></i> {{ prov.availability.working_hours|default:"9:00 AM - 6:00 PM" }} &middot; {{ prov.experience_years|default:1 }} yrs exp</p>
-            </div>
-            <div class="border-t border-slate-100 dark:border-slate-800 pt-2.5 flex items-center justify-between">
-                <span class="text-xs font-extrabold text-emerald-600">From &#8377;{{ prov.starting_fee|default:"0" }}</span>
-                <a href="{% url 'common:login' %}" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
-                    Get Best Quote &rarr;
-                </a>
-            </div>
-        </div>
-        {% empty %}
-        <div class="col-span-full bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 text-center text-sm text-slate-500">
-            Verified service providers and availability schedules will appear here once approved.
+            No catalogues match your filter yet. <a href="{% url 'common:auth_portal' %}" class="text-amber-600 font-bold underline">Login</a> to browse the full marketplace.
         </div>
         {% endfor %}
     </div>
@@ -241,7 +187,7 @@ document.addEventListener("DOMContentLoaded", function() {
 <!-- Sticky Mobile Bottom Quick-Bar -->
 <div class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 grid grid-cols-3 text-center text-[11px] font-bold py-2 shadow-lg">
     <a href="#catalogs" class="text-amber-600 dark:text-amber-400 flex flex-col items-center gap-0.5"><i class="fa-solid fa-boxes-stacked text-sm"></i><span>Catalogs</span></a>
-    <a href="#services" class="text-indigo-600 dark:text-indigo-400 flex flex-col items-center gap-0.5"><i class="fa-solid fa-briefcase text-sm"></i><span>Services</span></a>
-    <a href="{% url 'common:login' %}" class="text-slate-700 dark:text-slate-200 flex flex-col items-center gap-0.5"><i class="fa-solid fa-right-to-bracket text-sm"></i><span>Login</span></a>
+    <a href="{% url 'users:guest_services' %}" class="text-indigo-600 dark:text-indigo-400 flex flex-col items-center gap-0.5"><i class="fa-solid fa-briefcase text-sm"></i><span>Services</span></a>
+    <a href="{% url 'common:auth_portal' %}" class="text-slate-700 dark:text-slate-200 flex flex-col items-center gap-0.5"><i class="fa-solid fa-right-to-bracket text-sm"></i><span>Login</span></a>
 </div>
 {% endblock %}

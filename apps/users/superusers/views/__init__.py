@@ -1,5 +1,6 @@
 from .auth_views import (
     guest_home_view,
+    guest_services_view,
     in_account_register_view,
 )
 from .network_views import network_tree_view
