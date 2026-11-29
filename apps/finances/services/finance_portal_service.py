@@ -42,3 +42,28 @@ class FinancePortalService:
         return WalletTransaction.objects.create(
             wallet=target_wallet, tx_type="credit", points_delta=points, reference_note=note
         )
+
+
+    @staticmethod
+    def mark_payout_paid(payout_id):
+        from django.shortcuts import get_object_or_404
+        from django.utils import timezone
+        from apps.finances.payouts.models.payout_profile import PayoutProfile
+        payout = get_object_or_404(PayoutProfile, pk=payout_id)
+        payout.status = "paid"
+        payout.processed_at = timezone.now()
+        payout.save(update_fields=["status", "processed_at"])
+        return payout
+
+    @staticmethod
+    def generate_gst_if_allowed(order_id, user, is_admin, is_inter_state, place_of_supply):
+        from django.shortcuts import get_object_or_404
+        from apps.finances.taxes.services.gst_invoice_service import InHouseGSTInvoiceService
+        from apps.marketing_leads.orders.models.order_profile import OrderProfile
+        order = get_object_or_404(OrderProfile, pk=order_id)
+        if is_admin or order.user_id == user.id or order.items.filter(catalogue__owner=user).exists():
+            invoices = InHouseGSTInvoiceService.generate_invoices_for_order(
+                order=order, is_inter_state=is_inter_state, place_of_supply=place_of_supply,
+            )
+            return order, invoices
+        return order, None

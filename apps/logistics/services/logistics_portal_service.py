@@ -50,3 +50,43 @@ class LogisticsPortalService:
         return LogisticsReturnProfile.objects.create(
             return_request_id=ret_ref, shipment=shipment, status="pickup_scheduled", pickup_date=pickup_date
         )
+
+
+    @staticmethod
+    def update_shipment_status(shipment_id, new_status):
+        from django.shortcuts import get_object_or_404
+        from django.utils import timezone
+        from apps.logistics.shipments.models.shipment_profile import ShipmentProfile
+        shipment = get_object_or_404(ShipmentProfile, pk=shipment_id)
+        if new_status not in {c[0] for c in ShipmentProfile.STATUS_CHOICES}:
+            return None
+        shipment.status = new_status
+        if new_status == "dispatched" and not shipment.shipped_at:
+            shipment.shipped_at = timezone.now()
+        elif new_status == "delivered":
+            shipment.delivered_at = timezone.now()
+            LogisticsPortalService.mark_order_delivered(shipment.order_id)
+        shipment.save()
+        return shipment
+
+    @staticmethod
+    def update_transfer_status(transfer_id, new_status):
+        from django.shortcuts import get_object_or_404
+        from apps.logistics.warehouse_transfers.models.transfer_profile import WarehouseTransferProfile
+        trf = get_object_or_404(WarehouseTransferProfile, pk=transfer_id)
+        if new_status not in {c[0] for c in WarehouseTransferProfile.TRANSFER_STATUS}:
+            return None
+        trf.status = new_status
+        trf.save(update_fields=["status"])
+        return trf
+
+    @staticmethod
+    def update_return_status(return_id, new_status):
+        from django.shortcuts import get_object_or_404
+        from apps.logistics.returns.models.return_profile import LogisticsReturnProfile
+        ret = get_object_or_404(LogisticsReturnProfile, pk=return_id)
+        if new_status not in {c[0] for c in LogisticsReturnProfile.RETURN_STATUS}:
+            return None
+        ret.status = new_status
+        ret.save(update_fields=["status"])
+        return ret
