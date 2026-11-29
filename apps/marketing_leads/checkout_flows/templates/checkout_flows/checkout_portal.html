@@ -1,6 +1,47 @@
 {% extends "base.html" %}
 
-{% block title %}Checkout | Hybrid Marketplace{% endblock %}
+{% block title %}Checkout | Hybrid Marketplace<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+document.getElementById("hmCheckoutForm")?.addEventListener("submit", async function(e) {
+    const method = document.getElementById("hmPayMethod")?.value;
+    if (method !== "razorpay") return;
+    e.preventDefault();
+    const enabled = {{ razorpay_enabled|yesno:"true,false" }};
+    if (!enabled) {
+        alert("Razorpay API keys are not set yet in .env. Please select Escrow/UPI or COD for now.");
+        return;
+    }
+    const shipping = this.querySelector('[name="shipping_address"]').value.trim();
+    const billing = this.querySelector('[name="billing_address"]').value.trim();
+    if (!shipping) return alert("Please enter shipping address.");
+    const csrf = this.querySelector('[name="csrfmiddlewaretoken"]').value;
+    const res = await fetch("{% url 'marketing_leads:checkout_flows:razorpay_create_order' %}", {
+        method: "POST", headers: {"X-CSRFToken": csrf}
+    });
+    const ord = await res.json();
+    if (!res.ok) return alert(ord.error || "Could not start payment.");
+
+    new Razorpay({
+        key: ord.key_id,
+        amount: ord.amount,
+        currency: ord.currency,
+        name: "Hybrid Marketplace",
+        order_id: ord.id,
+        prefill: { email: "{{ request.user.email|escapejs }}" },
+        handler: async function(resp) {
+            const vr = await fetch("{% url 'marketing_leads:checkout_flows:razorpay_verify' %}", {
+                method: "POST",
+                headers: {"Content-Type": "application/json", "X-CSRFToken": csrf},
+                body: JSON.stringify({...resp, shipping_address: shipping, billing_address: billing})
+            });
+            const vd = await vr.json();
+            if (vr.ok && vd.redirect_url) window.location.href = vd.redirect_url;
+            else alert(vd.error || "Verification failed");
+        }
+    }).open();
+});
+</script>
+{% endblock %}
 
 {% block body_content %}
 <div class="max-w-5xl mx-auto w-full px-4 md:px-8 py-8 space-y-6">
@@ -20,7 +61,7 @@
     </div>
     {% endif %}
 
-    <form method="POST" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <form id="hmCheckoutForm" method="POST" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {% csrf_token %}
         <div class="lg:col-span-7 bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4 text-sm">
             <div>
@@ -33,7 +74,8 @@
             </div>
             <div>
                 <label class="block font-bold mb-1">Payment Method</label>
-                <select name="payment_method" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                <select id="hmPayMethod" name="payment_method" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                    <option value="razorpay">Razorpay Online (UPI / Card / NetBanking){% if not razorpay_enabled %} - Keys Pending{% endif %}</option>
                     <option value="cod">Cash / Pay on Delivery (COD)</option>
                     <option value="escrow_upi">Escrow / UPI Instant Pay</option>
                     <option value="bank_transfer">B2B NEFT / RTGS Bank Transfer</option>
