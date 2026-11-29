@@ -20,6 +20,8 @@
         <div class="flex flex-wrap items-center gap-2">
             <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">{{ prof.get_delivery_scope_display }}</span>
             {% if prof.is_verified %}<span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i> Verified Provider</span>{% endif %}
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700"><i class="fa-solid fa-shield-halved mr-1"></i>{{ prof.service_warranty|default:"30-Day Service Warranty" }}</span>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800"><i class="fa-solid fa-bolt mr-1"></i>{{ prof.response_sla|default:"Replies within 15 mins" }}</span>
             <span class="text-xs font-bold text-amber-500"><i class="fa-solid fa-star"></i> {{ avg_stars }} ({{ rating_count }} reviews)</span>
         </div>
         <h1 class="text-2xl font-black">{{ prof.skill_title }}</h1>
@@ -33,7 +35,44 @@
         {% endif %}
     </div>
 
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
+    {% if prof.service_packages %}
+    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+        <h3 class="text-lg font-extrabold">Service Packages (Click to Pre-Fill Enquiry)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {% for pkg in prof.service_packages %}
+            <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 flex flex-col justify-between gap-2">
+                <div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-black text-indigo-600 dark:text-indigo-400">{{ pkg.name }}</span>
+                        <span class="text-base font-black text-emerald-600">&#8377;{{ pkg.price }}</span>
+                    </div>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">{{ pkg.desc }}</p>
+                </div>
+                <button type="button" onclick="selectServicePackage('{{ pkg.name|escapejs }}', '{{ pkg.price }}')" class="w-full py-1.5 rounded-lg bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 text-xs font-bold cursor-pointer">Select {{ pkg.name }}</button>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if prof.service_inclusions or prof.service_exclusions %}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-2">
+            <h4 class="text-sm font-extrabold text-emerald-700 dark:text-emerald-400"><i class="fa-solid fa-circle-check mr-1"></i> What&#39;s Included</h4>
+            <ul class="space-y-1 text-xs text-slate-600 dark:text-slate-300">
+                {% for inc in prof.service_inclusions %}<li>&#10003; {{ inc }}</li>{% endfor %}
+            </ul>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-2">
+            <h4 class="text-sm font-extrabold text-rose-700 dark:text-rose-400"><i class="fa-solid fa-circle-xmark mr-1"></i> What&#39;s Excluded</h4>
+            <ul class="space-y-1 text-xs text-slate-600 dark:text-slate-300">
+                {% for exc in prof.service_exclusions %}<li>&bull; {{ exc }}</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+
+    <div id="serviceEnquiryCard" class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
         <h3 class="text-lg font-bold mb-3">Send Service Enquiry &amp; Book Appointment Slot</h3>
         <form method="POST" class="space-y-3 text-sm">
             {% csrf_token %}
@@ -54,7 +93,7 @@
                     </select>
                 </div>
             </div>
-            <textarea name="message" rows="3" required placeholder="Describe your service requirement, timeline, and location..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+            <textarea id="svcEnquiryMsg" name="message" rows="3" required placeholder="Describe your service requirement, timeline, and location..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
             <button type="submit" class="px-6 py-2.5 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold rounded-xl cursor-pointer">Send Enquiry</button>
         </form>
     </div>
@@ -131,3 +170,14 @@
     </div>
 </div>
 {% endblock %}
+<script>
+function selectServicePackage(pkgName, pkgPrice) {
+    const box = document.getElementById("svcEnquiryMsg");
+    if (box) {
+        box.value = `Interested in ${pkgName} Package (INR ${pkgPrice}). Please confirm availability for the selected slot.`;
+        box.focus();
+    }
+    const card = document.getElementById("serviceEnquiryCard");
+    if (card) card.scrollIntoView({behavior: "smooth"});
+}
+</script>
