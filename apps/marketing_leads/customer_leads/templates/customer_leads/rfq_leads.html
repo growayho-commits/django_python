@@ -76,7 +76,17 @@
             <div>
                 <p class="font-bold">{{ rfq.catalogue.name|default:"General Requirement" }} &mdash; Qty: {{ rfq.requested_quantity }}</p>
                 <p class="text-xs text-slate-400">{{ rfq.created_at|date:"d M Y, H:i" }}</p>
-            </div>
+            {% if rfq.catalogue and rfq.status != "converted" and rfq.status != "lost" %}
+            <form method="POST" class="mt-2">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="convert_to_cart">
+                <input type="hidden" name="lead_id" value="{{ rfq.pk }}">
+                <button type="submit" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
+                    <i class="fa-solid fa-cart-plus mr-1"></i> Convert RFQ to Cart &amp; Order
+                </button>
+            </form>
+            {% endif %}
+        </div>
             <span class="px-3 py-1 rounded-full text-xs font-bold uppercase bg-indigo-50 text-indigo-700">{{ rfq.get_status_display }}</span>
         </div>
         {% empty %}

@@ -58,5 +58,38 @@
             <div><strong class="block uppercase text-slate-400 mb-1">Billing Address</strong>{{ order.billing_address }}</div>
         </div>
     </div>
+
+    <!-- Live Escrow, Shipment Tracking & GST Invoices -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1.5">
+            <h4 class="font-extrabold text-emerald-700 dark:text-emerald-400"><i class="fa-solid fa-shield-halved mr-1"></i> Escrow Protection</h4>
+            {% if escrow %}
+            <p class="font-bold">Status: <span class="uppercase text-indigo-600">{{ escrow.get_escrow_status_display }}</span></p>
+            <p class="text-slate-500 font-mono">Ref: {{ escrow.gateway_reference }}</p>
+            {% else %}
+            <p class="text-slate-400">Awaiting Escrow Hold</p>
+            {% endif %}
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1.5">
+            <h4 class="font-extrabold text-purple-700 dark:text-purple-400"><i class="fa-solid fa-truck-fast mr-1"></i> Live Shipment</h4>
+            {% if shipment %}
+            <p class="font-bold">{{ shipment.tracking_number }} &middot; {{ shipment.get_status_display }}</p>
+            <a href="/api/v1/logistics/portal/?track={{ shipment.tracking_number }}" class="inline-block mt-1 px-3 py-1 rounded-lg bg-purple-600 text-white font-bold">Track Live</a>
+            {% else %}
+            <p class="text-slate-400">Preparing for dispatch</p>
+            {% endif %}
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1.5">
+            <h4 class="font-extrabold text-amber-700 dark:text-amber-400"><i class="fa-solid fa-file-invoice mr-1"></i> GST Tax Invoices</h4>
+            {% for inv in gst_invoices %}
+            <div class="flex items-center justify-between gap-2">
+                <span class="font-mono font-bold">{{ inv.invoice_number }}</span>
+                <a href="{% url 'finances:gst_invoice_print' inv.pk %}" target="_blank" class="px-2.5 py-1 rounded bg-slate-900 text-amber-400 font-bold">Print</a>
+            </div>
+            {% empty %}
+            <p class="text-slate-400">No invoice generated yet.</p>
+            {% endfor %}
+        </div>
+    </div>
 </div>
 {% endblock %}

@@ -40,6 +40,21 @@ def rfq_leads_view(request):
             lead = LeadPortalService.create_rfq_lead(request.user, catalogue, full_name, email, phone, qty, target_price, notes)
             messages.success(request, f"RFQ #{lead.id} submitted successfully.")
 
+        elif action == "convert_to_cart":
+            lead = get_object_or_404(CustomerLeadProfile, pk=request.POST.get("lead_id"), user=request.user)
+            if lead.catalogue:
+                cart = request.session.get("hm_cart", {})
+                cart[str(lead.catalogue.id)] = {
+                    "catalogue_id": lead.catalogue.id,
+                    "quantity": max(lead.catalogue.min_order_quantity or 1, lead.requested_quantity or 1),
+                    "variant_label": f"RFQ #{lead.id}",
+                }
+                request.session["hm_cart"] = cart
+                request.session.modified = True
+                LeadPortalService.update_lead_status(lead, "converted")
+                messages.success(request, f"RFQ #{lead.id} added to your Cart!")
+                return redirect("marketing_leads:carts:my_cart")
+
         elif action == "update_status":
             lead = get_object_or_404(CustomerLeadProfile, pk=request.POST.get("lead_id"))
             is_cat_owner = lead.catalogue and lead.catalogue.owner_id == request.user.id

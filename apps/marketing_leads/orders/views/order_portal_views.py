@@ -4,6 +4,9 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
+from apps.finances.taxes.models.tax_profile import InHouseGSTInvoice
+from apps.logistics.services.logistics_portal_service import LogisticsPortalService
+from apps.logistics.shipments.models.shipment_profile import ShipmentProfile
 from apps.marketing_leads.orders.models.order_profile import OrderProfile
 from apps.users.superusers.services.role_request_service import get_user_current_role
 
@@ -46,8 +49,11 @@ def order_detail_view(request, pk):
         new_status = request.POST.get("status", "").strip()
         valid_statuses = {choice[0] for choice in OrderProfile.ORDER_STATUS_CHOICES}
         if new_status in valid_statuses:
-            order.status = new_status
-            order.save(update_fields=["status"])
+            if new_status == "delivered":
+                LogisticsPortalService.mark_order_delivered(order.order_number)
+            else:
+                order.status = new_status
+                order.save(update_fields=["status"])
             messages.success(request, f"Order {order.order_number} status updated to {order.get_status_display()}.")
         return redirect("marketing_leads:orders:order_detail", pk=order.pk)
 
@@ -55,4 +61,7 @@ def order_detail_view(request, pk):
         "order": order,
         "can_update_status": can_update_status,
         "status_choices": OrderProfile.ORDER_STATUS_CHOICES,
+        "shipment": ShipmentProfile.objects.filter(order_id=order.order_number).first(),
+        "gst_invoices": InHouseGSTInvoice.objects.filter(order=order),
+        "escrow": getattr(order, "escrow_transaction", None),
     })
