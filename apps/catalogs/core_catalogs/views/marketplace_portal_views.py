@@ -1,26 +1,17 @@
-import uuid
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.files.storage import default_storage
-from django.db import IntegrityError
-from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
-from apps.catalogs.bundles_kits.models.bundle_kit_profile import BundleKitProfile
-from apps.catalogs.categories.models.category_profile import CategoryProfile
-from apps.catalogs.core_catalogs.forms.core_catalog_forms import CoreCatalogForm
 from apps.catalogs.core_catalogs.models.core_catalog_models import CoreCatalogProfile
 from apps.catalogs.core_catalogs.selectors.catalogue_portal_selectors import CataloguePortalSelector
 from apps.catalogs.core_catalogs.selectors.core_catalog_selectors import CoreCatalogSelector
-from apps.catalogs.core_catalogs.services.ai_catalogue_analyzer import analyze_catalogue_input
-from apps.catalogs.core_catalogs.services.catalogue_portal_service import CataloguePortalService
-from apps.catalogs.core_catalogs.services.delivery_coverage_service import CatalogueDeliveryCoverageService
-from apps.catalogs.core_catalogs.services.india_locations import INDIA_STATE_DISTRICTS
+from apps.catalogs.core_catalogs.services.marketplace_tier_service import build_marketplace_tiers
 from apps.catalogs.core_catalogs.services.pricing_calculator_service import CataloguePricingCalculatorService
 from apps.common.location_service import LocationCoverageService
 from apps.users.superusers.services.role_request_service import get_user_current_role
 
 from .workspace_portal_views import _can_manage_commissions
+
 
 @login_required
 def catalogue_marketplace_view(request):
@@ -66,30 +57,9 @@ def catalogue_marketplace_view(request):
         assigned_owner_ids.update(CataloguePortalSelector.get_executive_assigned_seller_ids(request.user))
 
     wishlisted_ids = CataloguePortalSelector.get_user_wishlisted_ids(request.user)
-    has_loc = any([pincode, taluk, district, state])
-    tier1_assigned, tier2_local, tier3_explore = [], [], []
-
-    for cat in all_matching_qs.order_by("-id"):
-        supplier_role = get_user_current_role(cat.owner).title() if cat.owner else "Platform"
-        is_assigned = cat.owner_id in assigned_owner_ids
-        is_local = True if not has_loc else CatalogueDeliveryCoverageService.is_deliverable_to(cat, pincode=pincode, taluk=taluk, district=district, state=state)
-        mrp = float(cat.mrp_price or 0)
-        pricing = CataloguePricingCalculatorService.calculate_price_breakdown(cat, quantity=cat.min_order_quantity or 1)
-        final_p = float(pricing.get("final_total") or 0)
-        discount_pct = int(round(((mrp - final_p) / mrp) * 100)) if mrp > final_p > 0 else 0
-        avg_r, rev_cnt = CataloguePortalSelector.get_catalogue_review_stats(cat)
-        card = {
-            "catalogue": cat, "supplier_role": supplier_role, "is_assigned": is_assigned, "is_local": is_local,
-            "is_wishlisted": cat.id in wishlisted_ids, "pricing": pricing, "discount_pct": discount_pct,
-            "avg_rating": avg_r, "review_count": rev_cnt,
-        }
-        if is_assigned and is_local:
-            tier1_assigned.append(card)
-        elif is_local:
-            tier2_local.append(card)
-        else:
-            tier3_explore.append(card)
-
+    tier1_assigned, tier2_local, tier3_explore = build_marketplace_tiers(
+        all_matching_qs, assigned_owner_ids, wishlisted_ids, pincode=pincode, taluk=taluk, district=district, state=state
+    )
     active_campaigns, active_coupons = CataloguePortalSelector.get_active_campaigns_and_coupons()
     session_cart = request.session.get("hm_cart", {})
     cart_count = sum(item.get("quantity", 0) for item in session_cart.values())
