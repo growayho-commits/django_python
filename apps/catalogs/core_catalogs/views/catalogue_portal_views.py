@@ -44,7 +44,7 @@ def _get_related_records(catalogue, model_name_substr):
             accessor = rel.get_accessor_name()
             manager = getattr(catalogue, accessor, None)
             if manager is not None:
-                return list(manager.all())
+                return list(manager.all()) if hasattr(manager, "all") else [manager]
     return []
 
 
@@ -641,6 +641,7 @@ def catalogue_marketplace_view(request):
         "active_campaigns": active_campaigns,
         "active_coupons": active_coupons,
         "cart_count": cart_count,
+        "wishlisted_count": len(wishlisted_ids),
         "active_address_label": active_address_label,
         "filter_open": any([request.GET.get("category"), request.GET.get("pincode"), request.GET.get("taluk"), request.GET.get("district"), request.GET.get("state")]),
         "filters": {
