@@ -4,8 +4,23 @@
 
 {% block extra_css %}
 <style>
-    .stage-3d { perspective: 1100px; }
-    .viewer-card-3d { transition: transform 0.12s ease-out; transform-style: preserve-3d; }
+    .stage-3d { perspective: 1200px; }
+    .viewer-card-3d { transition: transform 0.18s ease-out, border-radius 0.35s ease, box-shadow 0.35s ease; transform-style: preserve-3d; }
+    .orb-3d-active {
+        width: 250px !important; height: 250px !important; border-radius: 9999px !important;
+        overflow: hidden; position: relative;
+        box-shadow: inset -18px -18px 36px rgba(15,23,42,0.22), inset 14px 14px 28px rgba(255,255,255,0.55), 0 22px 45px -10px rgba(15,23,42,0.28);
+        background: radial-gradient(circle at 30% 30%, #ffffff, #e2e8f0);
+    }
+    .dark .orb-3d-active {
+        background: radial-gradient(circle at 30% 30%, #334155, #0f172a);
+        box-shadow: inset -18px -18px 36px rgba(0,0,0,0.55), inset 12px 12px 24px rgba(255,255,255,0.12), 0 22px 45px -10px rgba(0,0,0,0.6);
+    }
+    .orb-3d-active::after {
+        content: ""; position: absolute; inset: 0; border-radius: 9999px; pointer-events: none;
+        background: radial-gradient(circle at 28% 24%, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 48%, rgba(0,0,0,0.16) 100%);
+    }
+    @media (min-width: 640px) { .orb-3d-active { width: 310px !important; height: 310px !important; } }
     .zoom-img { transition: transform 0.35s ease; }
     .zoom-wrap:hover .zoom-img { transform: scale(1.12); }
 </style>
@@ -366,11 +381,15 @@ function apply3D() {
 
 window.setStageMode = function(mode) {
     stageMode = mode;
+    const card = document.getElementById("viewer3DCard");
+    const img = document.getElementById("mainStageImg");
     const gBtn = document.getElementById("modeGalleryBtn");
     const rBtn = document.getElementById("mode360Btn");
     const spinBtn = document.getElementById("autoSpinBtn");
     const hint = document.getElementById("stageHintPill");
     if (mode === "360") {
+        if (card) card.classList.add("orb-3d-active");
+        if (img) { img.classList.remove("object-contain", "p-2"); img.classList.add("object-cover"); }
         rBtn.className = "px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 cursor-pointer";
         gBtn.className = "px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 cursor-pointer";
         spinBtn.classList.remove("hidden");
@@ -378,6 +397,8 @@ window.setStageMode = function(mode) {
     } else {
         stopSpin();
         rotY = 0; rotX = 0;
+        if (card) card.classList.remove("orb-3d-active");
+        if (img) { img.classList.remove("object-cover"); img.classList.add("object-contain", "p-2"); }
         gBtn.className = "px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 cursor-pointer";
         rBtn.className = "px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 cursor-pointer";
         spinBtn.classList.add("hidden");
@@ -387,29 +408,29 @@ window.setStageMode = function(mode) {
 };
 
 function stopSpin() {
-    if (spinTimer) { clearInterval(spinTimer); spinTimer = null; const b = document.getElementById('autoSpinBtn'); if (b) b.innerHTML = '<i class="fa-solid fa-rotate mr-1"></i> Auto-Spin'; }
+    if (spinTimer) { clearInterval(spinTimer); spinTimer = null; }
+    const b = document.getElementById("autoSpinBtn");
+    if (b) b.innerHTML = '<i class="fa-solid fa-rotate mr-1"></i> Auto-Spin';
 }
 
 let spinTicks = 0;
 window.toggleAutoSpin = function() {
     const btn = document.getElementById("autoSpinBtn");
-    if (spinTimer) {
-        stopSpin();
-        if (btn) btn.innerHTML = '<i class="fa-solid fa-rotate mr-1"></i> Auto-Spin';
-        return;
-    }
+    if (spinTimer) { stopSpin(); return; }
     if (btn) btn.innerHTML = '<i class="fa-solid fa-pause mr-1"></i> Pause Spin';
     spinTicks = 0;
     spinTimer = setInterval(() => {
-        rotY = (rotY + 0.6) % 360;
+        rotY = (rotY + 0.65) % 360;
+        rotX = Math.sin(spinTicks * 0.04) * 10;
         apply3D();
         spinTicks += 1;
-        if (mediaUrls.length > 1 && spinTicks % 36 === 0) {
+        if (mediaUrls.length > 1 && spinTicks % 40 === 0) {
             selectGalleryIdx(curIdx + 1);
         }
     }, 50);
 };
 
+let startY = 0;
 document.addEventListener("DOMContentLoaded", function() {
     if (new URLSearchParams(location.search).get("view") === "360") { setStageMode("360"); toggleAutoSpin(); }
     const stage = document.getElementById("visualStage");
@@ -417,22 +438,25 @@ document.addEventListener("DOMContentLoaded", function() {
     stage.addEventListener("pointerdown", e => {
         dragging = true;
         startX = e.clientX;
+        startY = e.clientY;
+        if (spinTimer) stopSpin();
     });
     window.addEventListener("pointerup", () => { dragging = false; });
     stage.addEventListener("pointermove", e => {
         if (!dragging) return;
         const dx = e.clientX - startX;
-        if (Math.abs(dx) > 12) {
-            if (stageMode === "360") {
-                if (mediaUrls.length > 1) {
-                    selectGalleryIdx(curIdx + (dx > 0 ? 1 : -1));
-                } else {
-                    rotY += dx * 0.8;
-                    apply3D();
-                }
-            } else if (Math.abs(dx) > 45) {
-                stepGallery(dx > 0 ? -1 : 1);
+        const dy = e.clientY - startY;
+        if (stageMode === "360" && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) {
+            rotY = (rotY + dx * 0.55) % 360;
+            rotX = Math.max(-28, Math.min(28, rotX - dy * 0.4));
+            apply3D();
+            if (mediaUrls.length > 1 && Math.abs(dx) > 28) {
+                selectGalleryIdx(curIdx + (dx > 0 ? 1 : -1));
             }
+            startX = e.clientX;
+            startY = e.clientY;
+        } else if (stageMode !== "360" && Math.abs(dx) > 45) {
+            stepGallery(dx > 0 ? -1 : 1);
             startX = e.clientX;
         }
     });
