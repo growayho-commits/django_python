@@ -360,6 +360,7 @@ window.toggleAutoSpin = function() {
 };
 
 document.addEventListener("DOMContentLoaded", function() {
+    if (new URLSearchParams(location.search).get("view") === "360") { setStageMode("360"); toggleAutoSpin(); }
     const stage = document.getElementById("visualStage");
     if (!stage) return;
     stage.addEventListener("pointerdown", e => {
