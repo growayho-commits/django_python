@@ -1,3 +1,4 @@
+from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from apps.marketing_leads.push_notifications.models.notification_profile import PushNotificationProfile
 from apps.professional_network.enquiries.models.enquiry import SkillEnquiry
@@ -9,14 +10,49 @@ from apps.professional_network.service_categries.models.service_categries_model 
 
 class ServicePortalService:
     @staticmethod
-    def send_enquiry(user, prof, msg):
-        enq = SkillEnquiry.objects.create(sender=user, provider_profile=prof, message=msg)
+    def send_enquiry(user, prof, msg, booking_date=None, booking_slot=""):
+        enq = SkillEnquiry.objects.create(
+            sender=user, provider_profile=prof, message=msg,
+            booking_date=booking_date or None, booking_slot=booking_slot or "",
+            booking_status="pending",
+        )
         if prof.user_id != user.id:
+            slot_info = f" | Slot: {booking_date} {booking_slot}" if booking_date else ""
             PushNotificationProfile.objects.create(
                 user=prof.user,
                 title=f"New Service Enquiry: {prof.skill_title}",
-                message=f"{user.email}: {msg[:180]}",
+                message=f"{user.email}: {msg[:150]}{slot_info}",
             )
+        return enq
+
+    @staticmethod
+    def reply_to_enquiry(provider_user, enquiry_id, quoted_price, reply_msg, booking_status="quoted"):
+        enq = get_object_or_404(SkillEnquiry, pk=enquiry_id, provider_profile__user=provider_user)
+        if quoted_price not in (None, ""):
+            enq.quoted_price = quoted_price
+        if reply_msg:
+            enq.provider_reply = reply_msg
+        if booking_status in {"pending", "quoted", "confirmed", "rescheduled", "completed"}:
+            enq.booking_status = booking_status
+            if booking_status == "completed":
+                enq.is_completed = True
+        enq.replied_at = timezone.now()
+        enq.save()
+        PushNotificationProfile.objects.create(
+            user=enq.sender,
+            title=f"Quote / Slot Update: {enq.provider_profile.skill_title}",
+            message=f"Status: {enq.get_booking_status_display()} | Quote: {enq.quoted_price or 'N/A'} | {reply_msg[:120]}",
+        )
+        return enq
+
+    @staticmethod
+    def update_buyer_enquiry_status(buyer_user, enquiry_id, new_status):
+        enq = get_object_or_404(SkillEnquiry, pk=enquiry_id, sender=buyer_user)
+        if new_status in {"confirmed", "completed"}:
+            enq.booking_status = new_status
+            if new_status == "completed":
+                enq.is_completed = True
+            enq.save()
         return enq
 
     @staticmethod

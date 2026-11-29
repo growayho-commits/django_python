@@ -48,3 +48,9 @@ class ServicePortalSelector:
         received_enquiries = SkillEnquiry.objects.filter(provider_profile__user=user).select_related("sender", "provider_profile").order_by("-created_at")
         all_services = ProfessionalProfile.objects.select_related("user", "service_category", "availability").order_by("-created_at") if can_approve else []
         return my_services, received_enquiries, all_services
+
+    @staticmethod
+    def get_buyer_enquiries_for_provider(user, prof):
+        if not user or not user.is_authenticated:
+            return []
+        return SkillEnquiry.objects.filter(sender=user, provider_profile=prof).order_by("-created_at")

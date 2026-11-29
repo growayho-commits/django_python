@@ -105,8 +105,12 @@ def service_provider_detail_view(request, pk):
         if action == "send_enquiry":
             msg = request.POST.get("message", "").strip()
             if msg:
-                ServicePortalService.send_enquiry(request.user, prof, msg)
+                ServicePortalService.send_enquiry(request.user, prof, msg, request.POST.get("booking_date") or None, request.POST.get("booking_slot", "").strip())
                 messages.success(request, "Your service enquiry has been sent!")
+
+        elif action == "buyer_enquiry_action":
+            ServicePortalService.update_buyer_enquiry_status(request.user, request.POST.get("enquiry_id"), request.POST.get("new_status"))
+            messages.success(request, "Enquiry / Booking status updated.")
 
         elif action == "submit_rating":
             enquiry_id = request.POST.get("enquiry_id")
@@ -129,6 +133,7 @@ def service_provider_detail_view(request, pk):
         "avg_stars": round(avg_stars, 1),
         "rating_count": ratings.count(),
         "unrated_enquiries": unrated_enquiries,
+        "my_enquiries": ServicePortalSelector.get_buyer_enquiries_for_provider(request.user, prof),
     })
 
 
@@ -162,6 +167,16 @@ def service_workspace_view(request):
                     exp_years, starting_fee, city, pincode, scope, locs, request.user.is_superuser
                 )
                 messages.success(request, f"Service '{prof.skill_title}' submitted ({prof.get_approval_status_display()}).")
+
+        elif action == "reply_enquiry":
+            ServicePortalService.reply_to_enquiry(
+                request.user,
+                request.POST.get("enquiry_id"),
+                request.POST.get("quoted_price") or None,
+                request.POST.get("provider_reply", "").strip(),
+                request.POST.get("booking_status", "quoted"),
+            )
+            messages.success(request, "Quote / Slot reply sent to buyer.")
 
         elif action == "update_availability":
             prof = ServicePortalSelector.get_profile_detail(request.POST.get("profile_id"))
