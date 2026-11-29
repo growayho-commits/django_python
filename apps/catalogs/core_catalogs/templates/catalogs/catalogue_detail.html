@@ -15,16 +15,16 @@
 <div class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-4 space-y-6">
 
     <!-- Breadcrumb -->
-    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex items-center gap-2 text-slate-500 dark:text-slate-400">
-            <a href="{% url 'catalogs:core_catalogs:catalogue_marketplace' %}" class="hover:text-amber-600 font-bold"><i class="fa-solid fa-arrow-left mr-1"></i> Marketplace</a>
-            <span>/</span>
-            <span>{{ catalogue.category.name|default:"Catalogue" }}</span>
-            <span>/</span>
-            <span class="font-bold text-slate-800 dark:text-slate-200 truncate max-w-[200px]">{{ catalogue.name }}</span>
+    <div class="flex items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 min-w-0 flex-1">
+            <a href="{% url 'catalogs:core_catalogs:catalogue_marketplace' %}" class="hover:text-amber-600 font-bold shrink-0"><i class="fa-solid fa-arrow-left mr-1"></i> Marketplace</a>
+            <span class="shrink-0">/</span>
+            <span class="truncate max-w-[120px] sm:max-w-[240px]">{{ catalogue.category.name|default:"Catalogue" }}</span>
+            <span class="shrink-0">/</span>
+            <span class="font-bold text-slate-800 dark:text-slate-200 truncate">{{ catalogue.name }}</span>
         </div>
-        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold {% if catalogue.trade_channel == 'b2b' %}bg-indigo-100 text-indigo-800{% else %}bg-emerald-100 text-emerald-800{% endif %}">
-            {% if catalogue.trade_channel == 'b2b' %}Merchant{% else %}Seller{% endif %} &middot; {{ supplier_role }}
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 {% if catalogue.trade_channel == 'b2b' %}bg-indigo-100 text-indigo-800{% else %}bg-emerald-100 text-emerald-800{% endif %}">
+            {% if catalogue.trade_channel == 'b2b' %}Merchant{% else %}Seller{% endif %}
         </span>
     </div>
 
@@ -48,10 +48,10 @@
             </div>
 
             <!-- Main Visual Stage -->
-            <div id="visualStage" class="stage-3d zoom-wrap relative bg-gradient-to-br from-slate-100 to-amber-50/50 dark:from-slate-800 dark:to-slate-950 rounded-2xl border border-slate-200 dark:border-slate-700 h-72 sm:h-96 flex items-center justify-center overflow-hidden select-none">
+            <div id="visualStage" class="stage-3d zoom-wrap relative bg-gradient-to-br from-slate-100 to-amber-50/50 dark:from-slate-800 dark:to-slate-950 rounded-2xl border border-slate-200 dark:border-slate-700 h-64 sm:h-80 lg:h-[400px] flex items-center justify-center overflow-hidden select-none">
                 <div id="viewer3DCard" class="viewer-card-3d w-full h-full flex items-center justify-center">
                     <img id="mainStageImg" src="{% if medias %}{{ medias.0.media_url }}{% endif %}" alt="{{ catalogue.name }}"
-                         class="{% if not medias %}hidden{% endif %} zoom-img max-h-full max-w-full object-contain p-3 pointer-events-none">
+                         class="{% if not medias %}hidden{% endif %} zoom-img w-full h-full object-contain p-2 pointer-events-none">
                     {% if not medias %}
                     <div id="placeholder3D" class="text-center p-6">
                         <i class="fa-solid fa-cubes text-6xl text-amber-500 mb-3"></i>
@@ -164,17 +164,17 @@
                 {% endif %}
 
                 <!-- Add to Cart Form -->
-                <form action="{% url 'catalogs:core_catalogs:add_to_cart_session' catalogue.pk %}" method="POST" class="flex flex-wrap items-center gap-3 pt-1">
+                <form action="{% url 'catalogs:core_catalogs:add_to_cart_session' catalogue.pk %}" method="POST" class="grid grid-cols-2 sm:flex sm:items-center gap-2.5 pt-1">
                     {% csrf_token %}
-                    <div class="flex items-center border border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden bg-white dark:bg-slate-800">
-                        <span class="px-3 py-2 text-xs font-bold text-slate-500">Qty</span>
+                    <div class="col-span-2 sm:w-auto flex items-center justify-between sm:justify-start border border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden bg-white dark:bg-slate-800 h-11">
+                        <span class="px-3 text-xs font-bold text-slate-500">Qty</span>
                         <input type="number" name="qty" value="{{ selected_qty }}" min="{{ catalogue.min_order_quantity|default:1 }}"
                                class="w-20 px-2 py-2 text-sm font-extrabold text-center bg-transparent outline-none">
                     </div>
-                    <button type="submit" class="flex-1 py-3 px-4 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm rounded-xl transition cursor-pointer shadow-sm">
+                    <button type="submit" class="h-11 sm:flex-1 px-4 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs sm:text-sm rounded-xl transition cursor-pointer shadow-sm whitespace-nowrap flex items-center justify-center">
                         <i class="fa-solid fa-cart-plus mr-1.5"></i> Add to Cart
                     </button>
-                    <button type="submit" name="buy_now" value="1" class="flex-1 py-3 px-4 bg-slate-900 dark:bg-emerald-500 hover:bg-black text-amber-400 dark:text-slate-950 font-black text-sm rounded-xl transition cursor-pointer shadow-sm">
+                    <button type="submit" name="buy_now" value="1" class="h-11 sm:flex-1 px-4 bg-slate-900 dark:bg-emerald-500 hover:bg-black text-amber-400 dark:text-slate-950 font-black text-xs sm:text-sm rounded-xl transition cursor-pointer shadow-sm whitespace-nowrap flex items-center justify-center">
                         <i class="fa-solid fa-bolt mr-1.5"></i> Buy Now
                     </button>
                 </form>
