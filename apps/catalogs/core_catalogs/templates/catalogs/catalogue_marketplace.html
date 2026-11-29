@@ -39,6 +39,9 @@
         <div class="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-1.5 rounded-xl"><i class="fa-solid fa-location-dot text-amber-500"></i> Local Pincode Match</div>
         <div class="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-1.5 rounded-xl"><i class="fa-solid fa-cube text-indigo-500"></i> 360&deg; / 3D Previews</div>
         <div class="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-1.5 rounded-xl"><i class="fa-solid fa-tags text-rose-500"></i> Direct Best Quotes</div>
+        <a href="?channel={{ filters.channel }}&q={{ filters.q }}&min_rating={% if filters.min_rating %}{% else %}4{% endif %}" class="px-3 py-1.5 rounded-xl border text-xs font-extrabold transition {% if filters.min_rating %}bg-emerald-600 text-white border-emerald-600{% else %}bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200{% endif %}">4&#9733; &amp; Above</a>
+        <a href="?channel={{ filters.channel }}&q={{ filters.q }}&fast={% if filters.fast %}{% else %}1{% endif %}" class="px-3 py-1.5 rounded-xl border text-xs font-extrabold transition {% if filters.fast %}bg-indigo-600 text-white border-indigo-600{% else %}bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200{% endif %}"><i class="fa-solid fa-bolt mr-1"></i>Fast Dispatch</a>
+        <a href="?channel={{ filters.channel }}&q={{ filters.q }}&sample={% if filters.sample %}{% else %}1{% endif %}" class="px-3 py-1.5 rounded-xl border text-xs font-extrabold transition {% if filters.sample %}bg-amber-500 text-slate-950 border-amber-500{% else %}bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200{% endif %}"><i class="fa-solid fa-flask mr-1"></i>Sample Ready</a>
     </div>
 
     <!-- Channel Tabs + Search & Collapsible Smart Filter -->
@@ -177,9 +180,22 @@
                     <a href="{% url 'catalogs:core_catalogs:catalogue_detail' entry.catalogue.pk %}?qty={{ entry.catalogue.min_order_quantity }}" class="block group">
                         <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100 group-hover:text-amber-600 transition line-clamp-2">{{ entry.catalogue.name }}</h3>
                     </a>
-                    <div class="mt-1 flex items-center gap-1.5 text-[10px]">
-                        <span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-extrabold">{{ entry.avg_rating|default:"5.0" }} &#9733;</span>
-                        <span class="text-slate-400">({{ entry.review_count|default:0 }})</span>
+                    <div class="mt-1 flex flex-wrap items-center justify-between gap-1 text-[10px]">
+                        <div class="flex items-center gap-1.5">
+                            <span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-extrabold">{{ entry.avg_rating|default:"5.0" }} &#9733;</span>
+                            <span class="text-slate-400">({{ entry.review_count|default:0 }})</span></div>
+                        <button type="button" onclick="toggleCompareItem(this)"
+                                data-id="{{ entry.catalogue.id }}"
+                                data-name="{{ entry.catalogue.name|escapejs }}"
+                                data-price="{{ entry.pricing.final_total }}"
+                                data-rating="{{ entry.avg_rating|default:'5.0' }}"
+                                data-moq="{{ entry.catalogue.min_order_quantity|default:1 }}"
+                                data-dispatch="{{ entry.catalogue.lead_time_days|default:2 }} Days"
+                                data-warranty="{{ entry.catalogue.warranty_summary|default:'6 Months'|escapejs }}"
+                                data-hsn="{{ entry.catalogue.hsn_sac_code|default:'-' }}"
+                                data-feat="{{ entry.catalogue.key_features.0|default:'Verified Quality'|escapejs }}"
+                                data-url="{% url 'catalogs:core_catalogs:catalogue_detail' entry.catalogue.pk %}"
+                                class="cmp-btn px-2 py-0.5 rounded border border-slate-300 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:border-indigo-500 cursor-pointer">+ Compare</button>
                     </div>
                 </div>
 
@@ -233,6 +249,69 @@
     <a href="/api/v1/professional_network/portal/" class="text-indigo-600 dark:text-indigo-400 flex flex-col items-center gap-0.5"><i class="fa-solid fa-briefcase text-sm"></i><span>Services</span></a>
     <a href="/api/v1/marketing_leads/carts/my-cart/" class="text-slate-700 dark:text-slate-200 flex flex-col items-center gap-0.5"><i class="fa-solid fa-cart-shopping text-sm"></i><span>Cart ({{ cart_count|default:0 }})</span></a>
 </div>
+
+
+<!-- Floating Compare Bar + Side-by-Side Modal -->
+<div id="hmCompareBar" class="hidden fixed bottom-16 md:bottom-5 left-1/2 -translate-x-1/2 z-40 bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-2xl border border-amber-400/50 flex items-center gap-3 text-xs">
+    <span id="hmCompareCount" class="font-extrabold text-amber-400">0 Selected</span>
+    <button type="button" onclick="openCompareModal()" class="px-3 py-1 rounded-lg bg-amber-500 text-slate-950 font-black cursor-pointer">Compare Now</button>
+    <button type="button" onclick="clearCompare()" class="text-slate-400 hover:text-white font-bold cursor-pointer">Clear</button>
+</div>
+
+<div id="hmCompareModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full p-5 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+        <div class="flex items-center justify-between">
+            <h3 class="text-base font-black text-slate-900 dark:text-white"><i class="fa-solid fa-scale-balanced text-indigo-500 mr-2"></i>Side-by-Side Catalogue Comparison</h3>
+            <button type="button" onclick="document.getElementById('hmCompareModal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 font-black cursor-pointer">&times;</button>
+        </div>
+        <div id="hmCompareTableWrap" class="overflow-x-auto"></div>
+    </div>
+</div>
+
+<script>
+const hmCmpMap = new Map();
+window.toggleCompareItem = function(btn) {
+    const id = btn.dataset.id;
+    if (hmCmpMap.has(id)) {
+        hmCmpMap.delete(id);
+        btn.classList.remove("bg-indigo-600", "text-white", "border-indigo-600");
+        btn.textContent = "+ Compare";
+    } else {
+        if (hmCmpMap.size >= 3) return alert("You can compare up to 3 catalogues at once.");
+        hmCmpMap.set(id, {...btn.dataset});
+        btn.classList.add("bg-indigo-600", "text-white", "border-indigo-600");
+        btn.textContent = "Added";
+    }
+    const bar = document.getElementById("hmCompareBar");
+    document.getElementById("hmCompareCount").textContent = `${hmCmpMap.size}/3 Selected`;
+    bar.classList.toggle("hidden", hmCmpMap.size < 2);
+};
+window.clearCompare = function() {
+    hmCmpMap.clear();
+    document.querySelectorAll(".cmp-btn").forEach(b => { b.classList.remove("bg-indigo-600", "text-white", "border-indigo-600"); b.textContent = "+ Compare"; });
+    document.getElementById("hmCompareBar").classList.add("hidden");
+};
+window.openCompareModal = function() {
+    const items = Array.from(hmCmpMap.values());
+    const rows = [
+        ["Price", items.map(i => `<span class="font-black text-emerald-600">&#8377;${i.price}</span>`)],
+        ["Rating", items.map(i => `${i.rating} &#9733;`)],
+        ["Min Order Qty", items.map(i => `${i.moq} unit(s)`)],
+        ["Dispatch SLA", items.map(i => i.dispatch)],
+        ["Warranty", items.map(i => i.warranty)],
+        ["HSN Code", items.map(i => i.hsn)],
+        ["Top Feature", items.map(i => i.feat)],
+        ["Action", items.map(i => `<a href="${i.url}" class="px-3 py-1 rounded-lg bg-amber-500 text-slate-950 font-extrabold inline-block">View</a>`)],
+    ];
+    let html = `<table class="w-full text-xs text-left border-collapse"><thead><tr class="border-b dark:border-slate-800"><th class="p-2 text-slate-400">Attribute</th>${items.map(i => `<th class="p-2 font-black text-slate-900 dark:text-white">${i.name}</th>`).join("")}</tr></thead><tbody class="divide-y dark:divide-slate-800">`;
+    rows.forEach(([label, vals]) => {
+        html += `<tr><td class="p-2 font-bold text-slate-500">${label}</td>${vals.map(v => `<td class="p-2">${v}</td>`).join("")}</tr>`;
+    });
+    html += "</tbody></table>";
+    document.getElementById("hmCompareTableWrap").innerHTML = html;
+    document.getElementById("hmCompareModal").classList.remove("hidden");
+};
+</script>
 
 <!-- Instant 360 / 3D Preview Modal -->
 <div id="modal360" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">

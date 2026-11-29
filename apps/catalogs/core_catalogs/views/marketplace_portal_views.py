@@ -24,6 +24,9 @@ def catalogue_marketplace_view(request):
 
     category_id = request.GET.get("category") or None
     search_query = request.GET.get("q", "").strip()
+    min_rating = request.GET.get("min_rating") == "4"
+    sample_only = request.GET.get("sample") == "1"
+    fast_dispatch = request.GET.get("fast") == "1"
     pincode = request.GET.get("pincode", "").strip() or None
     taluk = request.GET.get("taluk", "").strip() or None
     district = request.GET.get("district", "").strip() or None
@@ -47,6 +50,10 @@ def catalogue_marketplace_view(request):
     )
     if request.user.is_authenticated and not request.user.is_superuser:
         all_matching_qs = all_matching_qs.exclude(owner=request.user)
+    if sample_only:
+        all_matching_qs = all_matching_qs.filter(sample_available=True)
+    if fast_dispatch:
+        all_matching_qs = all_matching_qs.filter(lead_time_days__lte=2)
 
     assigned_owner_ids = set()
     if current_role == "member":
@@ -60,6 +67,10 @@ def catalogue_marketplace_view(request):
     tier1_assigned, tier2_local, tier3_explore = build_marketplace_tiers(
         all_matching_qs, assigned_owner_ids, wishlisted_ids, pincode=pincode, taluk=taluk, district=district, state=state
     )
+    if min_rating:
+        tier1_assigned = [c for c in tier1_assigned if (c.get("avg_rating") or 5.0) >= 4.0]
+        tier2_local = [c for c in tier2_local if (c.get("avg_rating") or 5.0) >= 4.0]
+        tier3_explore = [c for c in tier3_explore if (c.get("avg_rating") or 5.0) >= 4.0]
     active_campaigns, active_coupons = CataloguePortalSelector.get_active_campaigns_and_coupons()
     session_cart = request.session.get("hm_cart", {})
     cart_count = sum(item.get("quantity", 0) for item in session_cart.values())
@@ -78,7 +89,7 @@ def catalogue_marketplace_view(request):
         "wishlisted_count": len(wishlisted_ids),
         "active_address_label": active_address_label,
         "filter_open": any([request.GET.get("category"), request.GET.get("pincode"), request.GET.get("taluk"), request.GET.get("district"), request.GET.get("state")]),
-        "filters": {"channel": trade_channel, "category": category_id, "q": search_query, "pincode": pincode or "", "taluk": taluk or "", "district": district or "", "state": state or ""},
+        "filters": {"min_rating": min_rating, "sample": sample_only, "fast": fast_dispatch, "channel": trade_channel, "category": category_id, "q": search_query, "pincode": pincode or "", "taluk": taluk or "", "district": district or "", "state": state or ""},
     })
 
 
