@@ -99,3 +99,13 @@ class ServicePortalService:
             message=f"Your service '{prof.skill_title}' has been {new_status}.",
         )
         return prof
+
+
+    @staticmethod
+    def toggle_verified(profile_id):
+        from django.shortcuts import get_object_or_404
+        from apps.professional_network.profiles.models.skill_profile import ProfessionalProfile
+        prof = get_object_or_404(ProfessionalProfile, pk=profile_id)
+        prof.is_verified = not prof.is_verified
+        prof.save(update_fields=["is_verified"])
+        return prof

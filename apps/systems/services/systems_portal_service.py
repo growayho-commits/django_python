@@ -24,3 +24,13 @@ class SystemsPortalService:
             description=f"External website enquiry #{lead.id} from {email}.", ip_address=ip_addr,
         )
         return lead
+
+
+    @staticmethod
+    def toggle_integration(integration_id):
+        from django.shortcuts import get_object_or_404
+        from apps.systems.integrations.models.integration_profile import IntegrationProfile
+        integ = get_object_or_404(IntegrationProfile, pk=integration_id)
+        integ.is_active = not integ.is_active
+        integ.save(update_fields=["is_active"])
+        return integ

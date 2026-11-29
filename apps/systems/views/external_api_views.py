@@ -1,0 +1,70 @@
+import json
+
+from django.http import HttpResponse, JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+
+from apps.systems.selectors.systems_portal_selectors import SystemsPortalSelector
+from apps.systems.services.systems_portal_service import SystemsPortalService
+
+
+def external_catalogue_feed_view(request):
+    """Public JSON feed of approved Catalogues & Services for External Website sync."""
+    cat_qs, svc_qs = SystemsPortalSelector.get_external_feed_items()
+    catalogues = [
+        {
+            "id": c.id, "name": c.name, "sku": c.sku,
+            "trade_channel": c.trade_channel, "base_price": str(c.base_price),
+            "delivery_scope": c.delivery_scope,
+        }
+        for c in cat_qs
+    ]
+    services = [
+        {
+            "id": s.id, "skill_title": s.skill_title,
+            "starting_fee": str(s.starting_fee), "delivery_scope": s.delivery_scope,
+            "is_verified": s.is_verified,
+        }
+        for s in svc_qs
+    ]
+    return JsonResponse({"status": "ok", "catalogues": catalogues, "services": services})
+
+
+@csrf_exempt
+def external_enquiry_webhook_view(request):
+    """Receive Two-Way External Website enquiries into CustomerLeadProfile."""
+    if request.method != "POST":
+        return JsonResponse({"error": "POST method required"}, status=405)
+
+    try:
+        payload = json.loads(request.body.decode("utf-8")) if request.content_type == "application/json" else request.POST
+    except Exception:
+        payload = request.POST
+
+    full_name = (payload.get("full_name") or "External Visitor").strip()
+    email = (payload.get("email") or "").strip()
+    phone = (payload.get("phone_number") or "").strip()
+    notes = (payload.get("notes") or "").strip()
+    if not email:
+        return JsonResponse({"error": "email is required"}, status=400)
+
+    lead = SystemsPortalService.create_external_lead(full_name, email, phone, notes, request.META.get("REMOTE_ADDR"))
+    return JsonResponse({"status": "received", "lead_id": lead.id}, status=201)
+
+
+def pwa_manifest_view(request):
+    """Mobile PWA Manifest JSON."""
+    return JsonResponse({
+        "name": "Hybrid Marketplace",
+        "short_name": "HybridMkt",
+        "start_url": "/",
+        "display": "standalone",
+        "background_color": "#0f172a",
+        "theme_color": "#f59e0b",
+        "icons": [],
+    })
+
+
+def pwa_service_worker_view(request):
+    """Minimal PWA Service Worker."""
+    js = "self.addEventListener('install', () => self.skipWaiting());" + chr(10) + "self.addEventListener('fetch', () => {});"
+    return HttpResponse(js, content_type="application/javascript")
