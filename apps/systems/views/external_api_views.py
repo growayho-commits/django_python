@@ -3,12 +3,16 @@ import json
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 
+from apps.systems.integrations.models.integration_profile import IntegrationProfile
 from apps.systems.selectors.systems_portal_selectors import SystemsPortalSelector
 from apps.systems.services.systems_portal_service import SystemsPortalService
 
 
 def external_catalogue_feed_view(request):
-    """Public JSON feed of approved Catalogues & Services for External Website sync."""
+    """Public/Partner JSON feed of approved Catalogues & Services for External Website sync."""
+    api_key = (request.headers.get("X-API-Key") or request.GET.get("api_key") or "").strip()
+    if api_key and not IntegrationProfile.objects.filter(api_key=api_key, is_active=True).exists():
+        return JsonResponse({"error": "Invalid or inactive partner API key"}, status=401)
     cat_qs, svc_qs = SystemsPortalSelector.get_external_feed_items()
     catalogues = [
         {

@@ -9,6 +9,38 @@ from apps.professional_network.service_categries.models.service_categries_model 
 
 
 class ServicePortalService:
+
+    @staticmethod
+    def _record_service_commission(enq):
+        from decimal import Decimal
+        from django.contrib.auth import get_user_model
+        from apps.finances.commissions.models.commission_profile import CommissionProfile
+        from apps.finances.services.finance_portal_service import FinancePortalService
+
+        svc_ref = f"SVC-{enq.pk}"
+        if CommissionProfile.objects.filter(order_id=svc_ref).exists():
+            return
+        total = Decimal(str(enq.quoted_price or enq.provider_profile.starting_fee or 0))
+        if total <= 0:
+            return
+        platform_comm = (total * Decimal("0.10")).quantize(Decimal("0.01"))
+        provider_share = (total - platform_comm).quantize(Decimal("0.01"))
+        su = get_user_model().objects.filter(is_superuser=True).order_by("id").first()
+        if su:
+            CommissionProfile.objects.create(
+                vendor=su, order_ref=None, order_id=svc_ref, recipient_role="superuser",
+                total_amount=total, commission_percentage=Decimal("10.00"),
+                commission_amount=platform_comm, payout_status="approved",
+            )
+        CommissionProfile.objects.create(
+            vendor=enq.provider_profile.user, order_ref=None, order_id=svc_ref, recipient_role="seller",
+            total_amount=total, commission_percentage=Decimal("90.00"),
+            commission_amount=provider_share, payout_status="pending",
+        )
+        try:
+            FinancePortalService.credit_loyalty_points(enq.sender, max(1, int(float(total) * 0.01)), f"Service Reward {svc_ref}")
+        except Exception:
+            pass
     @staticmethod
     def send_enquiry(user, prof, msg, booking_date=None, booking_slot=""):
         enq = SkillEnquiry.objects.create(
@@ -38,6 +70,8 @@ class ServicePortalService:
                 enq.is_completed = True
         enq.replied_at = timezone.now()
         enq.save()
+        if enq.is_completed:
+            ServicePortalService._record_service_commission(enq)
         PushNotificationProfile.objects.create(
             user=enq.sender,
             title=f"Quote / Slot Update: {enq.provider_profile.skill_title}",
@@ -53,6 +87,8 @@ class ServicePortalService:
             if new_status == "completed":
                 enq.is_completed = True
             enq.save()
+            if enq.is_completed:
+                ServicePortalService._record_service_commission(enq)
         return enq
 
     @staticmethod
@@ -73,6 +109,12 @@ class ServicePortalService:
             city=city, pincode=pincode, delivery_scope=scope, delivery_locations=locs,
             approval_status="approved" if auto_approve else "pending", is_verified=auto_approve,
         )
+        from apps.professional_network.services.service_ai_helper import build_default_service_metadata
+        meta = build_default_service_metadata(skill_title, starting_fee)
+        prof.service_inclusions = meta['service_inclusions']
+        prof.service_exclusions = meta['service_exclusions']
+        prof.service_packages = meta['service_packages']
+        prof.save(update_fields=['service_inclusions', 'service_exclusions', 'service_packages'])
         ProviderAvailability.objects.get_or_create(profile=prof)
         return prof
 

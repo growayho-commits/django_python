@@ -138,3 +138,46 @@ def clone_existing_catalogue(
         stock_quantity=qty, is_in_stock=qty > 0,
     )
     return cloned
+
+
+@transaction.atomic
+def bulk_import_from_json_feed(feed_url: str, request_user, selected_owner_id: str = "", can_commission: bool = False) -> int:
+    """Inbound Bulk JSON Feed Sync: imports or updates multiple catalogues from a partner JSON feed."""
+    req = urllib.request.Request(feed_url, headers={"User-Agent": "Mozilla/5.0 HybridMarketplaceBulkSync/1.0"})
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        payload = json.loads(resp.read().decode("utf-8"))
+    items = payload if isinstance(payload, list) else (payload.get("catalogues") or payload.get("items") or [])
+    count = 0
+    for row in items[:25]:
+        name = str(row.get("name") or row.get("title") or "").strip()
+        if not name:
+            continue
+        ai = analyze_catalogue_input(hint_name=name)
+        cat = CoreCatalogProfile.objects.filter(name=name, owner=request_user).first()
+        if cat:
+            cat.base_price = row.get("base_price") or row.get("price") or cat.base_price
+            cat.last_synced_at = timezone.now()
+            cat.save(update_fields=["base_price", "last_synced_at"])
+        else:
+            cat = CoreCatalogProfile(
+                name=name,
+                category_id=ai.get("category_id") or None,
+                description=str(row.get("description") or ai.get("description") or ""),
+                key_features=ai.get("key_features") or [],
+                in_box_contents=ai.get("in_box_contents") or "",
+                hsn_sac_code=str(row.get("hsn_sac_code") or ai.get("hsn_sac_code") or "9999"),
+                gst_percentage=row.get("gst_percentage") or ai.get("gst_percentage") or 18.0,
+                base_price=row.get("base_price") or row.get("price") or 499.00,
+                mrp_price=row.get("mrp_price") or row.get("base_price") or row.get("price") or 599.00,
+                external_source_url=feed_url,
+                last_synced_at=timezone.now(),
+                approval_status="approved" if request_user.is_superuser else "pending",
+            )
+            CatalogueWorkspaceService.assign_catalogue_owner_and_channel(cat, request_user, selected_owner_id, can_commission)
+            cat.save()
+            img_u = str(row.get("image") or row.get("image_url") or "").strip()
+            if img_u:
+                CatalogMediaProfile.objects.create(catalogue=cat, media_type="image", media_url=img_u, alt_text=name, is_primary=True)
+            InventoryProfile.objects.create(catalogue=cat, sku=cat.sku, owner=cat.owner or request_user, stock_quantity=int(row.get("stock") or 20), is_in_stock=True)
+        count += 1
+    return count
