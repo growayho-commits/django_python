@@ -30,8 +30,15 @@ class CartCheckoutService:
             min_qty = catalogue.min_order_quantity or 1
             qty = max(min_qty, int(entry.get("quantity") or min_qty))
             pricing = CataloguePricingCalculatorService.calculate_price_breakdown(catalogue, quantity=qty)
-            line_total = Decimal(str(pricing["final_total"]))
-            unit_price = Decimal(str(pricing["unit_price"]))
+            line_total = Decimal(str(pricing.get("final_total") or (catalogue.base_price * qty)))
+            raw_unit = (
+                pricing.get("unit_price")
+                or pricing.get("effective_unit_price")
+                or pricing.get("adjusted_unit_price")
+                or (line_total / max(1, qty))
+            )
+            unit_price = Decimal(str(raw_unit))
+            gst_amount = Decimal(str(pricing.get("gst_amount") or 0))
 
             items.append({
                 "cart_key": cart_key,
@@ -39,7 +46,7 @@ class CartCheckoutService:
                 "variant_label": entry.get("variant_label", ""),
                 "quantity": qty,
                 "unit_price": unit_price,
-                "gst_amount": Decimal(str(pricing["gst_amount"])),
+                "gst_amount": gst_amount,
                 "line_total": line_total,
             })
             subtotal += line_total
