@@ -33,7 +33,7 @@
                     <td class="py-3 px-3 text-xs text-slate-500">{{ ord.created_at|date:"d M Y, H:i" }}</td>
                     <td class="py-3 px-3 font-bold text-emerald-600">&#8377;{{ ord.total_amount }}</td>
                     <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-indigo-50 text-indigo-700">{{ ord.get_status_display }}</span></td>
-                    <td class="py-3 px-3"><a href="{% url 'orders:order_detail' ord.pk %}" class="text-xs font-bold text-amber-600 hover:underline">View Receipt</a></td>
+                    <td class="py-3 px-3"><a href="{% url 'marketing_leads:orders:order_detail' ord.pk %}" class="text-xs font-bold text-amber-600 hover:underline">View Receipt</a></td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -63,7 +63,7 @@
                     <td class="py-3 px-3 text-xs">{{ ord.user.email }}</td>
                     <td class="py-3 px-3 font-bold text-emerald-600">&#8377;{{ ord.total_amount }}</td>
                     <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-amber-50 text-amber-700">{{ ord.get_status_display }}</span></td>
-                    <td class="py-3 px-3"><a href="{% url 'orders:order_detail' ord.pk %}" class="text-xs font-bold text-indigo-600 hover:underline">Manage Order</a></td>
+                    <td class="py-3 px-3"><a href="{% url 'marketing_leads:orders:order_detail' ord.pk %}" class="text-xs font-bold text-indigo-600 hover:underline">Manage Order</a></td>
                 </tr>
                 {% endfor %}
             </tbody>
