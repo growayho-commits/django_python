@@ -46,9 +46,44 @@
     <!-- Add New Catalogue Form (Seller / Merchant / Superuser) -->
     {% if can_create %}
     <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-        <h3 class="text-lg font-bold text-slate-900 dark:text-slate-100 mb-4">Add New Unique Catalogue</h3>
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h3 class="text-lg font-bold text-slate-900 dark:text-slate-100">3-Way Smart Catalogue Onboarding</h3>
+            <div class="inline-flex flex-wrap gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs font-bold">
+                <button type="button" onclick="switchOnboardTab('ai')" id="tabBtnAi" class="px-3 py-1.5 rounded-lg bg-slate-900 text-amber-400 cursor-pointer">1. Photo / AI 2.0</button>
+                <button type="button" onclick="switchOnboardTab('url')" id="tabBtnUrl" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 cursor-pointer">2. External URL &amp; Sync</button>
+                <button type="button" onclick="switchOnboardTab('clone')" id="tabBtnClone" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 cursor-pointer">3. Map Existing Catalogue</button>
+            </div>
+        </div>
 
-        <form method="POST" class="space-y-5">
+        <!-- Option 2: External Website URL Import -->
+        <div id="onboardUrlPanel" class="hidden mb-5 p-4 rounded-2xl bg-sky-50/70 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 space-y-2">
+            <p class="text-xs font-extrabold text-sky-900 dark:text-sky-300"><i class="fa-solid fa-link mr-1"></i> Import &amp; Sync from External Website URL / JSON Feed</p>
+            <div class="flex flex-wrap gap-2">
+                <input type="url" id="extImportUrlInput" placeholder="https://example.com/catalogue-page" class="flex-1 min-w-[220px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+                <button type="button" id="extImportBtn" onclick="runExternalUrlImport()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold cursor-pointer">Fetch &amp; Auto-Fill</button>
+            </div>
+        </div>
+
+        <!-- Option 3: 1-Click Map / Clone Existing Marketplace Catalogue -->
+        <form id="onboardClonePanel" method="POST" class="hidden mb-5 p-4 rounded-2xl bg-emerald-50/70 dark:bg-slate-800 border border-emerald-200 dark:border-slate-700 space-y-3">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="clone_existing">
+            <p class="text-xs font-extrabold text-emerald-900 dark:text-emerald-300"><i class="fa-solid fa-copy mr-1"></i> Already Listed? Map Existing Catalogue (Copies Photos, Specs, Features &amp; HSN automatically)</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
+                <select name="source_catalogue_id" required class="lg:col-span-2 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold">
+                    <option value="">-- Select Approved Catalogue to Map --</option>
+                    {% for mc in mappable_catalogues %}
+                    <option value="{{ mc.id }}">{{ mc.name }} (&#8377;{{ mc.base_price }} | {{ mc.sku }})</option>
+                    {% endfor %}
+                </select>
+                <input type="number" step="0.01" name="clone_base_price" placeholder="Your Selling Price (&#8377;)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <input type="number" step="0.01" name="clone_mrp_price" placeholder="MRP (Optional)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <input type="number" name="clone_stock" value="25" min="0" placeholder="Your Stock" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+            </div>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">1-Click Map &amp; List Catalogue</button>
+        </form>
+
+        <form id="mainCreateForm" method="POST" enctype="multipart/form-data" class="space-y-5">
             {% csrf_token %}
             {% if form.errors %}
             <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
@@ -221,6 +256,44 @@
                 </label>
             </div>
 
+            <!-- World #1 Highlights, Warranty, In-Box & B2B Fields -->
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3 text-xs">
+                <p class="font-extrabold text-slate-800 dark:text-amber-300"><i class="fa-solid fa-award mr-1"></i> Key Features, Warranty &amp; Global B2B/B2C Details</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Key Features / Highlights (One per line)</label>
+                        <textarea name="key_features_text" id="keyFeaturesInput" rows="3" placeholder="100% Breathable Mesh&#10;6 Months Brand Warranty" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"></textarea>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">What&#39;s in the Box</label>
+                            <input type="text" name="in_box_contents" id="inBoxInput" placeholder="1 Unit, Warranty Card" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Warranty Summary</label>
+                            <input type="text" name="warranty_summary" id="warrantyInput" value="6 Months Standard Warranty" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Return Policy</label>
+                            <input type="text" name="return_policy" id="returnPolicyInput" value="7 Days Replacement" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Country of Origin</label>
+                            <input type="text" name="country_of_origin" value="India" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                    <input type="text" name="certifications" placeholder="Certifications (ISO, BIS, FSSAI)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <input type="number" name="lead_time_days" value="2" min="1" title="Dispatch Lead Time (Days)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <input type="text" name="search_tags" id="searchTagsInput" placeholder="Search Tags (comma separated)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <input type="url" name="external_source_url" id="externalSourceUrlInput" placeholder="External Sync URL (Optional)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+                </div>
+                <label class="inline-flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-300">
+                    <input type="checkbox" name="sample_available" class="rounded"> B2B Sample Order Available (1 Pc)
+                </label>
+            </div>
+
             <button type="submit" class="px-6 py-2.5 bg-slate-900 dark:bg-amber-500 hover:bg-black dark:hover:bg-amber-400 text-amber-400 dark:text-slate-950 font-bold text-sm rounded-xl transition cursor-pointer">
                 Save Catalogue
             </button>
@@ -288,6 +361,12 @@
                                class="inline-block px-3 py-1.5 bg-slate-800 hover:bg-black text-amber-400 text-xs font-bold rounded-lg transition">
                                 Stock / Variants / Media
                             </a>
+                            {% if cat.external_source_url %}
+                            <form method="POST" action="{% url 'catalogs:core_catalogs:sync_external_catalogue' cat.pk %}" class="inline">
+                                {% csrf_token %}
+                                <button type="submit" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-lg cursor-pointer">Sync Now</button>
+                            </form>
+                            {% endif %}
                         </div>
                         {% if can_commission %}
                         <form method="POST" action="{% url 'catalogs:core_catalogs:approve_catalogue' cat.pk %}" class="inline-flex gap-1">
@@ -351,6 +430,49 @@ window.setWsView = function(mode) {
 document.addEventListener('DOMContentLoaded', function() {
     if (localStorage.getItem('hm_ws_view') === 'grid') window.setWsView('grid');
 });
+
+window.switchOnboardTab = function(tab) {
+    document.getElementById("onboardUrlPanel").classList.toggle("hidden", tab !== "url");
+    document.getElementById("onboardClonePanel").classList.toggle("hidden", tab !== "clone");
+    document.getElementById("mainCreateForm").classList.toggle("hidden", tab === "clone");
+    ["Ai", "Url", "Clone"].forEach(k => {
+        const b = document.getElementById("tabBtn" + k);
+        if (!b) return;
+        const active = k.toLowerCase() === tab;
+        b.className = active ? "px-3 py-1.5 rounded-lg bg-slate-900 text-amber-400 cursor-pointer" : "px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 cursor-pointer";
+    });
+};
+
+window.runExternalUrlImport = async function() {
+    const url = (document.getElementById("extImportUrlInput").value || "").trim();
+    if (!url) return alert("Enter an external website URL.");
+    const btn = document.getElementById("extImportBtn");
+    btn.disabled = true; btn.textContent = "Fetching...";
+    try {
+        const res = await fetch(`{% url 'catalogs:core_catalogs:external_url_import_api' %}?url=${encodeURIComponent(url)}`);
+        const data = await res.json();
+        if (!res.ok) return alert(data.error || "Import failed");
+        const setVal = (sel, v) => { const el = document.querySelector(sel); if (el && v) el.value = v; };
+        setVal('input[name="name"]', data.name);
+        setVal('input[name="hsn_sac_code"]', data.hsn_sac_code);
+        setVal('input[name="gst_percentage"]', data.gst_percentage);
+        setVal('textarea[name="description"]', data.description);
+        if (data.price) setVal('input[name="base_price"]', data.price);
+        if (data.external_source_url) document.getElementById("externalSourceUrlInput").value = data.external_source_url;
+        if (data.image_url) document.getElementById("mediaUrlsInput").value = data.image_url;
+        if (Array.isArray(data.key_features)) document.getElementById("keyFeaturesInput").value = data.key_features.join("\n");
+        if (data.in_box_contents) document.getElementById("inBoxInput").value = data.in_box_contents;
+        if (data.search_tags) document.getElementById("searchTagsInput").value = data.search_tags;
+        if (Array.isArray(data.specifications) && data.specifications.length) {
+            const c = document.getElementById("specsContainer");
+            c.innerHTML = "";
+            data.specifications.forEach(s => addSpecRow(s.group || "General", s.key || "", s.value || ""));
+        }
+        switchOnboardTab("ai");
+    } finally {
+        btn.disabled = false; btn.textContent = "Fetch & Auto-Fill";
+    }
+};
 </script>
 {% endblock %}
 
@@ -545,6 +667,22 @@ window.runAiCatalogueFill = async function() {
         if (data.uploaded_image_url && mediaBox) {
             const cur = mediaBox.value.trim();
             mediaBox.value = cur ? (cur + "\n" + data.uploaded_image_url) : data.uploaded_image_url;
+        }
+
+        if (Array.isArray(data.key_features) && document.getElementById("keyFeaturesInput")) {
+            document.getElementById("keyFeaturesInput").value = data.key_features.join("\n");
+        }
+        if (data.in_box_contents && document.getElementById("inBoxInput")) document.getElementById("inBoxInput").value = data.in_box_contents;
+        if (data.warranty_summary && document.getElementById("warrantyInput")) document.getElementById("warrantyInput").value = data.warranty_summary;
+        if (data.return_policy && document.getElementById("returnPolicyInput")) document.getElementById("returnPolicyInput").value = data.return_policy;
+        if (data.search_tags && document.getElementById("searchTagsInput")) document.getElementById("searchTagsInput").value = data.search_tags;
+        if (data.external_source_url && document.getElementById("externalSourceUrlInput")) document.getElementById("externalSourceUrlInput").value = data.external_source_url;
+        if (data.image_url && mediaBox && !mediaBox.value.includes(data.image_url)) {
+            mediaBox.value = mediaBox.value.trim() ? (mediaBox.value.trim() + "\n" + data.image_url) : data.image_url;
+        }
+        if (data.price) {
+            const bp = document.querySelector('input[name="base_price"]');
+            if (bp && (!bp.value || bp.value === "0" || bp.value === "0.00")) bp.value = data.price;
         }
 
         if (Array.isArray(data.specifications) && data.specifications.length) {

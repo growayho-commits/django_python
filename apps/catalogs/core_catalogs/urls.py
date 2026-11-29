@@ -9,11 +9,13 @@ from .views.catalogue_portal_views import (
     catalogue_workspace_view,
     category_autocomplete_api,
     configure_catalogue_pricing_view,
+    external_url_import_api,
     manage_bundles_view,
     manage_catalogue_details_view,
     manage_categories_view,
     my_wishlist_view,
     submit_catalogue_review_view,
+    sync_external_catalogue_view,
     toggle_wishlist_view,
 )
 
@@ -29,6 +31,8 @@ urlpatterns = [
     path('wishlist/', my_wishlist_view, name='my_wishlist'),
     path('configure-pricing/<int:pk>/', configure_catalogue_pricing_view, name='configure_catalogue_pricing'),
     path('ai-analyze/', ai_analyze_catalogue_api, name='ai_analyze_catalogue_api'),
+    path('external-import/', external_url_import_api, name='external_url_import_api'),
+    path('sync/<int:pk>/', sync_external_catalogue_view, name='sync_external_catalogue'),
     path('approve/<int:pk>/', approve_catalogue_view, name='approve_catalogue'),
     path('marketplace/', catalogue_marketplace_view, name='catalogue_marketplace'),
     path('marketplace/<int:pk>/', catalogue_detail_view, name='catalogue_detail'),

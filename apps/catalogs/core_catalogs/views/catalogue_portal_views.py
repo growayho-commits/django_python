@@ -21,3 +21,5 @@ from .action_portal_views import (
     submit_catalogue_review_view,
     toggle_wishlist_view,
 )
+
+from .onboarding_api_views import external_url_import_api, sync_external_catalogue_view  # noqa: F401

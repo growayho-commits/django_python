@@ -13,6 +13,7 @@ from apps.catalogs.core_catalogs.models.core_catalog_models import CoreCatalogPr
 from apps.catalogs.core_catalogs.selectors.catalogue_portal_selectors import CataloguePortalSelector
 from apps.catalogs.core_catalogs.selectors.core_catalog_selectors import CoreCatalogSelector
 from apps.catalogs.core_catalogs.services.ai_catalogue_analyzer import analyze_catalogue_input
+from apps.catalogs.core_catalogs.services.catalogue_onboarding_service import clone_existing_catalogue
 from apps.catalogs.core_catalogs.services.catalogue_portal_service import CataloguePortalService
 from apps.catalogs.core_catalogs.services.delivery_coverage_service import CatalogueDeliveryCoverageService
 from apps.catalogs.core_catalogs.services.india_locations import INDIA_STATE_DISTRICTS
@@ -44,6 +45,23 @@ def catalogue_workspace_view(request):
     merchant_owners, seller_owners = CataloguePortalSelector.get_merchant_and_seller_owners() if can_commission else ([], [])
 
     if request.method == "POST" and can_create:
+        if request.POST.get("action") == "clone_existing":
+            raw_locs = request.POST.get("delivery_locations_text", "")
+            locs = [loc.strip() for loc in raw_locs.split(",") if loc.strip()]
+            cloned = clone_existing_catalogue(
+                source_id=request.POST.get("source_catalogue_id"),
+                request_user=request.user,
+                selected_owner_id=request.POST.get("owner_id", "").strip(),
+                can_commission=can_commission,
+                base_price=request.POST.get("clone_base_price") or None,
+                mrp_price=request.POST.get("clone_mrp_price") or None,
+                stock_qty=int(request.POST.get("clone_stock") or 20),
+                delivery_scope=request.POST.get("clone_delivery_scope", ""),
+                delivery_locations=locs,
+            )
+            messages.success(request, f"Mapped '{cloned.name}' ({cloned.sku}) to your workspace!")
+            return redirect("catalogs:core_catalogs:catalogue_workspace")
+
         form = CoreCatalogForm(request.POST)
         if form.is_valid():
             catalogue = form.save(commit=False)
@@ -52,6 +70,17 @@ def catalogue_workspace_view(request):
             )
             raw_locations = request.POST.get("delivery_locations_text", "")
             catalogue.delivery_locations = [loc.strip() for loc in raw_locations.split(",") if loc.strip()]
+            kf_raw = request.POST.get("key_features_text", "")
+            catalogue.key_features = [ln.strip() for ln in kf_raw.splitlines() if ln.strip()][:8]
+            catalogue.in_box_contents = request.POST.get("in_box_contents", "").strip()
+            catalogue.warranty_summary = request.POST.get("warranty_summary", "").strip() or "6 Months Standard Warranty"
+            catalogue.return_policy = request.POST.get("return_policy", "").strip() or "7 Days Replacement"
+            catalogue.country_of_origin = request.POST.get("country_of_origin", "").strip() or "India"
+            catalogue.certifications = request.POST.get("certifications", "").strip()
+            catalogue.lead_time_days = max(1, int(request.POST.get("lead_time_days") or 2))
+            catalogue.sample_available = bool(request.POST.get("sample_available"))
+            catalogue.search_tags = request.POST.get("search_tags", "").strip()
+            catalogue.external_source_url = request.POST.get("external_source_url", "").strip()
             catalogue.approval_status = "approved" if request.user.is_superuser else "pending"
             catalogue.save()
             CataloguePortalService.save_inline_catalogue_extras(
@@ -79,6 +108,7 @@ def catalogue_workspace_view(request):
         "india_locations": INDIA_STATE_DISTRICTS,
         "form": form,
         "catalogues": catalogues,
+        "mappable_catalogues": CoreCatalogSelector.get_approved_marketplace_catalogues().order_by("-id")[:60],
     })
 
 
