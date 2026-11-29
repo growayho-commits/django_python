@@ -49,7 +49,7 @@ def manage_coupons_view(request):
             coupon.save(update_fields=["is_active"])
             messages.info(request, f"Coupon '{coupon.code}' status updated.")
 
-        return redirect("coupons_discounts:manage_coupons")
+        return redirect("marketing_leads:coupons_discounts:manage_coupons")
 
     coupons = CouponPortalSelector.get_all_coupons()
     return render(request, "coupons_discounts/manage_coupons.html", {

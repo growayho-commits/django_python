@@ -44,7 +44,7 @@ def checkout_portal_view(request):
                     payment_method=payment_method,
                 )
                 messages.success(request, f"Order {order.order_number} placed successfully!")
-                return redirect("orders:order_detail", pk=order.pk)
+                return redirect("marketing_leads:orders:order_detail", pk=order.pk)
             except ValueError as exc:
                 messages.error(request, str(exc))
 

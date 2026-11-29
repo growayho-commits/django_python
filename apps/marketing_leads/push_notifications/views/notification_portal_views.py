@@ -39,7 +39,7 @@ def notifications_inbox_view(request):
                 NotificationPortalService.send_notification(recipient, title, message)
                 messages.success(request, "Notification sent successfully.")
 
-        return redirect("push_notifications:notifications_inbox")
+        return redirect("marketing_leads:push_notifications:notifications_inbox")
 
     notifications = NotificationPortalSelector.get_inbox_notifications(request.user)
 

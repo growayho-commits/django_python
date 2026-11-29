@@ -56,7 +56,7 @@ def my_cart_view(request):
             request.session.modified = True
             messages.info(request, "Coupon removed.")
 
-        return redirect("carts:my_cart")
+        return redirect("marketing_leads:carts:my_cart")
 
     summary = CartCheckoutService.build_cart_summary(request)
     return render(request, "carts/my_cart.html", {"summary": summary})

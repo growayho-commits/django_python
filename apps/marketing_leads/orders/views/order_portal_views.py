@@ -45,7 +45,7 @@ def order_detail_view(request, pk):
 
     if not (is_buyer or can_update_status):
         messages.error(request, "Permission denied.")
-        return redirect("orders:my_orders")
+        return redirect("marketing_leads:orders:my_orders")
 
     if request.method == "POST" and can_update_status:
         new_status = request.POST.get("status", "").strip()
@@ -54,7 +54,7 @@ def order_detail_view(request, pk):
             order.status = new_status
             order.save(update_fields=["status"])
             messages.success(request, f"Order {order.order_number} status updated to {order.get_status_display()}.")
-        return redirect("orders:order_detail", pk=order.pk)
+        return redirect("marketing_leads:orders:order_detail", pk=order.pk)
 
     return render(request, "orders/order_detail.html", {
         "order": order,

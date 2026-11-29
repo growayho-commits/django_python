@@ -49,7 +49,7 @@ def rfq_leads_view(request):
                     LeadPortalService.update_lead_status(lead, new_status)
                     messages.success(request, f"Lead #{lead.id} marked as {lead.get_status_display()}.")
 
-        return redirect("customer_leads:rfq_leads")
+        return redirect("marketing_leads:customer_leads:rfq_leads")
 
     my_rfqs = LeadPortalSelector.get_my_rfqs(request.user)
     incoming_leads = LeadPortalSelector.get_incoming_leads(request.user, can_manage_all)
