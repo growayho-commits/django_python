@@ -50,7 +50,7 @@ class SuperuserPortalSelector:
     def get_guest_providers(limit=6):
         try:
             from apps.professional_network.profiles.models.skill_profile import ProfessionalProfile
-            return list(ProfessionalProfile.objects.select_related('availability', 'category').order_by('-id')[:limit])
+            return list(ProfessionalProfile.objects.select_related('availability', 'service_category').order_by('-id')[:limit])
         except Exception:
             return []
 

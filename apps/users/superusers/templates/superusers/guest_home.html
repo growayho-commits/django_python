@@ -126,7 +126,7 @@
                 {% endif %}
                 {% endwith %}
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-50 text-indigo-700">{{ prov.category.name|default:"Professional Service" }}</span>
+                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-50 text-indigo-700">{{ prov.service_category.name|default:"Professional Service" }}</span>
                     <div class="flex items-center gap-1.5">
                         {% if prov.availability and prov.availability.is_available and not prov.availability.is_on_leave %}
                         <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800">
