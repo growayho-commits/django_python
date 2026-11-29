@@ -12,7 +12,7 @@
 {% endblock %}
 
 {% block body_content %}
-<div class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-4 space-y-6">
+<div class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-3 pb-20 md:pb-6 space-y-4">
 
     <!-- Breadcrumb -->
     <div class="flex items-center justify-between gap-2 text-xs">
@@ -48,7 +48,7 @@
             </div>
 
             <!-- Main Visual Stage -->
-            <div id="visualStage" class="stage-3d zoom-wrap relative bg-gradient-to-br from-slate-100 to-amber-50/50 dark:from-slate-800 dark:to-slate-950 rounded-2xl border border-slate-200 dark:border-slate-700 h-64 sm:h-80 lg:h-[400px] flex items-center justify-center overflow-hidden select-none">
+            <div id="visualStage" class="stage-3d zoom-wrap relative bg-gradient-to-br from-slate-100 to-amber-50/50 dark:from-slate-800 dark:to-slate-950 rounded-2xl border border-slate-200 dark:border-slate-700 h-56 sm:h-72 lg:h-[360px] flex items-center justify-center overflow-hidden select-none">
                 <div id="viewer3DCard" class="viewer-card-3d w-full h-full flex items-center justify-center">
                     <img id="mainStageImg" src="{% if medias %}{{ medias.0.media_url }}{% endif %}" alt="{{ catalogue.name }}"
                          class="{% if not medias %}hidden{% endif %} zoom-img w-full h-full object-contain p-2 pointer-events-none">
@@ -186,7 +186,7 @@
                 {% endif %}
 
                 <!-- Add to Cart Form -->
-                <form action="{% url 'catalogs:core_catalogs:add_to_cart_session' catalogue.pk %}" method="POST" class="grid grid-cols-2 sm:flex sm:items-center gap-2.5 pt-1">
+                <form id="catBuyForm" action="{% url 'catalogs:core_catalogs:add_to_cart_session' catalogue.pk %}" method="POST" class="grid grid-cols-2 sm:flex sm:items-center gap-2.5 pt-1">
                     {% csrf_token %}
                     <div class="col-span-2 sm:w-auto flex items-center justify-between sm:justify-start border border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden bg-white dark:bg-slate-800 h-11">
                         <span class="px-3 text-xs font-bold text-slate-500">Qty</span>
@@ -224,15 +224,21 @@
         </div>
     </div>
 
-    <!-- Description & Specifications -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-2">
-            <h3 class="text-base font-extrabold text-slate-900 dark:text-slate-100"><i class="fa-solid fa-align-left text-amber-500 mr-1.5"></i> Catalogue Overview</h3>
-            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{{ catalogue.description|default:"Quality-verified marketplace catalogue."|linebreaksbr }}</p>
+    <!-- Compact Tabbed Specs, Overview & Reviews (Zero Long-Scroll) -->
+    <div id="reviewsSection" class="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+        <div class="flex flex-wrap items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5 text-xs font-extrabold">
+            <button type="button" id="cdTabSpecsBtn" onclick="switchCdTab('specs')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-amber-400 cursor-pointer">
+                <i class="fa-solid fa-table-list mr-1"></i> Specifications
+            </button>
+            <button type="button" id="cdTabDescBtn" onclick="switchCdTab('desc')" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">
+                <i class="fa-solid fa-align-left mr-1"></i> Overview
+            </button>
+            <button type="button" id="cdTabRevBtn" onclick="switchCdTab('rev')" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">
+                <i class="fa-solid fa-star text-amber-500 mr-1"></i> Reviews ({{ review_count }}) &middot; {{ avg_rating|default:"5.0" }}&#9733;
+            </button>
         </div>
 
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
-            <h3 class="text-base font-extrabold text-slate-900 dark:text-slate-100"><i class="fa-solid fa-table-list text-indigo-500 mr-1.5"></i> Technical Specifications</h3>
+        <div id="cdTabSpecs" class="space-y-3">
             {% if catalogue.in_box_contents %}
             <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs">
                 <span class="font-extrabold text-slate-700 dark:text-amber-300"><i class="fa-solid fa-box mr-1"></i> What&#39;s in the Box:</span>
@@ -255,60 +261,68 @@
             <p class="text-xs text-slate-400">Standard manufacturer specifications apply.</p>
             {% endif %}
         </div>
-    </div>
 
-    <!-- Ratings & Customer Reviews -->
-    <div id="reviewsSection" class="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">
-                <i class="fa-solid fa-star text-amber-500 mr-1.5"></i> Ratings &amp; Reviews ({{ review_count }})
-            </h3>
-            <span class="px-3 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-sm font-black">
-                {{ avg_rating|default:"5.0" }} / 5.0
-            </span>
+        <div id="cdTabDesc" class="hidden">
+            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{{ catalogue.description|default:"Quality-verified marketplace catalogue."|linebreaksbr }}</p>
         </div>
 
-        <!-- Write a Review -->
-        <form method="POST" action="{% url 'catalogs:core_catalogs:submit_catalogue_review' catalogue.pk %}" class="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
-            {% csrf_token %}
-            <div class="sm:col-span-3">
-                <label class="block font-bold mb-1">Your Rating</label>
-                <select name="rating_score" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold">
+        <div id="cdTabRev" class="hidden space-y-4">
+            <form method="POST" action="{% url 'catalogs:core_catalogs:submit_catalogue_review' catalogue.pk %}" class="bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-xs">
+                {% csrf_token %}
+                <select name="rating_score" class="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold">
                     <option value="5">5 Stars - Excellent</option>
                     <option value="4">4 Stars - Good</option>
                     <option value="3">3 Stars - Average</option>
                     <option value="2">2 Stars - Fair</option>
                     <option value="1">1 Star - Poor</option>
                 </select>
-            </div>
-            <div class="sm:col-span-7">
-                <label class="block font-bold mb-1">Review Comment</label>
-                <input type="text" name="comment" required placeholder="Share quality, delivery &amp; value feedback..."
-                       class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
-            </div>
-            <div class="sm:col-span-2 flex items-end">
-                <button type="submit" class="w-full py-2 px-3 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-extrabold rounded-xl cursor-pointer">
-                    Post Review
-                </button>
-            </div>
-        </form>
-
-        <!-- Review List -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {% for rev in reviews %}
-            <div class="p-3.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 space-y-1">
-                <div class="flex items-center justify-between text-xs">
-                    <span class="font-bold text-slate-800 dark:text-slate-200">{{ rev.reviewer_name }}</span>
-                    <span class="px-2 py-0.5 rounded bg-emerald-600 text-white font-extrabold text-[10px]">{{ rev.rating_score }} &#9733;</span>
+                <input type="text" name="comment" required placeholder="Share quality, delivery &amp; value feedback..." class="sm:col-span-7 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <button type="submit" class="sm:col-span-2 py-2 px-3 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-extrabold rounded-xl cursor-pointer">Post</button>
+            </form>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {% for rev in reviews %}
+                <div class="p-3 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 space-y-1">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-bold text-slate-800 dark:text-slate-200">{{ rev.reviewer_name }}</span>
+                        <span class="px-2 py-0.5 rounded bg-emerald-600 text-white font-extrabold text-[10px]">{{ rev.rating_score }} &#9733;</span>
+                    </div>
+                    <p class="text-xs text-slate-600 dark:text-slate-300">{{ rev.comment }}</p>
                 </div>
-                <p class="text-xs text-slate-600 dark:text-slate-300">{{ rev.comment }}</p>
+                {% empty %}
+                <p class="text-xs text-slate-400 col-span-full">Be the first to rate and review this catalogue!</p>
+                {% endfor %}
             </div>
-            {% empty %}
-            <p class="text-xs text-slate-400 col-span-full">Be the first to rate and review this catalogue!</p>
-            {% endfor %}
         </div>
     </div>
 </div>
+
+<!-- Mobile Sticky Bottom Buy Bar (Flipkart / Meesho Style) -->
+<div class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-3 py-2 flex items-center justify-between gap-2 shadow-lg">
+    <div class="shrink-0">
+        <p class="text-[10px] text-slate-400 font-bold">Total</p>
+        <p class="text-sm font-black text-slate-900 dark:text-emerald-400">&#8377;{{ breakdown.final_total }}</p>
+    </div>
+    <button type="button" onclick="document.getElementById('catBuyForm').submit()" class="flex-1 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs">
+        <i class="fa-solid fa-cart-plus mr-1"></i> Add to Cart
+    </button>
+    <button type="button" onclick="const f=document.getElementById('catBuyForm'); const h=document.createElement('input'); h.type='hidden'; h.name='buy_now'; h.value='1'; f.appendChild(h); f.submit();" class="flex-1 py-2.5 rounded-xl bg-slate-900 dark:bg-emerald-500 text-amber-400 dark:text-slate-950 font-black text-xs">
+        <i class="fa-solid fa-bolt mr-1"></i> Buy Now
+    </button>
+</div>
+
+<script>
+function switchCdTab(tab) {
+    ["Specs", "Desc", "Rev"].forEach(k => {
+        const panel = document.getElementById("cdTab" + k);
+        const btn = document.getElementById("cdTab" + k + "Btn");
+        const active = k.toLowerCase() === tab;
+        if (panel) panel.classList.toggle("hidden", !active);
+        if (btn) btn.className = active
+            ? "px-3 py-1.5 rounded-lg bg-slate-900 text-amber-400 cursor-pointer"
+            : "px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer";
+    });
+}
+</script>
 {% endblock %}
 
 {% block extra_js %}
