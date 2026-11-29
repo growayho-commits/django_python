@@ -1,3 +1,4 @@
+from apps.marketing_leads.push_notifications.selectors.portal_selectors import NotificationPortalSelector
 # apps/marketing_leads/push_notifications/views/notification_views.py
 
 from rest_framework import viewsets, permissions
@@ -11,5 +12,5 @@ class PushNotificationViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         if user.is_staff:
-            return PushNotificationProfile.objects.all()
-        return PushNotificationProfile.objects.filter(user=user)
+            return NotificationPortalSelector.get_notifications_for_user(self.request.user)
+        return NotificationPortalSelector.get_notifications_for_user(user)

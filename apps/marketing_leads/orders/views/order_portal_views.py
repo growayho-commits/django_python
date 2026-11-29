@@ -1,3 +1,4 @@
+from apps.marketing_leads.orders.selectors.portal_selectors import OrderPortalSelector
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
@@ -14,11 +15,11 @@ def my_orders_view(request):
     if request.user.is_superuser:
         current_role = "superuser"
 
-    my_orders = OrderProfile.objects.filter(user=request.user).prefetch_related("items__catalogue").order_by("-created_at")
+    my_orders = OrderPortalSelector.get_my_orders(request.user)
 
     incoming_orders = []
     if current_role == "superuser":
-        incoming_orders = OrderProfile.objects.prefetch_related("items__catalogue").order_by("-created_at")
+        incoming_orders = OrderPortalSelector.get_incoming_orders(request.user, True)
     elif current_role in {"seller", "merchant", "executive"}:
         incoming_orders = (
             OrderProfile.objects.filter(items__catalogue__owner=request.user)
@@ -37,7 +38,7 @@ def my_orders_view(request):
 @login_required
 def order_detail_view(request, pk):
     """Order detail receipt & status management."""
-    order = get_object_or_404(OrderProfile.objects.prefetch_related("items__catalogue"), pk=pk)
+    order = OrderPortalSelector.get_order_detail(pk)
     is_buyer = order.user_id == request.user.id
     is_seller_owner = order.items.filter(catalogue__owner=request.user).exists()
     can_update_status = request.user.is_superuser or is_seller_owner

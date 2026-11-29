@@ -109,9 +109,7 @@ class CoreCatalogProfile(models.Model):
             base_slug = slugify(self.name)[:230] or 'catalogue'
             candidate = base_slug
             counter = 1
-            while CoreCatalogProfile.objects.filter(slug=candidate).exclude(pk=self.pk).exists():
-                candidate = f"{base_slug}-{counter}"
-                counter += 1
+            candidate = f"{base_slug}-{uuid.uuid4().hex[:6]}"
             self.slug = candidate
 
         if not self.sku:

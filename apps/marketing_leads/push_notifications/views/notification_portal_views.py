@@ -1,3 +1,5 @@
+from apps.marketing_leads.push_notifications.selectors.portal_selectors import NotificationPortalSelector
+from apps.marketing_leads.push_notifications.services.portal_services import NotificationPortalService
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
@@ -24,28 +26,22 @@ def notifications_inbox_view(request):
             notif.save(update_fields=["is_read"])
 
         elif action == "mark_all_read":
-            PushNotificationProfile.objects.filter(user=request.user, is_read=False).update(is_read=True)
+            NotificationPortalService.mark_all_read(request.user)
             messages.success(request, "All personal notifications marked as read.")
 
         elif action == "send_notification" and can_broadcast:
             title = request.POST.get("title", "").strip()
             message = request.POST.get("message", "").strip()
             recipient_email = request.POST.get("recipient_email", "").strip()
-            recipient = CoreUser.objects.filter(email__iexact=recipient_email).first() if recipient_email else None
+            recipient = NotificationPortalSelector.get_recipient_by_email(recipient_email)
 
             if title and message:
-                PushNotificationProfile.objects.create(
-                    user=recipient,
-                    title=title,
-                    message=message,
-                )
+                NotificationPortalService.send_notification(recipient, title, message)
                 messages.success(request, "Notification sent successfully.")
 
         return redirect("push_notifications:notifications_inbox")
 
-    notifications = PushNotificationProfile.objects.filter(
-        Q(user=request.user) | Q(user__isnull=True)
-    ).order_by("-sent_at")
+    notifications = NotificationPortalSelector.get_inbox_notifications(request.user)
 
     return render(request, "push_notifications/notifications_inbox.html", {
         "notifications": notifications,

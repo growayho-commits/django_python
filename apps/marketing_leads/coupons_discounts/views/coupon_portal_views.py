@@ -1,3 +1,5 @@
+from apps.marketing_leads.coupons_discounts.selectors.portal_selectors import CouponPortalSelector
+from apps.marketing_leads.coupons_discounts.services.portal_services import CouponPortalService
 from datetime import timedelta
 
 from django.contrib import messages
@@ -15,7 +17,8 @@ def _can_manage_coupons(user) -> bool:
     if user.is_superuser:
         return True
     if get_user_current_role(user) == "executive":
-        exec_profile = ExecutiveProfile.objects.filter(user=user).first()
+        return CouponPortalSelector.is_marketing_executive(user)
+    exec_profile = None
         activities = set(getattr(exec_profile, "assigned_activities", []) or [])
         return "marketing_leads" in activities
     return False
@@ -38,15 +41,7 @@ def manage_coupons_view(request):
 
             if code:
                 try:
-                    CouponDiscountProfile.objects.create(
-                        code=code,
-                        discount_type=discount_type,
-                        discount_value=discount_value,
-                        min_purchase_amount=min_purchase,
-                        is_active=True,
-                        valid_from=now,
-                        valid_until=now + timedelta(days=days_valid),
-                    )
+                    CouponPortalService.create_coupon(code, discount_type, discount_value, min_purchase, days_valid)
                     messages.success(request, f"Coupon '{code}' created for {days_valid} days.")
                 except IntegrityError:
                     messages.error(request, f"Coupon code '{code}' already exists.")
@@ -59,7 +54,7 @@ def manage_coupons_view(request):
 
         return redirect("coupons_discounts:manage_coupons")
 
-    coupons = CouponDiscountProfile.objects.all().order_by("-created_at")
+    coupons = CouponPortalSelector.get_all_coupons()
     return render(request, "coupons_discounts/manage_coupons.html", {
         "coupons": coupons,
         "can_manage": can_manage,

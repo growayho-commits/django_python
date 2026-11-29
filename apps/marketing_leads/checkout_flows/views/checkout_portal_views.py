@@ -1,3 +1,4 @@
+from apps.marketing_leads.checkout_flows.selectors.portal_selectors import CheckoutPortalSelector
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
@@ -14,7 +15,7 @@ def checkout_portal_view(request):
         messages.warning(request, "Your cart is empty. Add catalogues before checking out.")
         return redirect("catalogs:core_catalogs:catalogue_marketplace")
 
-    default_addr = UserAddress.objects.filter(user=request.user).order_by("-is_default", "-id").first()
+    default_addr = CheckoutPortalSelector.get_default_address(request.user)
     prefill_address = ""
     if default_addr:
         parts = [

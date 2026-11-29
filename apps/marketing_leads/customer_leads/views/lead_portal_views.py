@@ -1,3 +1,5 @@
+from apps.marketing_leads.customer_leads.selectors.portal_selectors import LeadPortalSelector
+from apps.marketing_leads.customer_leads.services.portal_services import LeadPortalService
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
@@ -13,7 +15,8 @@ def _can_manage_all_leads(user) -> bool:
     if user.is_superuser:
         return True
     if get_user_current_role(user) == "executive":
-        exec_profile = ExecutiveProfile.objects.filter(user=user).first()
+        return LeadPortalSelector.is_marketing_executive(user)
+    exec_profile = None
         activities = set(getattr(exec_profile, "assigned_activities", []) or [])
         return "marketing_leads" in activities
     return False
@@ -29,7 +32,7 @@ def rfq_leads_view(request):
 
         if action == "submit_rfq":
             catalogue_id = request.POST.get("catalogue_id") or None
-            catalogue = CoreCatalogProfile.objects.filter(pk=catalogue_id).first() if catalogue_id else None
+            catalogue = LeadPortalSelector.get_catalogue_by_id(catalogue_id)
             full_name = request.POST.get("full_name", "").strip() or (request.user.get_full_name() or request.user.email)
             email = request.POST.get("email", "").strip() or request.user.email
             phone = request.POST.get("phone_number", "").strip() or getattr(request.user, "phone_number", "")
@@ -37,24 +40,7 @@ def rfq_leads_view(request):
             target_price = request.POST.get("target_unit_price") or None
             notes = request.POST.get("notes", "").strip()
 
-            lead = CustomerLeadProfile.objects.create(
-                user=request.user,
-                catalogue=catalogue,
-                full_name=full_name,
-                email=email,
-                phone_number=phone,
-                requested_quantity=qty,
-                target_unit_price=target_price,
-                notes=notes,
-                status="new",
-                source="B2B RFQ",
-            )
-            if catalogue and catalogue.owner and catalogue.owner_id != request.user.id:
-                PushNotificationProfile.objects.create(
-                    user=catalogue.owner,
-                    title=f"New B2B RFQ for {catalogue.name}",
-                    message=f"{full_name} requested a quote for {qty} units of '{catalogue.name}'.",
-                )
+            lead = LeadPortalService.create_rfq_lead(request.user, catalogue, full_name, email, phone, qty, target_price, notes)
             messages.success(request, f"RFQ #{lead.id} submitted successfully.")
 
         elif action == "update_status":
@@ -63,25 +49,14 @@ def rfq_leads_view(request):
             if can_manage_all or is_cat_owner:
                 new_status = request.POST.get("status", "")
                 if new_status in {c[0] for c in CustomerLeadProfile.STATUS_CHOICES}:
-                    lead.status = new_status
-                    lead.save(update_fields=["status"])
-                    if lead.user:
-                        PushNotificationProfile.objects.create(
-                            user=lead.user,
-                            title=f"RFQ #{lead.id} Status Updated",
-                            message=f"Your quote request status is now '{lead.get_status_display()}'.",
-                        )
+                    LeadPortalService.update_lead_status(lead, new_status)
                     messages.success(request, f"Lead #{lead.id} marked as {lead.get_status_display()}.")
 
         return redirect("customer_leads:rfq_leads")
 
-    my_rfqs = CustomerLeadProfile.objects.filter(user=request.user).select_related("catalogue").order_by("-created_at")
-    if can_manage_all:
-        incoming_leads = CustomerLeadProfile.objects.select_related("catalogue").order_by("-created_at")
-    else:
-        incoming_leads = CustomerLeadProfile.objects.filter(catalogue__owner=request.user).select_related("catalogue").order_by("-created_at")
-
-    catalogues = CoreCatalogProfile.objects.filter(approval_status="approved", is_active=True).order_by("name")
+    my_rfqs = LeadPortalSelector.get_my_rfqs(request.user)
+    incoming_leads = LeadPortalSelector.get_incoming_leads(request.user, can_manage_all)
+    catalogues = LeadPortalSelector.get_approved_catalogues()
 
     return render(request, "customer_leads/rfq_leads.html", {
         "my_rfqs": my_rfqs,

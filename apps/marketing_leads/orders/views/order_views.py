@@ -1,3 +1,4 @@
+from apps.marketing_leads.orders.selectors.portal_selectors import OrderPortalSelector
 from rest_framework import viewsets, permissions, status
 from rest_framework.response import Response
 from apps.marketing_leads.orders.models import OrderProfile, OrderItem
@@ -11,8 +12,8 @@ class OrderViewSet(viewsets.ModelViewSet):
         user = self.request.user
         # சூப்பர் யூசர்கள் அல்லது எக்சிகியூட்டிவ்கள் அனைத்து ஆர்டர்களையும் பார்க்கலாம், மற்றவர்கள் தங்களது ஆர்டர்களை மட்டும் பார்க்கலாம்
         if user.is_staff or user.is_superuser:
-            return OrderProfile.objects.all()
-        return OrderProfile.objects.filter(user=user)
+            return OrderPortalSelector.get_orders_for_user(self.request.user)
+        return OrderPortalSelector.get_orders_for_user(user)
 
     def perform_create(self, serializer):
         # ஆர்டரை உருவாக்கும் போது பயனரை இணைத்தல்
@@ -26,5 +27,5 @@ class OrderItemViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         if user.is_staff or user.is_superuser:
-            return OrderItem.objects.all()
-        return OrderItem.objects.filter(order__user=user)
+            return OrderPortalSelector.get_order_items_for_user(self.request.user)
+        return OrderPortalSelector.get_order_items_for_user(user)
