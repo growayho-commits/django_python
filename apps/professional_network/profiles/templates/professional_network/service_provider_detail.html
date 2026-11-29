@@ -1,183 +1,184 @@
 {% extends "base.html" %}
 
-{% block title %}{{ prof.skill_title }} | Professional Network
+{% block title %}{{ prof.skill_title }} | Professional Network{% endblock %}
+
 {% block body_content %}
-<div class="max-w-5xl mx-auto w-full px-4 md:px-8 py-8 space-y-6">
-    <div class="flex items-center justify-between">
-        <a href="{% url 'professional_network:service_directory' %}" class="text-sm font-bold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-arrow-left mr-1"></i> Back to Directory</a>
+<div class="max-w-6xl mx-auto w-full px-3 sm:px-6 py-4 sm:py-6 space-y-4">
+    <div class="flex items-center justify-between gap-2">
+        <a href="{% url 'professional_network:service_directory' %}" class="text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-amber-600">
+            <i class="fa-solid fa-arrow-left mr-1"></i> Back to Services
+        </a>
+        <div class="flex items-center gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-full font-bold bg-indigo-50 text-indigo-700">{{ prof.get_delivery_scope_display }}</span>
+            {% if prof.is_verified %}<span class="px-2.5 py-1 rounded-full font-bold bg-emerald-100 text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i>Verified</span>{% endif %}
+        </div>
     </div>
 
     {% if messages %}
-    <div class="space-y-2">
+    <div class="space-y-1.5">
         {% for message in messages %}
-        <div class="p-3 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">{{ message }}</div>
+        <div class="p-3 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">{{ message }}</div>
         {% endfor %}
     </div>
     {% endif %}
 
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
-        <div class="flex flex-wrap items-center gap-2">
-            <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">{{ prof.get_delivery_scope_display }}</span>
-            {% if prof.is_verified %}<span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i> Verified Provider</span>{% endif %}
-            <span class="px-3 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700"><i class="fa-solid fa-shield-halved mr-1"></i>{{ prof.service_warranty|default:"30-Day Service Warranty" }}</span>
-            <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800"><i class="fa-solid fa-bolt mr-1"></i>{{ prof.response_sla|default:"Replies within 15 mins" }}</span>
-            <span class="text-xs font-bold text-amber-500"><i class="fa-solid fa-star"></i> {{ avg_stars }} ({{ rating_count }} reviews)</span>
-        </div>
-        <h1 class="text-2xl font-black">{{ prof.skill_title }}</h1>
-        <p class="text-xs text-slate-400">Provider: {{ prof.user.email }} &middot; SAC/HSN: {{ prof.hsn_service_code|default:"N/A" }} &middot; Starting Fee: <strong class="text-emerald-600">&#8377;{{ prof.starting_fee }}</strong></p>
-        <p class="text-sm text-slate-600 dark:text-slate-300">{{ prof.description }}</p>
-        {% if prof.availability %}
-        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs flex flex-wrap gap-4">
-            <span>Status: <strong>{% if prof.availability.is_on_leave %}On Leave{% elif prof.availability.is_available %}Available{% else %}Busy{% endif %}</strong></span>
-            <span>Working Hours: <strong>{{ prof.availability.working_hours }}</strong></span>
-        </div>
-        {% endif %}
-    </div>
-
-    {% if prof.service_packages %}
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
-        <h3 class="text-lg font-extrabold">Service Packages (Click to Pre-Fill Enquiry)</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {% for pkg in prof.service_packages %}
-            <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 flex flex-col justify-between gap-2">
-                <div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-sm font-black text-indigo-600 dark:text-indigo-400">{{ pkg.name }}</span>
-                        <span class="text-base font-black text-emerald-600">&#8377;{{ pkg.price }}</span>
-                    </div>
-                    <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">{{ pkg.desc }}</p>
-                </div>
-                <button type="button" onclick="selectServicePackage('{{ pkg.name|escapejs }}', '{{ pkg.price }}')" class="w-full py-1.5 rounded-lg bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 text-xs font-bold cursor-pointer">Select {{ pkg.name }}</button>
-            </div>
-            {% endfor %}
-        </div>
-    </div>
-    {% endif %}
-
-    {% if prof.service_inclusions or prof.service_exclusions %}
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-2">
-            <h4 class="text-sm font-extrabold text-emerald-700 dark:text-emerald-400"><i class="fa-solid fa-circle-check mr-1"></i> What&#39;s Included</h4>
-            <ul class="space-y-1 text-xs text-slate-600 dark:text-slate-300">
-                {% for inc in prof.service_inclusions %}<li>&#10003; {{ inc }}</li>{% endfor %}
-            </ul>
-        </div>
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-2">
-            <h4 class="text-sm font-extrabold text-rose-700 dark:text-rose-400"><i class="fa-solid fa-circle-xmark mr-1"></i> What&#39;s Excluded</h4>
-            <ul class="space-y-1 text-xs text-slate-600 dark:text-slate-300">
-                {% for exc in prof.service_exclusions %}<li>&bull; {{ exc }}</li>{% endfor %}
-            </ul>
-        </div>
-    </div>
-    {% endif %}
-
-    <div id="serviceEnquiryCard" class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-        <h3 class="text-lg font-bold mb-3">Send Service Enquiry &amp; Book Appointment Slot</h3>
-        <form method="POST" class="space-y-3 text-sm">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="send_enquiry">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-xs font-bold text-slate-500 mb-1">Preferred Date (Optional Booking Slot)</label>
-                    <input type="date" name="booking_date" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-500 mb-1">Preferred Time Slot</label>
-                    <select name="booking_slot" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                        <option value="">Flexible / Discuss on Quote</option>
-                        <option value="09:30 AM - 11:00 AM">09:30 AM - 11:00 AM</option>
-                        <option value="11:30 AM - 01:00 PM">11:30 AM - 01:00 PM</option>
-                        <option value="02:00 PM - 03:30 PM">02:00 PM - 03:30 PM</option>
-                        <option value="04:00 PM - 05:30 PM">04:00 PM - 05:30 PM</option>
-                    </select>
-                </div>
-            </div>
-            <textarea id="svcEnquiryMsg" name="message" rows="3" required placeholder="Describe your service requirement, timeline, and location..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
-            <button type="submit" class="px-6 py-2.5 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold rounded-xl cursor-pointer">Send Enquiry</button>
-        </form>
-    </div>
-
-    {% if my_enquiries %}
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
-        <h3 class="text-lg font-bold">My Enquiries, Quotes &amp; Booked Slots</h3>
-        {% for enq in my_enquiries %}
-        <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40 space-y-2 text-xs">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="font-bold">Enquiry #{{ enq.pk }} {% if enq.booking_date %}&middot; <i class="fa-regular fa-calendar mr-1 text-indigo-500"></i>{{ enq.booking_date }} ({{ enq.booking_slot|default:"Flexible" }}){% endif %}</span>
-                <span class="px-2.5 py-0.5 rounded-full font-bold uppercase bg-indigo-100 text-indigo-800">{{ enq.get_booking_status_display }}</span>
-            </div>
-            <p class="text-slate-600 dark:text-slate-300">{{ enq.message }}</p>
-            {% if enq.provider_reply or enq.quoted_price %}
-            <div class="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 space-y-1">
-                <p class="font-extrabold text-emerald-700 dark:text-emerald-300">Provider Quote: {% if enq.quoted_price %}&#8377;{{ enq.quoted_price }}{% else %}See Reply{% endif %}</p>
-                {% if enq.provider_reply %}<p class="text-slate-700 dark:text-slate-200">{{ enq.provider_reply }}</p>{% endif %}
-            </div>
-            {% endif %}
-            {% if enq.booking_status != 'completed' %}
-            <form method="POST" class="flex gap-2 pt-1 m-0">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="buyer_enquiry_action">
-                <input type="hidden" name="enquiry_id" value="{{ enq.pk }}">
-                {% if enq.booking_status == 'quoted' %}
-                <button type="submit" name="new_status" value="confirmed" class="px-3 py-1 bg-emerald-600 text-white font-bold rounded-lg cursor-pointer">Accept Quote</button>
+    <!-- Top Compact Summary Strip -->
+    <div class="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="space-y-1">
+            <h1 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">{{ prof.skill_title }}</h1>
+            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <span class="px-2 py-0.5 rounded bg-emerald-600 text-white font-extrabold">{{ avg_stars|default:"5.0" }} &#9733; ({{ rating_count }})</span>
+                <span>{{ prof.user.email }}</span>
+                {% if prof.availability %}
+                <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-bold {% if prof.availability.is_available and not prof.availability.is_on_leave %}text-emerald-600{% else %}text-amber-600{% endif %}">
+                    {% if prof.availability.is_on_leave %}On Leave{% elif prof.availability.is_available %}Available{% else %}Busy{% endif %} &middot; {{ prof.availability.working_hours }}
+                </span>
                 {% endif %}
-                <button type="submit" name="new_status" value="completed" class="px-3 py-1 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold rounded-lg cursor-pointer">Mark Completed</button>
-            </form>
+            </div>
+        </div>
+        <div class="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
+            <span class="text-2xl font-black text-emerald-600">&#8377;{{ prof.starting_fee }}</span>
+            <span class="text-[11px] font-bold text-sky-700 dark:text-sky-400">{{ prof.service_warranty|default:"30-Day Warranty" }} &middot; {{ prof.response_sla|default:"15m Reply" }}</span>
+        </div>
+    </div>
+
+    <!-- Unified 1-Page Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-7 space-y-4">
+            {% if prof.service_packages %}
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-2.5">
+                <h3 class="text-sm font-extrabold text-slate-800 dark:text-white">Select a Service Package</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {% for pkg in prof.service_packages %}
+                    <button type="button" onclick="selectServicePackage('{{ pkg.name|escapejs }}', '{{ pkg.price }}')"
+                            class="text-left p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-amber-500 bg-slate-50/70 dark:bg-slate-800/60 transition cursor-pointer">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-indigo-600 dark:text-indigo-400">{{ pkg.name }}</span>
+                            <span class="text-sm font-black text-emerald-600">&#8377;{{ pkg.price }}</span>
+                        </div>
+                        <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-1 line-clamp-2">{{ pkg.desc }}</p>
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+                <div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2 text-xs font-extrabold">
+                    <button type="button" id="svcTabInfoBtn" onclick="switchSvcTab('info')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-amber-400 cursor-pointer">Overview &amp; Inclusions</button>
+                    <button type="button" id="svcTabRateBtn" onclick="switchSvcTab('rate')" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Ratings &amp; Reviews ({{ rating_count }})</button>
+                </div>
+
+                <div id="svcTabInfo" class="space-y-3 text-xs">
+                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{{ prof.description }}</p>
+                    {% if prof.service_inclusions or prof.service_exclusions %}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div class="p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900 space-y-1">
+                            <p class="font-extrabold text-emerald-700 dark:text-emerald-400">Included</p>
+                            {% for inc in prof.service_inclusions %}<p class="text-slate-700 dark:text-slate-300">&#10003; {{ inc }}</p>{% endfor %}
+                        </div>
+                        <div class="p-3 rounded-xl bg-rose-50/60 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-900 space-y-1">
+                            <p class="font-extrabold text-rose-700 dark:text-rose-400">Excluded</p>
+                            {% for exc in prof.service_exclusions %}<p class="text-slate-700 dark:text-slate-300">&bull; {{ exc }}</p>{% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div id="svcTabRate" class="hidden space-y-3 text-xs">
+                    {% if unrated_enquiries %}
+                    <form method="POST" class="grid grid-cols-1 sm:grid-cols-4 gap-2 p-3 rounded-xl bg-indigo-50/60 dark:bg-slate-800 border border-indigo-200 dark:border-slate-700">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="submit_rating">
+                        <select name="enquiry_id" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+                            {% for enq in unrated_enquiries %}<option value="{{ enq.pk }}">Enquiry #{{ enq.pk }}</option>{% endfor %}
+                        </select>
+                        <select name="stars" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+                            <option value="5">5 Stars</option><option value="4">4 Stars</option><option value="3">3 Stars</option><option value="2">2 Stars</option><option value="1">1 Star</option>
+                        </select>
+                        <input type="text" name="feedback" placeholder="Short review..." class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+                        <button type="submit" class="px-3 py-1.5 bg-indigo-600 text-white font-bold rounded-lg cursor-pointer">Rate</button>
+                    </form>
+                    {% endif %}
+                    <div class="space-y-2 max-h-60 overflow-y-auto">
+                        {% for r in ratings %}
+                        <div class="p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                            <div class="flex justify-between font-bold"><span>{{ r.customer.email }}</span><span class="text-amber-500">{{ r.stars }} / 5 &#9733;</span></div>
+                            <p class="text-slate-600 dark:text-slate-300 mt-0.5">{{ r.feedback|default:"Verified service rating." }}</p>
+                        </div>
+                        {% empty %}
+                        <p class="text-slate-400">No ratings yet.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-4">
+            <div id="serviceEnquiryCard" class="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+                <h3 class="text-sm font-black text-slate-900 dark:text-white"><i class="fa-regular fa-calendar-check text-amber-500 mr-1.5"></i>Book Slot &amp; Get Quote</h3>
+                <form method="POST" class="space-y-2.5 text-xs">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="send_enquiry">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="date" name="booking_date" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                        <select name="booking_slot" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                            <option value="">Flexible Slot</option>
+                            <option value="09:30 AM - 11:00 AM">09:30 AM - 11:00 AM</option>
+                            <option value="11:30 AM - 01:00 PM">11:30 AM - 01:00 PM</option>
+                            <option value="02:00 PM - 03:30 PM">02:00 PM - 03:30 PM</option>
+                            <option value="04:00 PM - 05:30 PM">04:00 PM - 05:30 PM</option>
+                        </select>
+                    </div>
+                    <textarea id="svcEnquiryMsg" name="message" rows="3" required placeholder="Describe requirement &amp; address..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+                    <button type="submit" class="w-full py-2.5 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-black text-xs sm:text-sm rounded-xl cursor-pointer">Send Enquiry &amp; Book</button>
+                </form>
+            </div>
+
+            {% if my_enquiries %}
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-2.5 text-xs">
+                <h4 class="font-extrabold text-slate-800 dark:text-white">My Enquiries ({{ my_enquiries|length }})</h4>
+                <div class="space-y-2 max-h-56 overflow-y-auto">
+                    {% for enq in my_enquiries %}
+                    <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/50 space-y-1.5">
+                        <div class="flex items-center justify-between font-bold">
+                            <span>#{{ enq.pk }} {% if enq.booking_date %}&middot; {{ enq.booking_date }}{% endif %}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] bg-indigo-100 text-indigo-800 uppercase">{{ enq.get_booking_status_display }}</span>
+                        </div>
+                        {% if enq.quoted_price or enq.provider_reply %}
+                        <p class="font-bold text-emerald-700 dark:text-emerald-400">Quote: {% if enq.quoted_price %}&#8377;{{ enq.quoted_price }}{% endif %} {{ enq.provider_reply }}</p>
+                        {% endif %}
+                        {% if enq.booking_status != 'completed' %}
+                        <form method="POST" class="flex gap-1.5 m-0">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="buyer_enquiry_action">
+                            <input type="hidden" name="enquiry_id" value="{{ enq.pk }}">
+                            {% if enq.booking_status == 'quoted' %}<button type="submit" name="new_status" value="confirmed" class="px-2.5 py-1 bg-emerald-600 text-white font-bold rounded-lg cursor-pointer">Accept</button>{% endif %}
+                            <button type="submit" name="new_status" value="completed" class="px-2.5 py-1 bg-slate-900 text-amber-400 font-bold rounded-lg cursor-pointer">Complete</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
             {% endif %}
         </div>
-        {% endfor %}
-    </div>
-    {% endif %}
-
-    {% if unrated_enquiries %}
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-        <h3 class="text-lg font-bold mb-3">Rate Completed Service</h3>
-        <form method="POST" class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="submit_rating">
-            <select name="enquiry_id" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                {% for enq in unrated_enquiries %}
-                <option value="{{ enq.pk }}">Enquiry #{{ enq.pk }} ({{ enq.created_at|date:"d M" }})</option>
-                {% endfor %}
-            </select>
-            <select name="stars" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <option value="5">5 Stars</option>
-                <option value="4">4 Stars</option>
-                <option value="3">3 Stars</option>
-                <option value="2">2 Stars</option>
-                <option value="1">1 Star</option>
-            </select>
-            <input type="text" name="feedback" placeholder="Short feedback..." class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <button type="submit" class="px-4 py-2 bg-indigo-600 text-white font-bold rounded-xl cursor-pointer">Submit Rating</button>
-        </form>
-    </div>
-    {% endif %}
-
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
-        <h3 class="text-lg font-bold">Customer Ratings ({{ rating_count }})</h3>
-        {% for r in ratings %}
-        <div class="p-3 rounded-xl border border-slate-100 dark:border-slate-800 text-xs">
-            <div class="flex justify-between font-bold mb-1">
-                <span>{{ r.customer.email }}</span>
-                <span class="text-amber-500">{{ r.stars }} / 5 Stars</span>
-            </div>
-            <p class="text-slate-600 dark:text-slate-300">{{ r.feedback|default:"Verified service rating." }}</p>
-        </div>
-        {% empty %}
-        <p class="text-xs text-slate-400">No ratings yet.</p>
-        {% endfor %}
     </div>
 </div>
-{% endblock %}
+
 <script>
+function switchSvcTab(tab) {
+    document.getElementById("svcTabInfo").classList.toggle("hidden", tab !== "info");
+    document.getElementById("svcTabRate").classList.toggle("hidden", tab !== "rate");
+    document.getElementById("svcTabInfoBtn").className = tab === "info" ? "px-3 py-1.5 rounded-lg bg-slate-900 text-amber-400 cursor-pointer" : "px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer";
+    document.getElementById("svcTabRateBtn").className = tab === "rate" ? "px-3 py-1.5 rounded-lg bg-slate-900 text-amber-400 cursor-pointer" : "px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer";
+}
 function selectServicePackage(pkgName, pkgPrice) {
     const box = document.getElementById("svcEnquiryMsg");
     if (box) {
-        box.value = `Interested in ${pkgName} Package (INR ${pkgPrice}). Please confirm availability for the selected slot.`;
+        box.value = `Interested in ${pkgName} Package (INR ${pkgPrice}). Please confirm availability.`;
         box.focus();
     }
-    const card = document.getElementById("serviceEnquiryCard");
-    if (card) card.scrollIntoView({behavior: "smooth"});
 }
 </script>
 {% endblock %}
