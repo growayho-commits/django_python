@@ -166,19 +166,12 @@
                 </div>
                 {% endif %}
 
-                <div class="flex flex-col justify-center">
+                <a href="/" class="flex flex-col justify-center group">
                     <div class="flex items-center gap-2">
-                        <h1 class="text-base lg:text-lg font-black whitespace-nowrap text-transparent bg-clip-text bg-gradient-to-r from-slate-900 to-slate-600 dark:from-amber-300 dark:to-amber-500 m-0 tracking-tight">Hybrid Marketplace</h1>
+                        <h1 class="text-base lg:text-lg font-black whitespace-nowrap text-transparent bg-clip-text bg-gradient-to-r from-slate-900 to-slate-600 dark:from-amber-300 dark:to-amber-500 m-0 tracking-tight group-hover:opacity-80 transition">Hybrid Marketplace</h1>
                     </div>
                     <span class="text-[0.6rem] font-bold text-amber-500 uppercase tracking-wider whitespace-nowrap hidden xl:block">Connect . Collaborate . Thrive</span>
-                </div>
-                {% if not request.user.is_authenticated %}
-                <button id="geo-location-badge" type="button" title="Click to set your delivery area / pincode"
-                        class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] sm:text-xs font-bold rounded-full bg-amber-50 dark:bg-slate-800 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-slate-700 hover:bg-amber-100 transition cursor-pointer max-w-[115px] lg:max-w-[140px] shrink-0">
-                    <i class="fa-solid fa-location-dot text-amber-600 shrink-0"></i>
-                    <span id="location-text" class="truncate">Detecting...</span>
-                </button>
-                {% endif %}
+                </a>
             </div>
 
             <div class="flex flex-wrap md:flex-nowrap items-center justify-between md:justify-end gap-1 sm:gap-1.5 w-full md:w-auto shrink-0">
@@ -196,19 +189,26 @@
                     <i class="fa-solid fa-bell text-sm"></i>
                 </a>
                 {% else %}
+                <a href="/" title="Back to Home" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold transition flex items-center gap-1 shrink-0">
+                    <i class="fa-solid fa-house"></i><span class="hidden sm:inline">Home</span>
+                </a>
                 <a href="/#catalogs" class="px-2.5 py-1.5 rounded-lg border border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-100 text-xs font-bold transition flex items-center gap-1 shrink-0">
                     <i class="fa-solid fa-boxes-stacked"></i><span>Catalogs</span>
                 </a>
                 <a href="/#services" class="px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 text-xs font-bold transition flex items-center gap-1 shrink-0">
                     <i class="fa-solid fa-briefcase"></i><span>Services</span>
                 </a>
+                <button id="geo-location-badge" type="button" title="Click to set your delivery area / pincode"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] sm:text-xs font-bold rounded-full bg-amber-50 dark:bg-slate-800 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-slate-700 hover:bg-amber-100 transition cursor-pointer max-w-[125px] lg:max-w-[155px] shrink-0">
+                    <i class="fa-solid fa-location-dot text-amber-600 shrink-0"></i>
+                    <span id="location-text" class="truncate">Detecting...</span>
+                </button>
+                <a href="{% url 'common:auth_portal' %}" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold transition flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                    <i class="fa-solid fa-right-to-bracket"></i><span>Login / Register</span>
+                </a>
                 {% endif %}
 
                 <!-- Normal / Dark Mode Toggle -->
-                {% if not request.user.is_authenticated %}
-                <a href="{% url 'common:login' %}" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Login</a>
-                <a href="{% url 'common:register' %}" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold transition">Register</a>
-                {% endif %}
                 <button id="hmAiHeaderBtn" type="button" onclick="document.getElementById('hmAiModal').classList.remove('hidden')" title="AI Concierge" class="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-extrabold flex items-center gap-1 shrink-0 hover:opacity-90 transition cursor-pointer"><i class="fa-solid fa-wand-magic-sparkles"></i><span class="hidden sm:inline">AI</span></button>
                 <button id="themeToggleBtn" type="button" title="Toggle Dark / Normal Mode" aria-label="Toggle Dark / Normal Mode" class="p-2 w-9 h-9 md:w-8 md:h-8 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-slate-700 transition-colors flex items-center justify-center cursor-pointer">
                     <i id="themeToggleIcon" class="fa-solid fa-moon text-sm"></i>
