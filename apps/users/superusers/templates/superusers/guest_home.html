@@ -118,6 +118,13 @@
         {% for prov in providers %}
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 flex flex-col justify-between gap-3">
             <div>
+                {% with g=prov.galleries.first %}
+                {% if g and g.file %}
+                <div class="h-32 -mx-4 -mt-4 mb-2.5 overflow-hidden rounded-t-2xl bg-slate-100 dark:bg-slate-800">
+                    <img src="{{ g.file.url }}" alt="{{ prov.skill_title }}" class="w-full h-full object-cover">
+                </div>
+                {% endif %}
+                {% endwith %}
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                     <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-50 text-indigo-700">{{ prov.category.name|default:"Professional Service" }}</span>
                     <div class="flex items-center gap-1.5">

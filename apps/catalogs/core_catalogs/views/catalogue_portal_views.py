@@ -435,6 +435,8 @@ def add_to_cart_session_view(request, pk):
         raw_qty = request.POST.get("qty") or request.POST.get("quantity")
         qty = CataloguePortalService.add_to_session_cart(request, catalogue, raw_qty, request.POST.get("variant_label", "").strip())
         messages.success(request, f"Added {qty} x '{catalogue.name}' to your cart.")
+        if request.POST.get("buy_now") == "1":
+            return redirect("marketing_leads:checkout_flows:checkout_portal")
     return redirect("catalogs:core_catalogs:catalogue_detail", pk=catalogue.pk)
 
 
