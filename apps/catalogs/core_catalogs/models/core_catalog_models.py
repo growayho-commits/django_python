@@ -48,11 +48,23 @@ class CoreCatalogProfile(models.Model):
         blank=True,
     )
 
-    name = models.CharField(max_length=255, unique=True)
+    name = models.CharField(max_length=255)
     slug = models.SlugField(max_length=255, unique=True, blank=True, null=True)
     sku = models.CharField(max_length=100, unique=True, blank=True, null=True)
     brand_name = models.CharField(max_length=150, blank=True, null=True)
     description = models.TextField(blank=True, null=True)
+    key_features = models.JSONField(default=list, blank=True)
+    in_box_contents = models.CharField(max_length=255, blank=True, default='')
+    warranty_summary = models.CharField(max_length=150, blank=True, default='6 Months Standard Warranty')
+    return_policy = models.CharField(max_length=150, blank=True, default='7 Days Replacement')
+    country_of_origin = models.CharField(max_length=80, blank=True, default='India')
+    certifications = models.CharField(max_length=150, blank=True, default='')
+    lead_time_days = models.PositiveIntegerField(default=2)
+    sample_available = models.BooleanField(default=False)
+    search_tags = models.CharField(max_length=255, blank=True, default='')
+    external_source_url = models.URLField(max_length=500, blank=True, default='')
+    mapped_from = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='mapped_clones')
+    last_synced_at = models.DateTimeField(null=True, blank=True)
 
     # Tax & Unit Standards
     hsn_sac_code = models.CharField(max_length=20, blank=True, null=True)

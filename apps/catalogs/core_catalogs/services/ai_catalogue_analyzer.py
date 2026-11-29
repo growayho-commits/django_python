@@ -13,7 +13,7 @@ HSN_GST_HINTS = [
     (("shoe", "sneaker", "sandal", "footwear", "boot", "slipper"), "6404", 12.0, "Footwear"),
     (("oil", "rice", "spice", "masala", "tea", "coffee", "snack", "food", "honey"), "2106", 5.0, "Food & Beverages"),
     (("chair", "table", "sofa", "wood", "furniture", "bed", "desk"), "9403", 18.0, "Furniture"),
-    (("cream", "soap", "shampoo", "oil", "cosmetic", "serum", "perfume"), "3304", 18.0, "Beauty & Personal Care"),
+    (("cream", "soap", "shampoo", "cosmetic", "serum", "perfume"), "3304", 18.0, "Beauty & Personal Care"),
     (("motor", "pump", "drill", "tool", "machine", "valve", "pipe", "steel"), "8481", 18.0, "Industrial & Hardware"),
 ]
 
@@ -33,33 +33,22 @@ def analyze_catalogue_input(image_bytes=None, mime_type="image/jpeg", filename="
         try:
             b64 = base64.b64encode(image_bytes).decode("utf-8")
             prompt = (
-                "Analyze this product/catalogue photo for an e-commerce & B2B/B2C marketplace in India. "
-                f"User hint: '{hint_name}'. Return ONLY valid JSON with keys: "
-                "name (concise title), brand_name (or empty), category_keywords (2-3 words), "
-                "hsn_sac_code (4-8 digit Indian HSN), gst_percentage (number like 5, 12, 18), "
-                "description (2-3 crisp sentences with key benefits), "
-                "specifications (list of 4-6 objects with group, key, value)."
+                "Analyze this catalogue photo for an Indian B2B/B2C marketplace. "
+                f"Hint: '{hint_name}'. Return ONLY valid JSON with keys: "
+                "name, brand_name, category_keywords, hsn_sac_code, gst_percentage, description, "
+                "key_features (list of 5 short highlight bullets), in_box_contents, warranty_summary, "
+                "return_policy, search_tags (comma separated), "
+                "specifications (list of 6 objects with group, key, value)."
             )
             payload = {
-                "contents": [{
-                    "parts": [
-                        {"text": prompt},
-                        {"inline_data": {"mime_type": mime_type, "data": b64}}
-                    ]
-                }],
-                "generationConfig": {"responseMimeType": "application/json"}
+                "contents": [{"parts": [{"text": prompt}, {"inline_data": {"mime_type": mime_type, "data": b64}}]}],
+                "generationConfig": {"responseMimeType": "application/json"},
             }
             url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
-            req = urllib.request.Request(
-                url,
-                data=json.dumps(payload).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
+            req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
             with urllib.request.urlopen(req, timeout=20) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
-                raw_text = data["candidates"][0]["content"]["parts"][0]["text"]
-                parsed = json.loads(raw_text)
+                parsed = json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
                 cat = _match_category(parsed.get("category_keywords") or parsed.get("name") or hint_name)
                 return {
                     "ai_mode": "gemini_vision",
@@ -70,12 +59,17 @@ def analyze_catalogue_input(image_bytes=None, mime_type="image/jpeg", filename="
                     "hsn_sac_code": str(parsed.get("hsn_sac_code") or "9999"),
                     "gst_percentage": float(parsed.get("gst_percentage") or 18.0),
                     "description": parsed.get("description") or "",
+                    "key_features": parsed.get("key_features") or [],
+                    "in_box_contents": parsed.get("in_box_contents") or "1 Unit, User Manual",
+                    "warranty_summary": parsed.get("warranty_summary") or "6 Months Standard Warranty",
+                    "return_policy": parsed.get("return_policy") or "7 Days Replacement",
+                    "country_of_origin": "India",
+                    "search_tags": parsed.get("search_tags") or "",
                     "specifications": parsed.get("specifications") or [],
                 }
         except Exception:
             pass
 
-    # Smart Local AI Fallback (extracts from hint_name + filename + Google Taxonomy + HSN/GST rules)
     clean_file = re.sub(r"\.[a-zA-Z0-9]+$", "", filename or "").replace("_", " ").replace("-", " ").strip()
     base_title = hint_name.strip() or clean_file.title() or "Premium Quality Catalogue"
     combined = f"{base_title} {clean_file}".lower()
@@ -88,14 +82,23 @@ def analyze_catalogue_input(image_bytes=None, mime_type="image/jpeg", filename="
 
     cat = _match_category(f"{base_title} {matched_group}")
     specs = [
-        {"group": "General", "key": "Quality Grade", "value": "Commercial / Export Standard"},
+        {"group": "General", "key": "Category Group", "value": matched_group},
+        {"group": "General", "key": "Quality Grade", "value": "Commercial & Retail Standard"},
         {"group": "General", "key": "Country of Origin", "value": "India"},
         {"group": "Compliance", "key": "HSN / SAC Code", "value": matched_hsn},
-        {"group": "Packaging", "key": "Dispatch Readiness", "value": "24-48 Hours"},
+        {"group": "Warranty & Returns", "key": "Warranty", "value": "6 Months Brand Warranty"},
+        {"group": "Packaging", "key": "Dispatch SLA", "value": "24-48 Hours Pan-India"},
+    ]
+    key_features = [
+        f"Premium {matched_group} grade finishing & durability",
+        "100% quality-inspected before dispatch",
+        f"GST-compliant invoicing (HSN {matched_hsn})",
+        "6 Months standard warranty & 7-day replacement",
+        "Available for single retail & bulk B2B orders",
     ]
     desc = (
         f"{base_title} engineered for reliable daily and commercial performance. "
-        f"Quality-checked for consistent finishing, accurate specifications, and safe pan-India dispatch."
+        "Quality-checked for consistent finishing, accurate specifications, and safe pan-India dispatch."
     )
     return {
         "ai_mode": "smart_local",
@@ -106,5 +109,11 @@ def analyze_catalogue_input(image_bytes=None, mime_type="image/jpeg", filename="
         "hsn_sac_code": matched_hsn,
         "gst_percentage": matched_gst,
         "description": desc,
+        "key_features": key_features,
+        "in_box_contents": f"1 x {base_title}, Warranty & Care Guide",
+        "warranty_summary": "6 Months Standard Warranty",
+        "return_policy": "7 Days Replacement",
+        "country_of_origin": "India",
+        "search_tags": ", ".join([w for w in re.split(r"\s+", base_title.lower()) if len(w) > 2][:5]),
         "specifications": specs,
     }
