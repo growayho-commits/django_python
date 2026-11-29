@@ -5,7 +5,7 @@ from apps.catalogs.catalog_wishlist.models.catalog_wishlist_profile import Catal
 from apps.catalogs.categories.models.category_profile import CategoryProfile
 from apps.catalogs.core_catalogs.models.core_catalog_models import CoreCatalogProfile
 from apps.catalogs.reviews_ratings.models.review_rating_profile import ReviewRatingProfile
-from apps.users.superusers.services.role_service import get_user_current_role
+from apps.users.superusers.services.role_request_service import get_user_current_role
 
 
 class CataloguePortalSelector:

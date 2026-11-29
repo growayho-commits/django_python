@@ -18,7 +18,7 @@ from apps.catalogs.core_catalogs.services.delivery_coverage_service import Catal
 from apps.catalogs.core_catalogs.services.india_locations import INDIA_STATE_DISTRICTS
 from apps.catalogs.core_catalogs.services.pricing_calculator_service import CataloguePricingCalculatorService
 from apps.common.location_service import LocationCoverageService
-from apps.users.superusers.services.role_service import get_user_current_role
+from apps.users.superusers.services.role_request_service import get_user_current_role
 
 
 def _can_manage_commissions(user):

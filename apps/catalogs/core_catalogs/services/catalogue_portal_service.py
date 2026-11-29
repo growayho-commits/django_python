@@ -13,7 +13,7 @@ from apps.catalogs.pricing_tiers.models.pricing_tier_profile import PricingTierP
 from apps.catalogs.reviews_ratings.models.review_rating_profile import ReviewRatingProfile
 from apps.catalogs.specifications.models.specification_profile import SpecificationProfile
 from apps.catalogs.variants.models.variant_profile import CatalogVariantProfile
-from apps.users.superusers.services.role_service import get_user_current_role
+from apps.users.superusers.services.role_request_service import get_user_current_role
 
 
 class CataloguePortalService:
