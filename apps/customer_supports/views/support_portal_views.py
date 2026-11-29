@@ -62,9 +62,7 @@ def support_portal_view(request):
             refund = get_object_or_404(ReturnRefundProfile, pk=request.POST.get("refund_id"))
             new_status = request.POST.get("status", "Pending")
             if new_status in {c[0] for c in ReturnRefundProfile.STATUS_CHOICES}:
-                refund.status = new_status
-                refund.admin_notes = request.POST.get("admin_notes", "").strip()
-                refund.save(update_fields=["status", "admin_notes"])
+                admin_notes = request.POST.get("admin_notes", "").strip()
                 SupportPortalService.update_refund_status(refund, new_status, admin_notes)
                 messages.success(request, f"Refund #{refund.id} marked {new_status}.")
 

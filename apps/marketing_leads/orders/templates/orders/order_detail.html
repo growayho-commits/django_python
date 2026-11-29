@@ -91,5 +91,10 @@
             {% endfor %}
         </div>
     </div>
+    <div class="flex flex-wrap items-center justify-end gap-2">
+        <a href="{% url 'customer_supports:support_portal' %}" class="px-4 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-extrabold hover:bg-rose-100 transition">
+            <i class="fa-solid fa-rotate-left mr-1"></i> Request Return / Support
+        </a>
+    </div>
 </div>
 {% endblock %}
