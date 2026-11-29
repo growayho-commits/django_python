@@ -1,3 +1,5 @@
+from apps.logistics.selectors.logistics_portal_selectors import LogisticsPortalSelector
+from apps.logistics.services.logistics_portal_service import LogisticsPortalService
 import uuid
 
 from django.contrib import messages
@@ -24,9 +26,7 @@ def _can_manage_logistics(user) -> bool:
     if role in {"seller", "merchant"}:
         return True
     if role == "executive":
-        exec_profile = ExecutiveProfile.objects.filter(user=user).first()
-        activities = set(getattr(exec_profile, "assigned_activities", []) or [])
-        return "logistics" in activities
+        return LogisticsPortalSelector.is_logistics_executive(user)
     return False
 
 
@@ -43,26 +43,9 @@ def logistics_dashboard_view(request):
             order_id = request.POST.get("order_id", "").strip()
             partner_id = request.POST.get("partner_id") or None
             tracking_number = request.POST.get("tracking_number", "").strip() or f"TRK-{uuid.uuid4().hex[:8].upper()}"
-            partner = LogisticsPartnerProfile.objects.filter(pk=partner_id).first() if partner_id else None
-
             if order_id:
                 try:
-                    shipment = ShipmentProfile.objects.create(
-                        order_id=order_id,
-                        partner=partner,
-                        tracking_number=tracking_number,
-                        status="dispatched",
-                        shipped_at=timezone.now(),
-                    )
-                    order = OrderProfile.objects.filter(order_number=order_id).first()
-                    if order:
-                        order.status = "shipped"
-                        order.save(update_fields=["status"])
-                        PushNotificationProfile.objects.create(
-                            user=order.user,
-                            title=f"Order {order.order_number} Shipped",
-                            message=f"Tracking #{shipment.tracking_number} via {partner.partner_name if partner else 'Carrier'}.",
-                        )
+                    shipment = LogisticsPortalService.create_shipment_and_notify(order_id, partner_id, tracking_number)
                     messages.success(request, f"Shipment '{tracking_number}' created for Order {order_id}.")
                 except IntegrityError:
                     messages.error(request, "Shipment already exists for this Order or Tracking Number.")
@@ -76,7 +59,7 @@ def logistics_dashboard_view(request):
                     shipment.shipped_at = timezone.now()
                 elif new_status == "delivered":
                     shipment.delivered_at = timezone.now()
-                    OrderProfile.objects.filter(order_number=shipment.order_id).update(status="delivered")
+                    LogisticsPortalService.mark_order_delivered(shipment.order_id)
                 shipment.save()
                 messages.success(request, f"Shipment {shipment.tracking_number} updated to {shipment.get_status_display()}.")
 
@@ -85,11 +68,7 @@ def logistics_dashboard_view(request):
             tracking_url = request.POST.get("tracking_url_template", "").strip()
             if partner_name:
                 try:
-                    LogisticsPartnerProfile.objects.create(
-                        partner_name=partner_name,
-                        tracking_url_template=tracking_url or None,
-                        is_active=True,
-                    )
+                    LogisticsPortalService.create_partner(partner_name, tracking_url)
                     messages.success(request, f"Logistics partner '{partner_name}' added.")
                 except IntegrityError:
                     messages.error(request, f"Partner '{partner_name}' already exists.")
@@ -98,28 +77,7 @@ def logistics_dashboard_view(request):
 
     track_query = request.GET.get("track", "").strip()
     tracked_shipment = None
-    if track_query:
-        tracked_shipment = ShipmentProfile.objects.select_related("partner").filter(
-            Q(tracking_number__iexact=track_query) | Q(order_id__iexact=track_query)
-        ).first()
-
-    if is_admin:
-        shipments = ShipmentProfile.objects.select_related("partner").order_by("-created_at")[:50]
-        orders = OrderProfile.objects.order_by("-created_at")[:50]
-    elif can_manage:
-        own_order_nums = list(
-            OrderProfile.objects.filter(
-                Q(user=request.user) | Q(items__catalogue__owner=request.user)
-            ).values_list("order_number", flat=True).distinct()
-        )
-        shipments = ShipmentProfile.objects.select_related("partner").filter(order_id__in=own_order_nums).order_by("-created_at")
-        orders = OrderProfile.objects.filter(order_number__in=own_order_nums).order_by("-created_at")
-    else:
-        own_order_nums = list(OrderProfile.objects.filter(user=request.user).values_list("order_number", flat=True))
-        shipments = ShipmentProfile.objects.select_related("partner").filter(order_id__in=own_order_nums).order_by("-created_at")
-        orders = []
-
-    partners = LogisticsPartnerProfile.objects.filter(is_active=True).order_by("partner_name")
+    tracked_shipment, shipments, orders, partners = LogisticsPortalSelector.get_dashboard_data(request.user, is_admin, can_manage, track_query)
 
     return render(request, "logistics/logistics_dashboard.html", {
         "can_manage": can_manage,
@@ -145,12 +103,7 @@ def warehouse_transfers_portal_view(request):
             dst = request.POST.get("destination_warehouse", "").strip()
             if src and dst:
                 try:
-                    WarehouseTransferProfile.objects.create(
-                        transfer_reference=ref,
-                        source_warehouse=src,
-                        destination_warehouse=dst,
-                        status="initiated",
-                    )
+                    LogisticsPortalService.create_transfer(ref, src, dst)
                     messages.success(request, f"Transfer '{ref}' initiated.")
                 except IntegrityError:
                     messages.error(request, "Transfer reference already exists.")
@@ -165,7 +118,7 @@ def warehouse_transfers_portal_view(request):
 
         return redirect("logistics:warehouse_transfers_portal")
 
-    transfers = WarehouseTransferProfile.objects.order_by("-created_at")[:50]
+    transfers = LogisticsPortalSelector.get_transfers()
     return render(request, "logistics/warehouse_transfers.html", {
         "can_manage": can_manage,
         "transfers": transfers,
@@ -183,14 +136,8 @@ def logistics_returns_portal_view(request):
             shipment_id = request.POST.get("shipment_id")
             ret_ref = request.POST.get("return_request_id", "").strip() or f"RET-{uuid.uuid4().hex[:8].upper()}"
             pickup_date = request.POST.get("pickup_date") or None
-            shipment = get_object_or_404(ShipmentProfile, pk=shipment_id)
             try:
-                LogisticsReturnProfile.objects.create(
-                    return_request_id=ret_ref,
-                    shipment=shipment,
-                    status="pickup_scheduled",
-                    pickup_date=pickup_date,
-                )
+                LogisticsPortalService.create_return(ret_ref, shipment_id, pickup_date)
                 messages.success(request, f"Return pickup '{ret_ref}' scheduled.")
             except IntegrityError:
                 messages.error(request, "Return request ID already exists.")
@@ -205,8 +152,7 @@ def logistics_returns_portal_view(request):
 
         return redirect("logistics:logistics_returns_portal")
 
-    returns = LogisticsReturnProfile.objects.select_related("shipment").order_by("-created_at")[:50]
-    shipments = ShipmentProfile.objects.order_by("-created_at")[:50]
+    returns, shipments = LogisticsPortalSelector.get_returns_and_shipments()
     return render(request, "logistics/logistics_returns.html", {
         "can_manage": can_manage,
         "returns": returns,

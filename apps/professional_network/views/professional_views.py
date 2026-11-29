@@ -1,3 +1,4 @@
+from apps.professional_network.selectors.portal_selectors import ServicePortalSelector
 from rest_framework import viewsets, permissions
 from apps.professional_network.models import ProfessionalProfile, ServiceRequest
 from apps.professional_network.serializers.professional_serializer import (
@@ -6,7 +7,7 @@ from apps.professional_network.serializers.professional_serializer import (
 )
 
 class ProfessionalProfileViewSet(viewsets.ModelViewSet):
-    queryset = ProfessionalProfile.objects.all()
+    queryset = ServicePortalSelector.all_profiles()
     serializer_class = ProfessionalProfileSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
@@ -20,11 +21,7 @@ class ServiceRequestViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        if user.is_staff or user.is_superuser:
-            return ServiceRequest.objects.all()
-        return ServiceRequest.objects.filter(
-            client=user
-        ) | ServiceRequest.objects.filter(professional__user=user)
+        return ServicePortalSelector.get_service_requests_for_user(user)
 
     def perform_create(self, serializer):
         serializer.save(client=self.request.user)

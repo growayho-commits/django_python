@@ -1,3 +1,5 @@
+from apps.systems.selectors.systems_portal_selectors import SystemsPortalSelector
+from apps.systems.services.systems_portal_service import SystemsPortalService
 import json
 from datetime import timedelta
 
@@ -29,9 +31,7 @@ def _can_access_systems(user) -> bool:
     if user.is_superuser:
         return True
     if get_user_current_role(user) == "executive":
-        exec_profile = ExecutiveProfile.objects.filter(user=user).first()
-        activities = set(getattr(exec_profile, "assigned_activities", []) or [])
-        return "systems" in activities
+        return SystemsPortalSelector.is_systems_executive(user)
     return False
 
 
@@ -79,19 +79,7 @@ def systems_command_center_view(request):
             api_key = request.POST.get("api_key", "").strip()
             if service_name:
                 try:
-                    IntegrationProfile.objects.create(
-                        service_name=service_name,
-                        webhook_url=webhook_url or None,
-                        api_key=api_key or None,
-                        is_active=True,
-                    )
-                    AuditLogProfile.objects.create(
-                        user=request.user,
-                        action="CREATE",
-                        module_name="Integrations",
-                        description=f"Added integration '{service_name}'.",
-                        ip_address=request.META.get("REMOTE_ADDR"),
-                    )
+                    SystemsPortalService.add_integration(request.user, service_name, webhook_url, api_key),
                     messages.success(request, f"Integration '{service_name}' added.")
                 except IntegrityError:
                     messages.error(request, f"Integration '{service_name}' already exists.")
@@ -104,32 +92,7 @@ def systems_command_center_view(request):
 
         return redirect("systems:command_center")
 
-    last_30_days = timezone.now() - timedelta(days=30)
-    total_revenue = OrderProfile.objects.aggregate(s=Sum("total_amount"))["s"] or 0
-    escrow_held = EscrowTransaction.objects.filter(escrow_status="held").aggregate(s=Sum("amount"))["s"] or 0
-    high_value_orders = OrderProfile.objects.filter(total_amount__gte=50000).count()
-
-    metrics = {
-        "total_users": CoreUser.objects.count(),
-        "approved_catalogues": CoreCatalogProfile.objects.filter(approval_status="approved").count(),
-        "approved_services": ProfessionalProfile.objects.filter(approval_status="approved").count(),
-        "total_orders": OrderProfile.objects.count(),
-        "total_revenue": total_revenue,
-        "escrow_held": escrow_held,
-        "pending_catalogues": CoreCatalogProfile.objects.filter(approval_status="pending").count(),
-        "pending_services": ProfessionalProfile.objects.filter(approval_status="pending").count(),
-        "pending_roles": RoleUpgradeRequest.objects.filter(status="pending").count(),
-        "high_value_orders": high_value_orders,
-        "audit_count": AuditLogProfile.objects.count(),
-    }
-
-    # Simple 30-day Demand Forecast by top ordered catalogues
-    top_items = (
-        OrderItem.objects.filter(catalogue__isnull=False, order__created_at__gte=last_30_days)
-        .values("catalogue__name", "catalogue__sku")
-        .annotate(units_sold=Sum("quantity"), order_count=Count("order", distinct=True))
-        .order_by("-units_sold")[:10]
-    )
+    metrics, top_items, audit_logs, integrations = SystemsPortalSelector.get_command_center_metrics()
     forecast_rows = [
         {
             "name": row["catalogue__name"],
@@ -144,8 +107,7 @@ def systems_command_center_view(request):
     copilot_query = request.GET.get("copilot_q", "").strip()
     copilot_answer = _answer_copilot_query(copilot_query, metrics)
 
-    audit_logs = AuditLogProfile.objects.select_related("user").order_by("-created_at")[:25]
-    integrations = IntegrationProfile.objects.order_by("-created_at")
+
     feed_url = request.build_absolute_uri("/api/v1/systems/portal/external-feed/")
     enquiry_url = request.build_absolute_uri("/api/v1/systems/portal/external-enquiry/")
 
@@ -172,7 +134,7 @@ def external_catalogue_feed_view(request):
             "base_price": str(c.base_price),
             "delivery_scope": c.delivery_scope,
         }
-        for c in CoreCatalogProfile.objects.filter(approval_status="approved", is_active=True)[:100]
+        for c in SystemsPortalSelector.get_external_feed_items()[0]
     ]
     services = [
         {
@@ -182,7 +144,7 @@ def external_catalogue_feed_view(request):
             "delivery_scope": s.delivery_scope,
             "is_verified": s.is_verified,
         }
-        for s in ProfessionalProfile.objects.filter(approval_status="approved")[:100]
+        for s in SystemsPortalSelector.get_external_feed_items()[1]
     ]
     return JsonResponse({"status": "ok", "catalogues": catalogues, "services": services})
 
@@ -206,20 +168,7 @@ def external_enquiry_webhook_view(request):
     if not email:
         return JsonResponse({"error": "email is required"}, status=400)
 
-    lead = CustomerLeadProfile.objects.create(
-        full_name=full_name,
-        email=email,
-        phone_number=phone,
-        notes=notes,
-        status="new",
-        source="External Website",
-    )
-    AuditLogProfile.objects.create(
-        action="EXTERNAL_LEAD",
-        module_name="Integrations",
-        description=f"External website enquiry #{lead.id} from {email}.",
-        ip_address=request.META.get("REMOTE_ADDR"),
-    )
+    lead = SystemsPortalService.create_external_lead(full_name, email, phone, notes, request.META.get("REMOTE_ADDR")),
     return JsonResponse({"status": "received", "lead_id": lead.id}, status=201)
 
 

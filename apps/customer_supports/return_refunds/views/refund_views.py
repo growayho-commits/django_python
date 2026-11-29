@@ -1,3 +1,4 @@
+from apps.customer_supports.selectors.portal_selectors import SupportSmallSelector
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from apps.customer_supports.return_refunds.models.refund_profile import ReturnRefundProfile
@@ -5,7 +6,7 @@ from apps.customer_supports.return_refunds.forms.refund_form import ReturnRefund
 
 @login_required
 def refund_list_view(request):
-    refunds = ReturnRefundProfile.objects.filter(user=request.user)
+    refunds = SupportSmallSelector.user_refunds(request.user)
     return render(request, 'return_refunds/refund_list.html', {'refunds': refunds})
 
 @login_required

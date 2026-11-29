@@ -1,3 +1,5 @@
+from apps.professional_network.selectors.portal_selectors import ServicePortalSelector
+from apps.professional_network.services.portal_services import ServicePortalService
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Avg, Q
@@ -18,9 +20,7 @@ def _can_approve_services(user) -> bool:
     if user.is_superuser:
         return True
     if get_user_current_role(user) == "executive":
-        exec_profile = ExecutiveProfile.objects.filter(user=user).first()
-        activities = set(getattr(exec_profile, "assigned_activities", []) or [])
-        return "professional_network" in activities
+        return ServicePortalSelector.is_network_executive(user)
     return False
 
 
@@ -36,9 +36,7 @@ def service_directory_view(request):
     state = request.GET.get("state", "").strip() or None
     online_only = request.GET.get("online") == "1"
 
-    qs = ProfessionalProfile.objects.filter(approval_status="approved").select_related(
-        "user", "service_category", "availability"
-    )
+    qs = ServicePortalSelector.get_approved_profiles()
     if search_query:
         qs = qs.filter(
             Q(skill_title__icontains=search_query)
@@ -75,7 +73,7 @@ def service_directory_view(request):
             "availability": avail,
         })
 
-    categories = ServiceCategory.objects.filter(is_active=True).order_by("name")
+    categories = ServicePortalSelector.get_active_service_categories()
     return render(request, "professional_network/service_directory.html", {
         "provider_cards": provider_cards,
         "categories": categories,
@@ -95,10 +93,7 @@ def service_directory_view(request):
 @login_required
 def service_provider_detail_view(request, pk):
     """Service Provider detail page with Enquiry submission, Star Ratings, and Location Check."""
-    prof = get_object_or_404(
-        ProfessionalProfile.objects.select_related("user", "service_category", "availability"),
-        pk=pk,
-    )
+    prof = ServicePortalSelector.get_profile_detail(pk)
     can_approve = _can_approve_services(request.user)
     if prof.approval_status != "approved" and prof.user_id != request.user.id and not can_approve:
         messages.error(request, "This service profile is awaiting approval.")
@@ -110,32 +105,14 @@ def service_provider_detail_view(request, pk):
         if action == "send_enquiry":
             msg = request.POST.get("message", "").strip()
             if msg:
-                enq = SkillEnquiry.objects.create(
-                    sender=request.user,
-                    provider_profile=prof,
-                    message=msg,
-                )
-                if prof.user_id != request.user.id:
-                    PushNotificationProfile.objects.create(
-                        user=prof.user,
-                        title=f"New Service Enquiry: {prof.skill_title}",
-                        message=f"{request.user.email} sent an enquiry (#{enq.id}).",
-                    )
+                ServicePortalService.send_enquiry(request.user, prof, msg)
                 messages.success(request, "Your service enquiry has been sent!")
 
         elif action == "submit_rating":
             enquiry_id = request.POST.get("enquiry_id")
             stars = max(1, min(5, int(request.POST.get("stars") or 5)))
             feedback = request.POST.get("feedback", "").strip()
-            enq = SkillEnquiry.objects.filter(pk=enquiry_id, sender=request.user, provider_profile=prof).first()
-            if enq and not hasattr(enq, "rating"):
-                SkillRating.objects.create(
-                    enquiry=enq,
-                    customer=request.user,
-                    provider_profile=prof,
-                    stars=stars,
-                    feedback=feedback,
-                )
+            if ServicePortalService.submit_rating(request.user, prof, enquiry_id, stars, feedback):
                 messages.success(request, f"Thank you! {stars}-star rating submitted.")
             else:
                 messages.error(request, "Send an enquiry first (or rating already submitted for this enquiry).")
@@ -144,11 +121,7 @@ def service_provider_detail_view(request, pk):
 
     ratings = prof.received_ratings.select_related("customer").order_by("-created_at")
     avg_stars = ratings.aggregate(avg=Avg("stars"))["avg"] or 0
-    unrated_enquiries = SkillEnquiry.objects.filter(
-        sender=request.user,
-        provider_profile=prof,
-        rating__isnull=True,
-    ).order_by("-created_at")
+    unrated_enquiries = ServicePortalSelector.get_unrated_enquiries(request.user, prof)
 
     return render(request, "professional_network/service_provider_detail.html", {
         "prof": prof,
@@ -184,46 +157,24 @@ def service_workspace_view(request):
             locs = [loc.strip() for loc in raw_locs.split(",") if loc.strip()]
 
             if skill_title and description:
-                prof = ProfessionalProfile.objects.create(
-                    user=request.user,
-                    service_category=ServiceCategory.objects.filter(pk=category_id).first() if category_id else None,
-                    skill_title=skill_title,
-                    hsn_service_code=hsn_code,
-                    description=description,
-                    experience_years=exp_years,
-                    starting_fee=starting_fee,
-                    city=city,
-                    pincode=pincode,
-                    delivery_scope=scope,
-                    delivery_locations=locs,
-                    approval_status="approved" if request.user.is_superuser else "pending",
-                    is_verified=True if request.user.is_superuser else False,
+                prof = ServicePortalService.create_service_profile(
+                    request.user, category_id, skill_title, hsn_code, description,
+                    exp_years, starting_fee, city, pincode, scope, locs, request.user.is_superuser
                 )
-                ProviderAvailability.objects.get_or_create(profile=prof)
                 messages.success(request, f"Service '{prof.skill_title}' submitted ({prof.get_approval_status_display()}).")
 
         elif action == "update_availability":
-            prof = get_object_or_404(ProfessionalProfile, pk=request.POST.get("profile_id"), user=request.user)
-            avail, _ = ProviderAvailability.objects.get_or_create(profile=prof)
-            avail.is_available = bool(request.POST.get("is_available"))
-            avail.is_on_leave = bool(request.POST.get("is_on_leave"))
-            avail.working_hours = request.POST.get("working_hours", "9:00 AM - 6:00 PM").strip()
-            avail.save()
+            prof = ServicePortalSelector.get_profile_detail(request.POST.get("profile_id"))
+            ServicePortalService.toggle_availability(
+                request.user, prof.pk, bool(request.POST.get("is_available")),
+                bool(request.POST.get("is_on_leave")), request.POST.get("working_hours", "9:00 AM - 6:00 PM").strip()
+            )
             messages.success(request, f"Availability updated for '{prof.skill_title}'.")
 
         elif action == "moderate_provider" and can_approve:
-            prof = get_object_or_404(ProfessionalProfile, pk=request.POST.get("profile_id"))
             new_status = request.POST.get("approval_status")
             if new_status in {"approved", "rejected", "pending"}:
-                prof.approval_status = new_status
-                if new_status == "approved" and request.POST.get("verify_badge") == "1":
-                    prof.is_verified = True
-                prof.save(update_fields=["approval_status", "is_verified"])
-                PushNotificationProfile.objects.create(
-                    user=prof.user,
-                    title=f"Service Profile {new_status.title()}",
-                    message=f"Your service '{prof.skill_title}' is now {new_status.title()}.",
-                )
+                prof = ServicePortalService.moderate_service(request.POST.get("profile_id"), new_status)
                 messages.success(request, f"Service '{prof.skill_title}' marked {new_status}.")
 
         elif action == "toggle_verified" and can_approve:
@@ -234,18 +185,13 @@ def service_workspace_view(request):
 
         return redirect("professional_network:service_workspace")
 
-    my_services = ProfessionalProfile.objects.filter(user=request.user).select_related("availability", "service_category").order_by("-created_at")
-    received_enquiries = SkillEnquiry.objects.filter(provider_profile__user=request.user).select_related("sender", "provider_profile").order_by("-created_at")
-    all_services = (
-        ProfessionalProfile.objects.select_related("user", "service_category", "availability").order_by("-created_at")
-        if can_approve else []
-    )
+    my_services, received_enquiries, all_services = ServicePortalSelector.get_workspace_data(request.user, can_approve)
 
     return render(request, "professional_network/service_workspace.html", {
         "can_approve": can_approve,
         "my_services": my_services,
         "received_enquiries": received_enquiries,
         "all_services": all_services,
-        "categories": ServiceCategory.objects.filter(is_active=True).order_by("name"),
+        "categories": ServicePortalSelector.get_active_service_categories(),
         "geo_scopes": SERVICE_SCOPE_CHOICES,
     })

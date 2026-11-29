@@ -1,0 +1,50 @@
+from django.db.models import Avg
+from django.shortcuts import get_object_or_404
+from apps.professional_network.enquiries.models.enquiry import SkillEnquiry
+from apps.professional_network.models.service_request import ServiceRequest
+from apps.professional_network.profiles.models.skill_profile import ProfessionalProfile
+from apps.professional_network.service_categries.models.service_categries_model import ServiceCategory
+
+
+class ServicePortalSelector:
+    @staticmethod
+    def is_network_executive(user) -> bool:
+        try:
+            from apps.users.executives.models.executive_profile import ExecutiveProfile
+            ep = ExecutiveProfile.objects.filter(user=user).first()
+            return "professional_network" in set(getattr(ep, "assigned_activities", []) or [])
+        except Exception:
+            return False
+
+    @staticmethod
+    def all_profiles():
+        return ProfessionalProfile.objects.all()
+
+    @staticmethod
+    def get_service_requests_for_user(user):
+        if user.is_staff or user.is_superuser:
+            return ServiceRequest.objects.all()
+        return ServiceRequest.objects.filter(client=user) | ServiceRequest.objects.filter(professional__user=user)
+
+    @staticmethod
+    def get_approved_profiles():
+        return ProfessionalProfile.objects.filter(approval_status="approved").select_related("user", "service_category", "availability")
+
+    @staticmethod
+    def get_active_service_categories():
+        return ServiceCategory.objects.filter(is_active=True).order_by("name")
+
+    @staticmethod
+    def get_profile_detail(pk):
+        return get_object_or_404(ProfessionalProfile.objects.select_related("user", "service_category", "availability"), pk=pk)
+
+    @staticmethod
+    def get_unrated_enquiries(user, prof):
+        return SkillEnquiry.objects.filter(sender=user, provider_profile=prof).filter(rating__isnull=True).order_by("-created_at")
+
+    @staticmethod
+    def get_workspace_data(user, can_approve: bool):
+        my_services = ProfessionalProfile.objects.filter(user=user).select_related("availability", "service_category").order_by("-created_at")
+        received_enquiries = SkillEnquiry.objects.filter(provider_profile__user=user).select_related("sender", "provider_profile").order_by("-created_at")
+        all_services = ProfessionalProfile.objects.select_related("user", "service_category", "availability").order_by("-created_at") if can_approve else []
+        return my_services, received_enquiries, all_services

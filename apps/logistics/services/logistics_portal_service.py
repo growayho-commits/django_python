@@ -1,0 +1,52 @@
+from apps.logistics.logistics_partners.models.partner_profile import LogisticsPartnerProfile
+from apps.logistics.returns.models.return_profile import LogisticsReturnProfile
+from apps.logistics.shipments.models.shipment_profile import ShipmentProfile
+from apps.logistics.warehouse_transfers.models.transfer_profile import WarehouseTransferProfile
+
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from apps.marketing_leads.orders.models.order_profile import OrderProfile
+from apps.marketing_leads.push_notifications.models.notification_profile import PushNotificationProfile
+
+
+class LogisticsPortalService:
+    @staticmethod
+    def create_shipment_and_notify(order_id: str, partner_id, tracking_number: str):
+        partner = LogisticsPartnerProfile.objects.filter(pk=partner_id).first() if partner_id else None
+        shipment = ShipmentProfile.objects.create(
+            order_id=order_id, partner=partner, tracking_number=tracking_number,
+            status="dispatched", shipped_at=timezone.now(),
+        )
+        order = OrderProfile.objects.filter(order_number=order_id).first()
+        if order:
+            order.status = "shipped"
+            order.save(update_fields=["status"])
+            PushNotificationProfile.objects.create(
+                user=order.user,
+                title=f"Order {order.order_number} Shipped",
+                message=f"Tracking #{shipment.tracking_number} via {partner.partner_name if partner else 'Carrier'}.",
+            )
+        return shipment
+
+    @staticmethod
+    def mark_order_delivered(order_id: str):
+        OrderProfile.objects.filter(order_number=order_id).update(status="delivered")
+
+    @staticmethod
+    def create_partner(partner_name: str, tracking_url: str):
+        return LogisticsPartnerProfile.objects.create(
+            partner_name=partner_name, tracking_url_template=tracking_url or None, is_active=True
+        )
+
+    @staticmethod
+    def create_transfer(ref: str, src: str, dst: str):
+        return WarehouseTransferProfile.objects.create(
+            transfer_reference=ref, source_warehouse=src, destination_warehouse=dst, status="initiated"
+        )
+
+    @staticmethod
+    def create_return(ret_ref: str, shipment_id, pickup_date):
+        shipment = get_object_or_404(ShipmentProfile, pk=shipment_id)
+        return LogisticsReturnProfile.objects.create(
+            return_request_id=ret_ref, shipment=shipment, status="pickup_scheduled", pickup_date=pickup_date
+        )

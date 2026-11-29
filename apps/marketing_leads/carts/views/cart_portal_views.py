@@ -38,12 +38,7 @@ def my_cart_view(request):
         elif action == "apply_coupon":
             code = request.POST.get("coupon_code", "").strip()
             now = timezone.now()
-            coupon = CouponDiscountProfile.objects.filter(
-                code__iexact=code,
-                is_active=True,
-                valid_from__lte=now,
-                valid_until__gte=now,
-            ).first()
+            coupon = CartPortalSelector.find_active_coupon(code)
             if not coupon:
                 messages.error(request, "Invalid or expired coupon code.")
             else:

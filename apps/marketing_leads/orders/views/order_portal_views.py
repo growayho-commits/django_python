@@ -21,12 +21,7 @@ def my_orders_view(request):
     if current_role == "superuser":
         incoming_orders = OrderPortalSelector.get_incoming_orders(request.user, True)
     elif current_role in {"seller", "merchant", "executive"}:
-        incoming_orders = (
-            OrderProfile.objects.filter(items__catalogue__owner=request.user)
-            .distinct()
-            .prefetch_related("items__catalogue")
-            .order_by("-created_at")
-        )
+        incoming_orders = OrderPortalSelector.get_incoming_orders(request.user, False)
 
     return render(request, "orders/my_orders.html", {
         "current_role": current_role,

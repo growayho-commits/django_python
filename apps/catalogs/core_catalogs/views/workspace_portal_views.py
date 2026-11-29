@@ -1,0 +1,139 @@
+import uuid
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.files.storage import default_storage
+from django.db import IntegrityError
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+
+from apps.catalogs.bundles_kits.models.bundle_kit_profile import BundleKitProfile
+from apps.catalogs.categories.models.category_profile import CategoryProfile
+from apps.catalogs.core_catalogs.forms.core_catalog_forms import CoreCatalogForm
+from apps.catalogs.core_catalogs.models.core_catalog_models import CoreCatalogProfile
+from apps.catalogs.core_catalogs.selectors.catalogue_portal_selectors import CataloguePortalSelector
+from apps.catalogs.core_catalogs.selectors.core_catalog_selectors import CoreCatalogSelector
+from apps.catalogs.core_catalogs.services.ai_catalogue_analyzer import analyze_catalogue_input
+from apps.catalogs.core_catalogs.services.catalogue_portal_service import CataloguePortalService
+from apps.catalogs.core_catalogs.services.delivery_coverage_service import CatalogueDeliveryCoverageService
+from apps.catalogs.core_catalogs.services.india_locations import INDIA_STATE_DISTRICTS
+from apps.catalogs.core_catalogs.services.pricing_calculator_service import CataloguePricingCalculatorService
+from apps.common.location_service import LocationCoverageService
+from apps.users.superusers.services.role_request_service import get_user_current_role
+
+def _can_manage_commissions(user):
+    if not user or not user.is_authenticated:
+        return False
+    if user.is_superuser:
+        return True
+    role = (get_user_current_role(user) or "").lower()
+    if role == "superuser":
+        return True
+    if role == "executive":
+        return CataloguePortalSelector.is_catalogs_executive(user)
+    return False
+
+
+@login_required
+def catalogue_workspace_view(request):
+    current_role = (get_user_current_role(request.user) or "member").lower()
+    if request.user.is_superuser:
+        current_role = "superuser"
+
+    can_commission = _can_manage_commissions(request.user)
+    can_create = current_role in {"seller", "merchant", "superuser"} or can_commission
+    merchant_owners, seller_owners = CataloguePortalSelector.get_merchant_and_seller_owners() if can_commission else ([], [])
+
+    if request.method == "POST" and can_create:
+        form = CoreCatalogForm(request.POST)
+        if form.is_valid():
+            catalogue = form.save(commit=False)
+            CataloguePortalService.assign_catalogue_owner_and_channel(
+                catalogue, request.user, request.POST.get("owner_id", "").strip(), can_commission
+            )
+            raw_locations = request.POST.get("delivery_locations_text", "")
+            catalogue.delivery_locations = [loc.strip() for loc in raw_locations.split(",") if loc.strip()]
+            catalogue.approval_status = "approved" if request.user.is_superuser else "pending"
+            catalogue.save()
+            CataloguePortalService.save_inline_catalogue_extras(
+                catalogue=catalogue,
+                request_user=request.user,
+                files=request.FILES.getlist("media_files"),
+                media_urls_text=request.POST.get("media_urls_text", ""),
+                spec_groups=request.POST.getlist("spec_group[]"),
+                spec_keys=request.POST.getlist("spec_key[]"),
+                spec_values=request.POST.getlist("spec_value[]"),
+                initial_stock=request.POST.get("initial_stock", 0),
+            )
+            messages.success(request, f"Catalogue '{catalogue.name}' saved successfully.")
+            return redirect("catalogs:core_catalogs:catalogue_workspace")
+    else:
+        form = CoreCatalogForm()
+
+    catalogues = CoreCatalogSelector.get_all_catalogues() if can_commission else CoreCatalogSelector.get_owner_catalogues(request.user)
+    return render(request, "catalogs/catalogue_workspace.html", {
+        "current_role": current_role,
+        "can_create": can_create,
+        "can_commission": can_commission,
+        "merchant_owners": merchant_owners,
+        "seller_owners": seller_owners,
+        "india_locations": INDIA_STATE_DISTRICTS,
+        "form": form,
+        "catalogues": catalogues,
+    })
+
+
+@login_required
+def manage_catalogue_details_view(request, pk):
+    catalogue = get_object_or_404(CoreCatalogProfile, pk=pk)
+    can_commission = _can_manage_commissions(request.user)
+    if not (can_commission or catalogue.owner_id == request.user.id):
+        messages.error(request, "You do not have permission to edit details for this catalogue.")
+        return redirect("catalogs:core_catalogs:catalogue_workspace")
+
+    inventory = CataloguePortalService.get_or_create_inventory(catalogue, request.user)
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "save_inventory":
+            inventory.stock_quantity = max(0, int(request.POST.get("stock_quantity") or 0))
+            inventory.reserved_quantity = max(0, int(request.POST.get("reserved_quantity") or 0))
+            inventory.low_stock_threshold = max(0, int(request.POST.get("low_stock_threshold") or 5))
+            inventory.warehouse_location = request.POST.get("warehouse_location", "").strip()
+            inventory.save()
+            messages.success(request, f"Inventory updated for '{catalogue.name}'.")
+        elif action == "add_variant":
+            vname = request.POST.get("variant_name", "").strip()
+            vsku = request.POST.get("variant_sku", "").strip() or f"{catalogue.sku}-{uuid.uuid4().hex[:4].upper()}"
+            if vname:
+                try:
+                    CataloguePortalService.add_variant(catalogue, vname, vsku, request.POST.get("price_adjustment"), request.POST.get("variant_stock"))
+                    messages.success(request, f"Variant '{vname}' added.")
+                except IntegrityError:
+                    messages.error(request, f"Variant SKU '{vsku}' already exists.")
+        elif action == "delete_variant":
+            CataloguePortalService.delete_variant(catalogue, request.POST.get("item_id"))
+            messages.info(request, "Variant removed.")
+        elif action == "add_media":
+            murl = request.POST.get("media_url", "").strip()
+            if murl:
+                CataloguePortalService.add_media(catalogue, request.POST.get("media_type", "image"), murl, request.POST.get("alt_text", "").strip(), bool(request.POST.get("is_primary")), request.POST.get("display_order"))
+                messages.success(request, "Media item added.")
+        elif action == "delete_media":
+            CataloguePortalService.delete_media(catalogue, request.POST.get("item_id"))
+            messages.info(request, "Media item removed.")
+        elif action == "add_specification":
+            skey, sval = request.POST.get("spec_key", "").strip(), request.POST.get("spec_value", "").strip()
+            if skey and sval:
+                CataloguePortalService.add_specification(catalogue, request.POST.get("spec_group", "General").strip(), skey, sval, request.POST.get("display_order"))
+                messages.success(request, f"Specification '{skey}' added.")
+        elif action == "delete_specification":
+            CataloguePortalService.delete_specification(catalogue, request.POST.get("item_id"))
+            messages.info(request, "Specification removed.")
+        return redirect("catalogs:core_catalogs:manage_catalogue_details", pk=catalogue.pk)
+
+    return render(request, "catalogs/manage_catalogue_details.html", {
+        "catalogue": catalogue,
+        "inventory": inventory,
+        "variants": catalogue.variants.all().order_by("variant_name"),
+        "medias": catalogue.medias.all().order_by("display_order", "-is_primary"),
+        "specifications": catalogue.specifications.all().order_by("display_order", "spec_group"),
+    })

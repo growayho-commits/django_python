@@ -1,3 +1,4 @@
+from apps.customer_supports.selectors.portal_selectors import SupportSmallSelector
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from apps.customer_supports.faqs.models.faq_profile import FAQProfile
@@ -9,7 +10,7 @@ def faq_list_view(request):
     List all FAQ entries.
     Template location: apps/customer_supports/faqs/templates/faqs/faq_list.html
     """
-    faqs = FAQProfile.objects.all()
+    faqs = SupportSmallSelector.all_faqs()
     return render(request, 'faqs/faq_list.html', {'faqs': faqs})
 
 @login_required

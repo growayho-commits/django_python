@@ -1,3 +1,5 @@
+from apps.finances.selectors.finance_portal_selectors import FinancePortalSelector
+from apps.finances.services.finance_portal_service import FinancePortalService
 from decimal import Decimal
 import uuid
 
@@ -36,12 +38,7 @@ def escrow_dashboard_view(request):
             messages.success(request, f"Escrow released & {len(result['splits'])} commission record(s) generated.")
         return redirect("finances:escrow_dashboard")
 
-    if is_admin:
-        orders = OrderProfile.objects.select_related("user").order_by("-created_at")[:50]
-        escrows = EscrowTransaction.objects.select_related("order", "buyer").order_by("-held_at")[:50]
-    else:
-        orders = OrderProfile.objects.filter(user=request.user).order_by("-created_at")[:30]
-        escrows = EscrowTransaction.objects.filter(buyer=request.user).select_related("order").order_by("-held_at")[:30]
+    orders, escrows = FinancePortalSelector.get_escrow_data(request.user, is_admin)
 
     return render(request, "finances/escrow_dashboard.html", {
         "is_admin": is_admin,
@@ -61,35 +58,23 @@ def bank_accounts_portal_view(request):
             bank_name = request.POST.get("bank_name", "").strip()
             is_primary = bool(request.POST.get("is_primary"))
             if holder and number and ifsc and bank_name:
-                if is_primary:
-                    BankAccountProfile.objects.filter(user=request.user).update(is_primary=False)
                 try:
-                    BankAccountProfile.objects.create(
-                        user=request.user,
-                        account_holder_name=holder,
-                        account_number=number,
-                        ifsc_code=ifsc,
-                        bank_name=bank_name,
-                        is_primary=is_primary,
-                    )
+                    FinancePortalService.add_bank_account(request.user, holder, number, ifsc, bank_name, is_primary)
                     messages.success(request, "Bank account added successfully.")
                 except IntegrityError:
                     messages.error(request, "This account number is already registered.")
 
         elif action == "set_primary":
-            acc = get_object_or_404(BankAccountProfile, pk=request.POST.get("account_id"), user=request.user)
-            BankAccountProfile.objects.filter(user=request.user).update(is_primary=False)
-            acc.is_primary = True
-            acc.save(update_fields=["is_primary"])
+            acc = FinancePortalService.set_primary_bank(request.user, request.POST.get("account_id"))
             messages.success(request, f"{acc.bank_name} set as primary.")
 
         elif action == "delete_bank":
-            BankAccountProfile.objects.filter(pk=request.POST.get("account_id"), user=request.user).delete()
+            FinancePortalService.delete_bank(request.user, request.POST.get("account_id"))
             messages.info(request, "Bank account removed.")
 
         return redirect("finances:bank_portal")
 
-    accounts = BankAccountProfile.objects.filter(user=request.user).order_by("-is_primary", "-created_at")
+    accounts = FinancePortalSelector.get_bank_accounts(request.user)
     return render(request, "finances/bank_accounts.html", {"accounts": accounts})
 
 
@@ -105,12 +90,7 @@ def payouts_portal_view(request):
             except ValueError:
                 amount = 0
             if amount > 0:
-                PayoutProfile.objects.create(
-                    vendor=request.user,
-                    amount=amount,
-                    status="processing",
-                    transaction_reference=f"PAY-{uuid.uuid4().hex[:8].upper()}",
-                )
+                FinancePortalService.create_payout(request.user, amount)
                 messages.success(request, f"Payout request for INR {amount:.2f} submitted.")
 
         elif action == "mark_paid" and is_admin:
@@ -122,14 +102,7 @@ def payouts_portal_view(request):
 
         return redirect("finances:payout_portal")
 
-    if is_admin:
-        commissions = CommissionProfile.objects.select_related("vendor").order_by("-created_at")[:50]
-        payouts = PayoutProfile.objects.select_related("vendor").order_by("-created_at")[:50]
-    else:
-        commissions = CommissionProfile.objects.filter(vendor=request.user).order_by("-created_at")[:50]
-        payouts = PayoutProfile.objects.filter(vendor=request.user).order_by("-created_at")[:50]
-
-    total_earned = CommissionProfile.objects.filter(vendor=request.user).aggregate(s=Sum("commission_amount"))["s"] or 0
+    commissions, payouts, total_earned = FinancePortalSelector.get_payouts_and_commissions(request.user, is_admin)
 
     return render(request, "finances/payouts_portal.html", {
         "is_admin": is_admin,
@@ -141,24 +114,16 @@ def payouts_portal_view(request):
 
 @login_required
 def loyalty_wallet_view(request):
-    wallet, _ = LoyaltyWallet.objects.get_or_create(user=request.user)
+    wallet = FinancePortalSelector.get_or_create_wallet(request.user)
     is_admin = request.user.is_superuser
 
     if request.method == "POST" and is_admin:
         target_email = request.POST.get("target_email", "").strip()
         points = Decimal(str(request.POST.get("points") or 0))
         note = request.POST.get("note", "Referral / Loyalty Reward").strip()
-        target_user = CoreUser.objects.filter(email__iexact=target_email).first()
+        target_user = FinancePortalSelector.find_user_by_email(target_email)
         if target_user and points > 0:
-            target_wallet, _ = LoyaltyWallet.objects.get_or_create(user=target_user)
-            target_wallet.loyalty_points += points
-            target_wallet.save(update_fields=["loyalty_points"])
-            WalletTransaction.objects.create(
-                wallet=target_wallet,
-                tx_type="credit",
-                points_delta=points,
-                reference_note=note,
-            )
+            FinancePortalService.credit_loyalty_points(target_user, points, note)
             messages.success(request, f"Credited {points} loyalty points to {target_user.email}.")
         else:
             messages.error(request, "Valid user email and positive points required.")
@@ -190,16 +155,7 @@ def gst_invoices_view(request):
             messages.success(request, f"{len(invoices)} GST Tax Invoice(s) ready for {order.order_number}.")
         return redirect("finances:gst_invoices")
 
-    if is_admin:
-        invoices = InHouseGSTInvoice.objects.select_related("order", "seller", "buyer").order_by("-issued_at")[:50]
-        orders = OrderProfile.objects.order_by("-created_at")[:30]
-    else:
-        invoices = InHouseGSTInvoice.objects.filter(
-            Q(buyer=request.user) | Q(seller=request.user)
-        ).select_related("order", "seller", "buyer").order_by("-issued_at")[:50]
-        orders = OrderProfile.objects.filter(
-            Q(user=request.user) | Q(items__catalogue__owner=request.user)
-        ).distinct().order_by("-created_at")[:30]
+    invoices, orders = FinancePortalSelector.get_gst_invoices_data(request.user, is_admin)
 
     return render(request, "finances/gst_invoices.html", {
         "invoices": invoices,
@@ -209,5 +165,5 @@ def gst_invoices_view(request):
 
 @login_required
 def gst_invoice_print_view(request, pk):
-    invoice = get_object_or_404(InHouseGSTInvoice.objects.select_related("order", "seller", "buyer"), pk=pk)
+    invoice = FinancePortalSelector.get_invoice_detail(pk)
     return render(request, "finances/gst_invoice_print.html", {"invoice": invoice})

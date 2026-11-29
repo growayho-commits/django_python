@@ -1,3 +1,5 @@
+from apps.customer_supports.selectors.support_portal_selectors import SupportPortalSelector
+from apps.customer_supports.services.support_portal_service import SupportPortalService
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
@@ -20,9 +22,7 @@ def _can_manage_support(user) -> bool:
     if user.is_superuser:
         return True
     if get_user_current_role(user) == "executive":
-        exec_profile = ExecutiveProfile.objects.filter(user=user).first()
-        activities = set(getattr(exec_profile, "assigned_activities", []) or [])
-        return "customer_supports" in activities
+        return SupportPortalSelector.is_support_executive(user)
     return False
 
 
@@ -39,26 +39,14 @@ def support_portal_view(request):
             priority = request.POST.get("priority", "Medium")
             description = request.POST.get("description", "").strip()
             if subject and description:
-                ticket = HelpdeskTicket.objects.create(
-                    user=request.user,
-                    subject=subject,
-                    priority=priority,
-                    description=description,
-                    status="Open",
-                )
+                ticket = SupportPortalService.create_ticket(request.user, subject, priority, description)
                 messages.success(request, f"Support Ticket #{ticket.id} created.")
 
         elif action == "update_ticket" and can_manage:
             ticket = get_object_or_404(HelpdeskTicket, pk=request.POST.get("ticket_id"))
             new_status = request.POST.get("status", "Open")
             if new_status in {c[0] for c in HelpdeskTicket.STATUS_CHOICES}:
-                ticket.status = new_status
-                ticket.save(update_fields=["status"])
-                PushNotificationProfile.objects.create(
-                    user=ticket.user,
-                    title=f"Ticket #{ticket.id} Updated",
-                    message=f"Your ticket '{ticket.subject}' is now {new_status}.",
-                )
+                SupportPortalService.update_ticket_status(ticket, new_status)
                 messages.success(request, f"Ticket #{ticket.id} marked {new_status}.")
 
         elif action == "create_refund":
@@ -67,14 +55,7 @@ def support_portal_view(request):
             refund_amount = request.POST.get("refund_amount") or 0
             description = request.POST.get("description", "").strip()
             if order_ref and description:
-                ReturnRefundProfile.objects.create(
-                    user=request.user,
-                    order=order_ref,
-                    reason=reason,
-                    refund_amount=refund_amount,
-                    description=description,
-                    status="Pending",
-                )
+                SupportPortalService.create_refund(request.user, order_ref, reason, refund_amount, description)
                 messages.success(request, f"Return/Refund request submitted for {order_ref}.")
 
         elif action == "moderate_refund" and can_manage:
@@ -84,49 +65,27 @@ def support_portal_view(request):
                 refund.status = new_status
                 refund.admin_notes = request.POST.get("admin_notes", "").strip()
                 refund.save(update_fields=["status", "admin_notes"])
-                PushNotificationProfile.objects.create(
-                    user=refund.user,
-                    title=f"Refund Request {new_status}",
-                    message=f"Your refund request for Order {refund.order} is now {new_status}.",
-                )
+                SupportPortalService.update_refund_status(refund, new_status, admin_notes)
                 messages.success(request, f"Refund #{refund.id} marked {new_status}.")
 
         elif action == "send_chat":
             msg = request.POST.get("message", "").strip()
             receiver_email = request.POST.get("receiver_email", "").strip()
-            receiver = CoreUser.objects.filter(email__iexact=receiver_email).first() if receiver_email else None
-            if not receiver and not can_manage:
-                receiver = CoreUser.objects.filter(is_superuser=True).order_by("id").first()
+            receiver = SupportPortalSelector.find_chat_receiver(receiver_email, can_manage)
             if msg:
-                LiveChatMessage.objects.create(
-                    sender=request.user,
-                    receiver=receiver,
-                    message=msg,
-                )
+                SupportPortalService.send_chat(request.user, receiver, msg)
                 messages.success(request, "Chat message sent.")
 
         elif action == "create_faq" and can_manage:
             question = request.POST.get("question", "").strip()
             answer = request.POST.get("answer", "").strip()
             if question and answer:
-                FAQProfile.objects.create(question=question, answer=answer, is_active=True)
+                SupportPortalService.create_faq(question, answer)
                 messages.success(request, "FAQ added.")
 
         return redirect("customer_supports:support_portal")
 
-    if can_manage:
-        tickets = HelpdeskTicket.objects.select_related("user").order_by("-created_at")[:50]
-        refunds = ReturnRefundProfile.objects.select_related("user").order_by("-created_at")[:50]
-        chats = LiveChatMessage.objects.select_related("sender", "receiver").order_by("-timestamp")[:40]
-    else:
-        tickets = HelpdeskTicket.objects.filter(user=request.user).order_by("-created_at")[:30]
-        refunds = ReturnRefundProfile.objects.filter(user=request.user).order_by("-created_at")[:30]
-        chats = LiveChatMessage.objects.filter(
-            Q(sender=request.user) | Q(receiver=request.user)
-        ).select_related("sender", "receiver").order_by("-timestamp")[:40]
-
-    faqs = FAQProfile.objects.filter(is_active=True).order_by("-created_at")
-    user_orders = OrderProfile.objects.filter(user=request.user).order_by("-created_at")[:20]
+    tickets, refunds, chats, faqs, user_orders = SupportPortalSelector.get_portal_data(request.user, can_manage)
 
     return render(request, "customer_supports/support_portal.html", {
         "can_manage": can_manage,
