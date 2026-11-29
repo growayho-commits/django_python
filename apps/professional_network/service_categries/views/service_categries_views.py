@@ -1,3 +1,4 @@
+from apps.professional_network.service_categries.selectors.service_category_selectors import ServiceCategorySelector
 from rest_framework import viewsets, filters
 from rest_framework.permissions import AllowAny
 from django_filters.rest_framework import DjangoFilterBackend
@@ -16,7 +17,7 @@ from apps.professional_network.service_categries.serializers import (
 
 
 class ServiceCategoryViewSet(viewsets.ModelViewSet):
-    queryset = ServiceCategory.objects.all()
+    queryset = ServiceCategorySelector.all_categories()
     serializer_class = ServiceCategorySerializer
     permission_classes = [AllowAny]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
@@ -25,7 +26,7 @@ class ServiceCategoryViewSet(viewsets.ModelViewSet):
 
 
 class ServiceAttributeViewSet(viewsets.ModelViewSet):
-    queryset = ServiceAttribute.objects.all()
+    queryset = ServiceCategorySelector.all_attributes()
     serializer_class = ServiceAttributeSerializer
     permission_classes = [AllowAny]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter]
@@ -34,7 +35,7 @@ class ServiceAttributeViewSet(viewsets.ModelViewSet):
 
 
 class ServiceListingViewSet(viewsets.ModelViewSet):
-    queryset = ServiceListing.objects.all()
+    queryset = ServiceCategorySelector.all_listings()
     serializer_class = ServiceListingSerializer
     permission_classes = [AllowAny]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter]
@@ -43,7 +44,7 @@ class ServiceListingViewSet(viewsets.ModelViewSet):
 
 
 class ServiceVariationPlanViewSet(viewsets.ModelViewSet):
-    queryset = ServiceVariationPlan.objects.all()
+    queryset = ServiceCategorySelector.all_plans()
     serializer_class = ServiceVariationPlanSerializer
     permission_classes = [AllowAny]
     filter_backends = [DjangoFilterBackend]
