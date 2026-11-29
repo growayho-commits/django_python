@@ -1,4 +1,5 @@
-﻿from django.shortcuts import render, get_object_or_404, redirect
+from apps.users.superusers.selectors.portal_selectors import SuperuserPortalSelector
+from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 
@@ -28,7 +29,7 @@ def submit_role_request_view(request):
         return redirect("users:manage_roles")
 
     user = request.user
-    my_requests = RoleUpgradeRequest.objects.filter(user=user).order_by("-created_at")
+    my_requests = SuperuserPortalSelector.get_user_role_requests(user)
 
     pending_role_names = list(
         my_requests.filter(status="pending").values_list("requested_role", flat=True)
@@ -103,9 +104,7 @@ def manage_roles_view(request):
             messages.success(request, f"Role request successfully {action}ed.")
             return redirect(f"{request.path}?status={current_status}&role={role_filter}")
 
-    qs = RoleUpgradeRequest.objects.select_related("user").order_by("-created_at")
-    if current_status != "all":
-        qs = qs.filter(status=current_status)
+    qs = SuperuserPortalSelector.get_all_role_requests(current_status)
 
     role_requests = []
     for req in qs:
@@ -164,7 +163,7 @@ class UserRoleUpgradeRequestAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        user_requests = RoleUpgradeRequest.objects.filter(user=request.user).order_by("-created_at")
+        user_requests = SuperuserPortalSelector.get_user_role_requests(request.user)
         serializer = RoleUpgradeRequestSerializer(user_requests, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -184,7 +183,7 @@ class SuperuserRoleUpgradeRequestManageView(APIView):
 
     def get(self, request):
         status_filter = request.GET.get("status", "pending")
-        requests_qs = RoleUpgradeRequest.objects.filter(status=status_filter).order_by("-created_at")
+        requests_qs = SuperuserPortalSelector.get_all_role_requests(status_filter)
         serializer = RoleUpgradeRequestSerializer(requests_qs, many=True)
         return Response(serializer.data)
 

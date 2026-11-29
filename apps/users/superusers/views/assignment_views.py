@@ -1,3 +1,4 @@
+from apps.users.superusers.selectors.portal_selectors import SuperuserPortalSelector
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
@@ -76,24 +77,24 @@ def manage_assignments_view(request):
         return redirect('users:manage_assignments')
 
     executives = []
-    for profile in ExecutiveProfile.objects.select_related('user').order_by('user__email'):
+    for profile in SuperuserPortalSelector.get_executives_ordered():
         if get_user_current_role(profile.user) == 'executive':
             profile.current_activities = list(profile.assigned_activities or [])
             executives.append(profile)
 
     sellers = [
         profile
-        for profile in SellerProfile.objects.select_related('user', 'assigned_executive__user').order_by('user__email')
+        for profile in SuperuserPortalSelector.get_sellers_with_exec()
         if get_user_current_role(profile.user) == 'seller'
     ]
     merchants = [
         profile
-        for profile in MerchantProfile.objects.select_related('user', 'assigned_executive__user').order_by('user__email')
+        for profile in SuperuserPortalSelector.get_merchants_with_exec()
         if get_user_current_role(profile.user) == 'merchant'
     ]
     members = [
         profile
-        for profile in MemberProfile.objects.select_related('user', 'assigned_seller__user').filter(is_active_member=True).order_by('user__email')
+        for profile in SuperuserPortalSelector.get_active_members_with_seller()
         if get_user_current_role(profile.user) == 'member'
     ]
 

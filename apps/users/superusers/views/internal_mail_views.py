@@ -1,4 +1,5 @@
-﻿from django.shortcuts import render, redirect, get_object_or_404
+from apps.users.superusers.selectors.portal_selectors import SuperuserPortalSelector
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from apps.users.superusers.models.internal_mail import InternalMail
 from apps.users.superusers.services.internal_mail_service import InternalMailService
@@ -8,12 +9,12 @@ User = get_user_model()
 
 @login_required
 def inbox_view(request):
-    mails = InternalMail.objects.filter(recipient=request.user).order_by('-created_at')
+    mails = SuperuserPortalSelector.get_inbox_mails(request.user)
     return render(request, 'superusers/inbox.html', {'mails': mails})
 
 @login_required
 def outbox_view(request):
-    mails = InternalMail.objects.filter(sender=request.user).order_by('-created_at')
+    mails = SuperuserPortalSelector.get_outbox_mails(request.user)
     return render(request, 'superusers/outbox.html', {'mails': mails})
 
 @login_required
@@ -25,7 +26,7 @@ def compose_mail_view(request):
         attachment = request.FILES.get('attachment')
         
         try:
-            recipient = User.objects.get(email=recipient_email)
+            recipient = SuperuserPortalSelector.get_user_by_email(recipient_email)
             InternalMailService.send_internal_mail(
                 sender=request.user,
                 recipient=recipient,

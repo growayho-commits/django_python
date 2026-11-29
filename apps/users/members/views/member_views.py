@@ -1,3 +1,5 @@
+from apps.users.members.selectors.portal_selectors import MemberPortalSelector
+from apps.users.members.services.portal_services import MemberPortalService
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
@@ -15,7 +17,7 @@ def _get_catalog_context(request):
     search_query = request.GET.get('q', '').strip()
 
     products = (
-        CoreCatalogProfile.objects.filter(is_active=True)
+        MemberPortalSelector.get_active_catalogues()
         .select_related('category', 'owner')
         .prefetch_related('inventories')
         .order_by('-created_at')
@@ -25,9 +27,9 @@ def _get_catalog_context(request):
     if search_query:
         products = products.filter(name__icontains=search_query)
 
-    categories = CategoryProfile.objects.filter(is_active=True).order_by('name')
+    categories = MemberPortalSelector.get_active_categories()
     wishlist_skus = set(
-        CatalogWishlistProfile.objects.filter(user_identifier=request.user.email)
+        MemberPortalSelector.get_wishlisted_items(request.user.email)
         .values_list('product_sku', flat=True)
     )
     return {
@@ -42,7 +44,7 @@ def _get_catalog_context(request):
 @login_required
 def member_dashboard_view(request):
     user = request.user
-    my_requests = RoleUpgradeRequest.objects.filter(user=user).order_by('-created_at')
+    my_requests = MemberPortalSelector.get_my_role_requests(user)
 
     pending_role_names = list(
         my_requests.filter(status='pending').values_list('requested_role', flat=True)
@@ -92,17 +94,7 @@ def add_to_cart_view(request, product_id):
     if request.method == 'POST':
         product = get_object_or_404(CoreCatalogProfile, pk=product_id, is_active=True)
         qty = max(1, int(request.POST.get('quantity', 1)))
-        cart, _ = CartProfile.objects.get_or_create(user=request.user)
-
-        item, created = CartItem.objects.get_or_create(
-            cart=cart,
-            product_id=str(product.id),
-            defaults={'quantity': qty, 'unit_price': product.base_price},
-        )
-        if not created:
-            item.quantity += qty
-            item.unit_price = product.base_price
-            item.save()
+        MemberPortalService.add_to_cart(request.user, product, qty)
 
         messages.success(request, f'Added "{product.name}" (Qty: {qty}) to your cart.')
     return redirect(request.META.get('HTTP_REFERER', 'users:members:catalogs'))
@@ -112,22 +104,11 @@ def add_to_cart_view(request, product_id):
 def toggle_wishlist_view(request, product_id):
     if request.method == 'POST':
         product = get_object_or_404(CoreCatalogProfile, pk=product_id, is_active=True)
-        product_key = f"PROD-{product.id}"
-        existing = CatalogWishlistProfile.objects.filter(
-            user_identifier=request.user.email,
-            product_sku=product_key,
-        ).first()
-
-        if existing:
-            existing.delete()
-            messages.info(request, f'Removed "{product.name}" from your wishlist.')
-        else:
-            CatalogWishlistProfile.objects.create(
-                user_identifier=request.user.email,
-                product_sku=product_key,
-                notes=product.name,
-            )
+        added = MemberPortalService.toggle_wishlist(request.user.email, product)
+        if added:
             messages.success(request, f'Saved "{product.name}" to your wishlist.')
+        else:
+            messages.info(request, f'Removed "{product.name}" from your wishlist.')
     return redirect(request.META.get('HTTP_REFERER', 'users:members:catalogs'))
 
 

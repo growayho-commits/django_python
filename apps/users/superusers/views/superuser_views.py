@@ -1,4 +1,5 @@
-﻿from django.contrib.auth.decorators import login_required
+from apps.users.superusers.selectors.portal_selectors import SuperuserPortalSelector
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import redirect, render
 from django.urls import NoReverseMatch, reverse
@@ -15,11 +16,7 @@ def _has_profile(user, attr_name):
 
 
 def _get_latest_approved_role(user):
-    latest = (
-        RoleUpgradeRequest.objects.filter(user=user, status='approved')
-        .order_by('-updated_at', '-id')
-        .first()
-    )
+    latest = SuperuserPortalSelector.get_latest_approved_role_request(user)
     return latest.requested_role.lower() if latest and latest.requested_role else None
 
 

@@ -1,3 +1,5 @@
+from apps.users.superusers.selectors.portal_selectors import SuperuserPortalSelector
+from apps.users.superusers.services.portal_services import SuperuserPortalService
 import uuid
 
 from django.contrib.auth import get_user_model
@@ -22,12 +24,7 @@ def _ensure_user_referral_code(user):
     if existing_code:
         return existing_code
 
-    while True:
-        candidate = f"HM{uuid.uuid4().hex[:8].upper()}"
-        if not CoreUser.objects.filter(referral_code__iexact=candidate).exists():
-            user.referral_code = candidate
-            user.save(update_fields=["referral_code"])
-            return candidate
+    return SuperuserPortalService.generate_unique_referral_code(user)
 
 
 def _serialize_user_node(user, role_label=None, extra_info="", children=None):
@@ -75,19 +72,19 @@ def network_tree_view(request):
 
     if current_role == "superuser" or current_user.is_superuser:
         executives = [
-            p for p in ExecutiveProfile.objects.select_related("user").order_by("user__email")
+            p for p in SuperuserPortalSelector.get_executives_ordered()
             if get_user_current_role(p.user) == "executive"
         ]
         all_sellers = [
-            p for p in SellerProfile.objects.select_related("user", "assigned_executive").order_by("user__email")
+            p for p in SuperuserPortalSelector.get_sellers_with_exec()
             if get_user_current_role(p.user) == "seller"
         ]
         all_merchants = [
-            p for p in MerchantProfile.objects.select_related("user", "assigned_executive").order_by("user__email")
+            p for p in SuperuserPortalSelector.get_merchants_with_exec()
             if get_user_current_role(p.user) == "merchant"
         ]
         all_members = [
-            p for p in MemberProfile.objects.select_related("user", "assigned_seller").filter(is_active_member=True).order_by("user__email")
+            p for p in SuperuserPortalSelector.get_active_members_with_seller()
             if get_user_current_role(p.user) == "member"
         ]
 
@@ -145,23 +142,17 @@ def network_tree_view(request):
         ]
 
     elif current_role == "executive":
-        owner = CoreUser.objects.filter(is_superuser=True).order_by("id").first()
+        owner = SuperuserPortalSelector.get_platform_owner()
         if owner:
             upward_user = _serialize_user_node(owner, "superuser", "Platform Owner")
 
-        exec_profile = ExecutiveProfile.objects.filter(user=current_user).first()
+        exec_profile = SuperuserPortalSelector.get_executive_profile(current_user)
         assigned_sellers = (
-            [
-                p for p in SellerProfile.objects.select_related("user").filter(assigned_executive=exec_profile)
-                if get_user_current_role(p.user) == "seller"
-            ]
+            SuperuserPortalSelector.get_exec_assigned_sellers(exec_profile)
             if exec_profile else []
         )
         assigned_merchants = (
-            [
-                p for p in MerchantProfile.objects.select_related("user").filter(assigned_executive=exec_profile)
-                if get_user_current_role(p.user) == "merchant"
-            ]
+            SuperuserPortalSelector.get_exec_assigned_merchants(exec_profile)
             if exec_profile else []
         )
 
@@ -169,8 +160,7 @@ def network_tree_view(request):
         for sp in assigned_sellers:
             down_members = [
                 _serialize_user_node(mp.user, "member", f"Tier: {mp.get_membership_tier_display()}")
-                for mp in MemberProfile.objects.select_related("user").filter(assigned_seller=sp, is_active_member=True)
-                if get_user_current_role(mp.user) == "member"
+                for mp in SuperuserPortalSelector.get_seller_assigned_members(sp)
             ]
             seller_nodes.append(
                 _serialize_user_node(sp.user, "seller", f"Store: {sp.store_name or 'N/A'}", children=down_members)
@@ -192,7 +182,7 @@ def network_tree_view(request):
         ]
 
     elif current_role == "seller":
-        seller_profile = SellerProfile.objects.select_related("assigned_executive__user").filter(user=current_user).first()
+        seller_profile = SuperuserPortalSelector.get_seller_profile_with_exec(current_user)
         if seller_profile and seller_profile.assigned_executive:
             upward_user = _serialize_user_node(
                 seller_profile.assigned_executive.user,
@@ -203,8 +193,7 @@ def network_tree_view(request):
         down_members = (
             [
                 _serialize_user_node(mp.user, "member", f"Tier: {mp.get_membership_tier_display()}")
-                for mp in MemberProfile.objects.select_related("user").filter(assigned_seller=seller_profile, is_active_member=True)
-                if get_user_current_role(mp.user) == "member"
+                for mp in SuperuserPortalSelector.get_seller_assigned_members(seller_profile)
             ]
             if seller_profile else []
         )
@@ -218,7 +207,7 @@ def network_tree_view(request):
         ]
 
     elif current_role == "merchant":
-        merchants_profile = MerchantProfile.objects.select_related("assigned_executive__user").filter(user=current_user).first()
+        merchants_profile = SuperuserPortalSelector.get_merchant_profile_with_exec(current_user)
         if merchants_profile and merchants_profile.assigned_executive:
             upward_user = _serialize_user_node(
                 merchants_profile.assigned_executive.user,
@@ -227,7 +216,7 @@ def network_tree_view(request):
             )
 
     elif current_role == "member":
-        member_profile = MemberProfile.objects.select_related("assigned_seller__user").filter(user=current_user).first()
+        member_profile = SuperuserPortalSelector.get_member_profile_with_seller(current_user)
         if member_profile and member_profile.assigned_seller:
             upward_user = _serialize_user_node(
                 member_profile.assigned_seller.user,
@@ -235,7 +224,7 @@ def network_tree_view(request):
                 "Assigned Seller",
             )
 
-    referred_users_qs = CoreUser.objects.filter(referred_by=current_user).order_by("-date_joined")
+    referred_users_qs = SuperuserPortalSelector.get_referred_users(current_user)
     referred_users = [_serialize_user_node(u) for u in referred_users_qs]
 
     referral_code = _ensure_user_referral_code(current_user)

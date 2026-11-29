@@ -1,3 +1,5 @@
+from apps.users.sellers.selectors.portal_selectors import SellerPortalSelector
+from apps.users.sellers.services.portal_services import SellerPortalService
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
@@ -9,8 +11,8 @@ from apps.catalogs.inventories.models.inventory_profile import InventoryProfile
 
 @login_required
 def overview_view(request):
-    products_qs = CoreCatalogProfile.objects.filter(owner=request.user)
-    inventories_qs = InventoryProfile.objects.filter(owner=request.user)
+    products_qs = SellerPortalSelector.get_owner_catalogues(request.user)
+    inventories_qs = SellerPortalSelector.get_owner_inventories(request.user)
 
     total_products = products_qs.filter(is_active=True).count()
     low_stock_count = sum(1 for inv in inventories_qs if inv.is_low_stock or inv.stock_quantity <= 0)
@@ -32,20 +34,13 @@ def products_view(request):
         description = request.POST.get('description', '').strip()
 
         if name:
-            CoreCatalogProfile.objects.create(
-                owner=request.user,
-                category_id=category_id,
-                name=name,
-                base_price=base_price,
-                unit=unit,
-                description=description,
-            )
+            SellerPortalService.create_catalogue(request.user, category_id, name, base_price, unit, description)
             messages.success(request, 'Product added to your catalog.')
             return redirect('users:sellers:products')
         messages.error(request, 'Product name is required.')
 
-    products = CoreCatalogProfile.objects.filter(owner=request.user).select_related('category').order_by('-created_at')
-    categories = CategoryProfile.objects.filter(is_active=True).order_by('name')
+    products = SellerPortalSelector.get_owner_catalogues_with_category(request.user)
+    categories = SellerPortalSelector.get_active_categories()
 
     return render(request, 'sellers/products.html', {
         'active_tab': 'products',
@@ -65,22 +60,13 @@ def inventory_view(request):
         warehouse_location = request.POST.get('warehouse_location', '').strip()
 
         if product_id and sku:
-            InventoryProfile.objects.update_or_create(
-                sku=sku,
-                defaults={
-                    'owner': request.user,
-                    'product_id': product_id,
-                    'stock_quantity': stock_quantity,
-                    'low_stock_threshold': low_stock_threshold,
-                    'warehouse_location': warehouse_location,
-                },
-            )
+            SellerPortalService.upsert_inventory(request.user, product_id, sku, stock_quantity, low_stock_threshold, warehouse_location)
             messages.success(request, f'Inventory updated for SKU {sku}.')
             return redirect('users:sellers:inventory')
         messages.error(request, 'Product and SKU are required.')
 
-    products = CoreCatalogProfile.objects.filter(owner=request.user).order_by('name')
-    inventories = InventoryProfile.objects.filter(owner=request.user).select_related('product').order_by('-updated_at')
+    products = SellerPortalSelector.get_owner_catalogues_ordered(request.user)
+    inventories = SellerPortalSelector.get_owner_inventories_detailed(request.user)
 
     return render(request, 'sellers/inventory.html', {
         'active_tab': 'inventory',

@@ -1,3 +1,5 @@
+from apps.users.superusers.selectors.portal_selectors import SuperuserPortalSelector
+from apps.users.superusers.services.portal_services import SuperuserPortalService
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
@@ -14,9 +16,7 @@ from apps.users.superusers.views.superuser_views import get_user_dashboard_url
 @login_required
 def common_profile_view(request):
     user = request.user
-    individual_profile, _ = IndividualProfile.objects.get_or_create(user=user)
-    business_profile = BusinessProfile.objects.filter(user=user).first()
-    addresses = UserAddress.objects.filter(user=user).order_by('-is_default', '-created_at')
+    individual_profile, business_profile, addresses = SuperuserPortalSelector.get_profile_bundle(user)
 
     individual_form = IndividualProfileForm(instance=individual_profile, prefix='ind')
     business_form = BusinessProfileForm(instance=business_profile, prefix='biz')
@@ -48,7 +48,7 @@ def common_profile_view(request):
                 addr.user = user
                 addr.business_profile = business_profile
                 if addr.is_default:
-                    UserAddress.objects.filter(user=user, is_default=True).update(is_default=False)
+                    SuperuserPortalService.clear_default_addresses(user)
                 addr.save()
                 messages.success(request, 'Address added successfully.')
                 return redirect('users:common_profile')

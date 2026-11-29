@@ -1,3 +1,5 @@
+from apps.users.superusers.selectors.portal_selectors import SuperuserPortalSelector
+from apps.users.superusers.services.portal_services import SuperuserPortalService
 from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
@@ -22,16 +24,7 @@ def _apply_registration_links(new_user, referrer=None):
     Defaults new user to Member. Sets referred_by as reference for all roles,
     and auto-assigns MemberProfile.assigned_seller ONLY when referrer is a Seller.
     """
-    member_profile, _ = MemberProfile.objects.get_or_create(user=new_user)
-    if referrer and referrer.pk != new_user.pk:
-        new_user.referred_by = referrer
-        new_user.save(update_fields=['referred_by'])
-
-        if get_user_current_role(referrer) == 'seller':
-            seller_profile = SellerProfile.objects.filter(user=referrer).first()
-            if seller_profile:
-                member_profile.assigned_seller = seller_profile
-                member_profile.save(update_fields=['assigned_seller'])
+    SuperuserPortalService.get_or_create_member_and_link_referrer(new_user, referrer)
 
 
 def guest_home_view(request):
@@ -46,15 +39,7 @@ def guest_home_view(request):
     try:
         from apps.catalogs.core_catalogs.models.core_catalog_models import CoreCatalogProfile
         from apps.catalogs.core_catalogs.services.delivery_coverage_service import CatalogueDeliveryCoverageService
-        qs = CoreCatalogProfile.objects.filter(
-            is_active=True,
-            approval_status='approved',
-            trade_channel__iexact='b2c',
-        ).order_by('-created_at')
-        if not qs.exists():
-            qs = CoreCatalogProfile.objects.filter(is_active=True, trade_channel__iexact='b2c').order_by('-created_at')
-        if q:
-            qs = qs.filter(name__icontains=q)
+        qs = SuperuserPortalSelector.get_guest_catalogues(q)
         if cat_id.isdigit():
             qs = qs.filter(category_id=int(cat_id))
         if any([pincode, district, state]):
@@ -66,12 +51,12 @@ def guest_home_view(request):
         pass
     try:
         from apps.professional_network.service_categries.models.service_categries_model import ServiceListing
-        services = list(ServiceListing.objects.select_related('category').order_by('-created_at')[:6])
+        services = SuperuserPortalSelector.get_guest_service_listings(6)
     except Exception:
         pass
     try:
         from apps.professional_network.profiles.models.skill_profile import ProfessionalProfile
-        providers = list(ProfessionalProfile.objects.select_related('availability', 'category').order_by('-id')[:6])
+        providers = SuperuserPortalSelector.get_guest_providers(6)
     except Exception:
         pass
     return render(request, 'superusers/guest_home.html', {
@@ -94,7 +79,7 @@ def register_view(request):
         if form.is_valid():
             user = form.save()
             submitted_ref = form.cleaned_data.get('referral_code', '').strip() or ref_code
-            referrer = CoreUser.objects.filter(referral_code__iexact=submitted_ref).first() if submitted_ref else None
+            referrer = SuperuserPortalSelector.find_user_by_referral_code(submitted_ref)
             _apply_registration_links(user, referrer=referrer)
             login(request, user)
             request.session.set_expiry(0)
