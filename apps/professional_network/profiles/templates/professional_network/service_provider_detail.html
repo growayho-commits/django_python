@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ prof.skill_title }} | Professional Network{% endblock %}
-
+{% block title %}{{ prof.skill_title }} | Professional Network
 {% block body_content %}
 <div class="max-w-5xl mx-auto w-full px-4 md:px-8 py-8 space-y-6">
     <div class="flex items-center justify-between">
@@ -181,3 +180,4 @@ function selectServicePackage(pkgName, pkgPrice) {
     if (card) card.scrollIntoView({behavior: "smooth"});
 }
 </script>
+{% endblock %}
