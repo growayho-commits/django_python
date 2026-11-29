@@ -387,19 +387,27 @@ window.setStageMode = function(mode) {
 };
 
 function stopSpin() {
-    if (spinTimer) { clearInterval(spinTimer); spinTimer = null; }
+    if (spinTimer) { clearInterval(spinTimer); spinTimer = null; const b = document.getElementById('autoSpinBtn'); if (b) b.innerHTML = '<i class="fa-solid fa-rotate mr-1"></i> Auto-Spin'; }
 }
 
+let spinTicks = 0;
 window.toggleAutoSpin = function() {
-    if (spinTimer) { stopSpin(); return; }
+    const btn = document.getElementById("autoSpinBtn");
+    if (spinTimer) {
+        stopSpin();
+        if (btn) btn.innerHTML = '<i class="fa-solid fa-rotate mr-1"></i> Auto-Spin';
+        return;
+    }
+    if (btn) btn.innerHTML = '<i class="fa-solid fa-pause mr-1"></i> Pause Spin';
+    spinTicks = 0;
     spinTimer = setInterval(() => {
-        if (mediaUrls.length > 1) {
+        rotY = (rotY + 0.6) % 360;
+        apply3D();
+        spinTicks += 1;
+        if (mediaUrls.length > 1 && spinTicks % 36 === 0) {
             selectGalleryIdx(curIdx + 1);
-        } else {
-            rotY = (rotY + 4) % 360;
-            apply3D();
         }
-    }, 80);
+    }, 50);
 };
 
 document.addEventListener("DOMContentLoaded", function() {

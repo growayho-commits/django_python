@@ -357,14 +357,16 @@ window.close360Modal = function() {
 window.toggleModalSpin = function() {
     if (mSpin) { clearInterval(mSpin); mSpin = null; return; }
     const img = document.getElementById("modal360Img");
+    let mTicks = 0;
     mSpin = setInterval(() => {
-        mRot = (mRot + 4) % 360;
-        if (mUrls.length > 1 && mRot % 60 === 0) {
+        mRot = (mRot + 0.7) % 360;
+        mTicks += 1;
+        if (mUrls.length > 1 && mTicks % 36 === 0) {
             mIdx = (mIdx + 1) % mUrls.length;
             img.src = mUrls[mIdx];
         }
         img.style.transform = `rotateY(${mRot}deg)`;
-    }, 60);
+    }, 50);
 };
 document.addEventListener("DOMContentLoaded", function() {
     const st = document.getElementById("modal360Stage");
