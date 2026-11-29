@@ -18,9 +18,6 @@ def _can_manage_coupons(user) -> bool:
         return True
     if get_user_current_role(user) == "executive":
         return CouponPortalSelector.is_marketing_executive(user)
-    exec_profile = None
-        activities = set(getattr(exec_profile, "assigned_activities", []) or [])
-        return "marketing_leads" in activities
     return False
 
 

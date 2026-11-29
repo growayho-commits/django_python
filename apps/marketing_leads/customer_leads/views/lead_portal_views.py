@@ -16,9 +16,6 @@ def _can_manage_all_leads(user) -> bool:
         return True
     if get_user_current_role(user) == "executive":
         return LeadPortalSelector.is_marketing_executive(user)
-    exec_profile = None
-        activities = set(getattr(exec_profile, "assigned_activities", []) or [])
-        return "marketing_leads" in activities
     return False
 
 

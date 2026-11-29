@@ -1,4 +1,4 @@
-from apps.catalogs.wishlists.models.wishlists_profile import WishlistProfile
+from apps.marketing_leads.wishlists.models.wishlist_profile import Wishlist as WishlistProfile
 
 class WishlistSelector:
     @staticmethod

@@ -1,4 +1,7 @@
-import requests
+try:
+    import requests
+except ImportError:
+    requests = None
 from django.conf import settings
 
 class WhatsAppNotificationService:
@@ -35,7 +38,10 @@ class WhatsAppNotificationService:
 
 
 # apps/marketing_leads/push_notifications/services/whatsapp_service.py
-import requests
+try:
+    import requests
+except ImportError:
+    requests = None
 from django.conf import settings
 
 class WhatsAppNotificationService:
