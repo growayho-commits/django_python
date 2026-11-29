@@ -3,24 +3,11 @@
 {% block title %}{{ catalogue.name }} | Hybrid Marketplace{% endblock %}
 
 {% block extra_css %}
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
 <style>
     .stage-3d { perspective: 1200px; }
-    .viewer-card-3d { transition: transform 0.18s ease-out, border-radius 0.35s ease, box-shadow 0.35s ease; transform-style: preserve-3d; }
-    .orb-3d-active {
-        width: 250px !important; height: 250px !important; border-radius: 9999px !important;
-        overflow: hidden; position: relative;
-        box-shadow: inset -18px -18px 36px rgba(15,23,42,0.22), inset 14px 14px 28px rgba(255,255,255,0.55), 0 22px 45px -10px rgba(15,23,42,0.28);
-        background: radial-gradient(circle at 30% 30%, #ffffff, #e2e8f0);
-    }
-    .dark .orb-3d-active {
-        background: radial-gradient(circle at 30% 30%, #334155, #0f172a);
-        box-shadow: inset -18px -18px 36px rgba(0,0,0,0.55), inset 12px 12px 24px rgba(255,255,255,0.12), 0 22px 45px -10px rgba(0,0,0,0.6);
-    }
-    .orb-3d-active::after {
-        content: ""; position: absolute; inset: 0; border-radius: 9999px; pointer-events: none;
-        background: radial-gradient(circle at 28% 24%, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 48%, rgba(0,0,0,0.16) 100%);
-    }
-    @media (min-width: 640px) { .orb-3d-active { width: 310px !important; height: 310px !important; } }
+    .viewer-card-3d { transition: transform 0.22s ease-out; transform-style: preserve-3d; }
+    #mainStageImg { transition: opacity 0.35s ease, transform 0.35s ease; }
     .zoom-img { transition: transform 0.35s ease; }
     .zoom-wrap:hover .zoom-img { transform: scale(1.12); }
 </style>
@@ -65,6 +52,9 @@
             <!-- Main Visual Stage -->
             <div id="visualStage" class="stage-3d zoom-wrap relative bg-gradient-to-br from-slate-100 to-amber-50/50 dark:from-slate-800 dark:to-slate-950 rounded-2xl border border-slate-200 dark:border-slate-700 h-56 sm:h-72 lg:h-[360px] flex items-center justify-center overflow-hidden select-none">
                 <div id="viewer3DCard" class="viewer-card-3d w-full h-full flex items-center justify-center">
+                    {% for m in medias %}{% if ".glb" in m.media_url|lower or ".gltf" in m.media_url|lower %}
+                    <model-viewer src="{{ m.media_url }}" alt="{{ catalogue.name }}" auto-rotate rotation-per-second="12deg" camera-controls shadow-intensity="1" class="w-full h-full"></model-viewer>
+                    {% endif %}{% endfor %}
                     <img id="mainStageImg" src="{% if medias %}{{ medias.0.media_url }}{% endif %}" alt="{{ catalogue.name }}"
                          class="{% if not medias %}hidden{% endif %} zoom-img w-full h-full object-contain p-2 pointer-events-none">
                     {% if not medias %}
@@ -355,7 +345,10 @@ window.selectGalleryIdx = function(idx) {
     if (!mediaUrls.length) return;
     curIdx = (idx + mediaUrls.length) % mediaUrls.length;
     const img = document.getElementById("mainStageImg");
-    if (img) img.src = mediaUrls[curIdx];
+    if (img) {
+        img.style.opacity = "0.35";
+        setTimeout(() => { img.src = mediaUrls[curIdx]; img.style.opacity = "1"; }, 140);
+    }
     document.querySelectorAll(".thumb-btn").forEach((b, i) => {
         b.classList.toggle("border-amber-500", i === curIdx);
         b.classList.toggle("border-slate-200", i !== curIdx);
@@ -388,8 +381,8 @@ window.setStageMode = function(mode) {
     const spinBtn = document.getElementById("autoSpinBtn");
     const hint = document.getElementById("stageHintPill");
     if (mode === "360") {
-        if (card) card.classList.add("orb-3d-active");
-        if (img) { img.classList.remove("object-contain", "p-2"); img.classList.add("object-cover"); }
+        
+        
         rBtn.className = "px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 cursor-pointer";
         gBtn.className = "px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 cursor-pointer";
         spinBtn.classList.remove("hidden");
@@ -397,8 +390,8 @@ window.setStageMode = function(mode) {
     } else {
         stopSpin();
         rotY = 0; rotX = 0;
-        if (card) card.classList.remove("orb-3d-active");
-        if (img) { img.classList.remove("object-cover"); img.classList.add("object-contain", "p-2"); }
+        
+        
         gBtn.className = "px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 cursor-pointer";
         rBtn.className = "px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 cursor-pointer";
         spinBtn.classList.add("hidden");
