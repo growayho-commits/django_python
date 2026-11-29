@@ -17,7 +17,7 @@ def network_tree_view(request):
     referred_users = [_serialize_user_node(u) for u in SuperuserPortalSelector.get_referred_users(current_user)]
     referral_code = _ensure_user_referral_code(current_user)
     referral_link = (
-        request.build_absolute_uri(f"{reverse('users:register')}?ref={referral_code}")
+        request.build_absolute_uri(f"{reverse('common:register')}?ref={referral_code}")
         if referral_code else ""
     )
     return render(request, "superusers/network_tree.html", {

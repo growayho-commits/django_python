@@ -9,7 +9,7 @@ def superuser_required(view_func):
     @wraps(view_func)
     def _wrapped_view(request, *args, **kwargs):
         if not request.user.is_authenticated:
-            return redirect('users:login')
+            return redirect('common:login')
         if not (request.user.is_superuser or request.user.is_staff):
             messages.error(request, 'Access denied. Superuser privileges are required.')
             return redirect('users:role_dashboard_redirect')
@@ -26,7 +26,7 @@ def role_required(*allowed_roles):
         @wraps(view_func)
         def _wrapped_view(request, *args, **kwargs):
             if not request.user.is_authenticated:
-                return redirect('users:login')
+                return redirect('common:login')
             if request.user.is_superuser:
                 return view_func(request, *args, **kwargs)
 
@@ -49,7 +49,7 @@ def executive_activity_required(*required_activities):
         @wraps(view_func)
         def _wrapped_view(request, *args, **kwargs):
             if not request.user.is_authenticated:
-                return redirect('users:login')
+                return redirect('common:login')
             if request.user.is_superuser:
                 return view_func(request, *args, **kwargs)
 

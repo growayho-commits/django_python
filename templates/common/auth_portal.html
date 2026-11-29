@@ -55,7 +55,7 @@
             </div>
             {% endif %}
 
-            <form method="POST" action="{% url 'users:login' %}" class="hm-auth-form space-y-4">
+            <form method="POST" action="{% url 'common:login' %}" class="hm-auth-form space-y-4">
                 {% csrf_token %}
                 <input type="hidden" name="auth_action" value="login">
                 {% for field in login_form %}
@@ -97,7 +97,7 @@
             </div>
             {% endif %}
 
-            <form method="POST" action="{% url 'users:register' %}{% if ref_code %}?ref={{ ref_code }}{% endif %}" class="hm-auth-form space-y-3.5">
+            <form method="POST" action="{% url 'common:register' %}{% if ref_code %}?ref={{ ref_code }}{% endif %}" class="hm-auth-form space-y-3.5">
                 {% csrf_token %}
                 <input type="hidden" name="auth_action" value="register">
                 {% for field in register_form %}

@@ -1,9 +1,6 @@
-﻿from .auth_views import (
+from .auth_views import (
     guest_home_view,
     in_account_register_view,
-    login_view,
-    logout_view,
-    register_view,
 )
 from .network_views import network_tree_view
 from .role_request_views import (

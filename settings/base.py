@@ -94,4 +94,4 @@ AUTH_USER_MODEL = 'superusers.CoreUser'
 
 # Session & Authentication Settings
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
-LOGIN_URL = '/api/v1/users/superusers/login/'
+LOGIN_URL = '/api/v1/common/login/'

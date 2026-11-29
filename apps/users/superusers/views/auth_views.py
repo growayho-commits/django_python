@@ -1,4 +1,3 @@
-from apps.common.auth_views import login_view, logout_view, register_view  # noqa: F401
 from apps.users.superusers.selectors.portal_selectors import SuperuserPortalSelector
 from apps.users.superusers.services.portal_services import SuperuserPortalService
 from django.contrib import messages

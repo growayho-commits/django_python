@@ -1,15 +1,12 @@
-﻿from django.urls import path
+from django.urls import path
 from . import views
 from .views import assignment_views, common_profile_views, role_request_views
 
 urlpatterns = [
     path('guest-home/', views.guest_home_view, name='guest_home'),
-    path('login/', views.login_view, name='login'),
-    path('register/', views.register_view, name='register'),
     path('in-account-register/', views.in_account_register_view, name='in_account_register'),
     path('role-dashboard-redirect/', views.role_dashboard_redirect, name='role_dashboard_redirect'),
     path('dashboard/', views.dashboard_view, name='dashboard'),
-    path('logout/', views.logout_view, name='logout_view'),
 
     # Centralized Common Features (All Users)
     path('common-profile/', common_profile_views.common_profile_view, name='common_profile'),
