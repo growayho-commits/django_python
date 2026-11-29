@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Login & Register | Hybrid Marketplace{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hm-auth-form input, .hm-auth-form select {
+        width: 100%;
+        padding: 0.625rem 0.875rem;
+        border-radius: 0.75rem;
+        border: 1px solid #cbd5e1;
+        background-color: #f8fafc;
+        color: #0f172a;
+        font-size: 0.875rem;
+        outline: none;
+    }
+    .dark .hm-auth-form input, .dark .hm-auth-form select {
+        border-color: #334155;
+        background-color: #1e293b;
+        color: #f1f5f9;
+    }
+    .hm-auth-form input:focus, .hm-auth-form select:focus {
+        border-color: #f59e0b;
+        box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+    }
+</style>
+{% endblock %}
+
+{% block body_content %}
+<div class="max-w-6xl mx-auto w-full px-3 sm:px-6 py-6 sm:py-10">
+    <div class="text-center mb-6">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 text-xs font-extrabold">
+            <i class="fa-solid fa-shield-halved"></i> Hybrid Marketplace Unified Access
+        </span>
+        <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-2">Sign In or Create Your Account</h1>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">B2B Merchants, B2C Sellers, Service Providers &amp; Members ? One Unified Portal</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <!-- LEFT (Desktop) / TOP (Mobile): LOGIN -->
+        <div class="bg-white dark:bg-slate-900 border {% if active_panel == 'login' %}border-amber-400 dark:border-amber-500/60{% else %}border-slate-200 dark:border-slate-800{% endif %} rounded-2xl p-5 sm:p-7 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
+                        <i class="fa-solid fa-right-to-bracket text-amber-500 mr-2"></i>Login
+                    </h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Access your dashboard, orders &amp; services</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-300">Existing User</span>
+            </div>
+
+            {% if login_form.non_field_errors %}
+            <div class="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-bold">
+                {{ login_form.non_field_errors|join:", " }}
+            </div>
+            {% endif %}
+
+            <form method="POST" action="{% url 'users:login' %}" class="hm-auth-form space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="auth_action" value="login">
+                {% for field in login_form %}
+                <div>
+                    <label for="{{ field.id_for_label }}" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                    <p class="text-[11px] font-semibold text-rose-600 mt-1">{{ field.errors|join:", " }}</p>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 dark:bg-amber-500 hover:bg-black dark:hover:bg-amber-400 text-amber-400 dark:text-slate-950 font-black text-sm transition cursor-pointer shadow-sm">
+                    <i class="fa-solid fa-lock-open mr-1.5"></i> Login to Marketplace
+                </button>
+            </form>
+        </div>
+
+        <!-- RIGHT (Desktop) / BOTTOM (Mobile): REGISTER -->
+        <div class="bg-white dark:bg-slate-900 border {% if active_panel == 'register' %}border-indigo-400 dark:border-indigo-500/60{% else %}border-slate-200 dark:border-slate-800{% endif %} rounded-2xl p-5 sm:p-7 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
+                        <i class="fa-solid fa-user-plus text-indigo-500 mr-2"></i>Register
+                    </h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Join free as Member, Seller, Merchant or Pro</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-[11px] font-bold text-indigo-700 dark:text-indigo-300">New Account</span>
+            </div>
+
+            {% if ref_code %}
+            <div class="mb-4 p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
+                <i class="fa-solid fa-gift mr-1"></i> Referral Code Applied: <span class="font-mono">{{ ref_code }}</span>
+            </div>
+            {% endif %}
+
+            {% if register_form.non_field_errors %}
+            <div class="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-bold">
+                {{ register_form.non_field_errors|join:", " }}
+            </div>
+            {% endif %}
+
+            <form method="POST" action="{% url 'users:register' %}{% if ref_code %}?ref={{ ref_code }}{% endif %}" class="hm-auth-form space-y-3.5">
+                {% csrf_token %}
+                <input type="hidden" name="auth_action" value="register">
+                {% for field in register_form %}
+                <div>
+                    <label for="{{ field.id_for_label }}" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                    <p class="text-[11px] font-semibold text-rose-600 mt-1">{{ field.errors|join:", " }}</p>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm transition cursor-pointer shadow-sm">
+                    <i class="fa-solid fa-rocket mr-1.5"></i> Create Account
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

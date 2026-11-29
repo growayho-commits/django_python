@@ -1,3 +1,4 @@
+from apps.common.auth_views import login_view, logout_view, register_view  # noqa: F401
 from apps.users.superusers.selectors.portal_selectors import SuperuserPortalSelector
 from apps.users.superusers.services.portal_services import SuperuserPortalService
 from django.contrib import messages
@@ -67,29 +68,6 @@ def guest_home_view(request):
     })
 
 
-@transaction.atomic
-def register_view(request):
-    """Supports Mode 1 (Direct Registration) & Mode 2 (Referral Link Registration via ?ref=)."""
-    if request.user.is_authenticated:
-        return redirect('users:role_dashboard_redirect')
-
-    ref_code = request.GET.get('ref', '').strip()
-    if request.method == 'POST':
-        form = GuestRegisterForm(request.POST)
-        if form.is_valid():
-            user = form.save()
-            submitted_ref = form.cleaned_data.get('referral_code', '').strip() or ref_code
-            referrer = SuperuserPortalSelector.find_user_by_referral_code(submitted_ref)
-            _apply_registration_links(user, referrer=referrer)
-            login(request, user)
-            request.session.set_expiry(0)
-            return redirect('users:role_dashboard_redirect')
-    else:
-        form = GuestRegisterForm(initial={'referral_code': ref_code})
-
-    return render(request, 'superusers/register.html', {'form': form, 'ref_code': ref_code})
-
-
 @login_required
 @transaction.atomic
 def in_account_register_view(request):
@@ -110,26 +88,3 @@ def in_account_register_view(request):
     })
 
 
-def login_view(request):
-    if request.user.is_authenticated:
-        return redirect('users:role_dashboard_redirect')
-
-    if request.method == 'POST':
-        form = GuestLoginForm(request.POST)
-        if form.is_valid():
-            email = form.cleaned_data.get('email')
-            password = form.cleaned_data.get('password')
-            user = authenticate(request, username=email, password=password)
-            if user is not None:
-                login(request, user)
-                request.session.set_expiry(0)
-                return redirect('users:role_dashboard_redirect')
-            form.add_error(None, 'Invalid email or password')
-    else:
-        form = GuestLoginForm()
-    return render(request, 'superusers/login.html', {'form': form})
-
-
-def logout_view(request):
-    logout(request)
-    return redirect('users:login')

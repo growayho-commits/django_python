@@ -1,4 +1,4 @@
-﻿"""
+"""
 Tier-1 Core Main URL Configuration â€” 9-Tier Enterprise Architecture
 Auto-synchronized by cli/create_urls.py (Namespaced & Root Handled)
 """
@@ -12,6 +12,7 @@ urlpatterns = [
     # Django Admin Panel
     path('admin/', admin.site.urls),
     # --- Tier-3: Group App API Routers ---
+    path('api/v1/common/', include(('apps.common.urls', 'common'))),
     path('api/v1/catalogs/', include(('apps.catalogs.urls', 'catalogs'))),
     path('api/v1/customer_supports/', include(('apps.customer_supports.urls', 'customer_supports'))),
     path('api/v1/finances/', include(('apps.finances.urls', 'finances'))),
