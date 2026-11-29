@@ -146,5 +146,12 @@ def approve_catalogue_view(request, pk):
         if new_status in {"approved", "rejected", "pending"}:
             catalogue.approval_status = new_status
             catalogue.save(update_fields=["approval_status", "updated_at"])
+            if new_status == "approved":
+                cfg = CataloguePortalService.get_or_create_pricing_extra(catalogue)
+                if not cfg.superuser_commission_value and not cfg.executive_commission_value and not cfg.seller_commission_value:
+                    cfg.configured_by = request.user
+                    cfg.superuser_commission_mode = "percentage"
+                    cfg.superuser_commission_value = 5.00
+                    cfg.save(update_fields=["configured_by", "superuser_commission_mode", "superuser_commission_value"])
             messages.success(request, f"Catalogue '{catalogue.name}' marked as {new_status.upper()}.")
     return redirect("catalogs:core_catalogs:catalogue_workspace")

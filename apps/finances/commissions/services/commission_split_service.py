@@ -11,12 +11,12 @@ CoreUser = get_user_model()
 
 class CommissionSplitService:
     @staticmethod
-    def _compute_part(base_amount: Decimal, mode: str, value: Decimal) -> Decimal:
+    def _compute_part(base_amount: Decimal, mode: str, value: Decimal, quantity: int = 1) -> Decimal:
         if not value or value <= 0:
             return Decimal("0.00")
         if mode == "percentage":
             return (base_amount * value / Decimal("100")).quantize(Decimal("0.01"))
-        return Decimal(str(value)).quantize(Decimal("0.01"))
+        return (Decimal(str(value)) * Decimal(max(1, int(quantity or 1)))).quantize(Decimal("0.01"))
 
     @staticmethod
     @transaction.atomic
@@ -37,16 +37,19 @@ class CommissionSplitService:
                 continue
 
             cfg = PricingExtraProfile.objects.filter(catalogue=catalogue).first()
-            if not cfg:
-                continue
-
             line_subtotal = Decimal(str(item.subtotal))
+            qty = max(1, int(item.quantity or 1))
             owner = catalogue.owner or superuser_user
 
+            su_mode = cfg.superuser_commission_mode if cfg else "percentage"
+            su_val = Decimal(cfg.superuser_commission_value) if cfg else Decimal("5.00")
+            ex_mode = cfg.executive_commission_mode if cfg else "percentage"
+            ex_val = Decimal(cfg.executive_commission_value) if cfg else Decimal("0.00")
+            se_mode = cfg.seller_commission_mode if cfg else "percentage"
+            se_val = Decimal(cfg.seller_commission_value) if cfg else Decimal("0.00")
+
             # 1. Superuser / Platform Commission
-            su_amt = CommissionSplitService._compute_part(
-                line_subtotal, cfg.superuser_commission_mode, cfg.superuser_commission_value
-            )
+            su_amt = CommissionSplitService._compute_part(line_subtotal, su_mode, su_val, qty)
             if su_amt > 0 and superuser_user:
                 created_records.append(CommissionProfile.objects.create(
                     vendor=superuser_user,
@@ -54,21 +57,21 @@ class CommissionSplitService:
                     order_id=order.order_number,
                     recipient_role="superuser",
                     total_amount=line_subtotal,
-                    commission_percentage=cfg.superuser_commission_value if cfg.superuser_commission_mode == "percentage" else Decimal("0.00"),
+                    commission_percentage=su_val if su_mode == "percentage" else Decimal("0.00"),
                     commission_amount=su_amt,
                     payout_status="approved",
                 ))
 
-            # 2. Executive Commission
-            exec_amt = CommissionSplitService._compute_part(
-                line_subtotal, cfg.executive_commission_mode, cfg.executive_commission_value
-            )
+            # 2. Executive Commission (supports both Seller & Merchant profiles)
+            exec_amt = CommissionSplitService._compute_part(line_subtotal, ex_mode, ex_val, qty)
             exec_user = None
             if owner:
-                if hasattr(owner, "seller_profile") and owner.seller_profile.assigned_executive:
-                    exec_user = owner.seller_profile.assigned_executive.user
-                elif hasattr(owner, "merchant_profile") and owner.merchant_profile.assigned_executive:
-                    exec_user = owner.merchant_profile.assigned_executive.user
+                sp = getattr(owner, "seller_profile", None)
+                mp = getattr(owner, "merchants_profile", None) or getattr(owner, "merchant_profile", None)
+                if sp and sp.assigned_executive:
+                    exec_user = sp.assigned_executive.user
+                elif mp and mp.assigned_executive:
+                    exec_user = mp.assigned_executive.user
             if exec_amt > 0 and (exec_user or superuser_user):
                 created_records.append(CommissionProfile.objects.create(
                     vendor=exec_user or superuser_user,
@@ -76,15 +79,13 @@ class CommissionSplitService:
                     order_id=order.order_number,
                     recipient_role="executive",
                     total_amount=line_subtotal,
-                    commission_percentage=cfg.executive_commission_value if cfg.executive_commission_mode == "percentage" else Decimal("0.00"),
+                    commission_percentage=ex_val if ex_mode == "percentage" else Decimal("0.00"),
                     commission_amount=exec_amt,
                     payout_status="pending",
                 ))
 
             # 3. Seller / Owner Commission
-            sel_amt = CommissionSplitService._compute_part(
-                line_subtotal, cfg.seller_commission_mode, cfg.seller_commission_value
-            )
+            sel_amt = CommissionSplitService._compute_part(line_subtotal, se_mode, se_val, qty)
             if sel_amt > 0 and owner:
                 created_records.append(CommissionProfile.objects.create(
                     vendor=owner,
@@ -92,7 +93,7 @@ class CommissionSplitService:
                     order_id=order.order_number,
                     recipient_role="seller",
                     total_amount=line_subtotal,
-                    commission_percentage=cfg.seller_commission_value if cfg.seller_commission_mode == "percentage" else Decimal("0.00"),
+                    commission_percentage=se_val if se_mode == "percentage" else Decimal("0.00"),
                     commission_amount=sel_amt,
                     payout_status="pending",
                 ))
