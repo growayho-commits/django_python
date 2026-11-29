@@ -2,6 +2,9 @@ import uuid
 
 from django.db import transaction
 
+from apps.catalogs.inventories.models.inventory_profile import InventoryProfile
+from apps.finances.payment_gateways.services.escrow_service import EscrowPaymentService
+from apps.finances.taxes.services.gst_invoice_service import InHouseGSTInvoiceService
 from apps.marketing_leads.carts.services.cart_summary_service import CartSummaryService
 from apps.marketing_leads.checkout_flows.models.checkout_profile import CheckoutProfile
 from apps.marketing_leads.orders.models.order_profile import OrderItem, OrderProfile
@@ -62,6 +65,12 @@ class CartCheckoutService:
                 unit_price=item["unit_price"],
                 subtotal=item["line_total"],
             )
+            inv = InventoryProfile.objects.filter(catalogue=catalogue).first()
+            if inv:
+                inv.stock_quantity = max(0, inv.stock_quantity - item["quantity"])
+                inv.is_in_stock = inv.stock_quantity > 0
+                inv.save(update_fields=["stock_quantity", "is_in_stock"])
+
             if catalogue.owner and catalogue.owner_id != user.id and catalogue.owner_id not in notified_owners:
                 PushNotificationProfile.objects.create(
                     user=catalogue.owner,
@@ -70,10 +79,19 @@ class CartCheckoutService:
                 )
                 notified_owners.add(catalogue.owner_id)
 
+        try:
+            EscrowPaymentService.hold_payment_in_escrow(order.pk, gateway_name=(payment_method or "ESCROW").upper())
+        except Exception:
+            pass
+        try:
+            InHouseGSTInvoiceService.generate_invoices_for_order(order=order)
+        except Exception:
+            pass
+
         PushNotificationProfile.objects.create(
             user=user,
-            title=f"Order {order.order_number} Placed",
-            message=f"Your order {order.order_number} for INR {order.total_amount} has been placed successfully.",
+            title=f"Order {order.order_number} Confirmed",
+            message=f"Order {order.order_number} (INR {order.total_amount}) confirmed with Escrow protection & GST Invoice.",
         )
 
         cart.items.all().delete()

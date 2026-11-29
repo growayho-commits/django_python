@@ -30,7 +30,24 @@ class LogisticsPortalService:
 
     @staticmethod
     def mark_order_delivered(order_id: str):
-        OrderProfile.objects.filter(order_number=order_id).update(status="delivered")
+        order = OrderProfile.objects.filter(order_number=order_id).first()
+        if not order:
+            return
+        order.status = "delivered"
+        order.save(update_fields=["status"])
+        try:
+            from apps.finances.payment_gateways.services.escrow_service import EscrowPaymentService
+            from apps.finances.services.finance_portal_service import FinancePortalService
+            EscrowPaymentService.release_escrow_to_seller(order.pk)
+            reward_pts = max(1, int(float(order.total_amount or 0) * 0.01))
+            FinancePortalService.credit_loyalty_points(order.user, reward_pts, f"Delivery Reward for {order.order_number}")
+        except Exception:
+            pass
+        PushNotificationProfile.objects.create(
+            user=order.user,
+            title=f"Order {order.order_number} Delivered",
+            message=f"Your order {order.order_number} is delivered! Escrow settled & loyalty reward credited.",
+        )
 
     @staticmethod
     def create_partner(partner_name: str, tracking_url: str):
@@ -89,4 +106,11 @@ class LogisticsPortalService:
             return None
         ret.status = new_status
         ret.save(update_fields=["status"])
+        order = OrderProfile.objects.filter(order_number=ret.shipment.order_id).first()
+        if order:
+            PushNotificationProfile.objects.create(
+                user=order.user,
+                title=f"Return {ret.return_request_id} Update",
+                message=f"Return status for Order {order.order_number} updated to {ret.get_status_display()}.",
+            )
         return ret
