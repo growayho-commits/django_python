@@ -55,6 +55,7 @@ class RoleUpgradeRequest(models.Model):
 
     STATUS_CHOICES = [
         ('pending', 'Pending'),
+        ('reconsidered', 'Clarification Requested'),
         ('approved', 'Approved'),
         ('rejected', 'Rejected'),
     ]
@@ -81,3 +82,17 @@ class RoleUpgradeRequest(models.Model):
 
     def __str__(self):
         return f"{self.user.email} -> {self.requested_role} ({self.status})"
+
+
+class RoleRequestMessage(models.Model):
+    role_request = models.ForeignKey(RoleUpgradeRequest, on_delete=models.CASCADE, related_name='messages')
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='role_request_messages')
+    message = models.TextField(blank=True, default='')
+    attachment = models.FileField(upload_to='role_requests/attachments/', blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at', 'id']
+
+    def __str__(self):
+        return f"Msg #{self.pk} on Request #{self.role_request_id}"

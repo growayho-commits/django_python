@@ -1,0 +1,36 @@
+<li>
+    <div class="tree-node-card"
+         onclick="openUserModal(this)"
+         data-userid="{{ node.user_id }}"
+         data-profileid="{{ node.profile_id }}"
+         data-unassigned="{% if node.is_unassigned %}1{% else %}0{% endif %}"
+         data-parentid="{{ node.assigned_parent_id }}"
+         data-activities="{{ node.activities }}"
+         data-email="{{ node.email }}"
+         data-name="{{ node.full_name }}"
+         data-phone="{{ node.phone_number }}"
+         data-role="{{ node.role }}"
+         data-refcode="{{ node.referral_code }}"
+         data-refby="{{ node.referred_by }}"
+         data-verified="{{ node.is_verified }}"
+         data-joined="{{ node.date_joined }}"
+         data-extra="{{ node.extra_info }}">
+        <div class="flex items-center justify-center gap-1 mb-1 flex-wrap">
+            <span class="inline-block px-2 py-0.5 text-[10px] font-bold uppercase rounded-full {% if node.role == 'superuser' %}bg-slate-900 text-amber-400{% elif node.role == 'executive' %}bg-indigo-50 text-indigo-700{% elif node.role == 'seller' %}bg-amber-50 text-amber-700{% elif node.role == 'merchant' %}bg-emerald-50 text-emerald-700{% else %}bg-slate-100 text-slate-700{% endif %}">
+                {{ node.role }}
+            </span>
+            {% if node.is_unassigned %}
+            <span class="inline-block px-1.5 py-0.5 text-[9px] font-extrabold uppercase rounded-full bg-orange-100 text-orange-700">Unassigned</span>
+            {% endif %}
+        </div>
+        <p class="font-bold text-slate-800 dark:text-white text-xs truncate">{{ node.email }}</p>
+        <p class="text-[11px] text-slate-500 truncate mt-0.5">{{ node.extra_info }}</p>
+    </div>
+    {% if node.children %}
+    <ul>
+        {% for child in node.children %}
+            {% include "superusers/partials/tree_node.html" with node=child %}
+        {% endfor %}
+    </ul>
+    {% endif %}
+</li>

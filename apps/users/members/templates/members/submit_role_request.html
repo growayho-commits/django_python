@@ -3,24 +3,20 @@
 {% block title %}Role Upgrade Request | HYBRID MARKETPLACE{% endblock %}
 
 {% block body_content %}
-<div class="max-w-3xl mx-auto px-4 py-6">
+<div class="max-w-4xl mx-auto px-4 py-6 space-y-6">
     <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 md:p-8">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-6 border-b border-slate-100 dark:border-slate-800 pb-4">
             <div>
                 <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Role Upgrade Request</h1>
                 <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Select your target role and multi-select your business / operational types</p>
             </div>
-            <span class="px-3 py-1 rounded-full text-xs font-bold uppercase bg-amber-100 text-amber-800">
-                Current: {{ active_user_role|default:"member" }}
-            </span>
+            <span class="px-3 py-1 rounded-full text-xs font-bold uppercase bg-amber-100 text-amber-800">Current: {{ active_user_role|default:"member" }}</span>
         </div>
 
         {% if messages %}
             <div class="space-y-2 mb-6">
                 {% for message in messages %}
-                    <div class="p-3 rounded-xl text-sm font-medium {% if message.tags == 'success' %}bg-emerald-50 text-emerald-800 border border-emerald-200{% else %}bg-amber-50 text-amber-800 border border-amber-200{% endif %}">
-                        {{ message }}
-                    </div>
+                    <div class="p-3 rounded-xl text-sm font-medium {% if message.tags == 'success' %}bg-emerald-50 text-emerald-800 border border-emerald-200{% else %}bg-amber-50 text-amber-800 border border-amber-200{% endif %}">{{ message }}</div>
                 {% endfor %}
             </div>
         {% endif %}
@@ -31,15 +27,11 @@
                 <div class="{% if field.name == 'department' %}dept-field-wrap{% endif %}">
                     <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{{ field.label }}</label>
                     {{ field }}
-                    {% if field.errors %}
-                        <p class="text-xs text-rose-600 mt-1">{{ field.errors.0 }}</p>
-                    {% endif %}
+                    {% if field.errors %}<p class="text-xs text-rose-600 mt-1">{{ field.errors.0 }}</p>{% endif %}
                 </div>
                 {% if field.name == 'requested_role' %}
                 <div id="subRolesContainer" class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
-                    <label class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-2">
-                        Business / Role Sub-Types <span class="text-xs font-normal text-amber-600">(Multi-Select)</span>
-                    </label>
+                    <label class="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-2">Business / Role Sub-Types <span class="text-xs font-normal text-amber-600">(Multi-Select)</span></label>
                     <div id="subRolesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm"></div>
                 </div>
                 {% endif %}
@@ -49,6 +41,59 @@
             </button>
         </form>
     </div>
+
+    {% if my_requests %}
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">My Requests &amp; Clarification Thread</h2>
+        {% for req in my_requests %}
+        <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <span class="font-extrabold text-sm text-slate-900 dark:text-white">Requested: {{ req.requested_role|title }}</span>
+                    <span class="text-xs text-slate-400 ml-2">{{ req.created_at|date:"M d, Y" }}</span>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase {% if req.status == 'approved' %}bg-emerald-100 text-emerald-700{% elif req.status == 'rejected' %}bg-rose-100 text-rose-700{% elif req.status == 'reconsidered' %}bg-indigo-100 text-indigo-700{% else %}bg-amber-100 text-amber-800{% endif %}">
+                    {{ req.get_status_display }}
+                </span>
+            </div>
+
+            <div class="space-y-2 max-h-60 overflow-y-auto bg-slate-50 dark:bg-slate-950/50 p-3 rounded-xl">
+                {% for m in req.messages.all %}
+                <div class="flex {% if m.sender_id == request.user.id %}justify-end{% else %}justify-start{% endif %}">
+                    <div class="max-w-md rounded-xl px-3.5 py-2 text-xs {% if m.sender_id == request.user.id %}bg-slate-900 text-white{% else %}bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100{% endif %}">
+                        <div class="flex justify-between gap-3 text-[10px] opacity-75 mb-1">
+                            <span class="font-bold">{% if m.sender_id == request.user.id %}You{% else %}Reviewer{% endif %}</span>
+                            <span>{{ m.created_at|date:"M d, H:i" }}</span>
+                        </div>
+                        {% if m.message %}<p class="whitespace-pre-line">{{ m.message }}</p>{% endif %}
+                        {% if m.attachment %}
+                        <a href="{{ m.attachment.url }}" target="_blank" class="inline-flex items-center gap-1 mt-1.5 text-amber-400 font-bold underline">
+                            <i class="fa-solid fa-paperclip"></i> Download Attachment
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-xs text-slate-400 italic">No messages yet.</p>
+                {% endfor %}
+            </div>
+
+            {% if req.status in 'pending,reconsidered' %}
+            <form method="POST" enctype="multipart/form-data" class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-end m-0">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="reply_thread">
+                <input type="hidden" name="request_id" value="{{ req.pk }}">
+                <textarea name="message" rows="2" placeholder="Reply with clarification details..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"></textarea>
+                <div class="flex flex-col gap-1.5">
+                    <input type="file" name="attachment" class="text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-slate-200 file:text-slate-700 file:font-bold">
+                    <button type="submit" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer">Send Reply</button>
+                </div>
+            </form>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
 </div>
 {% endblock %}
 
@@ -71,9 +116,7 @@
             wrap.innerHTML = '<input type="checkbox" name="sub_roles" value="' + label + '" class="w-4 h-4 accent-amber-500 rounded"> <span class="text-slate-700 dark:text-slate-200 font-medium text-xs sm:text-sm">' + label + '</span>';
             grid.appendChild(wrap);
         });
-        if (deptWrap) {
-            deptWrap.style.display = (role === 'executive') ? 'block' : 'none';
-        }
+        if (deptWrap) deptWrap.style.display = (role === 'executive') ? 'block' : 'none';
     }
 
     if (roleSelect) {

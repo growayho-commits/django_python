@@ -3,49 +3,80 @@ from apps.users.superusers.services.network_tree_service import _serialize_user_
 from apps.users.superusers.services.role_request_service import get_user_current_role
 
 
+def _enrich_node(node, user, profile_id=None, is_unassigned=False, parent_id="", activities=None):
+    node["user_id"] = user.id
+    node["profile_id"] = profile_id or ""
+    node["is_unassigned"] = is_unassigned
+    node["assigned_parent_id"] = parent_id or ""
+    node["activities"] = ",".join(activities or [])
+    return node
+
+
 def _build_superuser_tree(current_user):
     executives = [p for p in SuperuserPortalSelector.get_executives_ordered() if get_user_current_role(p.user) == "executive"]
     all_sellers = [p for p in SuperuserPortalSelector.get_sellers_with_exec() if get_user_current_role(p.user) == "seller"]
     all_merchants = [p for p in SuperuserPortalSelector.get_merchants_with_exec() if get_user_current_role(p.user) == "merchant"]
     all_members = [p for p in SuperuserPortalSelector.get_active_members_with_seller() if get_user_current_role(p.user) == "member"]
 
-    exec_children = {ep.id: [] for ep in executives}
-    seller_children = {sp.id: [] for sp in all_sellers}
-    unassigned_members = []
+    exec_map = {ep.id: ep for ep in executives}
+    seller_map = {sp.id: sp for sp in all_sellers}
+    nodes_by_uid = {}
+    unassigned_items = []
+
+    root = _enrich_node(_serialize_user_node(current_user, "superuser", "Platform Owner", children=[]), current_user)
+    nodes_by_uid[current_user.id] = root
+
+    for ep in executives:
+        acts = getattr(ep, "assigned_activities", []) or []
+        node = _enrich_node(
+            _serialize_user_node(ep.user, "executive", f"Depts: {', '.join(acts) or 'None'}", children=[]),
+            ep.user, ep.id, False, current_user.id, acts,
+        )
+        nodes_by_uid[ep.user.id] = node
+        root["children"].append(node)
+
+    for sp in all_sellers:
+        has_exec = sp.assigned_executive_id and sp.assigned_executive_id in exec_map
+        node = _enrich_node(
+            _serialize_user_node(sp.user, "seller", f"Store: {sp.store_name or 'N/A'}", children=[]),
+            sp.user, sp.id, not has_exec, sp.assigned_executive_id if has_exec else "",
+        )
+        nodes_by_uid[sp.user.id] = node
+        if has_exec:
+            nodes_by_uid[exec_map[sp.assigned_executive_id].user.id]["children"].append(node)
+        else:
+            unassigned_items.append((sp.user, node))
+
+    for mrp in all_merchants:
+        has_exec = mrp.assigned_executive_id and mrp.assigned_executive_id in exec_map
+        node = _enrich_node(
+            _serialize_user_node(mrp.user, "merchant", f"Business: {mrp.business_name or 'N/A'}", children=[]),
+            mrp.user, mrp.id, not has_exec, mrp.assigned_executive_id if has_exec else "",
+        )
+        nodes_by_uid[mrp.user.id] = node
+        if has_exec:
+            nodes_by_uid[exec_map[mrp.assigned_executive_id].user.id]["children"].append(node)
+        else:
+            unassigned_items.append((mrp.user, node))
 
     for mp in all_members:
-        node = _serialize_user_node(mp.user, "member", f"Tier: {mp.get_membership_tier_display()}")
-        if mp.assigned_seller_id and mp.assigned_seller_id in seller_children:
-            seller_children[mp.assigned_seller_id].append(node)
-        else:
-            unassigned_members.append(node)
-
-    unassigned_sellers = []
-    for sp in all_sellers:
-        node = _serialize_user_node(sp.user, "seller", f"Store: {sp.store_name or 'N/A'}", children=seller_children.get(sp.id, []))
-        if sp.assigned_executive_id and sp.assigned_executive_id in exec_children:
-            exec_children[sp.assigned_executive_id].append(node)
-        else:
-            unassigned_sellers.append(node)
-
-    unassigned_merchants = []
-    for mrp in all_merchants:
-        node = _serialize_user_node(mrp.user, "merchant", f"Business: {mrp.business_name or 'N/A'}")
-        if mrp.assigned_executive_id and mrp.assigned_executive_id in exec_children:
-            exec_children[mrp.assigned_executive_id].append(node)
-        else:
-            unassigned_merchants.append(node)
-
-    exec_nodes = [
-        _serialize_user_node(
-            ep.user, "executive",
-            f"Departments: {', '.join(getattr(ep, 'assigned_activities', []) or []) or 'No activities'}",
-            children=exec_children.get(ep.id, []),
+        has_seller = mp.assigned_seller_id and mp.assigned_seller_id in seller_map
+        node = _enrich_node(
+            _serialize_user_node(mp.user, "member", f"Tier: {mp.get_membership_tier_display()}", children=[]),
+            mp.user, mp.id, not has_seller, mp.assigned_seller_id if has_seller else "",
         )
-        for ep in executives
-    ]
-    root_children = exec_nodes + unassigned_sellers + unassigned_merchants + unassigned_members
-    return [_serialize_user_node(current_user, "superuser", "Platform Owner", children=root_children)], None
+        nodes_by_uid[mp.user.id] = node
+        if has_seller:
+            nodes_by_uid[seller_map[mp.assigned_seller_id].user.id]["children"].append(node)
+        else:
+            unassigned_items.append((mp.user, node))
+
+    for usr, node in unassigned_items:
+        ref_id = getattr(usr, "referred_by_id", None)
+        parent = nodes_by_uid.get(ref_id) if ref_id and ref_id != usr.id else None
+        (parent or root)["children"].append(node)
+
+    return [root], None
 
 
 def _build_executive_tree(current_user):

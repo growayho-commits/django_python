@@ -11,11 +11,12 @@ from apps.users.superusers.services.role_request_service import get_user_current
 
 @login_required
 def network_tree_view(request):
-    """Unified Network Tree, Role Requests & Assignments Hub (Superuser) + Network Tree (All Roles)."""
+    """Unified Single-Page Governance Hub (Role Requests + Interactive Hierarchy Tree & Assignments)."""
     current_user = request.user
     if current_user.is_superuser and request.method == "POST":
-        tab = handle_governance_post(request)
-        return redirect(f"{reverse('users:network_tree')}?tab={tab}")
+        handle_governance_post(request)
+        status_q = request.GET.get("status", "pending")
+        return redirect(f"{reverse('users:network_tree')}?status={status_q}")
 
     current_role = (get_user_current_role(current_user) or "member").lower()
     tree_roots, upward_user = build_network_tree_data(current_user, current_role)
@@ -32,7 +33,6 @@ def network_tree_view(request):
         "referred_users": referred_users,
         "referral_code": referral_code,
         "referral_link": referral_link,
-        "active_tab": request.GET.get("tab", "tree"),
     }
     if current_user.is_superuser:
         context.update(get_governance_hub_context(request))
