@@ -1,4 +1,4 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 
 {% block title %}Network &amp; Hierarchy Tree | Hybrid Marketplace{% endblock %}
 
@@ -103,6 +103,139 @@
         </a>
     </div>
 
+    {% if request.user.is_superuser %}
+    <div class="bg-white dark:bg-slate-900 p-2 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap gap-2 text-xs font-extrabold">
+        <button type="button" id="hubBtnTree" onclick="switchHubTab('tree')" class="px-4 py-2 rounded-xl cursor-pointer {% if active_tab == 'tree' %}bg-slate-900 text-amber-400{% else %}bg-slate-100 text-slate-600{% endif %}">
+            <i class="fa-solid fa-sitemap mr-1"></i> Network &amp; Referral Tree
+        </button>
+        <button type="button" id="hubBtnRoles" onclick="switchHubTab('roles')" class="px-4 py-2 rounded-xl cursor-pointer {% if active_tab == 'roles' %}bg-slate-900 text-amber-400{% else %}bg-slate-100 text-slate-600{% endif %}">
+            <i class="fa-solid fa-user-shield mr-1"></i> Role Requests ({{ pending_roles_count|default:0 }} Pending)
+        </button>
+        <button type="button" id="hubBtnAssign" onclick="switchHubTab('assignments')" class="px-4 py-2 rounded-xl cursor-pointer {% if active_tab == 'assignments' %}bg-slate-900 text-amber-400{% else %}bg-slate-100 text-slate-600{% endif %}">
+            <i class="fa-solid fa-people-arrows mr-1"></i> Manage Assignments
+        </button>
+    </div>
+
+    <!-- TAB 2: Manage Role Requests -->
+    <div id="hubTabRoles" class="{% if active_tab != 'roles' %}hidden{% endif %} bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg font-extrabold">Role Upgrade Requests</h3>
+            <div class="flex gap-1.5 text-xs font-bold">
+                <a href="?tab=roles&status=pending" class="px-3 py-1 rounded-lg {% if current_status == 'pending' %}bg-amber-500 text-slate-950{% else %}bg-slate-100 text-slate-600{% endif %}">Pending</a>
+                <a href="?tab=roles&status=approved" class="px-3 py-1 rounded-lg {% if current_status == 'approved' %}bg-emerald-600 text-white{% else %}bg-slate-100 text-slate-600{% endif %}">Approved</a>
+                <a href="?tab=roles&status=rejected" class="px-3 py-1 rounded-lg {% if current_status == 'rejected' %}bg-rose-600 text-white{% else %}bg-slate-100 text-slate-600{% endif %}">Rejected</a>
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+                <thead><tr class="border-b dark:border-slate-800 text-slate-500"><th class="p-2.5">User</th><th class="p-2.5">Current -> Requested</th><th class="p-2.5">Status</th><th class="p-2.5">Action</th></tr></thead>
+                <tbody class="divide-y dark:divide-slate-800">
+                    {% for req in role_requests %}
+                    <tr>
+                        <td class="p-2.5 font-bold">{{ req.user.email }}</td>
+                        <td class="p-2.5">{{ req.current_role_display|title }} &rarr; <strong class="text-indigo-600">{{ req.requested_role|title }}</strong></td>
+                        <td class="p-2.5 uppercase font-bold">{{ req.status }}</td>
+                        <td class="p-2.5">
+                            <form method="POST" class="flex flex-wrap gap-1.5 items-center m-0">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="moderate_role">
+                                <input type="hidden" name="request_id" value="{{ req.pk }}">
+                                <input type="text" name="admin_remarks" placeholder="Remarks..." class="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                                <button type="submit" name="role_action" value="approve" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-bold cursor-pointer">Approve</button>
+                                <button type="submit" name="role_action" value="reject" class="px-2.5 py-1 rounded bg-rose-600 text-white font-bold cursor-pointer">Reject</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="p-4 text-center text-slate-400">No {{ current_status }} role requests.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- TAB 3: Manage Assignments -->
+    <div id="hubTabAssign" class="{% if active_tab != 'assignments' %}hidden{% endif %} space-y-4">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+            <h3 class="text-base font-extrabold">Executive Department Access</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                {% for ep in executives %}
+                <form method="POST" class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2 m-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="assign_executive_activities">
+                    <input type="hidden" name="executive_id" value="{{ ep.pk }}">
+                    <p class="font-extrabold text-sm">{{ ep.user.email }}</p>
+                    <div class="flex flex-wrap gap-2">
+                        {% for dk, dl in department_choices %}
+                        <label class="inline-flex items-center gap-1 bg-slate-50 dark:bg-slate-800 px-2 py-1 rounded border border-slate-200 dark:border-slate-700">
+                            <input type="checkbox" name="activities" value="{{ dk }}" {% if dk in ep.current_activities %}checked{% endif %}> {{ dl }}
+                        </label>
+                        {% endfor %}
+                    </div>
+                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-900 text-amber-400 font-bold cursor-pointer">Save Departments</button>
+                </form>
+                {% empty %}
+                <p class="text-xs text-slate-400">No executives found.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+                <h4 class="font-extrabold text-sm">Assign Seller &rarr; Executive</h4>
+                {% for sp in sellers %}
+                <form method="POST" class="flex items-center gap-1.5 m-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="assign_seller_executive">
+                    <input type="hidden" name="seller_id" value="{{ sp.pk }}">
+                    <span class="truncate flex-1 font-semibold">{{ sp.user.email }}</span>
+                    <select name="executive_id" class="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 max-w-[120px]">
+                        <option value="">Unassigned</option>
+                        {% for ep in executives %}<option value="{{ ep.pk }}" {% if sp.assigned_executive_id == ep.pk %}selected{% endif %}>{{ ep.user.email }}</option>{% endfor %}
+                    </select>
+                    <button type="submit" class="px-2.5 py-1 rounded bg-indigo-600 text-white font-bold cursor-pointer">Save</button>
+                </form>
+                {% endfor %}
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+                <h4 class="font-extrabold text-sm">Assign Merchant &rarr; Executive</h4>
+                {% for mp in merchants %}
+                <form method="POST" class="flex items-center gap-1.5 m-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="assign_merchant_executive">
+                    <input type="hidden" name="merchant_id" value="{{ mp.pk }}">
+                    <span class="truncate flex-1 font-semibold">{{ mp.user.email }}</span>
+                    <select name="executive_id" class="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 max-w-[120px]">
+                        <option value="">Unassigned</option>
+                        {% for ep in executives %}<option value="{{ ep.pk }}" {% if mp.assigned_executive_id == ep.pk %}selected{% endif %}>{{ ep.user.email }}</option>{% endfor %}
+                    </select>
+                    <button type="submit" class="px-2.5 py-1 rounded bg-indigo-600 text-white font-bold cursor-pointer">Save</button>
+                </form>
+                {% endfor %}
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+                <h4 class="font-extrabold text-sm">Assign Member &rarr; Seller</h4>
+                {% for mem in members %}
+                <form method="POST" class="flex items-center gap-1.5 m-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="assign_member_seller">
+                    <input type="hidden" name="member_id" value="{{ mem.pk }}">
+                    <span class="truncate flex-1 font-semibold">{{ mem.user.email }}</span>
+                    <select name="seller_id" class="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 max-w-[120px]">
+                        <option value="">Unassigned</option>
+                        {% for sp in sellers %}<option value="{{ sp.pk }}" {% if mem.assigned_seller_id == sp.pk %}selected{% endif %}>{{ sp.user.email }}</option>{% endfor %}
+                    </select>
+                    <button type="submit" class="px-2.5 py-1 rounded bg-indigo-600 text-white font-bold cursor-pointer">Save</button>
+                </form>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div id="hubTabTree" class="{% if request.user.is_superuser and active_tab != 'tree' %}hidden{% endif %} space-y-6">
     <!-- Referral Link Card -->
     {% if referral_link %}
     <div class="bg-gradient-to-r from-amber-50 to-white p-5 rounded-2xl border border-amber-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -288,6 +421,7 @@
         <p class="text-sm text-slate-500">You have not referred any users yet.</p>
         {% endif %}
     </div>
+    </div>
 </div>
 
 <!-- User Details Modal -->
@@ -331,6 +465,19 @@
         document.getElementById("modalJoined").textContent = el.dataset.joined || "N/A";
         document.getElementById("modalExtra").textContent = el.dataset.extra || "No additional details";
         document.getElementById("userDetailModal").classList.remove("hidden");
+    }
+
+    function switchHubTab(tab) {
+        const panels = {tree: "hubTabTree", roles: "hubTabRoles", assignments: "hubTabAssign"};
+        const btns = {tree: "hubBtnTree", roles: "hubBtnRoles", assignments: "hubBtnAssign"};
+        Object.keys(panels).forEach(k => {
+            const p = document.getElementById(panels[k]);
+            const b = document.getElementById(btns[k]);
+            if (p) p.classList.toggle("hidden", k !== tab);
+            if (b) b.className = k === tab
+                ? "px-4 py-2 rounded-xl cursor-pointer bg-slate-900 text-amber-400"
+                : "px-4 py-2 rounded-xl cursor-pointer bg-slate-100 text-slate-600";
+        });
     }
 
     function closeUserModal() {

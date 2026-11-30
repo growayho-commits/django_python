@@ -16,8 +16,6 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
     if current_role == "superuser":
         users_sub_apps = common_user_sub_apps + [
             {"title": "Executives Management", "url": "/api/v1/users/executives/dashboard/"},
-            {"title": "Manage Assignments", "url": "/api/v1/users/superusers/manage-assignments/"},
-            {"title": "Manage Role Requests", "url": "/api/v1/users/superusers/manage-roles/"},
             {"title": "Members Portal", "url": "/api/v1/users/members/dashboard/"},
             {"title": "Merchants Portal", "url": "/api/v1/users/merchants/overview/"},
             {"title": "Sellers Portal", "url": "/api/v1/users/sellers/overview/"},
