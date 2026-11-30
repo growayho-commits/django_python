@@ -1,10 +1,15 @@
-def get_common_user_sub_apps() -> list[dict]:
-    return [
+def get_common_user_sub_apps(is_superuser: bool = False) -> list[dict]:
+    items = [
         {"title": "Common Profile & Address", "url": "/api/v1/users/superusers/common-profile/"},
-        {"title": "Network & Referral Tree", "url": "/api/v1/users/superusers/network-tree/"},
+        {
+            "title": "Governance & Hierarchy Hub" if is_superuser else "Network & Referral Tree",
+            "url": "/api/v1/users/superusers/network-tree/",
+        },
         {"title": "Register New User", "url": "/api/v1/users/superusers/in-account-register/"},
-        {"title": "Role Upgrade Request", "url": "/api/v1/users/superusers/role-request/submit/"},
     ]
+    if not is_superuser:
+        items.append({"title": "Role Upgrade Request", "url": "/api/v1/users/superusers/role-request/submit/"})
+    return items
 
 
 def get_base_modules() -> dict[str, dict]:

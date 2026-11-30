@@ -14,19 +14,13 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
     enterprise_modules = []
 
     if current_role == "superuser":
-        users_sub_apps = common_user_sub_apps + [
-            {"title": "Executives Management", "url": "/api/v1/users/executives/dashboard/"},
-            {"title": "Members Portal", "url": "/api/v1/users/members/dashboard/"},
-            {"title": "Merchants Portal", "url": "/api/v1/users/merchants/overview/"},
-            {"title": "Sellers Portal", "url": "/api/v1/users/sellers/overview/"},
-            {"title": "Superusers Dashboard", "url": "/api/v1/users/superusers/dashboard/"},
-        ]
+        users_sub_apps = get_common_user_sub_apps(is_superuser=True)
         enterprise_modules = [
             base["catalogs"], base["support"], base["finances"], base["logistics"],
             base["marketing"], base["professional"], base["systems"],
             build_users_module(
-                "Full Control", "Restricted", "Executives, Merchants, Sellers & Members",
-                "/api/v1/users/superusers/dashboard/", users_sub_apps,
+                "Full Control", "Restricted", "Governance Hub, Tree, Role Requests & Profile",
+                "/api/v1/users/superusers/network-tree/", users_sub_apps,
             ),
         ]
 
