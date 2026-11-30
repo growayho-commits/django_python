@@ -47,14 +47,15 @@ window.toggleModalSpin = function() {
     const img = document.getElementById("modal360Img");
     let mTicks = 0;
     mSpin = setInterval(() => {
-        mRot = (mRot + 0.7) % 360;
         mTicks += 1;
-        if (mUrls.length > 1 && mTicks % 36 === 0) {
+        mRot = Math.sin(mTicks * 0.045) * 28;
+        const mTilt = Math.cos(mTicks * 0.03) * 7;
+        if (mUrls.length > 1 && mTicks % 70 === 0) {
             mIdx = (mIdx + 1) % mUrls.length;
             img.src = mUrls[mIdx];
         }
-        img.style.transform = `rotateY(${mRot}deg)`;
-    }, 50);
+        img.style.transform = `rotateY(${mRot}deg) rotateX(${mTilt}deg)`;
+    }, 45);
 };
 document.addEventListener("DOMContentLoaded", function() {
     const st = document.getElementById("modal360Stage");

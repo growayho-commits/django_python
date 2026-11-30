@@ -56,7 +56,7 @@
                     <model-viewer src="{{ m.media_url }}" alt="{{ catalogue.name }}" auto-rotate rotation-per-second="12deg" camera-controls shadow-intensity="1" class="w-full h-full"></model-viewer>
                     {% endif %}{% endfor %}
                     <img id="mainStageImg" src="{% if medias %}{{ medias.0.media_url }}{% endif %}" alt="{{ catalogue.name }}"
-                         class="{% if not medias %}hidden{% endif %} zoom-img w-full h-full object-contain p-2 pointer-events-none">
+                         style="filter: drop-shadow(0 18px 24px rgba(15,23,42,0.22));" class="{% if not medias %}hidden{% endif %} zoom-img w-full h-full object-contain p-2 pointer-events-none">
                     {% if not medias %}
                     <div id="placeholder3D" class="text-center p-6">
                         <i class="fa-solid fa-cubes text-6xl text-amber-500 mb-3"></i>
@@ -410,17 +410,17 @@ let spinTicks = 0;
 window.toggleAutoSpin = function() {
     const btn = document.getElementById("autoSpinBtn");
     if (spinTimer) { stopSpin(); return; }
-    if (btn) btn.innerHTML = '<i class="fa-solid fa-pause mr-1"></i> Pause Spin';
+    if (btn) btn.innerHTML = '<i class="fa-solid fa-pause mr-1"></i> Pause 3D';
     spinTicks = 0;
     spinTimer = setInterval(() => {
-        rotY = (rotY + 0.65) % 360;
-        rotX = Math.sin(spinTicks * 0.04) * 10;
-        apply3D();
         spinTicks += 1;
-        if (mediaUrls.length > 1 && spinTicks % 40 === 0) {
+        rotY = Math.sin(spinTicks * 0.045) * 28;
+        rotX = Math.cos(spinTicks * 0.03) * 8;
+        apply3D();
+        if (mediaUrls.length > 1 && spinTicks % 70 === 0) {
             selectGalleryIdx(curIdx + 1);
         }
-    }, 50);
+    }, 45);
 };
 
 let startY = 0;
@@ -440,10 +440,10 @@ document.addEventListener("DOMContentLoaded", function() {
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
         if (stageMode === "360" && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) {
-            rotY = (rotY + dx * 0.55) % 360;
-            rotX = Math.max(-28, Math.min(28, rotX - dy * 0.4));
+            rotY = Math.max(-38, Math.min(38, rotY + dx * 0.45));
+            rotX = Math.max(-20, Math.min(20, rotX - dy * 0.35));
             apply3D();
-            if (mediaUrls.length > 1 && Math.abs(dx) > 28) {
+            if (mediaUrls.length > 1 && Math.abs(dx) > 32) {
                 selectGalleryIdx(curIdx + (dx > 0 ? 1 : -1));
             }
             startX = e.clientX;
