@@ -144,9 +144,16 @@ def manage_catalogue_details_view(request, pk):
             messages.info(request, "Variant removed.")
         elif action == "add_media":
             murl = request.POST.get("media_url", "").strip()
+            mfile = request.FILES.get("media_file")
+            mtype = request.POST.get("media_type", "image")
+            if mfile:
+                saved_rel = default_storage.save(f"catalogues/media/{uuid.uuid4().hex[:8]}_{mfile.name}", mfile)
+                murl = default_storage.url(saved_rel)
+                if mfile.name.lower().endswith((".glb", ".gltf")):
+                    mtype = "3d_model"
             if murl:
-                CataloguePortalService.add_media(catalogue, request.POST.get("media_type", "image"), murl, request.POST.get("alt_text", "").strip(), bool(request.POST.get("is_primary")), request.POST.get("display_order"))
-                messages.success(request, "Media item added.")
+                CataloguePortalService.add_media(catalogue, mtype, murl, request.POST.get("alt_text", "").strip(), bool(request.POST.get("is_primary")), request.POST.get("display_order"))
+                messages.success(request, "Media / 3D model added.")
         elif action == "delete_media":
             CataloguePortalService.delete_media(catalogue, request.POST.get("item_id"))
             messages.info(request, "Media item removed.")

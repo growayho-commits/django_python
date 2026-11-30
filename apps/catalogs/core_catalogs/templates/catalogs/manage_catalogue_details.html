@@ -99,15 +99,17 @@
         <!-- Media Gallery -->
         <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
             <h3 class="text-lg font-bold text-slate-900 dark:text-slate-100">Media Gallery</h3>
-            <form method="POST" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <form method="POST" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="add_media">
                 <select name="media_type" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
                     <option value="image">Image</option>
+                    <option value="3d_model">3D Model (.glb / .gltf)</option>
                     <option value="video">Video</option>
                     <option value="brochure">PDF Brochure</option>
                 </select>
-                <input type="url" name="media_url" required placeholder="https://example.com/image.jpg" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                <input type="file" name="media_file" accept=".glb,.gltf,image/*,video/*,.pdf" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                <input type="url" name="media_url" placeholder="Or paste URL (https://.../model.glb)" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
                 <input type="text" name="alt_text" placeholder="Alt Text / Caption" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
                 <div class="flex items-center justify-between gap-2">
                     <label class="inline-flex items-center gap-1.5 font-semibold cursor-pointer">
