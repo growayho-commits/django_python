@@ -19,7 +19,7 @@
     <!-- Breadcrumb -->
     <div class="flex items-center justify-between gap-2 text-xs">
         <div class="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 min-w-0 flex-1">
-            <a href="{% url 'catalogs:core_catalogs:catalogue_marketplace' %}" class="hover:text-amber-600 font-bold shrink-0"><i class="fa-solid fa-arrow-left mr-1"></i> Marketplace</a>
+            <a href="{% if request.user.is_authenticated %}{% url 'catalogs:core_catalogs:catalogue_marketplace' %}{% else %}{% url 'users:guest_home' %}{% endif %}" class="hover:text-amber-600 font-bold shrink-0"><i class="fa-solid fa-arrow-left mr-1"></i> Back to Catalogs</a>
             <span class="shrink-0">/</span>
             <span class="truncate max-w-[120px] sm:max-w-[240px]">{{ catalogue.category.name|default:"Catalogue" }}</span>
             <span class="shrink-0">/</span>
