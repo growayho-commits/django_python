@@ -81,16 +81,18 @@ def service_directory_view(request):
     })
 
 
-@login_required
 def service_provider_detail_view(request, pk):
-    """Service Provider detail page with Enquiry submission, Star Ratings, and Location Check."""
+    """Service Provider detail page (accessible to Guests & Logged-in Users) with Packages, Ratings & Booking."""
     prof = ServicePortalSelector.get_profile_detail(pk)
-    can_approve = _can_approve_services(request.user)
-    if prof.approval_status != "approved" and prof.user_id != request.user.id and not can_approve:
+    is_auth = request.user.is_authenticated
+    can_approve = _can_approve_services(request.user) if is_auth else False
+    if prof.approval_status != "approved" and (not is_auth or (prof.user_id != request.user.id and not can_approve)):
         messages.error(request, "This service profile is awaiting approval.")
-        return redirect("professional_network:service_directory")
+        return redirect("professional_network:service_directory" if is_auth else "users:guest_services")
 
     if request.method == "POST":
+        if not is_auth:
+            return redirect("common:auth_portal")
         action = request.POST.get("action")
         if action == "send_enquiry":
             msg = request.POST.get("message", "").strip()
@@ -122,6 +124,6 @@ def service_provider_detail_view(request, pk):
         "ratings": ratings,
         "avg_stars": round(avg_stars, 1),
         "rating_count": ratings.count(),
-        "unrated_enquiries": ServicePortalSelector.get_unrated_enquiries(request.user, prof),
-        "my_enquiries": ServicePortalSelector.get_buyer_enquiries_for_provider(request.user, prof),
+        "unrated_enquiries": ServicePortalSelector.get_unrated_enquiries(request.user, prof) if is_auth else [],
+        "my_enquiries": ServicePortalSelector.get_buyer_enquiries_for_provider(request.user, prof) if is_auth else [],
     })
