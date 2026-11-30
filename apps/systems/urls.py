@@ -6,6 +6,7 @@ from apps.systems.views.systems_portal_views import (
     ai_price_advisor_api_view,
     external_catalogue_feed_view,
     external_enquiry_webhook_view,
+    external_stock_sync_webhook_view,
     pwa_manifest_view,
     pwa_service_worker_view,
     systems_command_center_view,
@@ -23,6 +24,7 @@ urlpatterns = [
     path('portal/ai-price-advisor/', ai_price_advisor_api_view, name='ai_price_advisor'),
     path('portal/external-feed/', external_catalogue_feed_view, name='external_feed'),
     path('portal/external-enquiry/', external_enquiry_webhook_view, name='external_enquiry'),
+    path('portal/external-stock-sync/', external_stock_sync_webhook_view, name='external_stock_sync'),
     path('pwa/manifest.json', pwa_manifest_view, name='pwa_manifest'),
     path('pwa/sw.js', pwa_service_worker_view, name='pwa_sw'),
 ]

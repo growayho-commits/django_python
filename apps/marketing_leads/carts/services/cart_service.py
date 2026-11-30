@@ -87,6 +87,11 @@ class CartCheckoutService:
             InHouseGSTInvoiceService.generate_invoices_for_order(order=order)
         except Exception:
             pass
+        try:
+            from apps.systems.services.stock_sync_service import push_order_to_vendor_webhooks
+            push_order_to_vendor_webhooks(order)
+        except Exception:
+            pass
 
         PushNotificationProfile.objects.create(
             user=user,

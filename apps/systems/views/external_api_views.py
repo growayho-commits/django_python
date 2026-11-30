@@ -5,6 +5,7 @@ from django.views.decorators.csrf import csrf_exempt
 
 from apps.systems.integrations.models.integration_profile import IntegrationProfile
 from apps.systems.selectors.systems_portal_selectors import SystemsPortalSelector
+from apps.systems.services.stock_sync_service import update_stock_from_webhook
 from apps.systems.services.systems_portal_service import SystemsPortalService
 
 
@@ -72,3 +73,27 @@ def pwa_service_worker_view(request):
     """Minimal PWA Service Worker."""
     js = "self.addEventListener('install', () => self.skipWaiting());" + chr(10) + "self.addEventListener('fetch', () => {});"
     return HttpResponse(js, content_type="application/javascript")
+
+
+@csrf_exempt
+def external_stock_sync_webhook_view(request):
+    """Receive Real-Time Stock updates from Vendor Websites ({sku, stock_quantity})."""
+    if request.method != "POST":
+        return JsonResponse({"error": "POST method required"}, status=405)
+    try:
+        payload = json.loads(request.body.decode("utf-8")) if request.content_type == "application/json" else request.POST
+    except Exception:
+        payload = request.POST
+
+    sku = (payload.get("sku") or "").strip()
+    raw_qty = payload.get("stock_quantity")
+    api_key = (request.headers.get("X-API-Key") or payload.get("api_key") or "").strip()
+    if not sku or raw_qty is None:
+        return JsonResponse({"error": "sku and stock_quantity are required"}, status=400)
+    try:
+        res = update_stock_from_webhook(sku, int(raw_qty), api_key=api_key)
+        return JsonResponse({"status": "synced", **res})
+    except PermissionError as exc:
+        return JsonResponse({"error": str(exc)}, status=401)
+    except LookupError as exc:
+        return JsonResponse({"error": str(exc)}, status=404)
