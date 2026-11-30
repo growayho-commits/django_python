@@ -1,100 +1,34 @@
-# django_python
-Hybrid Marketplace
+﻿# Hybrid Marketplace (Gronexo)
 
+A full-stack B2B + B2C + Professional Services Hybrid Marketplace built with Django, following strict DDD (Domain-Driven Design), SoC (Separation of Concerns), and DRY architecture.
 
-## Architecture Flow Chart
+- Live Production URL: https://gronexo.duckdns.org/
+- Architecture: 8 Domain App Groups + apps/common/
 
-```mermaid
-graph TD
-    catalogs -->|depends on| users
-    catalogs -->|depends on| common
-    customer_supports -->|depends on| users
-    customer_supports -->|depends on| marketing_leads
-    finances -->|depends on| catalogs
-    finances -->|depends on| marketing_leads
-    finances -->|depends on| users
-    logistics -->|depends on| users
-    logistics -->|depends on| marketing_leads
-    marketing_leads -->|depends on| catalogs
-    marketing_leads -->|depends on| users
-    professional_network -->|depends on| users
-    professional_network -->|depends on| common
-    professional_network -->|depends on| marketing_leads
-    systems -->|depends on| marketing_leads
-    systems -->|depends on| catalogs
-    systems -->|depends on| professional_network
-    systems -->|depends on| users
-    systems -->|depends on| finances
-    users -->|depends on| marketing_leads
-    users -->|depends on| catalogs
-    catalogs --- AttributeProfile[Model: AttributeProfile]
-    catalogs --- BundleKitProfile[Model: BundleKitProfile]
-    catalogs --- CatalogMediaProfile[Model: CatalogMediaProfile]
-    catalogs --- CatalogStatusProfile[Model: CatalogStatusProfile]
-    catalogs --- CatalogWishlistProfile[Model: CatalogWishlistProfile]
-    catalogs --- CategoryProfile[Model: CategoryProfile]
-    catalogs --- CoreCatalogProfile[Model: CoreCatalogProfile]
-    catalogs --- InventoryProfile[Model: InventoryProfile]
-    catalogs --- PricingExtraProfile[Model: PricingExtraProfile]
-    catalogs --- PricingTierProfile[Model: PricingTierProfile]
-    catalogs --- ReviewRatingProfile[Model: ReviewRatingProfile]
-    catalogs --- SearchFilterProfile[Model: SearchFilterProfile]
-    catalogs --- SpecificationProfile[Model: SpecificationProfile]
-    catalogs --- CatalogVariantProfile[Model: CatalogVariantProfile]
-    common --- TimeStampedModel[Model: TimeStampedModel]
-    common --- LocationCoverageMixin[Model: LocationCoverageMixin]
-    customer_supports --- FAQProfile[Model: FAQProfile]
-    customer_supports --- HelpdeskTicket[Model: HelpdeskTicket]
-    customer_supports --- LiveChatMessage[Model: LiveChatMessage]
-    customer_supports --- ReturnRefundProfile[Model: ReturnRefundProfile]
-    finances --- BankAccountProfile[Model: BankAccountProfile]
-    finances --- CommissionProfile[Model: CommissionProfile]
-    finances --- PaymentGatewayConfig[Model: PaymentGatewayConfig]
-    finances --- EscrowTransaction[Model: EscrowTransaction]
-    finances --- PayoutProfile[Model: PayoutProfile]
-    finances --- LoyaltyWallet[Model: LoyaltyWallet]
-    finances --- WalletTransaction[Model: WalletTransaction]
-    finances --- TaxProfile[Model: TaxProfile]
-    finances --- InHouseGSTInvoice[Model: InHouseGSTInvoice]
-    logistics --- LogisticsPartnerProfile[Model: LogisticsPartnerProfile]
-    logistics --- LogisticsReturnProfile[Model: LogisticsReturnProfile]
-    logistics --- ShipmentProfile[Model: ShipmentProfile]
-    logistics --- WarehouseTransferProfile[Model: WarehouseTransferProfile]
-    marketing_leads --- AdsCampaignProfile[Model: AdsCampaignProfile]
-    marketing_leads --- CartProfile[Model: CartProfile]
-    marketing_leads --- CartItem[Model: CartItem]
-    marketing_leads --- CheckoutProfile[Model: CheckoutProfile]
-    marketing_leads --- CouponDiscountProfile[Model: CouponDiscountProfile]
-    marketing_leads --- CustomerLeadProfile[Model: CustomerLeadProfile]
-    marketing_leads --- OrderProfile[Model: OrderProfile]
-    marketing_leads --- OrderItem[Model: OrderItem]
-    marketing_leads --- PushNotificationProfile[Model: PushNotificationProfile]
-    marketing_leads --- Wishlist[Model: Wishlist]
-    professional_network --- SkillEnquiry[Model: SkillEnquiry]
-    professional_network --- ProfessionalProfile[Model: ProfessionalProfile]
-    professional_network --- ServiceRequest[Model: ServiceRequest]
-    professional_network --- ProviderAvailability[Model: ProviderAvailability]
-    professional_network --- ProfessionalProfile[Model: ProfessionalProfile]
-    professional_network --- ProfessionalMedia[Model: ProfessionalMedia]
-    professional_network --- ProfessionalStory[Model: ProfessionalStory]
-    professional_network --- ProfessionalEvent[Model: ProfessionalEvent]
-    professional_network --- SkillRating[Model: SkillRating]
-    professional_network --- SearchLog[Model: SearchLog]
-    professional_network --- ServiceCategory[Model: ServiceCategory]
-    professional_network --- ServiceAttribute[Model: ServiceAttribute]
-    professional_network --- ServiceListing[Model: ServiceListing]
-    professional_network --- ServiceVariationPlan[Model: ServiceVariationPlan]
-    systems --- AnalyticsProfile[Model: AnalyticsProfile]
-    systems --- AuditLogProfile[Model: AuditLogProfile]
-    systems --- IntegrationProfile[Model: IntegrationProfile]
-    users --- ExecutiveProfile[Model: ExecutiveProfile]
-    users --- MemberProfile[Model: MemberProfile]
-    users --- MerchantProfile[Model: MerchantProfile]
-    users --- SellerProfile[Model: SellerProfile]
-    users --- UserAddress[Model: UserAddress]
-    users --- BusinessProfile[Model: BusinessProfile]
-    users --- IndividualProfile[Model: IndividualProfile]
-    users --- InternalMail[Model: InternalMail]
-    users --- RoleUpgradeRequest[Model: RoleUpgradeRequest]
-    users --- SuperuserProfile[Model: SuperuserProfile]
-```
+## Domain Apps
+1. apps/common/ - Unified Split/Stacked Auth Portal (login, register, logout), All-India Location Coverage.
+2. apps/catalogs/ - 14 sub-apps: 3-Way Catalogue Onboarding (Photo + AI Auto-Fill 2.0, External URL Import & Sync, 1-Click Map/Clone Existing), .glb 3D Viewer, Side-by-Side Compare, Faceted Filters.
+3. apps/professional_network/ - Service Directory, Basic/Standard/Premium Packages, Booking Slots, Quote Replies, 10%/90% Service Commission Split.
+4. apps/marketing_leads/ - Session Cart, Razorpay/Escrow/COD Checkout, Orders, B2B RFQ-to-Cart Conversion, Coupons, Push Notifications.
+5. apps/finances/ - Escrow Hold/Release, Multi-Tier Commission Splitting, Payouts, Bank Accounts, Loyalty Wallet, 3-Type In-House GST Invoices, Razorpay Checkout Service.
+6. apps/logistics/ - Shipments & Live Tracking, Logistics Partners, Warehouse Transfers, Return Pickups.
+7. apps/customer_supports/ - Helpdesk Tickets, FAQs, Live Chat, Return/Refund Moderation (auto-syncs Logistics Return Pickup & Escrow Refund).
+8. apps/systems/ - AI Shopping & Sourcing Concierge, AI Auto-RFQ, AI Business Copilot, Partner JSON Feed (/api/v1/systems/portal/external-feed/), Real-Time Two-Way Stock Webhook (/api/v1/systems/portal/external-stock-sync/).
+9. apps/users/ - Role Hierarchy (Superuser -> Executive -> Merchant/Seller -> Member), Role Upgrade Requests, Referral Network Tree.
+
+## Local Verification
+    python manage.py migrate
+    python manage.py check
+    python cli/audit_routes.py
+
+## Environment Variables (.env)
+- SECRET_KEY, DEBUG (False in production), ALLOWED_HOSTS, CSRF_TRUSTED_ORIGINS
+- RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET (UPI/Card/NetBanking Checkout)
+- GEMINI_API_KEY (optional, enables Gemini Vision & AI Concierge)
+
+## Production Deployment (Oracle Cloud)
+    cd /home/ubuntu/django_python
+    git pull origin main
+    source venv/bin/activate
+    python manage.py migrate --settings=settings.production
+    sudo systemctl restart hybrid_marketplace
