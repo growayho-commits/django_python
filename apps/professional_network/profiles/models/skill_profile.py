@@ -16,7 +16,9 @@ SERVICE_SCOPE_CHOICES = [
 
 class ProfessionalProfile(models.Model):
     APPROVAL_STATUS_CHOICES = [
+        ('draft', 'Draft'),
         ('pending', 'Pending Approval'),
+        ('reconsidered', 'Clarification Requested'),
         ('approved', 'Approved'),
         ('rejected', 'Rejected'),
     ]

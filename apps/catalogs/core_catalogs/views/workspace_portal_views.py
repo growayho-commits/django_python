@@ -19,6 +19,7 @@ from apps.catalogs.core_catalogs.services.delivery_coverage_service import Catal
 from apps.catalogs.core_catalogs.services.india_locations import INDIA_STATE_DISTRICTS
 from apps.catalogs.core_catalogs.services.pricing_calculator_service import CataloguePricingCalculatorService
 from apps.common.location_service import LocationCoverageService
+from apps.common.services.approval_workflow_service import ApprovalWorkflowService
 from apps.users.superusers.services.role_request_service import get_user_current_role
 
 def _can_manage_commissions(user):
@@ -45,7 +46,28 @@ def catalogue_workspace_view(request):
     merchant_owners, seller_owners = CataloguePortalSelector.get_merchant_and_seller_owners() if can_commission else ([], [])
 
     if request.method == "POST" and can_create:
-        if request.POST.get("action") == "clone_existing":
+        post_action = request.POST.get("action")
+        if post_action == "submit_catalogue_approval":
+            cat = get_object_or_404(CoreCatalogProfile, pk=request.POST.get("target_id"))
+            if can_commission or cat.owner_id == request.user.id:
+                ApprovalWorkflowService.submit_for_approval(cat)
+                messages.success(request, f"Catalogue '{cat.name}' submitted for approval.")
+            return redirect("catalogs:core_catalogs:catalogue_workspace")
+
+        if post_action == "catalogue_thread_reply":
+            cat = get_object_or_404(CoreCatalogProfile, pk=request.POST.get("target_id"))
+            if can_commission or cat.owner_id == request.user.id:
+                msg_text = request.POST.get("message", "").strip()
+                attachment = request.FILES.get("attachment")
+                if msg_text or attachment:
+                    mark_rec = can_commission and (request.POST.get("mark_reconsider") == "1")
+                    ApprovalWorkflowService.add_message(cat, request.user, msg_text, attachment, mark_reconsider=mark_rec)
+                    messages.success(request, "Clarification comment sent.")
+                else:
+                    messages.error(request, "Please enter a comment or attach a file.")
+            return redirect("catalogs:core_catalogs:catalogue_workspace")
+
+        if post_action == "clone_existing":
             raw_locs = request.POST.get("delivery_locations_text", "")
             locs = [loc.strip() for loc in raw_locs.split(",") if loc.strip()]
             cloned = clone_existing_catalogue(
@@ -81,7 +103,10 @@ def catalogue_workspace_view(request):
             catalogue.sample_available = bool(request.POST.get("sample_available"))
             catalogue.search_tags = request.POST.get("search_tags", "").strip()
             catalogue.external_source_url = request.POST.get("external_source_url", "").strip()
-            catalogue.approval_status = "approved" if request.user.is_superuser else "pending"
+            if request.POST.get("submit_mode") == "draft":
+                catalogue.approval_status = "draft"
+            else:
+                catalogue.approval_status = "approved" if request.user.is_superuser else "pending"
             catalogue.save()
             CataloguePortalService.save_inline_catalogue_extras(
                 catalogue=catalogue,
@@ -98,7 +123,7 @@ def catalogue_workspace_view(request):
     else:
         form = CoreCatalogForm()
 
-    catalogues = CoreCatalogSelector.get_all_catalogues() if can_commission else CoreCatalogSelector.get_owner_catalogues(request.user)
+    catalogues = ApprovalWorkflowService.attach_threads(CoreCatalogSelector.get_all_catalogues() if can_commission else CoreCatalogSelector.get_owner_catalogues(request.user))
     return render(request, "catalogs/catalogue_workspace.html", {
         "current_role": current_role,
         "can_create": can_create,

@@ -294,9 +294,10 @@
                 </label>
             </div>
 
-            <button type="submit" class="px-6 py-2.5 bg-slate-900 dark:bg-amber-500 hover:bg-black dark:hover:bg-amber-400 text-amber-400 dark:text-slate-950 font-bold text-sm rounded-xl transition cursor-pointer">
-                Save Catalogue
-            </button>
+            <div class="flex flex-wrap gap-2">
+                <button type="submit" name="submit_mode" value="draft" class="px-5 py-2.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 font-bold text-sm rounded-xl transition cursor-pointer">Save as Draft</button>
+                <button type="submit" name="submit_mode" value="submit" class="px-6 py-2.5 bg-slate-900 dark:bg-amber-500 hover:bg-black dark:hover:bg-amber-400 text-amber-400 dark:text-slate-950 font-bold text-sm rounded-xl transition cursor-pointer">Submit for Approval</button>
+            </div>
         </form>
     </div>
     {% endif %}
@@ -368,13 +369,33 @@
                             </form>
                             {% endif %}
                         </div>
-                        {% if can_commission %}
-                        <form method="POST" action="{% url 'catalogs:core_catalogs:approve_catalogue' cat.pk %}" class="inline-flex gap-1">
-                            {% csrf_token %}
-                            <button type="submit" name="approval_status" value="approved" class="px-2.5 py-1 bg-emerald-600 text-white text-xs font-bold rounded-lg cursor-pointer">Approve</button>
-                            <button type="submit" name="approval_status" value="rejected" class="px-2.5 py-1 bg-rose-600 text-white text-xs font-bold rounded-lg cursor-pointer">Reject</button>
-                        </form>
-                        {% endif %}
+                        <div class="inline-flex flex-wrap gap-1 mt-1">
+                            {% if cat.approval_status == 'draft' %}
+                            <form method="POST" class="inline m-0">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="submit_catalogue_approval">
+                                <input type="hidden" name="target_id" value="{{ cat.pk }}">
+                                <button type="submit" class="px-2.5 py-1 bg-amber-500 text-slate-950 text-xs font-bold rounded-lg cursor-pointer">Submit for Approval</button>
+                            </form>
+                            {% endif %}
+                            <button type="button" onclick="toggleCatThread('{{ cat.pk }}')" class="px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-bold rounded-lg cursor-pointer">
+                                <i class="fa-regular fa-comments mr-1"></i> Thread ({{ cat.thread_messages|length }})
+                            </button>
+                            {% if can_commission %}
+                            <form method="POST" action="{% url 'catalogs:core_catalogs:approve_catalogue' cat.pk %}" class="inline-flex gap-1 m-0">
+                                {% csrf_token %}
+                                <button type="submit" name="approval_status" value="approved" class="px-2.5 py-1 bg-emerald-600 text-white text-xs font-bold rounded-lg cursor-pointer">Approve</button>
+                                <button type="submit" name="approval_status" value="rejected" class="px-2.5 py-1 bg-rose-600 text-white text-xs font-bold rounded-lg cursor-pointer">Reject</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                <tr id="catThreadRow-{{ cat.pk }}" class="hidden bg-slate-50/80 dark:bg-slate-950/50">
+                    <td colspan="6" class="p-4">
+                        <div class="max-w-3xl">
+                            {% include "partials/approval_thread_box.html" with item=cat status_val=cat.approval_status reply_action="catalogue_thread_reply" is_reviewer=can_commission %}
+                        </div>
                     </td>
                 </tr>
                 {% endfor %}
@@ -473,6 +494,7 @@ window.runExternalUrlImport = async function() {
         btn.disabled = false; btn.textContent = "Fetch & Auto-Fill";
     }
 };
+function toggleCatThread(id) { const r = document.getElementById('catThreadRow-' + id); if (r) r.classList.toggle('hidden'); }
 </script>
 {% endblock %}
 

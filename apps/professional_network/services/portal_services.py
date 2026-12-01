@@ -101,13 +101,14 @@ class ServicePortalService:
         return None
 
     @staticmethod
-    def create_service_profile(user, category_id, skill_title, hsn_code, description, exp_years, starting_fee, city, pincode, scope, locs, auto_approve):
+    def create_service_profile(user, category_id, skill_title, hsn_code, description, exp_years, starting_fee, city, pincode, scope, locs, auto_approve, initial_status=None):
         cat = ServiceCategory.objects.filter(pk=category_id).first() if category_id else None
+        status_val = initial_status if initial_status in {"draft", "pending", "approved"} else ("approved" if auto_approve else "pending")
         prof = ProfessionalProfile.objects.create(
             user=user, service_category=cat, skill_title=skill_title, hsn_service_code=hsn_code,
             description=description, experience_years=exp_years, starting_fee=starting_fee,
             city=city, pincode=pincode, delivery_scope=scope, delivery_locations=locs,
-            approval_status="approved" if auto_approve else "pending", is_verified=auto_approve,
+            approval_status=status_val, is_verified=(status_val == "approved"),
         )
         from apps.professional_network.services.service_ai_helper import build_default_service_metadata
         meta = build_default_service_metadata(skill_title, starting_fee)
@@ -130,11 +131,11 @@ class ServicePortalService:
         return avail
 
     @staticmethod
-    def moderate_service(profile_id, new_status):
+    def moderate_service(profile_id, new_status, reviewer=None, remarks="", attachment=None):
+        from apps.common.services.approval_workflow_service import ApprovalWorkflowService
         prof = get_object_or_404(ProfessionalProfile, pk=profile_id)
-        prof.approval_status = new_status
-        prof.is_verified = (new_status == "approved")
-        prof.save(update_fields=["approval_status", "is_verified"])
+        ApprovalWorkflowService.moderate(prof, new_status, reviewer, remarks, attachment)
+        new_status = prof.approval_status
         PushNotificationProfile.objects.create(
             user=prof.user,
             title=f"Service Profile {new_status.title()}",

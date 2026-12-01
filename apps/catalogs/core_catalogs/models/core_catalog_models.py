@@ -25,6 +25,7 @@ class CoreCatalogProfile(models.Model):
     class ApprovalStatusChoices(models.TextChoices):
         DRAFT = 'draft', 'Draft'
         PENDING = 'pending', 'Pending Approval'
+        RECONSIDERED = 'reconsidered', 'Clarification Requested'
         APPROVED = 'approved', 'Approved'
         REJECTED = 'rejected', 'Rejected'
 
