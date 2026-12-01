@@ -1,13 +1,18 @@
 {% extends "base.html" %}
 
-{% block title %}Logistics & Live Tracking | Hybrid Marketplace{% endblock %}
+{% block title %}Logistics &amp; Live Tracking | Hybrid Marketplace{% endblock %}
 
 {% block body_content %}
 <div class="max-w-7xl mx-auto w-full px-4 md:px-8 py-8 space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
         <div>
-            <h2 class="text-2xl font-extrabold">Logistics &amp; Live Tracking</h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400">Dispatch orders, track shipments, and manage courier partners.</p>
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <h2 class="text-2xl font-extrabold">Logistics &amp; Live Tracking</h2>
+                {% if not courier_live_enabled %}
+                <span class="px-2.5 py-0.5 text-[10px] font-extrabold uppercase rounded-full bg-amber-100 text-amber-800">Courier Demo Simulator Active</span>
+                {% endif %}
+            </div>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Dispatch orders, generate 1-click Demo AWBs, and advance delivery to trigger Escrow release.</p>
         </div>
         <div class="flex gap-2">
             <a href="{% url 'logistics:warehouse_transfers_portal' %}" class="px-4 py-2 bg-indigo-50 text-indigo-700 font-bold text-xs rounded-xl">Warehouse Transfers</a>
@@ -27,7 +32,7 @@
     <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
         <h3 class="text-lg font-bold">Live Shipment Tracking</h3>
         <form method="GET" class="flex flex-wrap gap-3 text-sm">
-            <input type="text" name="track" value="{{ track_query }}" placeholder="Enter Tracking # or Order # (e.g. TRK-... or ORD-...)" class="flex-grow px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <input type="text" name="track" value="{{ track_query }}" placeholder="Enter Tracking # or Order # (e.g. AWB-DEMO-... or ORD-...)" class="flex-grow px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
             <button type="submit" class="px-5 py-2 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold rounded-xl cursor-pointer">Track Now</button>
         </form>
         {% if track_query %}
@@ -48,10 +53,33 @@
     </div>
 
     {% if can_manage %}
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-            <h3 class="text-lg font-bold mb-3">Dispatch Order Shipment</h3>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-gradient-to-br from-amber-50 to-white dark:from-slate-900 dark:to-slate-900 p-6 rounded-2xl shadow-sm border border-amber-200 dark:border-amber-800/60">
+            <h3 class="text-base font-extrabold mb-1"><i class="fa-solid fa-truck-fast text-amber-500 mr-1.5"></i>1-Click Demo AWB Dispatch</h3>
+            <p class="text-[11px] text-slate-500 mb-3">Simulate NimbusPost AWB booking &amp; dispatch in one click.</p>
             <form method="POST" class="space-y-3 text-sm">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="simulate_awb">
+                <select name="order_id" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+                    <option value="">Select Order to Dispatch...</option>
+                    {% for ord in orders %}
+                    <option value="{{ ord.order_number }}">{{ ord.order_number }} - &#8377;{{ ord.total_amount }} ({{ ord.get_status_display }})</option>
+                    {% endfor %}
+                </select>
+                <select name="demo_carrier" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+                    <option value="Delhivery [Demo]">Delhivery [Demo]</option>
+                    <option value="BlueDart [Demo]">BlueDart [Demo]</option>
+                    <option value="Xpressbees [Demo]">Xpressbees [Demo]</option>
+                </select>
+                <button type="submit" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs uppercase rounded-xl cursor-pointer">
+                    Generate Demo AWB &amp; Dispatch
+                </button>
+            </form>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
+            <h3 class="text-base font-extrabold mb-3">Manual Order Shipment</h3>
+            <form method="POST" class="space-y-3 text-xs">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="create_shipment">
                 <select name="order_id" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
@@ -60,28 +88,24 @@
                     <option value="{{ ord.order_number }}">{{ ord.order_number }} - &#8377;{{ ord.total_amount }} ({{ ord.get_status_display }})</option>
                     {% endfor %}
                 </select>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <select name="partner_id" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                        <option value="">Self / Direct Delivery</option>
-                        {% for p in partners %}
-                        <option value="{{ p.pk }}">{{ p.partner_name }}</option>
-                        {% endfor %}
-                    </select>
-                    <input type="text" name="tracking_number" placeholder="Tracking # (auto if blank)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                </div>
-                <button type="submit" class="px-5 py-2 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold rounded-xl cursor-pointer">Create Shipment</button>
+                <select name="partner_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                    <option value="">Self / Direct Delivery</option>
+                    {% for p in partners %}<option value="{{ p.pk }}">{{ p.partner_name }}</option>{% endfor %}
+                </select>
+                <input type="text" name="tracking_number" placeholder="Tracking # (auto if blank)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                <button type="submit" class="w-full py-2.5 bg-slate-900 dark:bg-indigo-600 text-white font-bold rounded-xl cursor-pointer">Create Shipment</button>
             </form>
         </div>
 
         {% if is_admin %}
         <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-            <h3 class="text-lg font-bold mb-3">Add Logistics Partner</h3>
-            <form method="POST" class="space-y-3 text-sm">
+            <h3 class="text-base font-extrabold mb-3">Add Logistics Partner</h3>
+            <form method="POST" class="space-y-3 text-xs">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="add_partner">
-                <input type="text" name="partner_name" required placeholder="Partner Name (e.g., BlueDart, Delhivery)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                <input type="text" name="partner_name" required placeholder="Partner Name (e.g., NimbusPost, BlueDart)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
                 <input type="url" name="tracking_url_template" placeholder="Tracking URL (optional)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <button type="submit" class="px-5 py-2 bg-indigo-600 text-white font-bold rounded-xl cursor-pointer">Add Partner</button>
+                <button type="submit" class="w-full py-2.5 bg-indigo-600 text-white font-bold rounded-xl cursor-pointer">Add Partner</button>
             </form>
         </div>
         {% endif %}
@@ -97,7 +121,7 @@
                     <th class="py-2 px-3">Order #</th>
                     <th class="py-2 px-3">Partner</th>
                     <th class="py-2 px-3">Status</th>
-                    {% if can_manage %}<th class="py-2 px-3">Update</th>{% endif %}
+                    {% if can_manage %}<th class="py-2 px-3">1-Click Next Step &amp; Manual Update</th>{% endif %}
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -106,20 +130,36 @@
                     <td class="py-3 px-3 font-mono font-bold">{{ s.tracking_number }}</td>
                     <td class="py-3 px-3 font-mono">{{ s.order_id }}</td>
                     <td class="py-3 px-3">{{ s.partner.partner_name|default:"Direct" }}</td>
-                    <td class="py-3 px-3 font-bold uppercase">{{ s.get_status_display }}</td>
+                    <td class="py-3 px-3">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase {% if s.status == 'delivered' %}bg-emerald-100 text-emerald-700{% elif s.status == 'in_transit' %}bg-indigo-100 text-indigo-700{% else %}bg-amber-100 text-amber-800{% endif %}">
+                            {{ s.get_status_display }}
+                        </span>
+                    </td>
                     {% if can_manage %}
                     <td class="py-3 px-3">
-                        <form method="POST" class="flex gap-2 m-0">
-                            {% csrf_token %}
-                            <input type="hidden" name="action" value="update_shipment_status">
-                            <input type="hidden" name="shipment_id" value="{{ s.pk }}">
-                            <select name="status" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                                {% for val, label in status_choices %}
-                                <option value="{{ val }}" {% if s.status == val %}selected{% endif %}>{{ label }}</option>
-                                {% endfor %}
-                            </select>
-                            <button type="submit" class="px-3 py-1 bg-indigo-600 text-white font-bold rounded-lg cursor-pointer">Save</button>
-                        </form>
+                        <div class="flex flex-wrap items-center gap-2">
+                            {% if s.status in 'pending,dispatched,in_transit' %}
+                            <form method="POST" class="m-0">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="advance_step">
+                                <input type="hidden" name="shipment_id" value="{{ s.pk }}">
+                                <button type="submit" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg cursor-pointer">
+                                    {% if s.status == 'pending' %}Dispatch &rarr;{% elif s.status == 'dispatched' %}In Transit &rarr;{% else %}Mark Delivered &amp; Release Escrow{% endif %}
+                                </button>
+                            </form>
+                            {% endif %}
+                            <form method="POST" class="flex gap-1.5 m-0">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="update_shipment_status">
+                                <input type="hidden" name="shipment_id" value="{{ s.pk }}">
+                                <select name="status" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                                    {% for val, label in status_choices %}
+                                    <option value="{{ val }}" {% if s.status == val %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="px-2.5 py-1 bg-indigo-600 text-white font-bold rounded-lg cursor-pointer">Save</button>
+                            </form>
+                        </div>
                     </td>
                     {% endif %}
                 </tr>

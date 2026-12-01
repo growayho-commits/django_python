@@ -8,7 +8,6 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from apps.finances.payment_gateways.models.gateway_profile import EscrowTransaction
 from apps.finances.payment_gateways.services.razorpay_service import RazorpayGatewayService
 from apps.marketing_leads.carts.services.cart_service import CartCheckoutService
 from apps.marketing_leads.checkout_flows.selectors.portal_selectors import CheckoutPortalSelector
@@ -53,6 +52,7 @@ def checkout_portal_view(request):
         "summary": summary,
         "prefill_address": prefill_address,
         "razorpay_enabled": RazorpayGatewayService.is_configured(),
+        "demo_payment_enabled": not RazorpayGatewayService.is_configured(),
     })
 
 
@@ -92,9 +92,7 @@ def razorpay_verify_payment_api(request):
     order = CartCheckoutService.place_order_from_cart(
         request=request, shipping_address=shipping, billing_address=billing, payment_method="razorpay",
     )
-    EscrowTransaction.objects.filter(order=order).update(
-        gateway_name="Razorpay", gateway_reference=body.get("razorpay_payment_id", ""),
-    )
+    RazorpayGatewayService.attach_gateway_reference(order, body.get("razorpay_payment_id", ""))
     return JsonResponse({
         "status": "ok",
         "redirect_url": reverse("marketing_leads:orders:order_detail", args=[order.pk]),
