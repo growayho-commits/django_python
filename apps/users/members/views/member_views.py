@@ -19,7 +19,7 @@ def _get_catalog_context(request):
     products = (
         MemberPortalSelector.get_active_catalogues()
         .select_related('category', 'owner')
-        .prefetch_related('inventories')
+        .prefetch_related('inventory')
         .order_by('-created_at')
     )
     if category_id:

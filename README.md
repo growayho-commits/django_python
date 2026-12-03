@@ -32,3 +32,112 @@ A full-stack B2B + B2C + Professional Services Hybrid Marketplace built with Dja
     source venv/bin/activate
     python manage.py migrate --settings=settings.production
     sudo systemctl restart hybrid_marketplace
+
+
+## Architecture Flow Chart
+
+```mermaid
+graph TD
+    common -->|depends on| users
+    customer_supports -->|depends on| users
+    customer_supports -->|depends on| marketing_leads
+    customer_supports -->|depends on| logistics
+    finances -->|depends on| marketing_leads
+    finances -->|depends on| users
+    finances -->|depends on| catalogs
+    marketing_leads -->|depends on| users
+    marketing_leads -->|depends on| logistics
+    marketing_leads -->|depends on| finances
+    marketing_leads -->|depends on| catalogs
+    marketing_leads -->|depends on| systems
+    systems -->|depends on| marketing_leads
+    systems -->|depends on| catalogs
+    systems -->|depends on| users
+    systems -->|depends on| finances
+    systems -->|depends on| professional_network
+    systems -->|depends on| common
+    catalogs -->|depends on| marketing_leads
+    catalogs -->|depends on| users
+    catalogs -->|depends on| common
+    users -->|depends on| catalogs
+    users -->|depends on| professional_network
+    users -->|depends on| marketing_leads
+    logistics -->|depends on| marketing_leads
+    logistics -->|depends on| users
+    logistics -->|depends on| finances
+    professional_network -->|depends on| users
+    professional_network -->|depends on| marketing_leads
+    professional_network -->|depends on| finances
+    professional_network -->|depends on| common
+    cli -->|depends on| users
+    common --- ApprovalThreadMessage[Model: ApprovalThreadMessage]
+    customer_supports --- FAQProfile[Model: FAQProfile]
+    customer_supports --- LiveChatMessage[Model: LiveChatMessage]
+    customer_supports --- HelpdeskTicket[Model: HelpdeskTicket]
+    customer_supports --- ReturnRefundProfile[Model: ReturnRefundProfile]
+    finances --- PaymentGatewayConfig[Model: PaymentGatewayConfig]
+    finances --- EscrowTransaction[Model: EscrowTransaction]
+    finances --- PayoutProfile[Model: PayoutProfile]
+    finances --- LoyaltyWallet[Model: LoyaltyWallet]
+    finances --- WalletTransaction[Model: WalletTransaction]
+    finances --- TaxProfile[Model: TaxProfile]
+    finances --- InHouseGSTInvoice[Model: InHouseGSTInvoice]
+    finances --- CommissionProfile[Model: CommissionProfile]
+    finances --- BankAccountProfile[Model: BankAccountProfile]
+    marketing_leads --- OrderProfile[Model: OrderProfile]
+    marketing_leads --- OrderItem[Model: OrderItem]
+    marketing_leads --- AdsCampaignProfile[Model: AdsCampaignProfile]
+    marketing_leads --- CouponDiscountProfile[Model: CouponDiscountProfile]
+    marketing_leads --- Wishlist[Model: Wishlist]
+    marketing_leads --- CustomerLeadProfile[Model: CustomerLeadProfile]
+    marketing_leads --- CartProfile[Model: CartProfile]
+    marketing_leads --- CartItem[Model: CartItem]
+    marketing_leads --- CheckoutProfile[Model: CheckoutProfile]
+    marketing_leads --- PushNotificationProfile[Model: PushNotificationProfile]
+    systems --- AnalyticsProfile[Model: AnalyticsProfile]
+    systems --- AuditLogProfile[Model: AuditLogProfile]
+    systems --- IntegrationProfile[Model: IntegrationProfile]
+    catalogs --- ReviewRatingProfile[Model: ReviewRatingProfile]
+    catalogs --- CategoryProfile[Model: CategoryProfile]
+    catalogs --- SearchFilterProfile[Model: SearchFilterProfile]
+    catalogs --- SpecificationProfile[Model: SpecificationProfile]
+    catalogs --- PricingTierProfile[Model: PricingTierProfile]
+    catalogs --- BundleKitProfile[Model: BundleKitProfile]
+    catalogs --- CatalogWishlistProfile[Model: CatalogWishlistProfile]
+    catalogs --- AttributeProfile[Model: AttributeProfile]
+    catalogs --- PricingExtraProfile[Model: PricingExtraProfile]
+    catalogs --- CatalogVariantProfile[Model: CatalogVariantProfile]
+    catalogs --- CatalogMediaProfile[Model: CatalogMediaProfile]
+    catalogs --- CoreCatalogProfile[Model: CoreCatalogProfile]
+    catalogs --- InventoryProfile[Model: InventoryProfile]
+    catalogs --- CatalogStatusProfile[Model: CatalogStatusProfile]
+    users --- UserAddress[Model: UserAddress]
+    users --- BusinessProfile[Model: BusinessProfile]
+    users --- IndividualProfile[Model: IndividualProfile]
+    users --- InternalMail[Model: InternalMail]
+    users --- RoleUpgradeRequest[Model: RoleUpgradeRequest]
+    users --- RoleRequestMessage[Model: RoleRequestMessage]
+    users --- SuperuserProfile[Model: SuperuserProfile]
+    users --- SellerProfile[Model: SellerProfile]
+    users --- ExecutiveProfile[Model: ExecutiveProfile]
+    users --- MerchantProfile[Model: MerchantProfile]
+    users --- MemberProfile[Model: MemberProfile]
+    logistics --- LogisticsReturnProfile[Model: LogisticsReturnProfile]
+    logistics --- LogisticsPartnerProfile[Model: LogisticsPartnerProfile]
+    logistics --- WarehouseTransferProfile[Model: WarehouseTransferProfile]
+    logistics --- ShipmentProfile[Model: ShipmentProfile]
+    professional_network --- SearchLog[Model: SearchLog]
+    professional_network --- ProviderAvailability[Model: ProviderAvailability]
+    professional_network --- ProfessionalProfile[Model: ProfessionalProfile]
+    professional_network --- ProfessionalMedia[Model: ProfessionalMedia]
+    professional_network --- ProfessionalStory[Model: ProfessionalStory]
+    professional_network --- ProfessionalEvent[Model: ProfessionalEvent]
+    professional_network --- ProfessionalProfile[Model: ProfessionalProfile]
+    professional_network --- ServiceRequest[Model: ServiceRequest]
+    professional_network --- SkillRating[Model: SkillRating]
+    professional_network --- SkillEnquiry[Model: SkillEnquiry]
+    professional_network --- ServiceCategory[Model: ServiceCategory]
+    professional_network --- ServiceAttribute[Model: ServiceAttribute]
+    professional_network --- ServiceListing[Model: ServiceListing]
+    professional_network --- ServiceVariationPlan[Model: ServiceVariationPlan]
+```
