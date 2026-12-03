@@ -105,7 +105,6 @@ class Command(BaseCommand):
             ("b2c", seller, "Electronics & Audio", "SLR-ELEC-001", "ProPods Studio ANC Wireless Audio & Camera Kit", "SonicPulse", "8518", "18.00", "4999.00", "2799.00", 1, "Studio-grade wireless audio with 38dB hybrid active noise cancellation.", "wireless headphones studio", "camera", [("ANC", "38dB Hybrid"), ("Battery", "40 Hours"), ("Bluetooth", "v5.3")]),
             ("b2c", seller, "Home & Kitchen Appliances", "SLR-HOME-001", "ChefPro Copper 750W Kitchen Mixer & Insulated Flask", "ChefPro", "8509", "18.00", "4599.00", "2999.00", 1, "Pure copper 750W motor mixer grinder with 3 stainless steel jars.", "modern kitchen blender", "bottle", [("Motor", "750W Copper"), ("Jars", "3 SS Jars"), ("Speed", "3 Speed + Pulse")]),
             ("b2c", seller, "Organic Food & Gourmet", "SLR-FOOD-001", "Nilgiri Wild Forest Raw Honey (1 Kg Glass Jar)", "Nilgiri Naturals", "0409", "5.00", "799.00", "549.00", 1, "Single-origin unprocessed raw forest honey harvested in the Nilgiris.", "golden honey glass jar", "bottle", [("Origin", "Nilgiris Forest"), ("Purity", "100% Raw"), ("Pack", "1 Kg Glass Jar")]),
-            ("b2c", seller, "Footwear & Sports", "SLR-SHOE-001", "AeroRun Carbon-Plate Breathable Running Shoes", "StrideMax", "6404", "12.00", "3499.00", "1899.00", 1, "Ultra-lightweight cushioned running sneakers with 3D knit upper.", "running shoes product", "shoes", [("Sole", "EVA + Carbon"), ("Upper", "3D Knit Mesh"), ("Weight", "230g")]),
         ]
 
         os.makedirs("media/catalogues/photos", exist_ok=True)
@@ -115,7 +114,7 @@ class Command(BaseCommand):
             c = CoreCatalogProfile.objects.create(
                 owner=owner, category=cat_obj, name=name, slug=slugify(f"{sku}-{name}")[:180], sku=sku,
                 brand_name=brand, description=desc,
-                key_features=f"- Flagship {brand} royal finish\n- Verified GST invoice (HSN {hsn})\n- Pan-India insured dispatch",
+                key_features=[f"Flagship {brand} royal finish & quality assurance", f"Verified GST invoice (HSN {hsn})", "Pan-India insured & tracked dispatch", "100% quality-inspected before dispatch"],
                 in_box_contents=f"1 x {name}, Authenticity Card & User Guide",
                 warranty_summary="1 Year Brand Warranty" if ch == "b2c" else "Commercial Manufacturer Warranty",
                 return_policy="7 Days Easy Replacement", country_of_origin="India",
@@ -149,7 +148,7 @@ class Command(BaseCommand):
 
         services_data = [
             ("Electrical", "9987", "Licensed Commercial & Industrial Electrical Contracting", "999.00", "Chennai", 8, "LT/HT panel installation, load balancing, and certified safety audits.", "electrical engineer panel"),
-            ("IT & Cloud", "9983", "Enterprise Cloud Infrastructure & Django Automation", "2499.00", "Bengaluru", 9, "Zero-downtime cloud migration, SSL security, and automated backups.", "modern server room cloud"),
+            ("IT & Cloud", "9983", "Enterprise Cloud Infrastructure & Django Automation", "2499.00", "Bengaluru", 9, "Zero-downtime cloud migration, SSL security, and automated backups.", "computer server technology"),
             ("Accounting", "9982", "Chartered Accounting, Bookkeeping & Audit Advisory", "1299.00", "Mumbai", 10, "Monthly ledger reconciliation, TDS returns, and balance sheet finalization.", "finance accounting office"),
             ("Textile & Apparel Sourcing", "9983", "Industrial Textile & Apparel Sourcing Consultant", "1499.00", "Coimbatore", 8, "End-to-end yarn, fabric & garment factory sourcing across Tiruppur.", "textile factory loom"),
             ("Solar & Electrical Engineering", "9987", "Commercial Rooftop Solar Engineering & AMC", "1199.00", "Chennai", 6, "Commercial solar design, net-metering approval, and inverter maintenance.", "solar panel engineer"),
@@ -159,7 +158,7 @@ class Command(BaseCommand):
             ("Pan-India Logistics & Cold Chain", "9965", "Cold Chain & Express Pan-India B2B Freight", "899.00", "Hyderabad", 9, "Insured palletized and temperature-controlled pan-India shipping.", "modern cargo logistics"),
             ("Fashion Pattern & Tech-Pack", "9983", "Custom Apparel CAD Pattern & Tech-Pack Studio", "1800.00", "Tiruppur", 6, "Production-ready garment grading, spec sheets, and sample development.", "fashion design studio"),
             ("Commercial Water & RO Systems", "9987", "Commercial RO Plant Installation & Servicing", "750.00", "Madurai", 8, "High-capacity RO membrane servicing, TDS calibration, and AMC.", "water treatment facility"),
-            ("Digital Marketing & Ads", "9983", "Performance Marketing & Marketplace Growth", "1499.00", "Bengaluru", 5, "Targeted ad campaigns, SEO catalogue ranking, and ROAS optimization.", "digital marketing workspace"),
+            ("Digital Marketing & Ads", "9983", "Performance Marketing & Marketplace Growth", "1499.00", "Bengaluru", 5, "Targeted ad campaigns, SEO catalogue ranking, and ROAS optimization.", "laptop marketing office"),
             ("Packaging & Die-Cut Design", "9983", "Luxury Structural Packaging & Die-Cut Engineering", "950.00", "Chennai", 5, "Custom box dielines, foil-stamp artwork, and unboxing design.", "luxury packaging design"),
         ]
 
