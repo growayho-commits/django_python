@@ -19,7 +19,7 @@
     <!-- Breadcrumb -->
     <div class="flex items-center justify-between gap-2 text-xs">
         <div class="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 min-w-0 flex-1">
-            <a href="{% if request.user.is_authenticated %}{% url 'catalogs:core_catalogs:catalogue_marketplace' %}{% else %}{% url 'users:guest_home' %}{% endif %}" class="hover:text-amber-600 font-bold shrink-0"><i class="fa-solid fa-arrow-left mr-1"></i> Back to Catalogs</a>
+            <a href="{% if request.user.is_authenticated %}{% url 'catalogs:core_catalogs:catalogue_marketplace' %}{% else %}{% url 'users:guest_home' %}{% endif %}" data-tooltip="Back to Catalogs" class="hover:text-amber-600 font-bold shrink-0"><i class="fa-solid fa-arrow-left mr-1"></i> Back to Catalogs</a>
             <span class="shrink-0">/</span>
             <span class="truncate max-w-[120px] sm:max-w-[240px]">{{ catalogue.category.name|default:"Catalogue" }}</span>
             <span class="shrink-0">/</span>
@@ -229,21 +229,12 @@
         </div>
     </div>
 
-    <!-- Compact Tabbed Specs, Overview & Reviews (Zero Long-Scroll) -->
-    <div id="reviewsSection" class="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
-        <div class="flex flex-wrap items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5 text-xs font-extrabold">
-            <button type="button" id="cdTabSpecsBtn" onclick="switchCdTab('specs')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-amber-400 cursor-pointer">
-                <i class="fa-solid fa-table-list mr-1"></i> Specifications
-            </button>
-            <button type="button" id="cdTabDescBtn" onclick="switchCdTab('desc')" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">
-                <i class="fa-solid fa-align-left mr-1"></i> Overview
-            </button>
-            <button type="button" id="cdTabRevBtn" onclick="switchCdTab('rev')" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">
-                <i class="fa-solid fa-star text-amber-500 mr-1"></i> Reviews ({{ review_count }}) &middot; {{ avg_rating|default:"5.0" }}&#9733;
-            </button>
-        </div>
-
-        <div id="cdTabSpecs" class="space-y-3">
+    <!-- Amazon/Flipkart-Style Unified Details: Specs + Overview Side-by-Side -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+            <h2 class="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                <i class="fa-solid fa-table-list text-amber-500"></i> Specifications &amp; Box Contents
+            </h2>
             {% if catalogue.in_box_contents %}
             <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs">
                 <span class="font-extrabold text-slate-700 dark:text-amber-300"><i class="fa-solid fa-box mr-1"></i> What&#39;s in the Box:</span>
@@ -267,11 +258,25 @@
             {% endif %}
         </div>
 
-        <div id="cdTabDesc" class="hidden">
-            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{{ catalogue.description|default:"Quality-verified marketplace catalogue."|linebreaksbr }}</p>
         </div>
 
-        <div id="cdTabRev" class="hidden space-y-4">
+        <div class="lg:col-span-5 bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+            <h2 class="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                <i class="fa-solid fa-align-left text-indigo-500"></i> Overview &amp; Key Features
+            </h2>
+            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{{ catalogue.description|default:"Quality-verified marketplace catalogue."|linebreaksbr }}</p>
+        </div>
+    </div>
+
+    <!-- Always-Visible Ratings & Reviews Section -->
+    <div id="reviewsSection" class="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+            <h2 class="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <i class="fa-solid fa-star text-amber-500"></i> Customer Ratings &amp; Reviews ({{ review_count }})
+            </h2>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">{{ avg_rating|default:"5.0" }} &#9733;</span>
+        </div>
+        <div class="space-y-4">
             <form method="POST" action="{% url 'catalogs:core_catalogs:submit_catalogue_review' catalogue.pk %}" class="bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-xs">
                 {% csrf_token %}
                 <select name="rating_score" class="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold">
@@ -315,19 +320,7 @@
     </button>
 </div>
 
-<script>
-function switchCdTab(tab) {
-    ["Specs", "Desc", "Rev"].forEach(k => {
-        const panel = document.getElementById("cdTab" + k);
-        const btn = document.getElementById("cdTab" + k + "Btn");
-        const active = k.toLowerCase() === tab;
-        if (panel) panel.classList.toggle("hidden", !active);
-        if (btn) btn.className = active
-            ? "px-3 py-1.5 rounded-lg bg-slate-900 text-amber-400 cursor-pointer"
-            : "px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer";
-    });
-}
-</script>
+
 {% endblock %}
 
 {% block extra_js %}

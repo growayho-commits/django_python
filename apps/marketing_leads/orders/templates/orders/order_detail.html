@@ -74,7 +74,7 @@
             <h4 class="font-extrabold text-purple-700 dark:text-purple-400"><i class="fa-solid fa-truck-fast mr-1"></i> Live Shipment</h4>
             {% if shipment %}
             <p class="font-bold">{{ shipment.tracking_number }} &middot; {{ shipment.get_status_display }}</p>
-            <a href="/api/v1/logistics/portal/?track={{ shipment.tracking_number }}" class="inline-block mt-1 px-3 py-1 rounded-lg bg-purple-600 text-white font-bold">Track Live</a>
+            <a href="/api/v1/logistics/portal/?track={{ shipment.tracking_number }}" data-tooltip="Track Live Shipment" class="inline-block mt-1 px-3 py-1 rounded-lg bg-purple-600 text-white font-bold">Track Live</a>
             {% else %}
             <p class="text-slate-400">Preparing for dispatch</p>
             {% endif %}
@@ -84,7 +84,7 @@
             {% for inv in gst_invoices %}
             <div class="flex items-center justify-between gap-2">
                 <span class="font-mono font-bold">{{ inv.invoice_number }}</span>
-                <a href="{% url 'finances:gst_invoice_print' inv.pk %}" target="_blank" class="px-2.5 py-1 rounded bg-slate-900 text-amber-400 font-bold">Print</a>
+                <a href="{% url 'finances:gst_invoice_print' inv.pk %}" target="_blank" data-tooltip="Print GST Tax Invoice" class="px-2.5 py-1 rounded bg-slate-900 text-amber-400 font-bold">Print</a>
             </div>
             {% empty %}
             <p class="text-slate-400">No invoice generated yet.</p>

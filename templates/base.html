@@ -112,6 +112,21 @@
         .ts-wrapper.single .ts-control { border-radius: 0.5rem; padding: 0.35rem 0.65rem; border-color: #cbd5e1; font-size: 0.8rem; }
         html.dark .ts-wrapper.single .ts-control, html.dark .ts-dropdown { background: #1e293b; color: #f1f5f9; border-color: #334155; }
         html.dark .ts-dropdown .active { background: #334155; color: #fbbf24; }
+        [data-tooltip] { position: relative; }
+        [data-tooltip]::after {
+            content: attr(data-tooltip);
+            position: absolute; top: calc(100% + 6px); left: 50%;
+            transform: translateX(-50%) translateY(-2px);
+            background: #1f2937; color: #ffffff; font-size: 11px; font-weight: 600;
+            line-height: 1.2; padding: 5px 9px; border-radius: 5px; white-space: nowrap;
+            pointer-events: none; opacity: 0; visibility: hidden;
+            transition: opacity 0.12s ease, transform 0.12s ease; z-index: 9999;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+        }
+        [data-tooltip]:hover::after, [data-tooltip]:focus-visible::after {
+            opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0);
+        }
+        [data-tooltip-pos="top"]::after { top: auto; bottom: calc(100% + 6px); }
     </style>
     {% block extra_css %}{% endblock %}
 </head>

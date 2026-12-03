@@ -5,7 +5,7 @@
 {% block body_content %}
 <div class="max-w-6xl mx-auto w-full px-3 sm:px-6 py-4 sm:py-6 space-y-4">
     <div class="flex items-center justify-between gap-2">
-        <a href="{% if request.user.is_authenticated %}{% url 'professional_network:service_directory' %}{% else %}{% url 'users:guest_services' %}{% endif %}" class="text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-amber-600">
+        <a href="{% if request.user.is_authenticated %}{% url 'professional_network:service_directory' %}{% else %}{% url 'users:guest_services' %}{% endif %}" data-tooltip="Back to Services" class="text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-amber-600">
             <i class="fa-solid fa-arrow-left mr-1"></i> Back to Services
         </a>
         <div class="flex items-center gap-2 text-xs">
@@ -64,11 +64,7 @@
             {% endif %}
 
             <div class="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
-                <div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2 text-xs font-extrabold">
-                    <button type="button" id="svcTabInfoBtn" onclick="switchSvcTab('info')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-amber-400 cursor-pointer">Overview &amp; Inclusions</button>
-                    <button type="button" id="svcTabRateBtn" onclick="switchSvcTab('rate')" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">Ratings &amp; Reviews ({{ rating_count }})</button>
-                </div>
-
+                <h3 class="text-sm font-black text-slate-800 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2">Overview &amp; Inclusions</h3>
                 <div id="svcTabInfo" class="space-y-3 text-xs">
                     <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{{ prof.description }}</p>
                     {% if prof.service_inclusions or prof.service_exclusions %}
@@ -85,7 +81,13 @@
                     {% endif %}
                 </div>
 
-                <div id="svcTabRate" class="hidden space-y-3 text-xs">
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                    <h3 class="text-sm font-black text-slate-800 dark:text-white">Ratings &amp; Reviews ({{ rating_count }})</h3>
+                    <span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-xs font-extrabold">{{ avg_stars|default:"5.0" }} &#9733;</span>
+                </div>
+                <div id="svcTabRate" class="space-y-3 text-xs">
                     {% if unrated_enquiries %}
                     <form method="POST" class="grid grid-cols-1 sm:grid-cols-4 gap-2 p-3 rounded-xl bg-indigo-50/60 dark:bg-slate-800 border border-indigo-200 dark:border-slate-700">
                         {% csrf_token %}
@@ -171,12 +173,6 @@
 </div>
 
 <script>
-function switchSvcTab(tab) {
-    document.getElementById("svcTabInfo").classList.toggle("hidden", tab !== "info");
-    document.getElementById("svcTabRate").classList.toggle("hidden", tab !== "rate");
-    document.getElementById("svcTabInfoBtn").className = tab === "info" ? "px-3 py-1.5 rounded-lg bg-slate-900 text-amber-400 cursor-pointer" : "px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer";
-    document.getElementById("svcTabRateBtn").className = tab === "rate" ? "px-3 py-1.5 rounded-lg bg-slate-900 text-amber-400 cursor-pointer" : "px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer";
-}
 function selectServicePackage(pkgName, pkgPrice) {
     const box = document.getElementById("svcEnquiryMsg");
     if (box) {
