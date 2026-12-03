@@ -95,12 +95,12 @@ class Command(BaseCommand):
         catalogues_data = [
             ("b2b", merchant, "Electricals", "MRC-ELEC-001", "Smart LED Industrial High-Bay Luminaire 150W", "LumiCore", "9405", "18.00", "4800.00", "3450.00", 5, "Die-cast aluminum 150W IP65 industrial LED lighting fixture.", "modern architectural lighting lamp", "lantern", [("Power", "150W LED"), ("Protection", "IP65 Waterproof"), ("Warranty", "3 Years")]),
             ("b2b", merchant, "Packaging", "MRC-PACK-001", "Royal Matte Rigid Gift & Product Boxes (Set of 25)", "PackPro India", "4819", "18.00", "3200.00", "2250.00", 2, "Premium rigid magnetic-flap packaging boxes for luxury retail.", "luxury gift box packaging", None, [("Board", "1200 GSM Rigid"), ("Finish", "Matte Laminated"), ("Pack", "25 Units")]),
-            ("b2c", seller, "Appliances", "SLR-APPL-001", "AeroPure HEPA-13 Smart Air Purifier", "PureAir", "8421", "18.00", "14999.00", "9899.00", 1, "True HEPA-13 medical-grade purifier with real-time AQI display.", "modern home air purifier", "bottle", [("Filter", "True HEPA-13"), ("Coverage", "550 Sq. Ft."), ("Noise", "22 dB Whisper")]),
+            ("b2c", seller, "Appliances", "SLR-APPL-001", "AeroPure HEPA-13 Smart Air Purifier", "PureAir", "8421", "18.00", "14999.00", "9899.00", 1, "True HEPA-13 medical-grade purifier with real-time AQI display.", "air purifier appliance", "bottle", [("Filter", "True HEPA-13"), ("Coverage", "550 Sq. Ft."), ("Noise", "22 dB Whisper")]),
             ("b2b", merchant, "Tools", "MRC-TOOL-001", "Titanium Pro 108-Piece Mechanic Socket & Wrench Kit", "TorqueMaster", "8206", "18.00", "5999.00", "4199.00", 1, "Chrome-vanadium precision ratchet and socket toolkit in hard case.", "mechanic tools wrench set", "helmet", [("Alloy", "Cr-V Steel"), ("Pieces", "108 Pcs"), ("Case", "Molded ABS")]),
-            ("b2b", merchant, "Textiles & Fabrics", "MRC-TEXT-001", "Royal Combed Mercerized Cotton Fabric Roll (50m)", "Tiruppur Mills", "5208", "5.00", "18500.00", "14200.00", 1, "Lustrous mercerized 100% cotton suiting & shirting fabric roll.", "luxury textile fabric roll", "chair", [("GSM", "210 GSM"), ("Width", "58 Inches"), ("Length", "50 Meters")]),
+            ("b2b", merchant, "Textiles & Fabrics", "MRC-TEXT-001", "Royal Combed Mercerized Cotton Fabric Roll (50m)", "Tiruppur Mills", "5208", "5.00", "18500.00", "14200.00", 1, "Lustrous mercerized 100% cotton suiting & shirting fabric roll.", "cotton fabric textile", "chair", [("GSM", "210 GSM"), ("Width", "58 Inches"), ("Length", "50 Meters")]),
             ("b2b", merchant, "Solar & Power Equipment", "MRC-SOLR-001", "5kW Hybrid MPPT Solar Inverter & Lithium System", "VoltEdge Energy", "8504", "12.00", "58000.00", "46500.00", 1, "High-efficiency 5kW hybrid solar inverter with smart Wi-Fi monitoring.", "solar panels clean energy", "lantern", [("Capacity", "5 kW MPPT"), ("Efficiency", "97.6%"), ("Warranty", "5 Years")]),
             ("b2b", merchant, "Packaging & Shipping Supplies", "MRC-SHIP-001", "Heavy-Duty 5-Ply Kraft Shipping Cartons (Pack of 50)", "PackPro India", "4819", "18.00", "2400.00", "1750.00", 2, "Export-grade 5-ply corrugated shipping boxes for safe fulfillment.", "cardboard shipping boxes", None, [("Ply", "5-Ply Kraft"), ("Size", "14x10x8 In"), ("Quantity", "50 Cartons")]),
-            ("b2b", merchant, "Industrial Machinery & Tools", "MRC-MACH-001", "Brushless 20V Industrial Rotary Hammer Drill", "TorqueMaster", "8467", "18.00", "7499.00", "5499.00", 1, "Heavy-duty brushless rotary hammer drill with dual 4.0Ah Li-Ion batteries.", "power drill workshop", "helmet", [("Motor", "20V Brushless"), ("Torque", "65 Nm"), ("Battery", "2 x 4.0Ah")]),
+            ("b2b", merchant, "Industrial Machinery & Tools", "MRC-MACH-001", "Brushless 20V Industrial Rotary Hammer Drill", "TorqueMaster", "8467", "18.00", "7499.00", "5499.00", 1, "Heavy-duty brushless rotary hammer drill with dual 4.0Ah Li-Ion batteries.", "electric drill tool", "helmet", [("Motor", "20V Brushless"), ("Torque", "65 Nm"), ("Battery", "2 x 4.0Ah")]),
             ("b2c", seller, "Apparel & Fashion", "SLR-FASH-001", "Royal Tailored Navy Cotton Polo & Eyewear Edit", "LoomCraft", "6105", "5.00", "1999.00", "1199.00", 1, "Mercerized Supima cotton polo crafted for all-day breathable comfort.", "mens fashion polo shirt", "glasses", [("Fabric", "100% Supima Cotton"), ("Fit", "Tailored Royal"), ("Care", "Gentle Wash")]),
             ("b2c", seller, "Electronics & Audio", "SLR-ELEC-001", "ProPods Studio ANC Wireless Audio & Camera Kit", "SonicPulse", "8518", "18.00", "4999.00", "2799.00", 1, "Studio-grade wireless audio with 38dB hybrid active noise cancellation.", "wireless headphones studio", "camera", [("ANC", "38dB Hybrid"), ("Battery", "40 Hours"), ("Bluetooth", "v5.3")]),
             ("b2c", seller, "Home & Kitchen Appliances", "SLR-HOME-001", "ChefPro Copper 750W Kitchen Mixer & Insulated Flask", "ChefPro", "8509", "18.00", "4599.00", "2999.00", 1, "Pure copper 750W motor mixer grinder with 3 stainless steel jars.", "modern kitchen blender", "bottle", [("Motor", "750W Copper"), ("Jars", "3 SS Jars"), ("Speed", "3 Speed + Pulse")]),
@@ -139,16 +139,13 @@ class Command(BaseCommand):
                     ImageEnhance.Contrast(ImageOps.mirror(im.crop((int(w*0.05), int(h*0.05), int(w*0.95), int(h*0.95))).resize((w, h)))).enhance(1.05).save(f"media/catalogues/photos/{slug_sku}_deg270.jpg", "JPEG", quality=92)
                     self.stdout.write(f"HIFI_CAT_OK: {slug_sku}")
                 if glb_key:
-                    glb_path = f"media/catalogues/3d/{glb_key}.glb"
-                    if download_glb(glb_key, glb_path):
-                        MediaModel.objects.create(catalogue=c, media_type="3d_model", media_url=f"/media/catalogues/3d/{glb_key}.glb", alt_text=f"{name} 3D", is_primary=False, display_order=0)
-                        self.stdout.write(f"3D_GLB_OK: {slug_sku} -> {glb_key}.glb")
+                    download_glb(glb_key, f"media/catalogues/3d/{glb_key}.glb")
                 time.sleep(0.3)
-            elif glb_key and os.path.exists(f"media/catalogues/3d/{glb_key}.glb"):
-                MediaModel.objects.create(catalogue=c, media_type="3d_model", media_url=f"/media/catalogues/3d/{glb_key}.glb", alt_text=f"{name} 3D", is_primary=False, display_order=0)
 
             for idx, deg in enumerate(["deg0", "deg90", "deg180", "deg270"], start=1):
                 MediaModel.objects.create(catalogue=c, media_type="image", media_url=f"/media/catalogues/photos/{slug_sku}_{deg}.jpg", alt_text=name, is_primary=(idx == 1), display_order=idx)
+            if glb_key and os.path.exists(f"media/catalogues/3d/{glb_key}.glb"):
+                MediaModel.objects.create(catalogue=c, media_type="3d_model", media_url=f"/media/catalogues/3d/{glb_key}.glb", alt_text=f"{name} 3D", is_primary=False, display_order=10)
 
         services_data = [
             ("Electrical", "9987", "Licensed Commercial & Industrial Electrical Contracting", "999.00", "Chennai", 8, "LT/HT panel installation, load balancing, and certified safety audits.", "electrical engineer panel"),

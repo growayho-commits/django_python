@@ -53,7 +53,7 @@
             <div id="visualStage" class="stage-3d zoom-wrap relative bg-gradient-to-br from-slate-100 to-amber-50/50 dark:from-slate-800 dark:to-slate-950 rounded-2xl border border-slate-200 dark:border-slate-700 h-56 sm:h-72 lg:h-[360px] flex items-center justify-center overflow-hidden select-none">
                 <div id="viewer3DCard" class="viewer-card-3d w-full h-full flex items-center justify-center">
                     {% for m in medias %}{% if ".glb" in m.media_url|lower or ".gltf" in m.media_url|lower %}
-                    <model-viewer src="{{ m.media_url }}" alt="{{ catalogue.name }}" auto-rotate rotation-per-second="12deg" camera-controls shadow-intensity="1" class="w-full h-full"></model-viewer>
+                    <div class="glb-stage hidden w-full h-full"><model-viewer src="{{ m.media_url }}" alt="{{ catalogue.name }}" auto-rotate rotation-per-second="12deg" camera-controls shadow-intensity="1" class="w-full h-full"></model-viewer></div>
                     {% endif %}{% endfor %}
                     <img id="mainStageImg" src="{% if medias %}{{ medias.0.media_url }}{% endif %}" alt="{{ catalogue.name }}"
                          style="filter: drop-shadow(0 18px 24px rgba(15,23,42,0.22));" class="{% if not medias %}hidden{% endif %} zoom-img w-full h-full object-contain p-2 pointer-events-none">
@@ -367,6 +367,8 @@ function apply3D() {
 
 window.setStageMode = function(mode) {
     stageMode = mode;
+    const glb = document.querySelector(".glb-stage"); const img = document.getElementById("mainStageImg");
+    if (glb && img) { glb.classList.toggle("hidden", mode !== "360"); img.classList.toggle("hidden", mode === "360"); }
     const card = document.getElementById("viewer3DCard");
     const img = document.getElementById("mainStageImg");
     const gBtn = document.getElementById("modeGalleryBtn");
