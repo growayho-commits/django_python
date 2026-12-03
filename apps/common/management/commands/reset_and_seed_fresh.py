@@ -111,9 +111,7 @@ class Command(BaseCommand):
         os.makedirs("media/catalogues/photos", exist_ok=True)
         os.makedirs("media/catalogues/3d", exist_ok=True)
         for ch, owner, cat_name, sku, name, brand, hsn, gst, mrp, base, moq, desc, img_q, glb_key, specs in catalogues_data:
-            cat_obj = CategoryProfile.objects.filter(name__iexact=cat_name, parent__isnull=True).first()
-            if not cat_obj:
-                cat_obj = CategoryProfile.objects.create(name=cat_name, slug=slugify(cat_name), is_active=True)
+            cat_obj, _ = CategoryProfile.objects.get_or_create(slug=slugify(cat_name), defaults={"name": cat_name, "is_active": True})
             c = CoreCatalogProfile.objects.create(
                 owner=owner, category=cat_obj, name=name, slug=slugify(f"{sku}-{name}")[:180], sku=sku,
                 brand_name=brand, description=desc,
