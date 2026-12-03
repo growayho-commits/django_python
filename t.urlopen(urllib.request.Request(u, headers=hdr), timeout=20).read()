@@ -1,0 +1,15 @@
+[33m8e57a99[m[33m ([m[1;36mHEAD -> [m[1;32mmain[m[33m, [m[1;33mtag: v2026.12.03.4[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m v2026.12.03.4: service detail banner image
+[33m8918d63[m[33m ([m[1;33mtag: v2026.12.03.3[m[33m)[m v2026.12.03.3: port 8585 preview, modular finances/logistics, Amazon-style detail views, Gmail tooltips
+[33m7b65294[m[33m ([m[1;33mtag: v2026.12.03.2[m[33m)[m feat: fix member inventory prefetch and add seed_demo_data command (v2026.12.03.2)
+[33m7f54543[m feat: add shared DRY draft-pending-clarification cyclic approval workflow for catalogues and services
+[33m6f77a72[m feat: add sandbox payment gateway modal and 1-click demo courier simulator
+[33m76890e1[m chore: remove duplicate email header from main dropdown menu
+[33mbb575e5[m chore: remove redundant superuser submenu items
+[33m58f839f[m feat: unified single-page governance hub with two-way role request clarification thread
+[33m8eba3cc[m feat(users): combine Network Tree, Role Requests, and Assignments into unified 3-tab Governance Hub
+[33m2928a41[m docs: add comprehensive README.md
+[33m428e76a[m feat(sync): add two-way real-time stock webhook, outbound order push, and scheduled sync command
+[33mdc07b41[m fix(ui): change detail breadcrumb to Back to Catalogs with guest/auth routing
+[33mcc95711[m feat(services): enable Service Provider details page for both guests and logged-in users
+[33m2af8620[m feat(catalogs): support direct .glb/.gltf 3D model file upload in manage_catalogue_details
+[33mf7621a4[m feat(ui): upgrade 3D view to smooth studio turntable oscillation with drop-shadow
