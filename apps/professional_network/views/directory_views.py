@@ -4,6 +4,8 @@ from django.db.models import Avg, Q
 from django.shortcuts import redirect, render
 
 from apps.common.location_service import LocationCoverageService
+from apps.professional_network.models.service_request import ServiceRequest
+from apps.professional_network.search_engine.models.search_log import SearchLog
 from apps.professional_network.selectors.portal_selectors import ServicePortalSelector
 from apps.professional_network.services.portal_services import ServicePortalService
 from apps.users.superusers.services.role_request_service import get_user_current_role
@@ -19,7 +21,29 @@ def _can_approve_services(user) -> bool:
 
 @login_required
 def service_directory_view(request):
-    """IndiaMART-style Service-Only Marketplace filtered by category, verified badge, and 7 scopes + online."""
+    """IndiaMART-style Service-Only Marketplace with BuyLeads, SearchLog, Sponsored Ads & 8-level coverage."""
+    if request.method == "POST" and request.POST.get("action") == "post_buy_requirement":
+        title = (request.POST.get("title") or "").strip()
+        desc = (request.POST.get("description") or "").strip()
+        pincode = (request.POST.get("pincode") or "").strip()
+        urgency = (request.POST.get("urgency") or "Within 1 Week").strip()
+        budget_raw = (request.POST.get("budget") or "").strip()
+        cat_id = (request.POST.get("category") or "").strip()
+        if desc:
+            ServiceRequest.objects.create(
+                client=request.user,
+                category_id=int(cat_id) if cat_id.isdigit() else None,
+                title=title or "Service Requirement",
+                description=desc,
+                pincode=pincode,
+                urgency=urgency,
+                budget=budget_raw if budget_raw else None,
+            )
+            messages.success(request, "Buy Requirement posted! Matching verified providers can now send quotes.")
+        else:
+            messages.error(request, "Please describe your requirement.")
+        return redirect("professional_network:service_directory")
+
     search_query = request.GET.get("q", "").strip()
     category_id = request.GET.get("category") or None
     verified_only = request.GET.get("verified") == "1"
@@ -28,6 +52,16 @@ def service_directory_view(request):
     district = request.GET.get("district", "").strip() or None
     state = request.GET.get("state", "").strip() or None
     online_only = request.GET.get("online") == "1"
+
+    if search_query or pincode:
+        try:
+            SearchLog.objects.create(
+                user=request.user,
+                query_text=search_query[:255],
+                location_text=(pincode or district or state or "")[:255],
+            )
+        except Exception:
+            pass
 
     qs = ServicePortalSelector.get_approved_profiles()
     if search_query:
@@ -65,9 +99,31 @@ def service_directory_view(request):
             "availability": getattr(prof, "availability", None),
         })
 
+    open_buyleads = list(
+        ServiceRequest.objects.filter(status="PENDING")
+        .select_related("category", "client")
+        .order_by("-created_at")[:8]
+    )
+    trending_searches = list(
+        SearchLog.objects.exclude(query_text="")
+        .values_list("query_text", flat=True)
+        .distinct()[:6]
+    )
+    active_campaigns = []
+    try:
+        from apps.marketing_leads.ads_campaigns.models.campaign_profile import AdsCampaignProfile
+        active_campaigns = list(
+            AdsCampaignProfile.objects.filter(is_active=True, campaign_type="sponsored_service").order_by("-id")[:2]
+        )
+    except Exception:
+        pass
+
     return render(request, "professional_network/service_directory.html", {
         "provider_cards": provider_cards,
         "categories": ServicePortalSelector.get_active_service_categories(),
+        "open_buyleads": open_buyleads,
+        "trending_searches": trending_searches,
+        "active_campaigns": active_campaigns,
         "filters": {
             "q": search_query,
             "category": category_id,
@@ -82,7 +138,7 @@ def service_directory_view(request):
 
 
 def service_provider_detail_view(request, pk):
-    """Service Provider detail page (accessible to Guests & Logged-in Users) with Packages, Ratings & Booking."""
+    """Service Provider detail page (accessible to Guests & Logged-in Users) with Packages, Ratings & Enquiry."""
     prof = ServicePortalSelector.get_profile_detail(pk)
     is_auth = request.user.is_authenticated
     can_approve = _can_approve_services(request.user) if is_auth else False
@@ -107,7 +163,7 @@ def service_provider_detail_view(request, pk):
             ServicePortalService.update_buyer_enquiry_status(
                 request.user, request.POST.get("enquiry_id"), request.POST.get("new_status")
             )
-            messages.success(request, "Enquiry / Booking status updated.")
+            messages.success(request, "Enquiry / Quote status updated.")
         elif action == "submit_rating":
             stars = max(1, min(5, int(request.POST.get("stars") or 5)))
             feedback = request.POST.get("feedback", "").strip()

@@ -1,3 +1,6 @@
+from django.conf import settings
+from django.urls import re_path
+from django.views.static import serve
 """
 Tier-1 Core Main URL Configuration â€” 9-Tier Enterprise Architecture
 Auto-synchronized by cli/create_urls.py (Namespaced & Root Handled)
@@ -22,3 +25,5 @@ urlpatterns = [
     path('api/v1/systems/', include(('apps.systems.urls', 'systems'))),
     path('api/v1/users/', include(('apps.users.urls', 'users'))),
 ]
+
+urlpatterns += [re_path(r"^media/(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT})]

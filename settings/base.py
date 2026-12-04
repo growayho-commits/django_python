@@ -86,7 +86,7 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static')]
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
-MEDIA_URL = 'media/'
+MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
@@ -95,3 +95,4 @@ AUTH_USER_MODEL = 'superusers.CoreUser'
 # Session & Authentication Settings
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 LOGIN_URL = '/api/v1/common/login/'
+CSRF_TRUSTED_ORIGINS = ["https://groway.duckdns.org", "https://gronexo.duckdns.org", "http://localhost:8585", "http://127.0.0.1:8585"]

@@ -1,67 +1,150 @@
 {% extends "base.html" %}
 
-{% block title %}Professional Services | Hybrid Marketplace{% endblock %}
+{% block title %}IndiaMART-Style Verified Services | Gronexo{% endblock %}
 
 {% block body_content %}
-<div class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-4 pb-20 md:pb-8 space-y-5">
-    <div class="bg-gradient-to-r from-indigo-950 via-slate-900 to-slate-950 text-white p-5 rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-            <h2 class="text-xl sm:text-2xl font-black"><i class="fa-solid fa-briefcase text-amber-400 mr-2"></i>Verified Professional Services</h2>
-            <p class="text-xs text-slate-300 mt-1">Trusted specialists, transparent service packages, live availability &amp; instant quote booking.</p>
+<div class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-4 pb-24 md:pb-8 space-y-5">
+
+    <!-- IndiaMART-Style Enquiry-First Hero -->
+    <div class="bg-gradient-to-r from-indigo-950 via-slate-900 to-slate-950 text-white p-5 sm:p-6 rounded-2xl shadow-md flex flex-col md:flex-row md:items-center md:justify-between gap-4 border border-slate-800">
+        <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase">IndiaMART-Style Enquiry Hub</span>
+                <span class="text-xs text-emerald-400 font-bold"><i class="fa-solid fa-bolt mr-1"></i>{{ open_buyleads_count|default:0 }} Active BuyLeads</span>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-black">Verified Professional Services — Get Custom Quotes</h1>
+            <p class="text-xs sm:text-sm text-slate-300">No rigid fixed rates: send an enquiry or post your requirement and receive competitive quotes from TrustSEAL verified providers.</p>
         </div>
-        <a href="{% url 'common:auth_portal' %}" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition text-center shrink-0">
-            Login / Register to Book
-        </a>
+        <div class="flex flex-wrap gap-2 shrink-0">
+            <button type="button" onclick="document.getElementById('buyLeadModal').classList.remove('hidden')" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black cursor-pointer shadow">
+                <i class="fa-solid fa-bullhorn mr-1"></i> Post Buy Requirement
+            </button>
+            <a href="{% url 'common:auth_portal' %}" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20">Login / Join</a>
+        </div>
     </div>
 
-    <form method="GET" class="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-wrap gap-2">
-        <input type="text" name="q" value="{{ filters.q }}" placeholder="Search AC repair, electrician, CA, web design, city..."
-               class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
-        <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer">Search Services</button>
+    <!-- Sponsored Service Ad Banner -->
+    {% for ad in active_campaigns %}
+    <div class="bg-gradient-to-r from-amber-50 to-indigo-50 dark:from-slate-900 dark:to-indigo-950/60 border border-amber-200 dark:border-indigo-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black uppercase">{{ ad.badge_text|default:"FEATURED SERVICE" }}</span>
+            <h3 class="text-sm sm:text-base font-black text-slate-900 dark:text-white mt-1">{{ ad.headline|default:ad.campaign_name }}</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300">{{ ad.subtitle }}</p>
+        </div>
+        <a href="{{ ad.target_url|default:'#' }}" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shrink-0 text-center">{{ ad.cta_text|default:"Get Best Quote" }} &rarr;</a>
+    </div>
+    {% endfor %}
+
+    <!-- IndiaMART Multi-Filter Bar -->
+    <form method="GET" class="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center shadow-sm">
+        <input type="text" name="q" value="{{ filters.q }}" placeholder="Search inverter, CA, architect, plumbing, city..."
+               class="lg:col-span-4 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
+        <select name="category" class="lg:col-span-3 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
+            <option value="">All Service Categories</option>
+            {% for sc in service_categories %}
+            <option value="{{ sc.pk }}" {% if filters.category == sc.pk|stringformat:"s" %}selected{% endif %}>{{ sc.name }}</option>
+            {% endfor %}
+        </select>
+        <input type="text" name="pincode" value="{{ filters.pincode }}" maxlength="6" placeholder="Pincode"
+               class="lg:col-span-2 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
+        <div class="lg:col-span-3 flex flex-wrap items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input type="checkbox" name="verified" value="1" {% if filters.verified %}checked{% endif %} class="rounded"> TrustSEAL
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input type="checkbox" name="online" value="1" {% if filters.online %}checked{% endif %} class="rounded"> Online
+            </label>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black cursor-pointer">Search</button>
+        </div>
     </form>
 
+    <!-- Providers Grid (Enquiry-First) -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {% for prov in providers %}
-        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 flex flex-col justify-between gap-3">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 flex flex-col justify-between gap-3 hover:shadow-md transition">
             <div>
                 {% with g=prov.galleries.first %}
                 {% if g and g.file %}
-                <div class="h-36 -mx-4 -mt-4 mb-3 overflow-hidden rounded-t-2xl bg-slate-100 dark:bg-slate-800">
+                <div class="h-40 -mx-4 -mt-4 mb-3 overflow-hidden rounded-t-2xl bg-slate-100 dark:bg-slate-800 relative">
                     <img src="{{ g.file.url }}" alt="{{ prov.skill_title }}" class="w-full h-full object-cover">
+                    {% if prov.is_verified %}
+                    <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black shadow"><i class="fa-solid fa-shield-check mr-0.5"></i>TrustSEAL Verified</span>
+                    {% endif %}
                 </div>
                 {% endif %}
                 {% endwith %}
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                     <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-50 text-indigo-700">{{ prov.service_category.name|default:"Professional Service" }}</span>
-                    <div class="flex items-center gap-1.5">
-                        {% if prov.availability and prov.availability.is_available and not prov.availability.is_on_leave %}
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span> Available
-                        </span>
-                        {% else %}
-                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-600">Busy</span>
-                        {% endif %}
-                        {% if prov.is_verified %}
-                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-900"><i class="fa-solid fa-shield-check mr-0.5"></i> Verified</span>
-                        {% endif %}
-                    </div>
+                    {% if prov.availability and prov.availability.is_available and not prov.availability.is_on_leave %}
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span> Available
+                    </span>
+                    {% else %}
+                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-600">On Schedule</span>
+                    {% endif %}
                 </div>
                 <h3 class="text-base font-extrabold text-slate-900 dark:text-slate-100">{{ prov.skill_title|default:prov.user.email }}</h3>
-                <p class="text-xs text-slate-500 mt-0.5"><i class="fa-regular fa-clock mr-1"></i> {{ prov.availability.working_hours|default:"9:00 AM - 6:00 PM" }} &middot; {{ prov.experience_years|default:1 }} yrs exp</p>
-                <p class="text-[11px] text-sky-700 dark:text-sky-400 font-bold mt-1">{{ prov.service_warranty|default:"30-Day Service Warranty" }} &middot; {{ prov.response_sla|default:"15m Reply" }}</p>
+                <p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ prov.description|default:"Verified specialist providing custom scope & competitive quotes." }}</p>
+                <p class="text-[11px] text-slate-500 mt-1.5"><i class="fa-regular fa-clock mr-1"></i>{{ prov.availability.working_hours|default:"9:00 AM - 6:00 PM" }} &middot; {{ prov.experience_years|default:1 }} yrs exp</p>
+                <p class="text-[11px] text-sky-700 dark:text-sky-400 font-bold mt-0.5">{{ prov.service_warranty|default:"30-Day Service Warranty" }} &middot; {{ prov.response_sla|default:"15m Reply" }}</p>
             </div>
-            <div class="border-t border-slate-100 dark:border-slate-800 pt-2.5 flex items-center justify-between">
-                <span class="text-sm font-black text-emerald-600">From &#8377;{{ prov.starting_fee|default:"0" }}</span>
-                <a href="{% url 'professional_network:service_provider_detail' prov.pk %}" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
-                    View Details &rarr;
+            <div class="border-t border-slate-100 dark:border-slate-800 pt-3 flex items-center justify-between gap-2">
+                <div>
+                    <span class="block text-[10px] uppercase font-bold text-slate-400">Estimate</span>
+                    <span class="text-xs font-black text-emerald-600">
+                        {% if prov.starting_fee %}Indicative &#8377;{{ prov.starting_fee|floatformat:0 }}+{else}Price on Request{% endif %}
+                    </span>
+                </div>
+                <a href="{% url 'professional_network:service_provider_detail' prov.pk %}" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition shadow-xs">
+                    Get Best Quote &rarr;
                 </a>
             </div>
         </div>
         {% empty %}
         <div class="col-span-full bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500">
-            No matching services found.
+            No matching services found. Try posting a Buy Requirement above!
         </div>
         {% endfor %}
+    </div>
+</div>
+
+<!-- Post Buy Requirement Modal (IndiaMART BuyLead) -->
+<div id="buyLeadModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-5 space-y-3 border border-slate-200 dark:border-slate-700 shadow-2xl">
+        <div class="flex items-center justify-between">
+            <h3 class="text-base font-black text-slate-900 dark:text-white"><i class="fa-solid fa-bullhorn text-amber-500 mr-1.5"></i>Post Your Buy Requirement</h3>
+            <button type="button" onclick="document.getElementById('buyLeadModal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 font-black cursor-pointer">&times;</button>
+        </div>
+        <form method="POST" class="space-y-2.5">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="post_buy_requirement">
+            <input type="text" name="title" required placeholder="Service needed (e.g. 5kVA Solar Inverter Setup)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+            <div class="grid grid-cols-2 gap-2">
+                <select name="category" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+                    <option value="">Select Category</option>
+                    {% for sc in service_categories %}
+                    <option value="{{ sc.pk }}">{{ sc.name }}</option>
+                    {% endfor %}
+                </select>
+                <input type="text" name="pincode" maxlength="6" placeholder="Your Pincode" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <select name="urgency" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+                    <option value="Immediate">Immediate (Today/Tomorrow)</option>
+                    <option value="Within 1 Week" selected>Within 1 Week</option>
+                    <option value="Flexible">Flexible</option>
+                </select>
+                <input type="number" name="budget" placeholder="Approx Budget (Optional)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+            </div>
+            {% if not request.user.is_authenticated %}
+            <div class="grid grid-cols-2 gap-2">
+                <input type="text" name="full_name" required placeholder="Your Name *" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+                <input type="text" name="phone_number" required placeholder="Phone / WhatsApp *" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+            </div>
+            {% endif %}
+            <textarea name="description" rows="3" required placeholder="Describe your exact requirement, timeline & location..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"></textarea>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black cursor-pointer">Submit Requirement &amp; Get Quotes &rarr;</button>
+        </form>
     </div>
 </div>
 

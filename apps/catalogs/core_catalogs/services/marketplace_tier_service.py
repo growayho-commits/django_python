@@ -32,3 +32,22 @@ def build_marketplace_tiers(all_matching_qs, assigned_owner_ids, wishlisted_ids,
             tier3_explore.append(card)
 
     return tier1_assigned, tier2_local, tier3_explore
+
+
+def build_service_tiers(service_qs, assigned_owner_ids, pincode=None, district=None):
+    has_loc = bool(pincode or district)
+    t1, t2, t3 = [], [], []
+    for srv in service_qs:
+        is_assigned = srv.user_id in assigned_owner_ids
+        locs = [str(x).strip() for x in (srv.delivery_locations or [])]
+        is_local = (not has_loc) or (srv.delivery_scope == "all_india") or (
+            pincode and ((srv.pincode or "").strip() == pincode or pincode in locs)
+        ) or (district and (srv.city or "").strip().lower() == district.strip().lower())
+        card = {"service": srv, "is_assigned": is_assigned, "is_local": is_local}
+        if is_assigned and is_local:
+            t1.append(card)
+        elif is_local:
+            t2.append(card)
+        else:
+            t3.append(card)
+    return t1, t2, t3

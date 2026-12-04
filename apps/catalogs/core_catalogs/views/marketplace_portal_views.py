@@ -1,16 +1,47 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
+from apps.catalogs.attributes.models.attribute_profile import AttributeProfile
+from apps.catalogs.bundles_kits.models.bundle_kit_profile import BundleKitProfile
+from apps.catalogs.catalog_statuses.models.catalog_status_profile import CatalogStatusProfile
 from apps.catalogs.core_catalogs.models.core_catalog_models import CoreCatalogProfile
 from apps.catalogs.core_catalogs.selectors.catalogue_portal_selectors import CataloguePortalSelector
 from apps.catalogs.core_catalogs.selectors.core_catalog_selectors import CoreCatalogSelector
-from apps.catalogs.core_catalogs.services.marketplace_tier_service import build_marketplace_tiers
+from apps.catalogs.core_catalogs.services.marketplace_tier_service import build_marketplace_tiers, build_service_tiers
 from apps.catalogs.core_catalogs.services.pricing_calculator_service import CataloguePricingCalculatorService
+from apps.catalogs.pricing_extras.models.pricing_extra_profile import PricingExtraProfile
+from apps.catalogs.search_filters.models.search_filter_profile import SearchFilterProfile
 from apps.common.location_service import LocationCoverageService
+from apps.professional_network.selectors.portal_selectors import ServicePortalSelector
 from apps.users.superusers.services.role_request_service import get_user_current_role
 
 from .workspace_portal_views import _can_manage_commissions
+
+
+def _supplier_badge(owner):
+    if not owner:
+        return "Verified Supplier"
+    mp = getattr(owner, "merchants_profile", None)
+    if mp:
+        return mp.get_merchant_type_display()
+    sp = getattr(owner, "seller_profile", None)
+    if sp:
+        return sp.get_seller_type_display()
+    return get_user_current_role(owner).title()
+
+
+def _enrich_cards(cards):
+    for c in cards:
+        cat = c.get("catalogue")
+        if cat:
+            c["supplier_badge"] = _supplier_badge(cat.owner)
+            if cat.mrp_price and cat.base_price and cat.mrp_price > cat.base_price:
+                c["discount_pct"] = int(((cat.mrp_price - cat.base_price) / cat.mrp_price) * 100)
+            else:
+                c["discount_pct"] = 0
+    return cards
 
 
 @login_required
@@ -27,6 +58,7 @@ def catalogue_marketplace_view(request):
     min_rating = request.GET.get("min_rating") == "4"
     sample_only = request.GET.get("sample") == "1"
     fast_dispatch = request.GET.get("fast") == "1"
+    sort_by = request.GET.get("sort", "tier").strip().lower()
     pincode = request.GET.get("pincode", "").strip() or None
     taluk = request.GET.get("taluk", "").strip() or None
     district = request.GET.get("district", "").strip() or None
@@ -63,6 +95,10 @@ def catalogue_marketplace_view(request):
     elif current_role == "executive":
         assigned_owner_ids.update(CataloguePortalSelector.get_executive_assigned_seller_ids(request.user))
 
+    srv_qs = ServicePortalSelector.search_approved_profiles(search_query)
+    if request.user.is_authenticated and not request.user.is_superuser:
+        srv_qs = srv_qs.exclude(user=request.user)
+    srv_t1, srv_t2, srv_t3 = build_service_tiers(srv_qs, assigned_owner_ids, pincode=pincode, district=district)
     wishlisted_ids = CataloguePortalSelector.get_user_wishlisted_ids(request.user)
     tier1_assigned, tier2_local, tier3_explore = build_marketplace_tiers(
         all_matching_qs, assigned_owner_ids, wishlisted_ids, pincode=pincode, taluk=taluk, district=district, state=state
@@ -71,7 +107,20 @@ def catalogue_marketplace_view(request):
         tier1_assigned = [c for c in tier1_assigned if (c.get("avg_rating") or 5.0) >= 4.0]
         tier2_local = [c for c in tier2_local if (c.get("avg_rating") or 5.0) >= 4.0]
         tier3_explore = [c for c in tier3_explore if (c.get("avg_rating") or 5.0) >= 4.0]
+
+    for grp in (tier1_assigned, tier2_local, tier3_explore):
+        _enrich_cards(grp)
+        if sort_by == "price_low":
+            grp.sort(key=lambda x: float(x["catalogue"].base_price or 0))
+        elif sort_by == "price_high":
+            grp.sort(key=lambda x: float(x["catalogue"].base_price or 0), reverse=True)
+        elif sort_by == "rating":
+            grp.sort(key=lambda x: float(x.get("avg_rating") or 0), reverse=True)
+
     active_campaigns, active_coupons = CataloguePortalSelector.get_active_campaigns_and_coupons()
+    bundles = list(BundleKitProfile.objects.filter(is_active=True).prefetch_related("catalogues").order_by("-id")[:4])
+    search_filters = list(SearchFilterProfile.objects.filter(is_active=True).order_by("id")[:8])
+    catalog_statuses = list(CatalogStatusProfile.objects.all().order_by("id")[:6])
     session_cart = request.session.get("hm_cart", {})
     cart_count = sum(item.get("quantity", 0) for item in session_cart.values())
 
@@ -81,15 +130,22 @@ def catalogue_marketplace_view(request):
         "tier1_assigned": tier1_assigned,
         "tier2_local": tier2_local,
         "tier3_explore": tier3_explore,
+        "service_tier1": srv_t1,
+        "service_tier2": srv_t2,
+        "service_tier3": srv_t3,
+        "service_cards": srv_t1 + srv_t2 + srv_t3,
         "categories": CataloguePortalSelector.get_active_categories(50),
         "quick_categories": CataloguePortalSelector.get_quick_categories(12),
         "active_campaigns": active_campaigns,
         "active_coupons": active_coupons,
+        "bundles": bundles,
+        "search_filters": search_filters,
+        "catalog_statuses": catalog_statuses,
         "cart_count": cart_count,
         "wishlisted_count": len(wishlisted_ids),
         "active_address_label": active_address_label,
         "filter_open": any([request.GET.get("category"), request.GET.get("pincode"), request.GET.get("taluk"), request.GET.get("district"), request.GET.get("state")]),
-        "filters": {"min_rating": min_rating, "sample": sample_only, "fast": fast_dispatch, "channel": trade_channel, "category": category_id, "q": search_query, "pincode": pincode or "", "taluk": taluk or "", "district": district or "", "state": state or ""},
+        "filters": {"min_rating": min_rating, "sample": sample_only, "fast": fast_dispatch, "sort": sort_by, "channel": trade_channel, "category": category_id, "q": search_query, "pincode": pincode or "", "taluk": taluk or "", "district": district or "", "state": state or ""},
     })
 
 
@@ -117,12 +173,21 @@ def catalogue_detail_view(request, pk):
     ) if delivery_checked else None
 
     avg_rating, review_count = CataloguePortalSelector.get_catalogue_review_stats(catalogue)
+    _, active_coupons = CataloguePortalSelector.get_active_campaigns_and_coupons()
+    pricing_extra = PricingExtraProfile.objects.filter(catalogue=catalogue, is_active=True).first()
+    bundles = list(BundleKitProfile.objects.filter(catalogues=catalogue, is_active=True).prefetch_related("catalogues")[:4])
+    attributes = list(AttributeProfile.objects.filter(category=catalogue.category)[:10]) if catalogue.category_id else []
+
     return render(request, "catalogs/catalogue_detail.html", {
         "catalogue": catalogue,
-        "supplier_role": get_user_current_role(catalogue.owner).title() if catalogue.owner else "Platform",
+        "supplier_role": _supplier_badge(catalogue.owner),
         "selected_qty": selected_qty,
         "breakdown": CataloguePricingCalculatorService.calculate_price_breakdown(catalogue, quantity=selected_qty),
         "tiers": list(catalogue.pricing_tiers.all().order_by("min_quantity")),
+        "pricing_extra": pricing_extra,
+        "bundles": bundles,
+        "attributes": attributes,
+        "active_coupons": active_coupons,
         "variants": CataloguePortalSelector.get_related_records(catalogue, "variant"),
         "medias": CataloguePortalSelector.get_related_records(catalogue, "media"),
         "specifications": CataloguePortalSelector.get_related_records(catalogue, "specification"),
@@ -135,3 +200,29 @@ def catalogue_detail_view(request, pk):
         "is_deliverable": is_deliverable,
         "check_location": {"pincode": check_pincode or "", "taluk": check_taluk or "", "district": check_district or "", "state": check_state or ""},
     })
+
+
+@login_required
+def marketplace_autocomplete_api(request):
+    q = (request.GET.get("q") or "").strip()
+    pincode = (request.GET.get("pincode") or "").strip() or None
+    if len(q) < 2:
+        return JsonResponse({"suggestions": []})
+    assigned = set()
+    mp = getattr(request.user, "member_profile", None)
+    if mp and getattr(mp, "assigned_seller", None) and mp.assigned_seller.user_id:
+        assigned.add(mp.assigned_seller.user_id)
+    cat_qs = CoreCatalogSelector.get_approved_marketplace_catalogues(search_query=q)[:10]
+    c1, c2, c3 = build_marketplace_tiers(cat_qs, assigned, set(), pincode=pincode)
+    s1, s2, s3 = build_service_tiers(ServicePortalSelector.search_approved_profiles(q)[:10], assigned, pincode=pincode)
+    out = []
+    for t, grp in ((1, c1), (2, c2), (3, c3)):
+        for c in grp[:3]:
+            o = c["catalogue"]
+            out.append({"kind": "Catalogue", "title": o.name, "sub": o.brand_name or "Catalogue", "tier": t, "url": f"/api/v1/catalogs/core_catalogs/marketplace/{o.id}/"})
+    for t, grp in ((1, s1), (2, s2), (3, s3)):
+        for c in grp[:3]:
+            o = c["service"]
+            out.append({"kind": "Service", "title": o.skill_title, "sub": o.service_category.name if o.service_category else "Service", "tier": t, "url": f"/api/v1/professional_network/portal/provider/{o.id}/"})
+    out.sort(key=lambda x: x["tier"])
+    return JsonResponse({"suggestions": out[:8]})

@@ -268,6 +268,59 @@
         </div>
     </div>
 
+    <!-- Bundles, Pricing Extras, Category Attributes & Coupons (14 Sub-Apps Utilization) -->
+    {% if bundles or pricing_extra or attributes or active_coupons %}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {% if active_coupons or pricing_extra %}
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+            <h2 class="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+                <i class="fa-solid fa-tags text-rose-500"></i> Offers, Coupons &amp; Charges
+            </h2>
+            {% if active_coupons %}
+            <div class="flex flex-wrap gap-2">
+                {% for cp in active_coupons %}
+                <button type="button" onclick="navigator.clipboard?.writeText('{{ cp.code }}'); this.innerText='Copied {{ cp.code }}!';"
+                        class="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs font-black cursor-pointer">
+                    {{ cp.code }} &middot; {% if cp.discount_type == 'percentage' %}{{ cp.discount_value|floatformat:0 }}% OFF{% else %}&#8377;{{ cp.discount_value|floatformat:0 }} OFF{% endif %}
+                </button>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% if pricing_extra %}
+            <div class="text-xs text-slate-600 dark:text-slate-300 flex flex-wrap gap-4 pt-1">
+                <span>Handling: <strong>&#8377;{{ pricing_extra.extra_handling_charge|default:"0.00" }}</strong></span>
+                <span>Est. Delivery: <strong>&#8377;{{ pricing_extra.estimated_delivery_charge|default:"0.00" }}</strong></span>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if bundles or attributes %}
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+            <h2 class="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+                <i class="fa-solid fa-layer-group text-indigo-500"></i> Combo Bundles &amp; Category Attributes
+            </h2>
+            {% for b in bundles %}
+            <div class="p-2.5 rounded-xl bg-indigo-50/70 dark:bg-slate-800 border border-indigo-200 dark:border-slate-700 flex items-center justify-between gap-2 text-xs">
+                <div>
+                    <p class="font-extrabold text-slate-900 dark:text-white">{{ b.bundle_name }} ({{ b.bundle_sku }})</p>
+                    <p class="text-[11px] text-slate-500">{{ b.description|truncatechars:70 }}</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-black shrink-0">&#8377;{{ b.bundle_price|floatformat:0 }}</span>
+            </div>
+            {% endfor %}
+            {% if attributes %}
+            <div class="flex flex-wrap gap-1.5 pt-1">
+                {% for attr in attributes %}
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-slate-700 dark:text-slate-300">{{ attr.name|default:attr }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
     <!-- Always-Visible Ratings & Reviews Section -->
     <div id="reviewsSection" class="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
         <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">

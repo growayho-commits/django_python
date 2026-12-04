@@ -1,4 +1,4 @@
-from django.db.models import Avg
+from django.db.models import Avg, Q
 from django.shortcuts import get_object_or_404
 from apps.professional_network.enquiries.models.enquiry import SkillEnquiry
 from apps.professional_network.models.service_request import ServiceRequest
@@ -54,3 +54,13 @@ class ServicePortalSelector:
         if not user or not user.is_authenticated:
             return []
         return SkillEnquiry.objects.filter(sender=user, provider_profile=prof).order_by("-created_at")
+
+    @staticmethod
+    def search_approved_profiles(search_query=""):
+        qs = ServicePortalSelector.get_approved_profiles()
+        if search_query:
+            qs = qs.filter(
+                Q(skill_title__icontains=search_query) | Q(description__icontains=search_query)
+                | Q(service_category__name__icontains=search_query) | Q(city__icontains=search_query)
+            )
+        return qs.order_by("-id")

@@ -39,6 +39,11 @@ A full-stack B2B + B2C + Professional Services Hybrid Marketplace built with Dja
 ```mermaid
 graph TD
     common -->|depends on| users
+    common -->|depends on| catalogs
+    common -->|depends on| professional_network
+    common -->|depends on| logistics
+    common -->|depends on| finances
+    common -->|depends on| marketing_leads
     customer_supports -->|depends on| users
     customer_supports -->|depends on| marketing_leads
     customer_supports -->|depends on| logistics
@@ -46,28 +51,29 @@ graph TD
     finances -->|depends on| users
     finances -->|depends on| catalogs
     marketing_leads -->|depends on| users
-    marketing_leads -->|depends on| logistics
     marketing_leads -->|depends on| finances
+    marketing_leads -->|depends on| logistics
     marketing_leads -->|depends on| catalogs
     marketing_leads -->|depends on| systems
     systems -->|depends on| marketing_leads
     systems -->|depends on| catalogs
     systems -->|depends on| users
-    systems -->|depends on| finances
     systems -->|depends on| professional_network
+    systems -->|depends on| finances
     systems -->|depends on| common
-    catalogs -->|depends on| marketing_leads
     catalogs -->|depends on| users
+    catalogs -->|depends on| marketing_leads
     catalogs -->|depends on| common
-    users -->|depends on| catalogs
+    catalogs -->|depends on| professional_network
     users -->|depends on| professional_network
+    users -->|depends on| catalogs
     users -->|depends on| marketing_leads
-    logistics -->|depends on| marketing_leads
     logistics -->|depends on| users
+    logistics -->|depends on| marketing_leads
     logistics -->|depends on| finances
     professional_network -->|depends on| users
-    professional_network -->|depends on| marketing_leads
     professional_network -->|depends on| finances
+    professional_network -->|depends on| marketing_leads
     professional_network -->|depends on| common
     cli -->|depends on| users
     common --- ApprovalThreadMessage[Model: ApprovalThreadMessage]

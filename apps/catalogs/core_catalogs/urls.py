@@ -1,3 +1,4 @@
+from .views.marketplace_portal_views import marketplace_autocomplete_api
 from django.urls import path
 from .views.core_catalog_views import CoreCatalogListCreateAPIView
 from .views.catalogue_portal_views import (
@@ -22,6 +23,7 @@ from .views.catalogue_portal_views import (
 app_name = 'core_catalogs'
 
 urlpatterns = [
+    path("api/marketplace-autocomplete/", marketplace_autocomplete_api, name="marketplace_autocomplete"),
     path('core-catalog-list-create-a-p-i/', CoreCatalogListCreateAPIView.as_view(), name='core_catalog_list_create_a_p_i'),
     path('workspace/', catalogue_workspace_view, name='catalogue_workspace'),
     path('manage-details/<int:pk>/', manage_catalogue_details_view, name='manage_catalogue_details'),

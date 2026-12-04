@@ -2,29 +2,37 @@
 > Mode: COMPLETE PROJECT | Views: ALL
 
 === 0. PROJECT METRICS & STATISTICS ===
- • Total Files Scanned : 2041
- • Python (.py) Files  : 1916
- • Total Lines of Code : 22690 lines
+ • Total Files Scanned : 2160
+ • Python (.py) Files  : 1923
+ • Total Lines of Code : 23946 lines
 
 === 1. TREE VIEW STRUCTURE ===
 # django_python/
+- `, json, urllib.request, urllib.parse, io`
 - `.env.example`
 - `.gitignore`
 - `README.md`
 - `SECURITY.md`
 - `admin.py  [Lines: 0]`
 - `cli.py  [Lines: 114]`
+- `db.sqlite3`
 - `deploy_live.sh`
 - `deploy_ubuntu.sh`
 - `generate_app_conf.py  [Lines: 100]`
+- `ku)`
 - `manage.py  [Lines: 14]`
+- `plash(q)`
+- `preview.sh`
 - `rename_merchant_to_merchants.py  [Lines: 150]`
 - `requirements.txt`
+- `t.urlopen(urllib.request.Request(u, headers=hdr), timeout=20).read()`
+- `vc_queries = {`
+- **static/**
 - **core/**
     - `__init__.py  [Lines: 0]`
     - `asgi.py  [Lines: 16]`
     - `contantcs.py  [Lines: 0]`
-    - `urls.py  [Lines: 24]`
+    - `urls.py  [Lines: 29]`
     - `wsgi.py  [Lines: 16]`
 - **templates/**
     - `base.html`
@@ -53,6 +61,12 @@
         - **migrations/**
             - `0001_initial.py  [Lines: 34]`
             - `__init__.py  [Lines: 0]`
+        - **management/**
+            - `__init__.py  [Lines: 0]`
+            - **commands/**
+                - `__init__.py  [Lines: 0]`
+                - `reset_and_seed_fresh.py  [Lines: 197]`
+                - `seed_demo_data.py  [Lines: 146]`
         - **services/**
             - `__init__.py  [Lines: 0]`
             - `approval_workflow_service.py  [Lines: 70]`
@@ -1959,6 +1973,10 @@
                 - `__init__.py  [Lines: 2]`
             - **presenters/**
                 - `__init__.py  [Lines: 2]`
+        - **management/**
+            - `__init__.py  [Lines: 0]`
+            - **commands/**
+                - `__init__.py  [Lines: 0]`
         - **core_catalogs/**
             - `__init__.py  [Lines: 0]`
             - `admin.py  [Lines: 8]`
@@ -1966,7 +1984,7 @@
             - `choices.py  [Lines: 0]`
             - `conf.py  [Lines: 8]`
             - `constants.py  [Lines: 0]`
-            - `urls.py  [Lines: 42]`
+            - `urls.py  [Lines: 44]`
             - **exceptions/**
                 - `__init__.py  [Lines: 2]`
             - **migrations/**
@@ -2014,6 +2032,7 @@
                 - `__init__.py  [Lines: 0]`
                 - **commands/**
                     - `__init__.py  [Lines: 0]`
+                    - `reset_and_seed_all.py  [Lines: 840]`
                     - `sync_external_catalogues.py  [Lines: 17]`
             - **selectors/**
                 - `__init__.py  [Lines: 2]`
@@ -2030,7 +2049,7 @@
                 - `core_catalog_service.py  [Lines: 16]`
                 - `delivery_coverage_service.py  [Lines: 42]`
                 - `india_locations.py  [Lines: 838]`
-                - `marketplace_tier_service.py  [Lines: 34]`
+                - `marketplace_tier_service.py  [Lines: 53]`
                 - `pricing_calculator_service.py  [Lines: 99]`
                 - `workspace_extras_service.py  [Lines: 144]`
             - **utils/**
@@ -2048,7 +2067,7 @@
                 - `catalogue_portal_views.py  [Lines: 25]`
                 - `core_catalog_views.py  [Lines: 22]`
                 - `management_portal_views.py  [Lines: 157]`
-                - `marketplace_portal_views.py  [Lines: 137]`
+                - `marketplace_portal_views.py  [Lines: 173]`
                 - `onboarding_api_views.py  [Lines: 52]`
                 - `workspace_portal_views.py  [Lines: 201]`
             - **interfaces/**
@@ -3044,7 +3063,7 @@
                 - `__init__.py  [Lines: 2]`
                 - `import_service_categories.py  [Lines: 213]`
         - **selectors/**
-            - `portal_selectors.py  [Lines: 56]`
+            - `portal_selectors.py  [Lines: 66]`
         - **enquiries/**
             - `__init__.py  [Lines: 0]`
             - `admin.py  [Lines: 8]`
@@ -3215,14 +3234,130 @@
     - `test.py  [Lines: 42]`
 - **settings/**
     - `__init__.py  [Lines: 0]`
-    - `base.py  [Lines: 97]`
+    - `base.py  [Lines: 98]`
     - `local.py  [Lines: 52]`
     - `production.py  [Lines: 70]`
     - `testing.py  [Lines: 0]`
+- **media/**
+    - **professionals/**
+        - **stories/**
+            - `django-cloud-engineer-story.png`
+            - `electrical-inverter-specialist-story.png`
+        - **events/**
+            - `django-cloud-engineer-event.png`
+            - `electrical-inverter-specialist-event.png`
+        - **media/**
+            - `django-cloud-engineer-sample.png`
+            - `electrical-inverter-specialist-sample.png`
+    - **services/**
+        - **galleries/**
+            - `svc_1.jpg`
+            - `svc_10.jpg`
+            - `svc_11.jpg`
+            - `svc_12.jpg`
+            - `svc_13.jpg`
+            - `svc_14.jpg`
+            - `svc_17.jpg`
+            - `svc_18.jpg`
+            - `svc_19.jpg`
+            - `svc_2.jpg`
+            - `svc_3.jpg`
+            - `svc_4.jpg`
+            - `svc_5.jpg`
+            - `svc_6.jpg`
+            - `svc_7.jpg`
+            - `svc_8.jpg`
+            - `svc_9.jpg`
+    - **catalogues/**
+        - **3d/**
+            - `bottle.glb`
+            - `camera.glb`
+            - `chair.glb`
+            - `glasses.glb`
+            - `helmet.glb`
+            - `lantern.glb`
+        - **photos/**
+            - `mrc-chair-002_deg0.jpg`
+            - `mrc-chair-002_deg180.jpg`
+            - `mrc-chair-002_deg270.jpg`
+            - `mrc-chair-002_deg90.jpg`
+            - `mrc-elec-001_deg0.jpg`
+            - `mrc-elec-001_deg180.jpg`
+            - `mrc-elec-001_deg270.jpg`
+            - `mrc-elec-001_deg90.jpg`
+            - `mrc-laser-003_deg0.jpg`
+            - `mrc-laser-003_deg180.jpg`
+            - `mrc-laser-003_deg270.jpg`
+            - `mrc-laser-003_deg90.jpg`
+            - `mrc-mach-001_deg0.jpg`
+            - `mrc-mach-001_deg180.jpg`
+            - `mrc-mach-001_deg270.jpg`
+            - `mrc-mach-001_deg90.jpg`
+            - `mrc-pack-001_deg0.jpg`
+            - `mrc-pack-001_deg180.jpg`
+            - `mrc-pack-001_deg270.jpg`
+            - `mrc-pack-001_deg90.jpg`
+            - `mrc-ship-001_deg0.jpg`
+            - `mrc-ship-001_deg180.jpg`
+            - `mrc-ship-001_deg270.jpg`
+            - `mrc-ship-001_deg90.jpg`
+            - `mrc-solr-001_deg0.jpg`
+            - `mrc-solr-001_deg180.jpg`
+            - `mrc-solr-001_deg270.jpg`
+            - `mrc-solr-001_deg90.jpg`
+            - `mrc-text-001_deg0.jpg`
+            - `mrc-text-001_deg180.jpg`
+            - `mrc-text-001_deg270.jpg`
+            - `mrc-text-001_deg90.jpg`
+            - `mrc-tool-001_deg0.jpg`
+            - `mrc-tool-001_deg180.jpg`
+            - `mrc-tool-001_deg270.jpg`
+            - `mrc-tool-001_deg90.jpg`
+            - `slr-appl-001_deg0.jpg`
+            - `slr-appl-001_deg180.jpg`
+            - `slr-appl-001_deg270.jpg`
+            - `slr-appl-001_deg90.jpg`
+            - `slr-bag-003_deg0.jpg`
+            - `slr-bag-003_deg180.jpg`
+            - `slr-bag-003_deg270.jpg`
+            - `slr-bag-003_deg90.jpg`
+            - `slr-cam-006_deg0.jpg`
+            - `slr-cam-006_deg180.jpg`
+            - `slr-cam-006_deg270.jpg`
+            - `slr-cam-006_deg90.jpg`
+            - `slr-elec-001_deg0.jpg`
+            - `slr-elec-001_deg180.jpg`
+            - `slr-elec-001_deg270.jpg`
+            - `slr-elec-001_deg90.jpg`
+            - `slr-fash-001_deg0.jpg`
+            - `slr-fash-001_deg180.jpg`
+            - `slr-fash-001_deg270.jpg`
+            - `slr-fash-001_deg90.jpg`
+            - `slr-food-001_deg0.jpg`
+            - `slr-food-001_deg180.jpg`
+            - `slr-food-001_deg270.jpg`
+            - `slr-food-001_deg90.jpg`
+            - `slr-home-001_deg0.jpg`
+            - `slr-home-001_deg180.jpg`
+            - `slr-home-001_deg270.jpg`
+            - `slr-home-001_deg90.jpg`
+            - `slr-lamp-004_deg0.jpg`
+            - `slr-lamp-004_deg180.jpg`
+            - `slr-lamp-004_deg270.jpg`
+            - `slr-lamp-004_deg90.jpg`
+            - `slr-saffron-005_deg0.jpg`
+            - `slr-saffron-005_deg180.jpg`
+            - `slr-saffron-005_deg270.jpg`
+            - `slr-saffron-005_deg90.jpg`
+            - `slr-silk-007_deg0.jpg`
+            - `slr-silk-007_deg180.jpg`
+            - `slr-silk-007_deg270.jpg`
+            - `slr-silk-007_deg90.jpg`
 - **logs/**
     - `sync_urls_audit.json`
 
 === 2. FULL PATH VIEWS ===
+/home/ubuntu/django_python/, json, urllib.request, urllib.parse, io
 /home/ubuntu/django_python/.env.example
 /home/ubuntu/django_python/.gitignore
 /home/ubuntu/django_python/README.md
@@ -3471,6 +3606,7 @@
 /home/ubuntu/django_python/apps/catalogs/core_catalogs/listeners/__init__.py
 /home/ubuntu/django_python/apps/catalogs/core_catalogs/management/__init__.py
 /home/ubuntu/django_python/apps/catalogs/core_catalogs/management/commands/__init__.py
+/home/ubuntu/django_python/apps/catalogs/core_catalogs/management/commands/reset_and_seed_all.py
 /home/ubuntu/django_python/apps/catalogs/core_catalogs/management/commands/sync_external_catalogues.py
 /home/ubuntu/django_python/apps/catalogs/core_catalogs/managers/__init__.py
 /home/ubuntu/django_python/apps/catalogs/core_catalogs/middleware/__init__.py
@@ -3566,6 +3702,8 @@
 /home/ubuntu/django_python/apps/catalogs/inventories/validators/inventory_validators.py
 /home/ubuntu/django_python/apps/catalogs/inventories/views/__init__.py
 /home/ubuntu/django_python/apps/catalogs/inventories/views/inventory_views.py
+/home/ubuntu/django_python/apps/catalogs/management/__init__.py
+/home/ubuntu/django_python/apps/catalogs/management/commands/__init__.py
 /home/ubuntu/django_python/apps/catalogs/pricing_extras/admin.py
 /home/ubuntu/django_python/apps/catalogs/pricing_extras/apps.py
 /home/ubuntu/django_python/apps/catalogs/pricing_extras/conf.py
@@ -3796,6 +3934,10 @@
 /home/ubuntu/django_python/apps/common/choices.py
 /home/ubuntu/django_python/apps/common/conf.py
 /home/ubuntu/django_python/apps/common/location_service.py
+/home/ubuntu/django_python/apps/common/management/__init__.py
+/home/ubuntu/django_python/apps/common/management/commands/__init__.py
+/home/ubuntu/django_python/apps/common/management/commands/reset_and_seed_fresh.py
+/home/ubuntu/django_python/apps/common/management/commands/seed_demo_data.py
 /home/ubuntu/django_python/apps/common/migrations/0001_initial.py
 /home/ubuntu/django_python/apps/common/migrations/__init__.py
 /home/ubuntu/django_python/apps/common/models.py
@@ -5247,11 +5389,120 @@
 /home/ubuntu/django_python/core/contantcs.py
 /home/ubuntu/django_python/core/urls.py
 /home/ubuntu/django_python/core/wsgi.py
+/home/ubuntu/django_python/db.sqlite3
 /home/ubuntu/django_python/deploy_live.sh
 /home/ubuntu/django_python/deploy_ubuntu.sh
 /home/ubuntu/django_python/generate_app_conf.py
+/home/ubuntu/django_python/ku)
 /home/ubuntu/django_python/logs/sync_urls_audit.json
 /home/ubuntu/django_python/manage.py
+/home/ubuntu/django_python/media/catalogues/3d/bottle.glb
+/home/ubuntu/django_python/media/catalogues/3d/camera.glb
+/home/ubuntu/django_python/media/catalogues/3d/chair.glb
+/home/ubuntu/django_python/media/catalogues/3d/glasses.glb
+/home/ubuntu/django_python/media/catalogues/3d/helmet.glb
+/home/ubuntu/django_python/media/catalogues/3d/lantern.glb
+/home/ubuntu/django_python/media/catalogues/photos/mrc-chair-002_deg0.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-chair-002_deg180.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-chair-002_deg270.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-chair-002_deg90.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-elec-001_deg0.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-elec-001_deg180.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-elec-001_deg270.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-elec-001_deg90.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-laser-003_deg0.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-laser-003_deg180.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-laser-003_deg270.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-laser-003_deg90.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-mach-001_deg0.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-mach-001_deg180.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-mach-001_deg270.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-mach-001_deg90.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-pack-001_deg0.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-pack-001_deg180.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-pack-001_deg270.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-pack-001_deg90.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-ship-001_deg0.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-ship-001_deg180.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-ship-001_deg270.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-ship-001_deg90.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-solr-001_deg0.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-solr-001_deg180.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-solr-001_deg270.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-solr-001_deg90.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-text-001_deg0.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-text-001_deg180.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-text-001_deg270.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-text-001_deg90.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-tool-001_deg0.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-tool-001_deg180.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-tool-001_deg270.jpg
+/home/ubuntu/django_python/media/catalogues/photos/mrc-tool-001_deg90.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-appl-001_deg0.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-appl-001_deg180.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-appl-001_deg270.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-appl-001_deg90.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-bag-003_deg0.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-bag-003_deg180.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-bag-003_deg270.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-bag-003_deg90.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-cam-006_deg0.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-cam-006_deg180.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-cam-006_deg270.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-cam-006_deg90.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-elec-001_deg0.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-elec-001_deg180.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-elec-001_deg270.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-elec-001_deg90.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-fash-001_deg0.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-fash-001_deg180.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-fash-001_deg270.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-fash-001_deg90.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-food-001_deg0.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-food-001_deg180.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-food-001_deg270.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-food-001_deg90.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-home-001_deg0.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-home-001_deg180.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-home-001_deg270.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-home-001_deg90.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-lamp-004_deg0.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-lamp-004_deg180.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-lamp-004_deg270.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-lamp-004_deg90.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-saffron-005_deg0.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-saffron-005_deg180.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-saffron-005_deg270.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-saffron-005_deg90.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-silk-007_deg0.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-silk-007_deg180.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-silk-007_deg270.jpg
+/home/ubuntu/django_python/media/catalogues/photos/slr-silk-007_deg90.jpg
+/home/ubuntu/django_python/media/professionals/events/django-cloud-engineer-event.png
+/home/ubuntu/django_python/media/professionals/events/electrical-inverter-specialist-event.png
+/home/ubuntu/django_python/media/professionals/media/django-cloud-engineer-sample.png
+/home/ubuntu/django_python/media/professionals/media/electrical-inverter-specialist-sample.png
+/home/ubuntu/django_python/media/professionals/stories/django-cloud-engineer-story.png
+/home/ubuntu/django_python/media/professionals/stories/electrical-inverter-specialist-story.png
+/home/ubuntu/django_python/media/services/galleries/svc_1.jpg
+/home/ubuntu/django_python/media/services/galleries/svc_10.jpg
+/home/ubuntu/django_python/media/services/galleries/svc_11.jpg
+/home/ubuntu/django_python/media/services/galleries/svc_12.jpg
+/home/ubuntu/django_python/media/services/galleries/svc_13.jpg
+/home/ubuntu/django_python/media/services/galleries/svc_14.jpg
+/home/ubuntu/django_python/media/services/galleries/svc_17.jpg
+/home/ubuntu/django_python/media/services/galleries/svc_18.jpg
+/home/ubuntu/django_python/media/services/galleries/svc_19.jpg
+/home/ubuntu/django_python/media/services/galleries/svc_2.jpg
+/home/ubuntu/django_python/media/services/galleries/svc_3.jpg
+/home/ubuntu/django_python/media/services/galleries/svc_4.jpg
+/home/ubuntu/django_python/media/services/galleries/svc_5.jpg
+/home/ubuntu/django_python/media/services/galleries/svc_6.jpg
+/home/ubuntu/django_python/media/services/galleries/svc_7.jpg
+/home/ubuntu/django_python/media/services/galleries/svc_8.jpg
+/home/ubuntu/django_python/media/services/galleries/svc_9.jpg
+/home/ubuntu/django_python/plash(q)
+/home/ubuntu/django_python/preview.sh
 /home/ubuntu/django_python/rename_merchant_to_merchants.py
 /home/ubuntu/django_python/requirements.txt
 /home/ubuntu/django_python/settings/__init__.py
@@ -5259,11 +5510,13 @@
 /home/ubuntu/django_python/settings/local.py
 /home/ubuntu/django_python/settings/production.py
 /home/ubuntu/django_python/settings/testing.py
+/home/ubuntu/django_python/t.urlopen(urllib.request.Request(u, headers=hdr), timeout=20).read()
 /home/ubuntu/django_python/templates/base.html
 /home/ubuntu/django_python/templates/base1.html
 /home/ubuntu/django_python/templates/common/auth_portal.html
 /home/ubuntu/django_python/templates/partials/ai_concierge_widget.html
 /home/ubuntu/django_python/templates/partials/approval_thread_box.html
+/home/ubuntu/django_python/vc_queries = {
 
 === 3. URL ENDPOINTS EXTRACTED ===
  • core -> ['', 'admin/', 'api/v1/common/', 'api/v1/catalogs/', 'api/v1/customer_supports/', 'api/v1/finances/', 'api/v1/logistics/', 'api/v1/marketing_leads/', 'api/v1/professional_network/', 'api/v1/systems/', 'api/v1/users/']
@@ -5302,7 +5555,7 @@
  • apps/catalogs/pricing_extras -> ['pricing-extra-list-create-a-p-i/']
  • apps/catalogs/variants -> ['variant-list-create-a-p-i/']
  • apps/catalogs/catalog_medias -> ['catalog-media-list-create-a-p-i/']
- • apps/catalogs/core_catalogs -> ['core-catalog-list-create-a-p-i/', 'workspace/', 'manage-details/<int:pk>/', 'categories/', 'categories-search/', 'bundles/', 'wishlist/', 'configure-pricing/<int:pk>/', 'ai-analyze/', 'external-import/', 'sync/<int:pk>/', 'approve/<int:pk>/', 'marketplace/', 'marketplace/<int:pk>/', 'wishlist/toggle/<int:pk>/', 'review/submit/<int:pk>/', 'cart/add/<int:pk>/']
+ • apps/catalogs/core_catalogs -> ['api/marketplace-autocomplete/', 'core-catalog-list-create-a-p-i/', 'workspace/', 'manage-details/<int:pk>/', 'categories/', 'categories-search/', 'bundles/', 'wishlist/', 'configure-pricing/<int:pk>/', 'ai-analyze/', 'external-import/', 'sync/<int:pk>/', 'approve/<int:pk>/', 'marketplace/', 'marketplace/<int:pk>/', 'wishlist/toggle/<int:pk>/', 'review/submit/<int:pk>/', 'cart/add/<int:pk>/']
  • apps/catalogs/inventories -> ['inventory-list-create-a-p-i/']
  • apps/catalogs/catalog_statuses -> ['catalog-status-list-create-a-p-i/']
  • apps/users -> ['members/', 'superusers/', 'executives/', 'merchants/', 'sellers/']
@@ -5375,6 +5628,7 @@
 
 === 5. WORKFLOW & CROSS-APP DEPENDENCIES ===
  • apps/common -> Depends on Apps: ['users', 'common']
+ • apps/common/management/commands -> Depends on Apps: ['catalogs', 'professional_network', 'logistics', 'finances', 'marketing_leads']
  • apps/common/services -> Depends on Apps: ['common']
  • apps/customer_supports -> Depends on Apps: ['customer_supports']
  • apps/customer_supports/faqs/forms -> Depends on Apps: ['customer_supports']
@@ -5382,49 +5636,49 @@
  • apps/customer_supports/live_chats/forms -> Depends on Apps: ['customer_supports']
  • apps/customer_supports/helpdesk_tickets/forms -> Depends on Apps: ['customer_supports']
  • apps/customer_supports/helpdesk_tickets/views -> Depends on Apps: ['customer_supports']
- • apps/customer_supports/selectors -> Depends on Apps: ['users', 'marketing_leads', 'customer_supports']
- • apps/customer_supports/services -> Depends on Apps: ['marketing_leads', 'customer_supports', 'logistics']
+ • apps/customer_supports/selectors -> Depends on Apps: ['users', 'customer_supports', 'marketing_leads']
+ • apps/customer_supports/services -> Depends on Apps: ['customer_supports', 'logistics', 'marketing_leads']
  • apps/customer_supports/return_refunds/forms -> Depends on Apps: ['customer_supports']
  • apps/customer_supports/return_refunds/views -> Depends on Apps: ['customer_supports']
- • apps/customer_supports/views -> Depends on Apps: ['marketing_leads', 'customer_supports', 'users']
+ • apps/customer_supports/views -> Depends on Apps: ['users', 'customer_supports', 'marketing_leads']
  • apps/finances -> Depends on Apps: ['finances']
- • apps/finances/payment_gateways/services -> Depends on Apps: ['marketing_leads', 'finances']
+ • apps/finances/payment_gateways/services -> Depends on Apps: ['finances', 'marketing_leads']
  • apps/finances/payment_gateways/views -> Depends on Apps: ['finances']
  • apps/finances/payouts/views -> Depends on Apps: ['finances']
  • apps/finances/taxes/services -> Depends on Apps: ['users', 'finances']
  • apps/finances/taxes/views -> Depends on Apps: ['finances']
- • apps/finances/selectors -> Depends on Apps: ['marketing_leads', 'finances']
- • apps/finances/commissions/services -> Depends on Apps: ['catalogs', 'finances']
- • apps/finances/services -> Depends on Apps: ['marketing_leads', 'finances']
+ • apps/finances/selectors -> Depends on Apps: ['finances', 'marketing_leads']
+ • apps/finances/commissions/services -> Depends on Apps: ['finances', 'catalogs']
+ • apps/finances/services -> Depends on Apps: ['finances', 'marketing_leads']
  • apps/finances/bank_accounts/serializers -> Depends on Apps: ['finances']
  • apps/finances/bank_accounts/views -> Depends on Apps: ['finances']
  • apps/finances/views -> Depends on Apps: ['finances']
  • apps/marketing_leads/orders/selectors -> Depends on Apps: ['marketing_leads']
  • apps/marketing_leads/orders/serializers -> Depends on Apps: ['marketing_leads']
- • apps/marketing_leads/orders/views -> Depends on Apps: ['marketing_leads', 'users', 'logistics', 'finances']
- • apps/marketing_leads/coupons_discounts/selectors -> Depends on Apps: ['marketing_leads', 'users']
+ • apps/marketing_leads/orders/views -> Depends on Apps: ['users', 'finances', 'marketing_leads', 'logistics']
+ • apps/marketing_leads/coupons_discounts/selectors -> Depends on Apps: ['users', 'marketing_leads']
  • apps/marketing_leads/coupons_discounts/services -> Depends on Apps: ['marketing_leads']
- • apps/marketing_leads/coupons_discounts/views -> Depends on Apps: ['marketing_leads', 'users']
+ • apps/marketing_leads/coupons_discounts/views -> Depends on Apps: ['users', 'marketing_leads']
  • apps/marketing_leads/wishlists/selectors -> Depends on Apps: ['marketing_leads']
  • apps/marketing_leads/wishlists/serializers -> Depends on Apps: ['marketing_leads']
  • apps/marketing_leads/wishlists/views -> Depends on Apps: ['marketing_leads']
- • apps/marketing_leads/customer_leads/selectors -> Depends on Apps: ['marketing_leads', 'catalogs', 'users']
+ • apps/marketing_leads/customer_leads/selectors -> Depends on Apps: ['users', 'marketing_leads', 'catalogs']
  • apps/marketing_leads/customer_leads/services -> Depends on Apps: ['marketing_leads']
- • apps/marketing_leads/customer_leads/views -> Depends on Apps: ['marketing_leads', 'catalogs', 'users']
+ • apps/marketing_leads/customer_leads/views -> Depends on Apps: ['users', 'marketing_leads', 'catalogs']
  • apps/marketing_leads/carts/selectors -> Depends on Apps: ['marketing_leads']
- • apps/marketing_leads/carts/services -> Depends on Apps: ['marketing_leads', 'catalogs', 'finances', 'systems']
+ • apps/marketing_leads/carts/services -> Depends on Apps: ['finances', 'marketing_leads', 'systems', 'catalogs']
  • apps/marketing_leads/carts/serializers -> Depends on Apps: ['marketing_leads']
  • apps/marketing_leads/carts/views -> Depends on Apps: ['marketing_leads']
- • apps/marketing_leads/checkout_flows/selectors -> Depends on Apps: ['marketing_leads', 'users']
- • apps/marketing_leads/checkout_flows/views -> Depends on Apps: ['marketing_leads', 'finances']
+ • apps/marketing_leads/checkout_flows/selectors -> Depends on Apps: ['users', 'marketing_leads']
+ • apps/marketing_leads/checkout_flows/views -> Depends on Apps: ['finances', 'marketing_leads']
  • apps/marketing_leads/push_notifications/selectors -> Depends on Apps: ['marketing_leads']
  • apps/marketing_leads/push_notifications/services -> Depends on Apps: ['marketing_leads']
- • apps/marketing_leads/push_notifications/views -> Depends on Apps: ['marketing_leads', 'users']
+ • apps/marketing_leads/push_notifications/views -> Depends on Apps: ['users', 'marketing_leads']
  • apps/systems -> Depends on Apps: ['systems']
  • apps/systems/analytics/services -> Depends on Apps: ['marketing_leads', 'catalogs']
  • apps/systems/analytics/views -> Depends on Apps: ['systems']
- • apps/systems/selectors -> Depends on Apps: ['marketing_leads', 'users', 'finances', 'systems', 'catalogs', 'professional_network']
- • apps/systems/services -> Depends on Apps: ['marketing_leads', 'systems', 'common', 'catalogs', 'professional_network']
+ • apps/systems/selectors -> Depends on Apps: ['users', 'catalogs', 'professional_network', 'systems', 'finances', 'marketing_leads']
+ • apps/systems/services -> Depends on Apps: ['catalogs', 'professional_network', 'systems', 'common', 'marketing_leads']
  • apps/systems/audits/views -> Depends on Apps: ['systems']
  • apps/systems/integrations/views -> Depends on Apps: ['systems']
  • apps/systems/views -> Depends on Apps: ['users', 'systems']
@@ -5489,10 +5743,10 @@
  • apps/catalogs/core_catalogs/validators -> Depends on Apps: ['catalogs']
  • apps/catalogs/core_catalogs/forms -> Depends on Apps: ['catalogs']
  • apps/catalogs/core_catalogs/management/commands -> Depends on Apps: ['catalogs']
- • apps/catalogs/core_catalogs/selectors -> Depends on Apps: ['marketing_leads', 'catalogs', 'users']
- • apps/catalogs/core_catalogs/services -> Depends on Apps: ['catalogs', 'users']
+ • apps/catalogs/core_catalogs/selectors -> Depends on Apps: ['users', 'marketing_leads', 'catalogs']
+ • apps/catalogs/core_catalogs/services -> Depends on Apps: ['users', 'catalogs']
  • apps/catalogs/core_catalogs/serializers -> Depends on Apps: ['catalogs']
- • apps/catalogs/core_catalogs/views -> Depends on Apps: ['catalogs', 'users', 'common']
+ • apps/catalogs/core_catalogs/views -> Depends on Apps: ['users', 'common', 'professional_network', 'catalogs']
  • apps/catalogs/inventories/forms -> Depends on Apps: ['catalogs']
  • apps/catalogs/inventories/selectors -> Depends on Apps: ['catalogs']
  • apps/catalogs/inventories/services -> Depends on Apps: ['catalogs']
@@ -5506,15 +5760,15 @@
  • apps/users/superusers -> Depends on Apps: ['users']
  • apps/users/superusers/forms -> Depends on Apps: ['users']
  • apps/users/superusers/permissions -> Depends on Apps: ['users']
- • apps/users/superusers/selectors -> Depends on Apps: ['catalogs', 'users', 'professional_network']
+ • apps/users/superusers/selectors -> Depends on Apps: ['users', 'professional_network', 'catalogs']
  • apps/users/superusers/services -> Depends on Apps: ['users']
  • apps/users/superusers/serializers -> Depends on Apps: ['users']
- • apps/users/superusers/views -> Depends on Apps: ['catalogs', 'users', 'professional_network']
+ • apps/users/superusers/views -> Depends on Apps: ['users', 'professional_network', 'catalogs']
  • apps/users/sellers -> Depends on Apps: ['users']
  • apps/users/sellers/selectors -> Depends on Apps: ['catalogs']
- • apps/users/sellers/services -> Depends on Apps: ['catalogs', 'users']
+ • apps/users/sellers/services -> Depends on Apps: ['users', 'catalogs']
  • apps/users/sellers/serializers -> Depends on Apps: ['users']
- • apps/users/sellers/views -> Depends on Apps: ['catalogs', 'users']
+ • apps/users/sellers/views -> Depends on Apps: ['users', 'catalogs']
  • apps/users/executives -> Depends on Apps: ['users']
  • apps/users/executives/selectors -> Depends on Apps: ['users']
  • apps/users/executives/services -> Depends on Apps: ['users']
@@ -5525,13 +5779,13 @@
  • apps/users/merchants/serializers -> Depends on Apps: ['users']
  • apps/users/members -> Depends on Apps: ['users']
  • apps/users/members/forms -> Depends on Apps: ['users']
- • apps/users/members/selectors -> Depends on Apps: ['catalogs', 'users']
- • apps/users/members/services -> Depends on Apps: ['marketing_leads', 'catalogs', 'users']
+ • apps/users/members/selectors -> Depends on Apps: ['users', 'catalogs']
+ • apps/users/members/services -> Depends on Apps: ['users', 'marketing_leads', 'catalogs']
  • apps/users/members/serializers -> Depends on Apps: ['users']
- • apps/users/members/views -> Depends on Apps: ['marketing_leads', 'catalogs', 'users']
+ • apps/users/members/views -> Depends on Apps: ['users', 'marketing_leads', 'catalogs']
  • apps/logistics -> Depends on Apps: ['logistics']
- • apps/logistics/selectors -> Depends on Apps: ['marketing_leads', 'users', 'logistics']
- • apps/logistics/services -> Depends on Apps: ['marketing_leads', 'logistics', 'finances']
+ • apps/logistics/selectors -> Depends on Apps: ['users', 'marketing_leads', 'logistics']
+ • apps/logistics/services -> Depends on Apps: ['finances', 'marketing_leads', 'logistics']
  • apps/logistics/warehouse_transfers -> Depends on Apps: ['logistics']
  • apps/logistics/views -> Depends on Apps: ['users', 'logistics']
  • apps/logistics/shipments -> Depends on Apps: ['logistics']
@@ -5550,7 +5804,7 @@
  • apps/professional_network/enquiries/selectors -> Depends on Apps: ['professional_network']
  • apps/professional_network/enquiries/services -> Depends on Apps: ['professional_network']
  • apps/professional_network/enquiries/views -> Depends on Apps: ['professional_network']
- • apps/professional_network/services -> Depends on Apps: ['marketing_leads', 'professional_network', 'finances', 'common']
+ • apps/professional_network/services -> Depends on Apps: ['finances', 'professional_network', 'marketing_leads', 'common']
  • apps/professional_network/serializers -> Depends on Apps: ['professional_network']
  • apps/professional_network/service_categries/selectors -> Depends on Apps: ['professional_network']
  • apps/professional_network/service_categries/serializers -> Depends on Apps: ['professional_network']
@@ -5562,6 +5816,11 @@
 ```mermaid
 graph TD
     common -->|depends on| users
+    common -->|depends on| catalogs
+    common -->|depends on| professional_network
+    common -->|depends on| logistics
+    common -->|depends on| finances
+    common -->|depends on| marketing_leads
     customer_supports -->|depends on| users
     customer_supports -->|depends on| marketing_leads
     customer_supports -->|depends on| logistics
@@ -5569,28 +5828,29 @@ graph TD
     finances -->|depends on| users
     finances -->|depends on| catalogs
     marketing_leads -->|depends on| users
-    marketing_leads -->|depends on| logistics
     marketing_leads -->|depends on| finances
+    marketing_leads -->|depends on| logistics
     marketing_leads -->|depends on| catalogs
     marketing_leads -->|depends on| systems
     systems -->|depends on| marketing_leads
     systems -->|depends on| catalogs
     systems -->|depends on| users
-    systems -->|depends on| finances
     systems -->|depends on| professional_network
+    systems -->|depends on| finances
     systems -->|depends on| common
-    catalogs -->|depends on| marketing_leads
     catalogs -->|depends on| users
+    catalogs -->|depends on| marketing_leads
     catalogs -->|depends on| common
-    users -->|depends on| catalogs
+    catalogs -->|depends on| professional_network
     users -->|depends on| professional_network
+    users -->|depends on| catalogs
     users -->|depends on| marketing_leads
-    logistics -->|depends on| marketing_leads
     logistics -->|depends on| users
+    logistics -->|depends on| marketing_leads
     logistics -->|depends on| finances
     professional_network -->|depends on| users
-    professional_network -->|depends on| marketing_leads
     professional_network -->|depends on| finances
+    professional_network -->|depends on| marketing_leads
     professional_network -->|depends on| common
     cli -->|depends on| users
     common --- ApprovalThreadMessage[Model: ApprovalThreadMessage]
@@ -5666,5 +5926,5 @@ graph TD
 ```
 
 === 7. GIT INTEGRATION STATUS ===
- • Modified Files  : ['README.md', 'documents/AI_PROJECT_CONTEXT.md']
- • Untracked Files : ['deploy_live.sh']
+ • Modified Files  : ['README.md', 'apps/catalogs/core_catalogs/services/marketplace_tier_service.py', 'apps/catalogs/core_catalogs/templates/catalogs/catalogue_marketplace.html', 'apps/catalogs/core_catalogs/urls.py', 'apps/catalogs/core_catalogs/views/marketplace_portal_views.py', 'apps/professional_network/selectors/portal_selectors.py', 'core/urls.py', 'documents/AI_PROJECT_CONTEXT.md', 'settings/base.py']
+ • Untracked Files : []

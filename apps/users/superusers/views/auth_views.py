@@ -1,76 +1,124 @@
-from apps.users.superusers.selectors.portal_selectors import SuperuserPortalSelector
-from apps.users.superusers.services.portal_services import SuperuserPortalService
 from django.contrib import messages
-from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
+from django.db.models import Q
 from django.shortcuts import redirect, render
 
-from apps.users.members.models import MemberProfile
-from apps.users.sellers.models import SellerProfile
-from apps.users.superusers.forms.core_users_forms import (
-    GuestLoginForm,
-    GuestRegisterForm,
-    InAccountRegisterForm,
-)
-from apps.users.superusers.services.role_request_service import get_user_current_role
+from apps.users.superusers.forms.core_users_forms import InAccountRegisterForm
+from apps.users.superusers.selectors.portal_selectors import SuperuserPortalSelector
+from apps.users.superusers.services.portal_services import SuperuserPortalService
 from .superuser_views import get_user_dashboard_url
 
 CoreUser = get_user_model()
 
 
 def _apply_registration_links(new_user, referrer=None):
-    """
-    Defaults new user to Member. Sets referred_by as reference for all roles,
-    and auto-assigns MemberProfile.assigned_seller ONLY when referrer is a Seller.
-    """
     SuperuserPortalService.get_or_create_member_and_link_referrer(new_user, referrer)
 
 
 def guest_home_view(request):
+    if request.method == 'POST' and request.POST.get('action') == 'quick_lead':
+        try:
+            from apps.marketing_leads.customer_leads.models.lead_profile import CustomerLeadProfile
+            full_name = (request.POST.get('full_name') or '').strip()
+            email = (request.POST.get('email') or '').strip()
+            phone = (request.POST.get('phone_number') or '').strip()
+            notes = (request.POST.get('notes') or '').strip()
+            qty = max(1, int(request.POST.get('requested_quantity') or 1))
+            if full_name and (email or phone):
+                CustomerLeadProfile.objects.create(
+                    user=request.user if request.user.is_authenticated else None,
+                    full_name=full_name,
+                    email=email or 'lead@gronexo.in',
+                    phone_number=phone,
+                    requested_quantity=qty,
+                    notes=notes,
+                    source='Guest Home Quick Lead',
+                )
+                messages.success(request, 'Thank you! Your requirement has been received. Our team will contact you shortly.')
+            else:
+                messages.error(request, 'Please enter your name and email or phone number.')
+        except Exception as exc:
+            messages.error(request, f'Could not submit requirement: {exc}')
+        return redirect('users:guest_home')
+
     catalogues = []
-    services = []
     providers = []
+    categories = []
+    active_campaigns = []
+    active_coupons = []
     q = request.GET.get('q', '').strip()
     cat_id = request.GET.get('category', '').strip()
+    channel = request.GET.get('channel', 'all').strip().lower()
+    sort_by = request.GET.get('sort', 'newest').strip().lower()
     pincode = request.GET.get('pincode', '').strip() or None
     district = request.GET.get('district', '').strip() or None
     state = request.GET.get('state', '').strip() or None
+
     try:
-        from apps.catalogs.core_catalogs.models.core_catalog_models import CoreCatalogProfile
+        from apps.catalogs.categories.models.category_profile import CategoryProfile
         from apps.catalogs.core_catalogs.services.delivery_coverage_service import CatalogueDeliveryCoverageService
-        qs = SuperuserPortalSelector.get_guest_catalogues(q)
+
+        categories = list(CategoryProfile.objects.filter(is_active=True).order_by('name')[:14])
+        qs = SuperuserPortalSelector.get_guest_catalogues(q).prefetch_related('medias', 'pricing_tiers')
         if cat_id.isdigit():
             qs = qs.filter(category_id=int(cat_id))
+        if channel in ('b2b', 'b2c'):
+            qs = qs.filter(trade_channel=channel)
         if any([pincode, district, state]):
             qs = CatalogueDeliveryCoverageService.filter_deliverable_catalogues(
                 qs, pincode=pincode, district=district, state=state
             )
-        catalogues = list(qs[:24])
+        if sort_by == 'price_low':
+            qs = qs.order_by('base_price', '-id')
+        elif sort_by == 'price_high':
+            qs = qs.order_by('-base_price', '-id')
+        else:
+            qs = qs.order_by('-id')
+
+        for c in qs[:24]:
+            c.primary_media = c.medias.filter(is_primary=True).first() or c.medias.first()
+            if c.mrp_price and c.base_price and c.mrp_price > c.base_price:
+                c.discount_pct = int(((c.mrp_price - c.base_price) / c.mrp_price) * 100)
+            else:
+                c.discount_pct = 0
+            catalogues.append(c)
     except Exception:
         pass
+
     try:
-        from apps.professional_network.service_categries.models.service_categries_model import ServiceListing
-        services = SuperuserPortalSelector.get_guest_service_listings(6)
-    except Exception:
-        pass
-    try:
-        from apps.professional_network.profiles.models.skill_profile import ProfessionalProfile
         providers = SuperuserPortalSelector.get_guest_providers(6)
     except Exception:
         pass
+
+    try:
+        from apps.marketing_leads.ads_campaigns.models.campaign_profile import AdsCampaignProfile
+        from apps.marketing_leads.coupons_discounts.models.coupon_profile import CouponDiscountProfile
+        active_campaigns = list(AdsCampaignProfile.objects.filter(is_active=True).order_by('-id')[:4])
+        active_coupons = list(CouponDiscountProfile.objects.filter(is_active=True).order_by('-id')[:4])
+    except Exception:
+        pass
+
     return render(request, 'superusers/guest_home.html', {
         'catalogues': catalogues,
-        'services': services,
         'providers': providers,
-        'filters': {'q': q, 'category': cat_id, 'pincode': pincode or ''},
+        'categories': categories,
+        'active_campaigns': active_campaigns,
+        'active_coupons': active_coupons,
+        'filters': {
+            'q': q,
+            'category': cat_id,
+            'channel': channel,
+            'sort': sort_by,
+            'pincode': pincode or '',
+        },
     })
 
 
 @login_required
 @transaction.atomic
 def in_account_register_view(request):
-    """Supports Mode 3 (In-Account Registration by any logged-in user without logging out)."""
     if request.method == 'POST':
         form = InAccountRegisterForm(request.POST)
         if form.is_valid():
@@ -87,21 +135,98 @@ def in_account_register_view(request):
     })
 
 
-
-
 def guest_services_view(request):
-    q = request.GET.get("q", "").strip()
+    if request.method == 'POST' and request.POST.get('action') == 'post_buy_requirement':
+        title = (request.POST.get('title') or '').strip()
+        desc = (request.POST.get('description') or '').strip()
+        pincode = (request.POST.get('pincode') or '').strip()
+        urgency = (request.POST.get('urgency') or 'Within 1 Week').strip()
+        budget_raw = (request.POST.get('budget') or '').strip()
+        cat_id = (request.POST.get('category') or '').strip()
+        try:
+            if request.user.is_authenticated:
+                from apps.professional_network.models.service_request import ServiceRequest
+                ServiceRequest.objects.create(
+                    client=request.user,
+                    category_id=int(cat_id) if cat_id.isdigit() else None,
+                    title=title or 'Service Requirement',
+                    description=desc,
+                    pincode=pincode,
+                    urgency=urgency,
+                    budget=budget_raw if budget_raw else None,
+                )
+            else:
+                from apps.marketing_leads.customer_leads.models.lead_profile import CustomerLeadProfile
+                CustomerLeadProfile.objects.create(
+                    full_name=(request.POST.get('full_name') or 'Guest Buyer').strip(),
+                    email=(request.POST.get('email') or 'buyer@gronexo.in').strip(),
+                    phone_number=(request.POST.get('phone_number') or '').strip(),
+                    notes=f"[{title}] Pincode: {pincode} | Urgency: {urgency} | Budget: {budget_raw} | {desc}",
+                    source='Service BuyLead',
+                )
+            messages.success(request, 'Your Buy Requirement is live! Verified service providers will send you custom quotes.')
+        except Exception as exc:
+            messages.error(request, f'Could not post requirement: {exc}')
+        return redirect('users:guest_services')
+
+    q = request.GET.get('q', '').strip()
+    cat_id = request.GET.get('category', '').strip()
+    verified_only = request.GET.get('verified') == '1'
+    online_only = request.GET.get('online') == '1'
+    pincode = request.GET.get('pincode', '').strip() or None
+
     providers = []
+    service_categories = []
+    active_campaigns = []
+    open_buyleads_count = 0
+
     try:
-        from django.db.models import Q
+        from apps.common.location_service import LocationCoverageService
+        from apps.professional_network.models.service_request import ServiceRequest
         from apps.professional_network.profiles.models.skill_profile import ProfessionalProfile
-        qs = ProfessionalProfile.objects.filter(approval_status="approved").select_related("service_category", "user", "availability").prefetch_related("galleries")
+        from apps.professional_network.service_categries.models.service_categries_model import ServiceCategory
+
+        service_categories = list(ServiceCategory.objects.all().order_by('name')[:30])
+        open_buyleads_count = ServiceRequest.objects.filter(status='PENDING').count()
+        qs = ProfessionalProfile.objects.filter(approval_status='approved').select_related(
+            'service_category', 'user', 'availability'
+        ).prefetch_related('galleries')
         if q:
             qs = qs.filter(Q(skill_title__icontains=q) | Q(description__icontains=q) | Q(city__icontains=q))
-        providers = list(qs.order_by("-is_verified", "-created_at")[:24])
+        if cat_id.isdigit():
+            qs = qs.filter(service_category_id=int(cat_id))
+        if verified_only:
+            qs = qs.filter(is_verified=True)
+        if online_only:
+            qs = qs.filter(delivery_scope='online')
+
+        for prof in qs.order_by('-is_verified', '-created_at')[:30]:
+            if pincode and not LocationCoverageService.is_location_covered(
+                scope=prof.delivery_scope, locations=prof.delivery_locations, pincode=pincode
+            ):
+                continue
+            providers.append(prof)
     except Exception:
         pass
-    return render(request, "superusers/guest_services.html", {
-        "providers": providers,
-        "filters": {"q": q},
+
+    try:
+        from apps.marketing_leads.ads_campaigns.models.campaign_profile import AdsCampaignProfile
+        active_campaigns = list(
+            AdsCampaignProfile.objects.filter(is_active=True, campaign_type='sponsored_service').order_by('-id')[:2]
+        )
+    except Exception:
+        pass
+
+    return render(request, 'superusers/guest_services.html', {
+        'providers': providers,
+        'service_categories': service_categories,
+        'active_campaigns': active_campaigns,
+        'open_buyleads_count': open_buyleads_count,
+        'filters': {
+            'q': q,
+            'category': cat_id,
+            'verified': verified_only,
+            'online': online_only,
+            'pincode': pincode or '',
+        },
     })

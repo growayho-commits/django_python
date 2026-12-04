@@ -70,7 +70,7 @@
         <form method="GET" class="space-y-2.5 text-xs">
             <input type="hidden" name="channel" value="{{ filters.channel }}">
             <div class="flex gap-2">
-                <input type="text" name="q" value="{{ filters.q }}" placeholder="Search catalogue name, brand or SKU..."
+                <input type="text" id="liveSearchInput" autocomplete="off" name="q" value="{{ filters.q }}" placeholder="Search catalogue name, brand or SKU..."
                        class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-slate-100 text-xs focus:ring-2 focus:ring-amber-500 outline-none">
                 <button type="submit" class="px-4 py-2 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold rounded-xl cursor-pointer shrink-0">
                     <i class="fa-solid fa-magnifying-glass sm:mr-1"></i><span class="hidden sm:inline">Search</span>
@@ -150,9 +150,14 @@
                 {% endwith %}
                 </a>
 
-                <span class="absolute top-2 left-2 text-[9px] sm:text-[10px] font-extrabold uppercase px-1.5 sm:px-2 py-0.5 rounded-full shadow-sm {% if entry.catalogue.trade_channel == 'b2b' %}bg-indigo-600 text-white{% else %}bg-emerald-600 text-white{% endif %}">
-                    {% if entry.catalogue.trade_channel == 'b2b' %}Merchant{% else %}Seller{% endif %}
-                </span>
+                <div class="absolute top-2 left-2 flex flex-col gap-1">
+                    <span class="text-[9px] sm:text-[10px] font-extrabold uppercase px-1.5 sm:px-2 py-0.5 rounded-full shadow-sm {% if entry.catalogue.trade_channel == 'b2b' %}bg-indigo-600 text-white{% else %}bg-emerald-600 text-white{% endif %}">
+                        {{ entry.supplier_badge|default:"Verified" }}
+                    </span>
+                    {% if entry.discount_pct > 0 %}
+                    <span class="text-[9px] sm:text-[10px] font-black px-1.5 sm:px-2 py-0.5 rounded-full shadow-sm bg-rose-600 text-white w-fit">{{ entry.discount_pct }}% OFF</span>
+                    {% endif %}
+                </div>
                 {% if entry.is_assigned %}
                 <span class="absolute top-7 sm:top-8 left-2 text-[9px] sm:text-[10px] font-extrabold uppercase px-1.5 sm:px-2 py-0.5 rounded-full shadow-sm bg-amber-400 text-slate-950">
                     <i class="fa-solid fa-star"></i> Assigned
@@ -414,3 +419,52 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 </script>
 {% endblock %}
+
+    {% if service_cards %}
+    <div class="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Services in 3-Tier Pincode Order</h2>
+        <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+          {% if service_tier1 %}<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">1. Assigned ({{ service_tier1|length }})</span>{% endif %}
+          {% if service_tier2 %}<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900">2. Local Pincode ({{ service_tier2|length }})</span>{% endif %}
+          {% if service_tier3 %}<span class="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">3. Other Services ({{ service_tier3|length }})</span>{% endif %}
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {% for card in service_cards %}
+        <a href="/api/v1/professional_network/portal/provider/{{ card.service.id }}/" class="block rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm hover:shadow-md transition">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full {% if card.is_assigned and card.is_local %}bg-amber-100 text-amber-900{% elif card.is_local %}bg-emerald-100 text-emerald-900{% else %}bg-slate-100 text-slate-700{% endif %}">
+              {% if card.is_assigned and card.is_local %}1. Assigned in Pincode{% elif card.is_local %}2. Local Pincode{% else %}3. Other Service{% endif %}
+            </span>
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">&#8377;{{ card.service.starting_fee }}</span>
+          </div>
+          <h3 class="font-bold text-sm text-slate-900 dark:text-white line-clamp-1">{{ card.service.skill_title }}</h3>
+          <p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ card.service.service_category.name|default:"Service" }} • {{ card.service.city|default:"India" }} {{ card.service.pincode }}</p>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+<div id="autocompleteDropdown" class="hidden fixed left-1/2 -translate-x-1/2 top-20 w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl z-50 overflow-hidden"></div>
+<script>
+(function(){
+  const inp = document.getElementById("liveSearchInput"), box = document.getElementById("autocompleteDropdown");
+  if(!inp || !box) return;
+  let t = null;
+  inp.addEventListener("input", function(){
+    const q = this.value.trim(); clearTimeout(t);
+    if(q.length < 2){ box.classList.add("hidden"); return; }
+    t = setTimeout(async () => {
+      const pin = ((document.querySelector('input[name="pincode"]') || {}).value || "").trim();
+      const r = await fetch(`{% url 'catalogs:marketplace_autocomplete' %}?q=${encodeURIComponent(q)}&pincode=${encodeURIComponent(pin)}`);
+      const d = await r.json();
+      if(!d.suggestions.length){ box.classList.add("hidden"); return; }
+      box.innerHTML = d.suggestions.map(s => `<a href="${s.url}" class="flex items-center justify-between px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-800"><div><div class="text-sm font-semibold text-slate-900 dark:text-slate-100">${s.title}</div><div class="text-xs text-slate-500">${s.sub}</div></div><span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Tier ${s.tier} • ${s.kind}</span></a>`).join("");
+      box.classList.remove("hidden");
+    }, 180);
+  });
+  document.addEventListener("click", (e) => { if(!e.target.closest("#liveSearchInput") && !e.target.closest("#autocompleteDropdown")) box.classList.add("hidden"); });
+})();
+</script>

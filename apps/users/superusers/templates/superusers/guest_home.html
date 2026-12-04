@@ -1,6 +1,257 @@
 {% extends "base.html" %}
 
-{% block title %}Hybrid Marketplace | Catalogues &amp; Services
+{% block title %}Gronexo | Verified B2B &amp; B2C Catalogues &amp; IndiaMART-Style Services{% endblock %}
+
+{% block body_content %}
+<div class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-3 pb-24 md:pb-8 space-y-5">
+
+    <!-- 1. Live Coupons & Flash Deals Bar (marketing_leads: coupons_discounts) -->
+    {% if active_coupons %}
+    <div class="bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-slate-950 rounded-xl px-4 py-2 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+        <div class="flex items-center gap-2 text-xs font-extrabold">
+            <span class="px-2 py-0.5 rounded-full bg-slate-950 text-amber-400 text-[10px] uppercase tracking-wider">Flash Deals</span>
+            <span>Use promo codes at checkout for instant savings:</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            {% for cp in active_coupons %}
+            <button type="button" onclick="navigator.clipboard?.writeText('{{ cp.code }}'); this.innerText='Copied {{ cp.code }}!';"
+                    class="px-2.5 py-1 rounded-lg bg-white/95 hover:bg-white text-slate-950 text-[11px] font-black border border-slate-900/15 shadow-xs cursor-pointer transition">
+                <i class="fa-solid fa-tag text-orange-600 mr-1"></i>{{ cp.code }} &middot;
+                {% if cp.discount_type == 'percentage' %}{{ cp.discount_value|floatformat:0 }}% OFF{% else %}&#8377;{{ cp.discount_value|floatformat:0 }} OFF{% endif %}
+            </button>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 2. Hero Promo Carousel / Ad Spotlight (marketing_leads: ads_campaigns) -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white p-5 sm:p-7 shadow-lg border border-slate-800 flex flex-col justify-between min-h-[220px]">
+            {% if active_campaigns %}
+            {% with hero=active_campaigns.0 %}
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+                <div class="space-y-2.5 max-w-xl">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black tracking-wider uppercase">{{ hero.badge_text|default:"FEATURED" }}</span>
+                        <span class="text-[11px] text-emerald-400 font-bold"><i class="fa-solid fa-shield-check mr-1"></i>GST Verified &amp; Escrow Protected</span>
+                    </div>
+                    <h1 class="text-xl sm:text-3xl font-black leading-tight tracking-tight">{{ hero.headline|default:hero.campaign_name }}</h1>
+                    <p class="text-xs sm:text-sm text-slate-300">{{ hero.subtitle|default:"Shop direct from Manufacturers, Dealers & Local Sellers across India." }}</p>
+                    <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                        <a href="{{ hero.target_url|default:'/api/v1/catalogs/core_catalogs/marketplace/' }}" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition shadow">
+                            {{ hero.cta_text|default:"Explore Catalogues" }} &rarr;
+                        </a>
+                        <a href="{% url 'users:guest_services' %}" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition">
+                            IndiaMART Services &amp; Quotes
+                        </a>
+                    </div>
+                </div>
+                {% if hero.banner_image_url %}
+                <div class="w-full sm:w-44 h-36 rounded-xl overflow-hidden border border-white/15 bg-white/5 shrink-0 shadow-md">
+                    <img src="{{ hero.banner_image_url }}" alt="{{ hero.campaign_name }}" class="w-full h-full object-cover">
+                </div>
+                {% endif %}
+            </div>
+            {% endwith %}
+            {% else %}
+            <div class="space-y-2.5">
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase">Gronexo Hybrid Commerce</span>
+                <h1 class="text-2xl sm:text-3xl font-black">B2B Wholesale + Retail Catalogues &amp; Verified Services</h1>
+                <p class="text-xs sm:text-sm text-slate-300">Direct from Manufacturers, Distributors &amp; Local Sellers.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Secondary Sponsored Cards + Guest Auth -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between gap-3 shadow-sm">
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400"><i class="fa-solid fa-bolt mr-1"></i>Sponsored Spotlights</span>
+                    <a href="{% url 'common:auth_portal' %}" class="text-xs font-bold text-amber-600 hover:underline">Login / Join Free</a>
+                </div>
+                {% for ad in active_campaigns|slice:"1:3" %}
+                <a href="{{ ad.target_url|default:'#' }}" class="block p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 hover:bg-amber-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[9px] font-black uppercase">{{ ad.badge_text|default:"SPONSORED" }}</span>
+                        <span class="text-[10px] text-slate-400 font-semibold">Ad</span>
+                    </div>
+                    <p class="text-xs font-extrabold text-slate-900 dark:text-white mt-1 line-clamp-1">{{ ad.headline|default:ad.campaign_name }}</p>
+                    <p class="text-[11px] text-slate-500 line-clamp-1">{{ ad.subtitle }}</p>
+                </a>
+                {% empty %}
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs text-slate-500">Create Ad Campaigns to feature your catalogue or service here.</div>
+                {% endfor %}
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <a href="{% url 'common:auth_portal' %}" class="text-center py-2 rounded-xl bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950 text-xs font-black transition">Login to Order</a>
+                <a href="{% url 'common:register' %}" class="text-center py-2 rounded-xl bg-indigo-50 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold border border-indigo-200 dark:border-slate-700">Join Free</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Unified Amazon/Flipkart Search & Filter Bar -->
+    <form method="GET" action="{% url 'users:guest_home' %}" class="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
+        <div class="lg:col-span-4 relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="text" name="q" value="{{ filters.q }}" placeholder="Search catalogues, brands, HSN, SKU..."
+                   class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
+        </div>
+        <div class="lg:col-span-2">
+            <select name="category" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
+                <option value="">All Categories</option>
+                {% for cat_obj in categories %}
+                <option value="{{ cat_obj.pk }}" {% if filters.category == cat_obj.pk|stringformat:"s" %}selected{% endif %}>{{ cat_obj.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="lg:col-span-2">
+            <select name="channel" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
+                <option value="all" {% if filters.channel == "all" %}selected{% endif %}>All (B2C + B2B)</option>
+                <option value="b2c" {% if filters.channel == "b2c" %}selected{% endif %}>Retail (B2C)</option>
+                <option value="b2b" {% if filters.channel == "b2b" %}selected{% endif %}>Wholesale (B2B)</option>
+            </select>
+        </div>
+        <div class="lg:col-span-2">
+            <input type="text" name="pincode" value="{{ filters.pincode }}" maxlength="6" placeholder="Pincode (e.g. 641001)"
+                   class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
+        </div>
+        <div class="lg:col-span-2 flex gap-2">
+            <select name="sort" class="flex-1 px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+                <option value="newest" {% if filters.sort == "newest" %}selected{% endif %}>Newest</option>
+                <option value="price_low" {% if filters.sort == "price_low" %}selected{% endif %}>Price: Low-High</option>
+                <option value="price_high" {% if filters.sort == "price_high" %}selected{% endif %}>Price: High-Low</option>
+            </select>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black cursor-pointer">Go</button>
+        </div>
+    </form>
+
+    <!-- Quick Category Pills -->
+    {% if categories %}
+    <div class="flex items-center gap-2 overflow-x-auto pb-1">
+        <a href="{% url 'users:guest_home' %}" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 {% if not filters.category %}bg-slate-900 text-white dark:bg-amber-400 dark:text-slate-950{% else %}bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800{% endif %}">All</a>
+        {% for c_item in categories %}
+        <a href="?category={{ c_item.pk }}" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 {% if filters.category == c_item.pk|stringformat:'s' %}bg-slate-900 text-white dark:bg-amber-400 dark:text-slate-950{% else %}bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-amber-400{% endif %}">{{ c_item.name }}</a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- 4. Amazon / Flipkart / Meesho / Alibaba Style Catalogue Grid -->
+    <div class="flex items-center justify-between">
+        <h2 class="text-base sm:text-lg font-black text-slate-900 dark:text-white"><i class="fa-solid fa-boxes-stacked text-amber-500 mr-2"></i>Verified Catalogues</h2>
+        <span class="text-xs font-bold text-slate-500">{{ catalogues|length }} listings</span>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
+        {% for cat in catalogues %}
+        <div class="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col justify-between">
+            <div class="relative h-44 bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <a href="{% url 'catalogs:core_catalogs:catalogue_detail' cat.pk %}?qty={{ cat.min_order_quantity|default:1 }}" class="w-full h-full flex items-center justify-center">
+                    {% if cat.primary_media and cat.primary_media.media_url %}
+                    <img src="{{ cat.primary_media.media_url }}" alt="{{ cat.name }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                    {% else %}
+                    <div class="text-slate-400 text-xs font-bold"><i class="fa-solid fa-image text-2xl block text-center mb-1"></i>No Image</div>
+                    {% endif %}
+                </a>
+                <div class="absolute top-2 left-2 flex flex-col gap-1">
+                    {% if cat.discount_pct > 0 %}
+                    <span class="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-black shadow">{{ cat.discount_pct }}% OFF</span>
+                    {% endif %}
+                    <span class="px-2 py-0.5 rounded-md {% if cat.trade_channel == 'b2b' %}bg-indigo-600{% else %}bg-emerald-600{% endif %} text-white text-[9px] font-black uppercase">{{ cat.trade_channel }}</span>
+                </div>
+                {% if cat.sample_available %}
+                <span class="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-white/90 text-slate-900 text-[9px] font-extrabold shadow">Sample OK</span>
+                {% endif %}
+                <button type="button" onclick="open360Modal('{{ cat.name|escapejs }}', '{% for m in cat.medias.all %}{{ m.media_url|escapejs }}{% if not forloop.last %}|{% endif %}{% endfor %}', '{% url 'catalogs:core_catalogs:catalogue_detail' cat.pk %}?qty={{ cat.min_order_quantity|default:1 }}&view=360')" class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-slate-900/90 hover:bg-amber-400 hover:text-slate-950 text-amber-400 text-[10px] font-black shadow cursor-pointer transition"><i class="fa-solid fa-cube mr-0.5"></i> 360&deg; View</button>
+            </div>
+
+            <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between gap-1 text-[10px] text-slate-500 font-bold">
+                        <span class="truncate">{{ cat.brand_name|default:"Verified Brand" }}</span>
+                        <span class="text-amber-500 shrink-0"><i class="fa-solid fa-star"></i> 4.8</span>
+                    </div>
+                    <a href="{% url 'catalogs:core_catalogs:catalogue_detail' cat.pk %}?qty={{ cat.min_order_quantity|default:1 }}" class="block hover:text-amber-600 mt-0.5">
+                        <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white line-clamp-2">{{ cat.name }}</h3>
+                    </a>
+                    <div class="flex flex-wrap items-baseline gap-1.5 mt-1.5">
+                        <span class="text-sm sm:text-base font-black text-slate-900 dark:text-white">&#8377;{{ cat.base_price|floatformat:0 }}</span>
+                        {% if cat.mrp_price and cat.mrp_price > cat.base_price %}
+                        <span class="text-[11px] text-slate-400 line-through">&#8377;{{ cat.mrp_price|floatformat:0 }}</span>
+                        {% endif %}
+                        <span class="text-[10px] text-slate-500">/ {{ cat.unit|default:"unit" }}</span>
+                    </div>
+                    <p class="text-[10px] text-slate-500 mt-1">
+                        MOQ: <strong>{{ cat.min_order_quantity|default:1 }}</strong> &middot;
+                        {% if cat.transport_included %}<span class="text-emerald-600 font-bold">Free Delivery</span>{% else %}<span>+ Delivery</span>{% endif %}
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <a href="{% url 'catalogs:core_catalogs:catalogue_detail' cat.pk %}?qty={{ cat.min_order_quantity|default:1 }}" class="block text-center py-1.5 px-2 rounded-lg bg-slate-900 dark:bg-slate-800 text-white text-[11px] font-bold hover:bg-black">Details</a>
+                    <a href="{% url 'common:auth_portal' %}" class="block text-center py-1.5 px-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-extrabold">Order</a>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500">
+            No catalogues match your filter yet. <a href="{% url 'common:auth_portal' %}" class="text-amber-600 font-bold underline">Login</a> to browse the full marketplace.
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- 5. IndiaMART-Style Services Spotlight -->
+    {% if providers %}
+    <div class="pt-2 space-y-3">
+        <div class="flex items-center justify-between">
+            <h2 class="text-base sm:text-lg font-black text-slate-900 dark:text-white"><i class="fa-solid fa-handshake text-indigo-600 mr-2"></i>IndiaMART-Style Verified Services (Enquiry &amp; Custom Quotes)</h2>
+            <a href="{% url 'users:guest_services' %}" class="text-xs font-extrabold text-indigo-600 hover:underline">All Services &rarr;</a>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {% for prov in providers %}
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between gap-2.5 shadow-sm">
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold">{{ prov.service_category.name|default:"Professional Service" }}</span>
+                        {% if prov.is_verified %}
+                        <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black"><i class="fa-solid fa-shield-check mr-0.5"></i>TrustSEAL</span>
+                        {% endif %}
+                    </div>
+                    <h3 class="text-sm font-extrabold text-slate-900 dark:text-white mt-2">{{ prov.skill_title }}</h3>
+                    <p class="text-[11px] text-slate-500 mt-0.5">{{ prov.experience_years|default:1 }} yrs exp &middot; {{ prov.response_sla|default:"15m Reply" }}</p>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <span class="text-xs font-bold text-slate-600 dark:text-slate-300">
+                        {% if prov.starting_fee %}Indicative: &#8377;{{ prov.starting_fee|floatformat:0 }}+{else}Price on Request{% endif %}
+                    </span>
+                    <a href="{% url 'professional_network:service_provider_detail' prov.pk %}" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold">Get Best Quote</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 6. Instant Callback / Bulk RFQ Lead Capture (marketing_leads: customer_leads) -->
+    <div class="bg-gradient-to-r from-indigo-950 via-slate-900 to-slate-950 text-white rounded-2xl p-5 sm:p-6 shadow-md border border-slate-800">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+            <div class="lg:col-span-5 space-y-1.5">
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-400 text-slate-950 text-[10px] font-black uppercase">Instant Lead &amp; RFQ</span>
+                <h3 class="text-lg sm:text-xl font-black">Tell Us What You Need — Get Best Quotes Fast</h3>
+                <p class="text-xs text-slate-300">Share your bulk catalogue or service requirement and verified Manufacturers, Dealers &amp; Providers will reach out.</p>
+            </div>
+            <form method="POST" action="{% url 'users:guest_home' %}" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="quick_lead">
+                <input type="text" name="full_name" required placeholder="Your Name *" class="px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-xs text-white placeholder-slate-400">
+                <input type="text" name="phone_number" required placeholder="Phone / WhatsApp *" class="px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-xs text-white placeholder-slate-400">
+                <input type="email" name="email" placeholder="Email (Optional)" class="px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-xs text-white placeholder-slate-400">
+                <input type="text" name="notes" required placeholder="Requirement details (Product / Service / Pincode) *" class="sm:col-span-2 px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-xs text-white placeholder-slate-400">
+                <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black cursor-pointer">Request Callback &rarr;</button>
+            </form>
+        </div>
+    </div>
+</div>
+
 <!-- Instant 360 / 3D Preview Modal -->
 <div id="modal360" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-4 space-y-3 border border-slate-200 dark:border-slate-700 shadow-2xl">
@@ -29,7 +280,7 @@ let mUrls = [], mIdx = 0, mRot = 0, mSpin = null, mDrag = false, mX = 0;
 window.open360Modal = function(title, urlsStr, detailUrl) {
     mUrls = (urlsStr || "").split("|").filter(Boolean);
     mIdx = 0; mRot = 0;
-    document.getElementById("modal360Title").textContent = title + " ? 360? / 3D";
+    document.getElementById("modal360Title").textContent = title + " - 360 / 3D";
     document.getElementById("modal360DetailLink").href = detailUrl;
     const img = document.getElementById("modal360Img");
     img.src = mUrls[0] || "";
@@ -79,116 +330,9 @@ document.addEventListener("DOMContentLoaded", function() {
 });
 </script>
 
-{% endblock %}
-
-{% block body_content %}
-<div class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-3 pb-20 md:pb-6 space-y-4">
-
-    <!-- Dual-Engine Hero & Trust Strip -->
-    <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white p-4 sm:p-5 rounded-2xl shadow-sm space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-                <h2 class="text-lg sm:text-2xl font-black tracking-tight">Verified Catalogues &amp; Trusted Services</h2>
-                <p class="text-xs sm:text-sm text-slate-300 mt-0.5">Direct from verified local Sellers &amp; Service Experts ? tailored to your delivery pincode.</p>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-                <a href="{% url 'common:auth_portal' %}" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition">Login to Order</a>
-                <a href="{% url 'common:register' %}" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition">Join Free</a>
-            </div>
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-[11px] font-bold">
-            <div class="flex items-center gap-1.5 bg-white/10 px-2.5 py-1.5 rounded-lg"><i class="fa-solid fa-shield-check text-emerald-400"></i> Verified Suppliers</div>
-            <div class="flex items-center gap-1.5 bg-white/10 px-2.5 py-1.5 rounded-lg"><i class="fa-solid fa-location-dot text-amber-400"></i> Local Pincode Match</div>
-            <div class="flex items-center gap-1.5 bg-white/10 px-2.5 py-1.5 rounded-lg"><i class="fa-solid fa-bolt text-sky-400"></i> Live Availability</div>
-            <div class="flex items-center gap-1.5 bg-white/10 px-2.5 py-1.5 rounded-lg"><i class="fa-solid fa-tags text-rose-400"></i> Direct Best Quotes</div>
-        </div>
-    </div>
-
-    <!-- Search & Filter Bar -->
-    <form method="GET" class="bg-white dark:bg-slate-900 p-3 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
-        <input type="text" name="q" value="{{ filters.q }}" placeholder="Search seller catalogue..." class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-slate-100">
-        <select name="category" class="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-100">
-            <option value=""></option>
-        </select>
-        <input type="text" name="pincode" value="{{ filters.pincode }}" placeholder="Delivery Pincode (e.g. 641652)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-slate-100">
-        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold hover:opacity-90 cursor-pointer">
-            <i class="fa-solid fa-magnifying-glass mr-1"></i> Search
-        </button>
-    </form>
-
-    <!-- 1. Seller Catalogues Grid (2-Col Mobile, 4-Col Desktop) -->
-    <div id="catalogs" class="flex items-center justify-between px-1">
-        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100"><i class="fa-solid fa-boxes-stacked text-amber-500 mr-1.5"></i> Seller Catalogues</h3>
-        <span class="text-xs font-semibold text-slate-500">Showing {{ catalogues|length }}</span>
-    </div>
-
-    <div id="guestCatalogsGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-        {% for cat in catalogues %}
-        <div class="bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md overflow-hidden flex flex-col justify-between transition">
-            <div class="relative bg-gradient-to-br from-slate-100 to-amber-50/60 dark:from-slate-800 dark:to-slate-900 h-36 sm:h-44 group flex items-center justify-center overflow-hidden">
-                <a href="{% url 'catalogs:core_catalogs:catalogue_detail' cat.pk %}?qty={{ cat.min_order_quantity|default:1 }}" class="w-full h-full flex items-center justify-center">
-                {% with media=cat.medias.first %}
-                    {% if media and media.media_url %}
-                    <img src="{{ media.media_url }}" alt="{{ cat.name }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-                    {% else %}
-                    <div class="text-center px-2">
-                        <i class="fa-solid fa-boxes-stacked text-2xl sm:text-4xl text-amber-500/80 mb-1"></i>
-                        <p class="text-[10px] font-bold uppercase text-slate-400 line-clamp-1">{{ cat.category.name|default:"Verified"|truncatechars:20 }}</p>
-                    </div>
-                    {% endif %}
-                {% endwith %}
-                </a>
-                <span class="absolute top-2 left-2 px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase rounded-full bg-emerald-600 text-white shadow-sm">Seller</span>
-                <button type="button" onclick="open360Modal('{{ cat.name|escapejs }}', '{% for m in cat.medias.all %}{{ m.media_url|escapejs }}{% if not forloop.last %}|{% endif %}{% endfor %}', '{% url 'catalogs:core_catalogs:catalogue_detail' cat.pk %}?qty={{ cat.min_order_quantity|default:1 }}&view=360')" class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-slate-900/90 hover:bg-amber-400 hover:text-slate-950 text-amber-400 text-[10px] font-black shadow cursor-pointer transition"><i class="fa-solid fa-cube mr-0.5"></i> 360&deg; View</button>
-            </div>
-
-            <div class="p-2.5 sm:p-4 flex-grow flex flex-col justify-between gap-2">
-                <div>
-                    <div class="flex items-center justify-between gap-1 text-[10px] text-slate-500 mb-0.5">
-                        <span class="font-bold text-indigo-600 dark:text-indigo-400 truncate"><i class="fa-solid fa-circle-check text-emerald-500 mr-0.5"></i>{{ cat.brand_name|default:"Verified" }}</span>
-                        <span class="font-mono">MOQ {{ cat.min_order_quantity|default:1 }}</span>
-                    </div>
-                    <a href="{% url 'catalogs:core_catalogs:catalogue_detail' cat.pk %}?qty={{ cat.min_order_quantity|default:1 }}" class="block hover:text-amber-600">
-                        <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100 line-clamp-2">{{ cat.name }}</h3>
-                    </a>
-                </div>
-                <div class="border-t border-slate-100 dark:border-slate-800 pt-2 space-y-1.5">
-                    <div class="flex items-baseline gap-1.5">
-                        <span class="text-sm sm:text-lg font-black text-slate-900 dark:text-emerald-400">&#8377;{{ cat.base_price }}</span>
-                        {% if cat.mrp_price > cat.base_price %}
-                        <span class="text-[10px] sm:text-xs text-slate-400 line-through">&#8377;{{ cat.mrp_price }}</span>
-                        {% endif %}
-                    </div>
-                    <div class="flex items-center justify-between text-[10px]">
-                        <span class="px-1.5 py-0.5 rounded font-bold {% if cat.transport_included %}bg-emerald-50 text-emerald-700{% else %}bg-amber-50 text-amber-700{% endif %}">
-                            {% if cat.transport_included %}Free Delivery{% else %}+ Delivery{% endif %}
-                        </span>
-                        <span class="text-slate-400 truncate max-w-[80px]">{{ cat.get_delivery_scope_display|default:"All India" }}</span>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
-                        <a href="{% url 'catalogs:core_catalogs:catalogue_detail' cat.pk %}?qty={{ cat.min_order_quantity|default:1 }}" class="block text-center py-1.5 px-2 rounded-lg bg-slate-900 dark:bg-slate-800 text-white text-[11px] font-bold hover:bg-black">
-                            360&deg; &amp; Details
-                        </a>
-                        <a href="{% url 'common:auth_portal' %}" class="block text-center py-1.5 px-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-extrabold">
-                            Order
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-        {% empty %}
-        <div class="col-span-full bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500">
-            No catalogues match your filter yet. <a href="{% url 'common:auth_portal' %}" class="text-amber-600 font-bold underline">Login</a> to browse the full marketplace.
-        </div>
-        {% endfor %}
-    </div>
-
-</div>
-
-<!-- Sticky Mobile Bottom Quick-Bar -->
 <div class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 grid grid-cols-3 text-center text-[11px] font-bold py-2 shadow-lg">
-    <a href="#catalogs" class="text-amber-600 dark:text-amber-400 flex flex-col items-center gap-0.5"><i class="fa-solid fa-boxes-stacked text-sm"></i><span>Catalogs</span></a>
-    <a href="{% url 'users:guest_services' %}" class="text-indigo-600 dark:text-indigo-400 flex flex-col items-center gap-0.5"><i class="fa-solid fa-briefcase text-sm"></i><span>Services</span></a>
+    <a href="{% url 'users:guest_home' %}" class="text-amber-600 flex flex-col items-center gap-0.5"><i class="fa-solid fa-boxes-stacked text-sm"></i><span>Catalogs</span></a>
+    <a href="{% url 'users:guest_services' %}" class="text-slate-600 dark:text-slate-300 flex flex-col items-center gap-0.5"><i class="fa-solid fa-briefcase text-sm"></i><span>Services</span></a>
     <a href="{% url 'common:auth_portal' %}" class="text-slate-700 dark:text-slate-200 flex flex-col items-center gap-0.5"><i class="fa-solid fa-right-to-bracket text-sm"></i><span>Login</span></a>
 </div>
 {% endblock %}
