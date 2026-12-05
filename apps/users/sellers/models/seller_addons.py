@@ -132,3 +132,82 @@ class ProductionBatch(models.Model):
 
     def __str__(self):
         return f"{self.batch_code} (+{self.produced_qty})"
+
+
+
+class SellerPurchaseOrder(models.Model):
+    STATUS_CHOICES = (
+        ('ordered', 'Ordered'),
+        ('received', 'Received & Stocked'),
+    )
+
+    seller = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='seller_purchase_orders')
+    po_number = models.CharField(max_length=50, unique=True)
+    vendor_name = models.CharField(max_length=160)
+    catalogue = models.ForeignKey('core_catalogs.CoreCatalogProfile', on_delete=models.SET_NULL, null=True, blank=True)
+    item_name = models.CharField(max_length=255)
+    quantity = models.PositiveIntegerField(default=1)
+    unit_cost = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    total_cost = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    serial_numbers = models.JSONField(default=list, blank=True)
+    warranty_months = models.PositiveIntegerField(default=12)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='received')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f"{self.po_number} - {self.item_name}"
+
+
+class ServiceJobCard(models.Model):
+    JOB_STATUS = (
+        ('open', 'Open'),
+        ('in_progress', 'In Progress'),
+        ('ready', 'Ready for Delivery'),
+        ('delivered', 'Delivered'),
+    )
+
+    seller = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='service_job_cards')
+    job_number = models.CharField(max_length=50, unique=True)
+    customer_name = models.CharField(max_length=120)
+    customer_phone = models.CharField(max_length=20, blank=True, default='')
+    item_or_serial = models.CharField(max_length=160)
+    issue_description = models.TextField(blank=True, default='')
+    estimated_cost = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    warranty_covered = models.BooleanField(default=False)
+    status = models.CharField(max_length=20, choices=JOB_STATUS, default='open')
+    next_amc_date = models.DateField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f"{self.job_number} - {self.customer_name}"
+
+
+class DropshipOrderForward(models.Model):
+    STATUS_CHOICES = (
+        ('forwarded', 'Forwarded to Merchant'),
+        ('dispatched', 'Dispatched'),
+        ('delivered', 'Delivered'),
+    )
+
+    seller = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='dropship_forwards')
+    reference_code = models.CharField(max_length=50, unique=True)
+    merchant_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='received_dropships')
+    catalogue = models.ForeignKey('core_catalogs.CoreCatalogProfile', on_delete=models.SET_NULL, null=True, blank=True)
+    customer_name = models.CharField(max_length=120)
+    customer_address = models.TextField()
+    quantity = models.PositiveIntegerField(default=1)
+    seller_margin = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='forwarded')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f"{self.reference_code} - {self.customer_name}"

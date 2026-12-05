@@ -38,6 +38,7 @@ def seller_navigation_context(request):
             "color": "amber",
             "sub_apps": sorted([
                 {"title": "BOM ERP & GST Filing", "url": "/api/v1/users/sellers/bom-gst/"},
+                {"title": "Purchase, Job-Card & Dropship", "url": "/api/v1/users/sellers/erp-toolkit/"},
                 {"title": "Smart POS & Khata", "url": "/api/v1/users/sellers/pos-khata/"},
             ], key=lambda x: x["title"]),
         },

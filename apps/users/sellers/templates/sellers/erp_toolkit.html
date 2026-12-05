@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+
+{% block title %}Purchase ERP, Job-Card &amp; Dropship Toolkit | Gronexo{% endblock %}
+
+{% block body_content %}
+<div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+    <div>
+        <h1 class="text-2xl font-black text-slate-900 dark:text-white">Purchase ERP, Service Job-Card &amp; Dropship Toolkit</h1>
+        <p class="text-xs text-slate-500">Serial/IMEI Stock Inward &middot; Warranty/AMC Repairs &middot; Zero-Inventory Dropshipping</p>
+    </div>
+
+    {% if messages %}
+    <div class="space-y-2">
+        {% for message in messages %}
+        <div class="p-3 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+            <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">1. Purchase &amp; Serial/IMEI Inward</h2>
+            <form method="POST" class="space-y-2.5 text-xs">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_po">
+                <input type="text" name="vendor_name" required placeholder="Merchant / Vendor Name" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                <select name="catalogue_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                    <option value="">-- Map to My Catalogue (Optional) --</option>
+                    {% for c in my_catalogues %}
+                    <option value="{{ c.pk }}">{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+                <input type="text" name="item_name" placeholder="Item Name (if unmapped)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="number" name="quantity" value="5" min="1" placeholder="Qty" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                    <input type="number" step="0.01" name="unit_cost" value="0" placeholder="Unit Cost" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                </div>
+                <textarea name="serials_text" rows="2" placeholder="Serial / IMEI Numbers (comma or newline)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="number" name="warranty_months" value="12" placeholder="Warranty (Months)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                    <select name="status" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                        <option value="received">Received &amp; Stocked</option>
+                        <option value="ordered">Ordered Only</option>
+                    </select>
+                </div>
+                <button type="submit" class="w-full py-2 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-bold cursor-pointer">Save Purchase Order</button>
+            </form>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+            <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">2. Service, Repair &amp; Job-Card</h2>
+            <form method="POST" class="space-y-2.5 text-xs">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_job">
+                <input type="text" name="customer_name" required placeholder="Customer Name" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                <input type="text" name="customer_phone" placeholder="Phone / WhatsApp" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                <input type="text" name="item_or_serial" required placeholder="Product / Serial / IMEI" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                <textarea name="issue_description" rows="2" placeholder="Repair Issue / Spare Parts" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+                <div class="grid grid-cols-2 gap-2 items-center">
+                    <input type="number" step="0.01" name="estimated_cost" value="0" placeholder="Est. Cost" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                    <label class="inline-flex items-center gap-1.5 font-bold"><input type="checkbox" name="warranty_covered"> Under Warranty</label>
+                </div>
+                <div>
+                    <label class="block text-[11px] text-slate-500 mb-1">Next AMC Renewal Date (Optional)</label>
+                    <input type="date" name="next_amc_date" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                </div>
+                <button type="submit" class="w-full py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Create Job-Card</button>
+            </form>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+            <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">3. Dropship Forward (Zero Stock)</h2>
+            <form method="POST" class="space-y-2.5 text-xs">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_dropship">
+                <select name="catalogue_id" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                    <option value="">-- Select Merchant B2B Catalogue --</option>
+                    {% for c in b2b_catalogues %}
+                    <option value="{{ c.pk }}">{{ c.name }} (&#8377;{{ c.base_price }})</option>
+                    {% endfor %}
+                </select>
+                <input type="text" name="customer_name" required placeholder="End Customer Name" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                <textarea name="customer_address" rows="2" required placeholder="Customer Delivery Address &amp; Pincode" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="number" name="quantity" value="1" min="1" placeholder="Qty" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                    <input type="number" step="0.01" name="seller_margin" value="0" placeholder="My Margin (Rs.)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                </div>
+                <button type="submit" class="w-full py-2 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">Forward to Merchant</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 text-xs">
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2">
+            <h3 class="font-extrabold text-sm">Purchase Orders ({{ purchase_orders|length }})</h3>
+            {% for po in purchase_orders %}
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+                <p class="font-bold">{{ po.po_number }} &middot; {{ po.item_name }} (x{{ po.quantity }})</p>
+                <p class="text-slate-500">{{ po.vendor_name }} &middot; &#8377;{{ po.total_cost }} &middot; {{ po.get_status_display }}</p>
+            </div>
+            {% empty %}<p class="text-slate-400">No purchase orders yet.</p>{% endfor %}
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2">
+            <h3 class="font-extrabold text-sm">Service Job-Cards ({{ job_cards|length }})</h3>
+            {% for j in job_cards %}
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-1.5">
+                <p class="font-bold">{{ j.job_number }} &middot; {{ j.customer_name }}</p>
+                <p class="text-slate-500">{{ j.item_or_serial }} &middot; &#8377;{{ j.estimated_cost }}</p>
+                <form method="POST" class="flex items-center gap-1.5 m-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="update_job_status">
+                    <input type="hidden" name="job_id" value="{{ j.pk }}">
+                    <select name="status" class="px-2 py-0.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+                        <option value="open" {% if j.status == 'open' %}selected{% endif %}>Open</option>
+                        <option value="in_progress" {% if j.status == 'in_progress' %}selected{% endif %}>In Progress</option>
+                        <option value="ready" {% if j.status == 'ready' %}selected{% endif %}>Ready</option>
+                        <option value="delivered" {% if j.status == 'delivered' %}selected{% endif %}>Delivered</option>
+                    </select>
+                    <button type="submit" class="px-2 py-0.5 bg-indigo-600 text-white font-bold rounded cursor-pointer">Update</button>
+                </form>
+            </div>
+            {% empty %}<p class="text-slate-400">No job cards yet.</p>{% endfor %}
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2">
+            <h3 class="font-extrabold text-sm">Dropship Forwards ({{ dropships|length }})</h3>
+            {% for ds in dropships %}
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+                <p class="font-bold">{{ ds.reference_code }} &middot; {{ ds.customer_name }} (x{{ ds.quantity }})</p>
+                <p class="text-slate-500">{{ ds.catalogue.name|default:"Catalogue" }} &middot; Margin &#8377;{{ ds.seller_margin }} &middot; {{ ds.get_status_display }}</p>
+            </div>
+            {% empty %}<p class="text-slate-400">No dropship forwards yet.</p>{% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
