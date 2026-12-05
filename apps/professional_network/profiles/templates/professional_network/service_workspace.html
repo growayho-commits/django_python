@@ -49,7 +49,95 @@
         </form>
     </div>
 
+        {% if request.user.is_superuser or can_approve %}
+    {% if pending_business_schedules or pending_service_schedules %}
+    <div class="bg-amber-50/70 dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-amber-200 dark:border-amber-800 space-y-4">
+        <h3 class="text-lg font-extrabold text-amber-900 dark:text-amber-300">Pending Schedule &amp; Holiday Approvals (Superuser / Executive)</h3>
+        {% for bs in pending_business_schedules %}
+        <div class="p-4 rounded-xl bg-white dark:bg-slate-800 border border-amber-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div>
+                <p class="font-bold text-sm">Store/Business Schedule: {{ bs.user.email }}</p>
+                <p class="text-slate-500">Hours: {{ bs.working_hours }} | Break: {{ bs.break_hours|default:"-" }} | Off: {{ bs.weekly_off_days|default:"-" }}</p>
+                <p class="text-slate-500">Leave: {{ bs.leave_from|default:"-" }} to {{ bs.leave_to|default:"-" }} ({{ bs.leave_reason|default:"-" }}) | Cutoff: {{ bs.dispatch_cutoff_time|default:"-" }}</p>
+                {% if bs.holiday_list %}<p class="text-slate-500">Holidays: {{ bs.holiday_list|join:", " }}</p>{% endif %}
+            </div>
+            <form method="POST" class="flex flex-wrap items-center gap-2 m-0">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="moderate_business_schedule">
+                <input type="hidden" name="schedule_id" value="{{ bs.pk }}">
+                <input type="text" name="admin_remarks" placeholder="Remarks (optional)" class="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <button type="submit" name="approval_status" value="approved" class="px-3 py-1 bg-emerald-600 text-white font-bold rounded-lg cursor-pointer">Approve</button>
+                <button type="submit" name="approval_status" value="rejected" class="px-3 py-1 bg-rose-600 text-white font-bold rounded-lg cursor-pointer">Reject</button>
+            </form>
+        </div>
+        {% endfor %}
+        {% for pa in pending_service_schedules %}
+        <div class="p-4 rounded-xl bg-white dark:bg-slate-800 border border-amber-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div>
+                <p class="font-bold text-sm">Service Schedule: {{ pa.profile.skill_title }} ({{ pa.profile.user.email }})</p>
+                <p class="text-slate-500">Hours: {{ pa.working_hours }} | Break: {{ pa.break_hours|default:"-" }} | Off: {{ pa.weekly_off_days|default:"-" }} | Slot: {{ pa.slot_duration_mins }}m</p>
+                <p class="text-slate-500">Leave: {{ pa.leave_from|default:"-" }} to {{ pa.leave_to|default:"-" }} ({{ pa.leave_reason|default:"-" }})</p>
+                {% if pa.holiday_list %}<p class="text-slate-500">Holidays: {{ pa.holiday_list|join:", " }}</p>{% endif %}
+            </div>
+            <form method="POST" class="flex flex-wrap items-center gap-2 m-0">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="moderate_availability">
+                <input type="hidden" name="availability_id" value="{{ pa.pk }}">
+                <input type="text" name="admin_remarks" placeholder="Remarks (optional)" class="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+                <button type="submit" name="approval_status" value="approved" class="px-3 py-1 bg-emerald-600 text-white font-bold rounded-lg cursor-pointer">Approve</button>
+                <button type="submit" name="approval_status" value="rejected" class="px-3 py-1 bg-rose-600 text-white font-bold rounded-lg cursor-pointer">Reject</button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endif %}
+
     <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h3 class="text-lg font-bold">Store / Business Timing, Leave &amp; Holiday List</h3>
+                <p class="text-xs text-slate-500">For Merchants &amp; Sellers (Requires Superuser Approval)</p>
+            </div>
+            {% if business_schedule %}
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase {% if business_schedule.approval_status == 'approved' %}bg-emerald-100 text-emerald-700{% elif business_schedule.approval_status == 'rejected' %}bg-rose-100 text-rose-700{% else %}bg-amber-100 text-amber-800{% endif %}">
+                {{ business_schedule.get_approval_status_display }}
+            </span>
+            {% endif %}
+        </div>
+        <form method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_business_schedule">
+            <div class="md:col-span-3 flex flex-wrap gap-4">
+                <label class="inline-flex items-center gap-1.5 font-bold"><input type="checkbox" name="is_open" {% if not business_schedule or business_schedule.is_open %}checked{% endif %}> Store Open</label>
+                <label class="inline-flex items-center gap-1.5 font-bold"><input type="checkbox" name="is_on_leave" {% if business_schedule.is_on_leave %}checked{% endif %}> On Leave</label>
+                <label class="inline-flex items-center gap-1.5 font-bold"><input type="checkbox" name="is_emergency_24x7" {% if business_schedule.is_emergency_24x7 %}checked{% endif %}> 24x7 Emergency Support</label>
+            </div>
+            <input type="text" name="working_hours" value="{{ business_schedule.working_hours|default:'9:00 AM - 8:00 PM' }}" placeholder="Working Hours (e.g. 9:00 AM - 8:00 PM)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <input type="text" name="break_hours" value="{{ business_schedule.break_hours|default:'' }}" placeholder="Break Hours (e.g. 1:00 PM - 2:00 PM)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <input type="text" name="weekly_off_days" value="{{ business_schedule.weekly_off_days|default:'Sunday' }}" placeholder="Weekly Off (e.g. Sunday)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <div>
+                <label class="block text-[11px] text-slate-500 mb-1">Leave From Date</label>
+                <input type="date" name="leave_from" value="{{ business_schedule.leave_from|date:'Y-m-d' }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            </div>
+            <div>
+                <label class="block text-[11px] text-slate-500 mb-1">Leave To Date</label>
+                <input type="date" name="leave_to" value="{{ business_schedule.leave_to|date:'Y-m-d' }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            </div>
+            <div>
+                <label class="block text-[11px] text-slate-500 mb-1">Same-Day Dispatch Cutoff</label>
+                <input type="text" name="dispatch_cutoff_time" value="{{ business_schedule.dispatch_cutoff_time|default:'' }}" placeholder="e.g. 4:00 PM Same-Day" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            </div>
+            <input type="text" name="leave_reason" value="{{ business_schedule.leave_reason|default:'' }}" placeholder="Leave Reason (Optional)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <input type="text" name="holiday_list_text" value="{{ business_schedule.holiday_list|join:', ' }}" placeholder="Holiday List (comma separated, e.g. 2026-01-14 Pongal, 2026-01-26 Republic Day)" class="md:col-span-2 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <textarea name="auto_reply_notice" rows="2" placeholder="Auto-Reply Notice when on leave or holiday..." class="md:col-span-3 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">{{ business_schedule.auto_reply_notice|default:'' }}</textarea>
+            <div class="md:col-span-3">
+                <button type="submit" class="px-5 py-2 bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-bold rounded-xl cursor-pointer">Submit Store Schedule for Approval</button>
+            </div>
+        </form>
+    </div>
+
+<div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
         <h3 class="text-lg font-bold">My Services &amp; Availability ({{ my_services|length }})</h3>
         {% for s in my_services %}
         <div class="p-4 rounded-xl border border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs">
@@ -57,14 +145,34 @@
                 <p class="font-bold text-sm">{{ s.skill_title }} <span class="uppercase px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 ml-1">{{ s.get_approval_status_display }}</span></p>
                 <p class="text-slate-400">{{ s.get_delivery_scope_display }} &middot; Starting &#8377;{{ s.starting_fee }}</p>
             </div>
-            <form method="POST" class="flex flex-wrap items-center gap-3 m-0">
+            <form method="POST" class="w-full space-y-2 m-0 mt-2">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="update_availability">
                 <input type="hidden" name="profile_id" value="{{ s.pk }}">
-                <label class="inline-flex items-center gap-1 font-bold"><input type="checkbox" name="is_available" {% if s.availability.is_available %}checked{% endif %}> Available</label>
-                <label class="inline-flex items-center gap-1 font-bold"><input type="checkbox" name="is_on_leave" {% if s.availability.is_on_leave %}checked{% endif %}> On Leave</label>
-                <input type="text" name="working_hours" value="{{ s.availability.working_hours|default:'9:00 AM - 6:00 PM' }}" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <button type="submit" class="px-3 py-1 bg-indigo-600 text-white font-bold rounded-lg cursor-pointer">Save</button>
+                <div class="flex flex-wrap items-center gap-3">
+                    <label class="inline-flex items-center gap-1 font-bold"><input type="checkbox" name="is_available" {% if s.availability.is_available %}checked{% endif %}> Available</label>
+                    <label class="inline-flex items-center gap-1 font-bold"><input type="checkbox" name="is_on_leave" {% if s.availability.is_on_leave %}checked{% endif %}> On Leave</label>
+                    <label class="inline-flex items-center gap-1 font-bold"><input type="checkbox" name="is_emergency_24x7" {% if s.availability.is_emergency_24x7 %}checked{% endif %}> 24x7</label>
+                    <input type="text" name="working_hours" value="{{ s.availability.working_hours|default:'9:00 AM - 6:00 PM' }}" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                    {% if s.availability %}
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {% if s.availability.approval_status == 'approved' %}bg-emerald-100 text-emerald-700{% elif s.availability.approval_status == 'rejected' %}bg-rose-100 text-rose-700{% else %}bg-amber-100 text-amber-800{% endif %}">Schedule: {{ s.availability.get_approval_status_display }}</span>
+                    {% endif %}
+                    <button type="submit" class="px-3 py-1 bg-indigo-600 text-white font-bold rounded-lg cursor-pointer">Save &amp; Submit</button>
+                </div>
+                <details class="rounded-lg bg-slate-50 dark:bg-slate-800/50 p-2.5 border border-slate-200 dark:border-slate-700">
+                    <summary class="cursor-pointer font-semibold text-slate-700 dark:text-slate-300">Advanced Timing, Break, Leave Dates &amp; Holiday List</summary>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
+                        <input type="text" name="break_hours" value="{{ s.availability.break_hours|default:'' }}" placeholder="Break (1:00 PM - 2:00 PM)" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                        <input type="text" name="weekly_off_days" value="{{ s.availability.weekly_off_days|default:'Sunday' }}" placeholder="Weekly Off (Sunday)" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                        <input type="number" name="slot_duration_mins" value="{{ s.availability.slot_duration_mins|default:60 }}" placeholder="Slot Mins (60)" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                        <input type="date" name="leave_from" value="{{ s.availability.leave_from|date:'Y-m-d' }}" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                        <input type="date" name="leave_to" value="{{ s.availability.leave_to|date:'Y-m-d' }}" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                        <input type="text" name="cutoff_time" value="{{ s.availability.cutoff_time|default:'' }}" placeholder="Cutoff (4:00 PM)" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                        <input type="text" name="leave_reason" value="{{ s.availability.leave_reason|default:'' }}" placeholder="Leave Reason" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                        <input type="text" name="holiday_list_text" value="{{ s.availability.holiday_list|join:', ' }}" placeholder="Holidays (2026-01-14 Pongal, ...)" class="sm:col-span-2 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                        <input type="text" name="auto_reply_notice" value="{{ s.availability.auto_reply_notice|default:'' }}" placeholder="Auto-reply notice when on leave/holiday" class="sm:col-span-3 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                    </div>
+                </details>
             </form>
         </div>
         {% empty %}

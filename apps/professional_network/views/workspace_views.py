@@ -6,7 +6,9 @@ from apps.common.services.approval_workflow_service import ApprovalWorkflowServi
 from apps.professional_network.profiles.models.skill_profile import ProfessionalProfile, SERVICE_SCOPE_CHOICES
 from apps.professional_network.selectors.portal_selectors import ServicePortalSelector
 from apps.professional_network.services.portal_services import ServicePortalService
+from apps.professional_network.profiles.models.availability import ProviderAvailability
 from apps.professional_network.views.directory_views import _can_approve_services
+from apps.users.superusers.models.business_profile import BusinessSchedule
 
 
 @login_required
@@ -71,13 +73,59 @@ def service_workspace_view(request):
 
         elif action == "update_availability":
             prof = ServicePortalSelector.get_profile_detail(request.POST.get("profile_id"))
-            ServicePortalService.toggle_availability(
+            avail = ServicePortalService.toggle_availability(
                 request.user, prof.pk,
                 bool(request.POST.get("is_available")),
                 bool(request.POST.get("is_on_leave")),
                 request.POST.get("working_hours", "9:00 AM - 6:00 PM").strip(),
+                break_hours=request.POST.get("break_hours", "").strip(),
+                weekly_off_days=request.POST.get("weekly_off_days", "Sunday").strip(),
+                leave_from=request.POST.get("leave_from") or None,
+                leave_to=request.POST.get("leave_to") or None,
+                leave_reason=request.POST.get("leave_reason", "").strip(),
+                holiday_list_text=request.POST.get("holiday_list_text", "").strip(),
+                cutoff_time=request.POST.get("cutoff_time", "").strip(),
+                slot_duration_mins=request.POST.get("slot_duration_mins") or 60,
+                is_emergency_24x7=bool(request.POST.get("is_emergency_24x7")),
+                auto_reply_notice=request.POST.get("auto_reply_notice", "").strip(),
             )
-            messages.success(request, f"Availability updated for '{prof.skill_title}'.")
+            messages.success(request, f"Schedule updated for '{prof.skill_title}' ({avail.get_approval_status_display()}).")
+
+        elif action == "moderate_availability" and (request.user.is_superuser or can_approve):
+            new_status = request.POST.get("approval_status")
+            if new_status in {"approved", "rejected", "pending"}:
+                avail = ServicePortalService.moderate_availability(
+                    request.POST.get("availability_id"), new_status, request.user, request.POST.get("admin_remarks", "").strip()
+                )
+                messages.success(request, f"Service schedule for '{avail.profile.skill_title}' marked {avail.get_approval_status_display()}.")
+
+        elif action == "update_business_schedule":
+            sched, _ = BusinessSchedule.objects.get_or_create(user=request.user)
+            sched.is_open = bool(request.POST.get("is_open"))
+            sched.is_on_leave = bool(request.POST.get("is_on_leave"))
+            sched.working_hours = request.POST.get("working_hours", "9:00 AM - 8:00 PM").strip() or "9:00 AM - 8:00 PM"
+            sched.break_hours = request.POST.get("break_hours", "").strip()
+            sched.weekly_off_days = request.POST.get("weekly_off_days", "Sunday").strip()
+            sched.leave_from = request.POST.get("leave_from") or None
+            sched.leave_to = request.POST.get("leave_to") or None
+            sched.leave_reason = request.POST.get("leave_reason", "").strip()
+            sched.holiday_list = ServicePortalService._parse_holidays(request.POST.get("holiday_list_text", ""))
+            sched.dispatch_cutoff_time = request.POST.get("dispatch_cutoff_time", "").strip()
+            sched.is_emergency_24x7 = bool(request.POST.get("is_emergency_24x7"))
+            sched.auto_reply_notice = request.POST.get("auto_reply_notice", "").strip()
+            sched.approval_status = "approved" if request.user.is_superuser else "pending"
+            sched.save()
+            messages.success(request, f"Business schedule saved ({sched.get_approval_status_display()}).")
+
+        elif action == "moderate_business_schedule" and (request.user.is_superuser or can_approve):
+            new_status = request.POST.get("approval_status")
+            if new_status in {"approved", "rejected", "pending"}:
+                sched = get_object_or_404(BusinessSchedule, pk=request.POST.get("schedule_id"))
+                sched.approval_status = new_status
+                sched.reviewed_by = request.user
+                sched.admin_remarks = request.POST.get("admin_remarks", "").strip()
+                sched.save()
+                messages.success(request, f"Business schedule for {sched.user.email} marked {sched.get_approval_status_display()}.")
 
         elif action == "moderate_provider" and can_approve:
             new_status = request.POST.get("approval_status")
@@ -100,7 +148,13 @@ def service_workspace_view(request):
     my_services, received_enquiries, all_services = ServicePortalSelector.get_workspace_data(request.user, can_approve)
     my_services = ApprovalWorkflowService.attach_threads(my_services)
     all_services = ApprovalWorkflowService.attach_threads(all_services)
+    business_schedule = BusinessSchedule.objects.filter(user=request.user).first()
+    pending_service_schedules = ProviderAvailability.objects.filter(approval_status="pending").select_related("profile", "profile__user") if (request.user.is_superuser or can_approve) else []
+    pending_business_schedules = BusinessSchedule.objects.filter(approval_status="pending").select_related("user") if (request.user.is_superuser or can_approve) else []
     return render(request, "professional_network/service_workspace.html", {
+        "business_schedule": business_schedule,
+        "pending_service_schedules": pending_service_schedules,
+        "pending_business_schedules": pending_business_schedules,
         "can_approve": can_approve,
         "my_services": my_services,
         "received_enquiries": received_enquiries,

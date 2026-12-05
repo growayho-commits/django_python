@@ -35,3 +35,40 @@ class BusinessProfile(models.Model):
 
     def __str__(self):
         return f"Business: {self.company_name} (Owner: {self.user.email})"
+
+
+
+class BusinessSchedule(models.Model):
+    APPROVAL_CHOICES = [
+        ('pending', 'Pending Superuser Approval'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+    ]
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='business_schedule')
+    is_open = models.BooleanField(default=True)
+    is_on_leave = models.BooleanField(default=False)
+    working_hours = models.CharField(max_length=100, default="9:00 AM - 8:00 PM")
+    break_hours = models.CharField(max_length=100, blank=True, default="")
+    weekly_off_days = models.CharField(max_length=120, blank=True, default="Sunday")
+    leave_from = models.DateField(blank=True, null=True)
+    leave_to = models.DateField(blank=True, null=True)
+    leave_reason = models.CharField(max_length=255, blank=True, default="")
+    holiday_list = models.JSONField(default=list, blank=True)
+    dispatch_cutoff_time = models.CharField(max_length=60, blank=True, default="")
+    is_emergency_24x7 = models.BooleanField(default=False)
+    auto_reply_notice = models.TextField(blank=True, default="")
+
+    approval_status = models.CharField(max_length=20, choices=APPROVAL_CHOICES, default='pending')
+    admin_remarks = models.TextField(blank=True, default="")
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='reviewed_business_schedules',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Schedule: {self.user.email} ({self.approval_status})"

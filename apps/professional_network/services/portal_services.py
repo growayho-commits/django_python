@@ -120,14 +120,54 @@ class ServicePortalService:
         return prof
 
     @staticmethod
-    def toggle_availability(user, profile_id, is_available, is_on_leave, working_hours):
+    def _parse_holidays(raw_text):
+        items = []
+        for line in (raw_text or "").replace(",", "\n").splitlines():
+            line = line.strip()
+            if line:
+                items.append(line)
+        return items
+
+    @staticmethod
+    def toggle_availability(
+        user, profile_id, is_available, is_on_leave, working_hours,
+        break_hours="", weekly_off_days="Sunday", leave_from=None, leave_to=None,
+        leave_reason="", holiday_list_text="", cutoff_time="", slot_duration_mins=60,
+        is_emergency_24x7=False, auto_reply_notice="",
+    ):
         prof = get_object_or_404(ProfessionalProfile, pk=profile_id, user=user)
         avail, _ = ProviderAvailability.objects.get_or_create(profile=prof)
         avail.is_available = is_available
         avail.is_on_leave = is_on_leave
         if working_hours:
             avail.working_hours = working_hours
+        avail.break_hours = break_hours
+        avail.weekly_off_days = weekly_off_days
+        avail.leave_from = leave_from or None
+        avail.leave_to = leave_to or None
+        avail.leave_reason = leave_reason
+        avail.holiday_list = ServicePortalService._parse_holidays(holiday_list_text)
+        avail.cutoff_time = cutoff_time
+        avail.slot_duration_mins = max(10, int(slot_duration_mins or 60))
+        avail.is_emergency_24x7 = is_emergency_24x7
+        avail.auto_reply_notice = auto_reply_notice
+        avail.approval_status = "approved" if user.is_superuser else "pending"
         avail.save()
+        return avail
+
+    @staticmethod
+    def moderate_availability(availability_id, new_status, reviewer, remarks=""):
+        avail = get_object_or_404(ProviderAvailability, pk=availability_id)
+        avail.approval_status = new_status
+        avail.reviewed_by = reviewer
+        if remarks:
+            avail.admin_remarks = remarks
+        avail.save()
+        PushNotificationProfile.objects.create(
+            user=avail.profile.user,
+            title=f"Service Schedule {new_status.title()}",
+            message=f"Your timing/leave/holiday update for '{avail.profile.skill_title}' was {new_status}.",
+        )
         return avail
 
     @staticmethod
