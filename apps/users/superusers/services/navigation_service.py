@@ -8,6 +8,12 @@ from apps.users.superusers.services.menu_registry import (
 )
 
 
+def _with_sub_apps(base_module, extra_apps):
+    mod = dict(base_module)
+    mod["sub_apps"] = sorted(list(base_module["sub_apps"]) + extra_apps, key=lambda x: x["title"])
+    return mod
+
+
 def build_enterprise_modules(user, current_role: str) -> list[dict]:
     common_user_sub_apps = get_common_user_sub_apps()
     base = get_base_modules()
@@ -67,37 +73,20 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
             {"title": "Catalogue Wishlist", "url": "/api/v1/catalogs/core_catalogs/wishlist/"},
             {"title": "Catalogue Workspace (Manage)", "url": "/api/v1/catalogs/core_catalogs/workspace/"},
             {"title": "Categories", "url": "/api/v1/catalogs/core_catalogs/categories/"},
+            {"title": "Mini-Manufacturing BOM & Batches", "url": "/api/v1/users/sellers/bom-gst/"},
+            {"title": "Purchase & Dropship ERP", "url": "/api/v1/users/sellers/erp-toolkit/"},
+            {"title": "Smart POS & Billing", "url": "/api/v1/users/sellers/pos-khata/"},
         ], key=lambda x: x["title"])
-        seller_finances_module = dict(base["finances"])
-        seller_finances_module["sub_apps"] = sorted(
-            list(base["finances"]["sub_apps"]) + [
-                {"title": "Smart POS & Khata", "url": "/api/v1/users/sellers/pos-khata/"},
-                {"title": "BOM ERP & GST Filing", "url": "/api/v1/users/sellers/bom-gst/"},
-            ],
-            key=lambda x: x["title"],
-        )
-        seller_logistics_module = dict(base["logistics"])
-        seller_logistics_module["sub_apps"] = sorted(
-            list(base["logistics"]["sub_apps"]) + [
-                {"title": "Purchase, Job-Card & Dropship", "url": "/api/v1/users/sellers/erp-toolkit/"},
-            ],
-            key=lambda x: x["title"],
-        )
-        seller_addons_module = {
-            "id": "subSellerAddons",
-            "name": "Seller ERP & POS Add-ons",
-            "short_name": "POS & ERP",
-            "icon": "fa-cash-register",
-            "color": "amber",
-            "sub_apps": sorted([
-                {"title": "Smart POS & Khata", "url": "/api/v1/users/sellers/pos-khata/"},
-                {"title": "BOM ERP & GST Filing", "url": "/api/v1/users/sellers/bom-gst/"},
-                {"title": "Purchase, Job-Card & Dropship", "url": "/api/v1/users/sellers/erp-toolkit/"},
-            ], key=lambda x: x["title"]),
-        }
+        seller_finances_module = _with_sub_apps(base["finances"], [
+            {"title": "Accounts & Credit Khata", "url": "/api/v1/users/sellers/pos-khata/"},
+            {"title": "GST Filing & Tax Reports", "url": "/api/v1/users/sellers/bom-gst/"},
+        ])
+        seller_professional_module = _with_sub_apps(base["professional"], [
+            {"title": "Service & Repair Job-Card", "url": "/api/v1/users/sellers/erp-toolkit/"},
+        ])
         enterprise_modules = [
-            seller_catalog_module, seller_addons_module, base["support"], seller_finances_module, seller_logistics_module,
-            base["marketing"], base["professional"],
+            seller_catalog_module, base["support"], seller_finances_module, base["logistics"],
+            base["marketing"], seller_professional_module,
             build_users_module(
                 "Seller", "Active", "Profile, Network Tree & Seller Portal",
                 "/api/v1/users/sellers/overview/", users_sub_apps,

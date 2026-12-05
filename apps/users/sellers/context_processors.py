@@ -31,18 +31,6 @@ def seller_navigation_context(request):
             ], key=lambda x: x["title"]),
         },
         {
-            "id": "subSellerAddons",
-            "name": "Seller ERP & POS Add-ons",
-            "short_name": "POS & ERP",
-            "icon": "fa-cash-register",
-            "color": "amber",
-            "sub_apps": sorted([
-                {"title": "BOM ERP & GST Filing", "url": "/api/v1/users/sellers/bom-gst/"},
-                {"title": "Purchase, Job-Card & Dropship", "url": "/api/v1/users/sellers/erp-toolkit/"},
-                {"title": "Smart POS & Khata", "url": "/api/v1/users/sellers/pos-khata/"},
-            ], key=lambda x: x["title"]),
-        },
-        {
             "id": "subSupport",
             "name": "Customer Support",
             "short_name": "Support",
