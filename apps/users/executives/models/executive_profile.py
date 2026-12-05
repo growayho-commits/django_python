@@ -7,6 +7,12 @@ class ExecutiveProfile(models.Model):
         ('field_officer', 'Field Officer'),
         ('marketing_promoter', 'Marketing Promoter'),
         ('support_lead', 'Support Lead'),
+        ('staff_employee', 'Platform Staff Employee'),
+        ('service_provider', 'Standalone Service Provider'),
+        ('department_head', 'Department Head'),
+        ('logistics_officer', 'Logistics Officer'),
+        ('finance_officer', 'Finance Officer'),
+        ('catalog_moderator', 'Catalog Moderator'),
     )
 
     ACTIVITY_CHOICES = (
@@ -15,6 +21,10 @@ class ExecutiveProfile(models.Model):
         ('accounts', 'Accounts & Finance Activities'),
         ('onboarding', 'Vendor Onboarding'),
         ('inspections', 'Field Inspections'),
+        ('catalogs', 'Catalog Moderation'),
+        ('professional_network', 'Professional Network Approvals'),
+        ('customer_supports', 'Customer Support'),
+        ('systems', 'Systems & Audits'),
     )
 
     user = models.OneToOneField(

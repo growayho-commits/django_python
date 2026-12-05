@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.users.superusers.forms.role_forms import RoleUpgradeRequestForm
 from apps.users.superusers.models import RoleUpgradeRequest
-from apps.users.superusers.models.role_upgrade_request import SUB_ROLE_OPTIONS
+from apps.users.superusers.models.role_upgrade_request import SUB_ROLE_OPTIONS, WAY_OF_WORKING_OPTIONS
 from apps.users.superusers.selectors.portal_selectors import SuperuserPortalSelector
 from apps.users.superusers.services.role_request_service import RoleUpgradeRequestService, get_user_current_role
 from apps.users.superusers.views.superuser_views import get_user_dashboard_url
@@ -37,10 +37,11 @@ def submit_role_request_view(request):
                     messages.error(request, "Please enter a message or attach a file.")
             return redirect("users:submit_role_request")
 
-        form = RoleUpgradeRequestForm(request.POST)
+        form = RoleUpgradeRequestForm(request.POST, request.FILES)
         if form.is_valid():
             role_req = form.save(commit=False)
             role_req.sub_roles = request.POST.getlist("sub_roles")
+            role_req.ways_of_working = request.POST.getlist("ways_of_working")
             if role_req.requested_role in excluded_roles:
                 messages.error(request, "You already have an active request or already hold this role.")
             else:
@@ -67,4 +68,5 @@ def submit_role_request_view(request):
         "current_role": current_role,
         "dashboard_url": get_user_dashboard_url(user),
         "sub_role_options_json": json.dumps(SUB_ROLE_OPTIONS),
+        "way_of_working_options": WAY_OF_WORKING_OPTIONS,
     })

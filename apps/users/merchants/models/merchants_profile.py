@@ -6,6 +6,23 @@ class MerchantProfile(models.Model):
     MERCHANT_TYPES = (
         ('distributor', 'Distributor'),
         ('retail_merchant', 'Retail Merchant'),
+        ('manufacturer', 'Manufacturer'),
+        ('oem_odm', 'OEM / ODM (Contract Manufacturer)'),
+        ('white_label', 'White-Label / Private-Label Maker'),
+        ('job_worker', 'Job Worker / Toll Manufacturer'),
+        ('raw_material_vendor', 'Raw Material / Component Vendor'),
+        ('scrap_recycler', 'Scrap & Recycling Vendor'),
+        ('exporter', 'Merchant Exporter'),
+        ('importer', 'Importer / National Distributor'),
+        ('trading_house', 'Trading House / EMC'),
+        ('sez_ftz_operator', 'SEZ / FTZ Operator'),
+        ('ship_chandler', 'Ship Chandler'),
+        ('master_franchisee', 'Master Franchisee'),
+        ('super_stockist', 'Super Stockist'),
+        ('wholesaler', 'Wholesaler / Cash & Carry'),
+        ('cnf_agent', 'C&F Agent'),
+        ('csa_agent', 'CSA (Consignment Sales Agent)'),
+        ('del_credere_agent', 'Del Credere Agent (DCA)'),
     )
 
     user = models.OneToOneField(
@@ -22,6 +39,7 @@ class MerchantProfile(models.Model):
     )
     business_name = models.CharField(max_length=255, blank=True, default='')
     merchant_type = models.CharField(max_length=50, choices=MERCHANT_TYPES, default='distributor')
+    ways_of_working = models.JSONField(default=list, blank=True)
     gstin = models.CharField(max_length=15, unique=True, blank=True, null=True)
     is_verified = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)

@@ -7,6 +7,23 @@ class SellerProfile(models.Model):
         ('manufacturer', 'Manufacturer'),
         ('dealer', 'Dealer'),
         ('wholesaler', 'Wholesaler'),
+        ('authorized_dealer', 'Authorized Dealer (Sales + Service)'),
+        ('sub_dealer', 'Sub-Dealer'),
+        ('sub_stockist', 'Sub-Stockist'),
+        ('franchisee', 'Franchisee'),
+        ('retailer', 'Retailer / Local Shop'),
+        ('chain_store', 'Chain Store / Supermarket'),
+        ('dark_store', 'Dark Store / Quick-Commerce'),
+        ('duty_free', 'Duty-Free / Travel Retail'),
+        ('vending_kiosk', 'Vending Machine / Kiosk Operator'),
+        ('d2c_brand', 'D2C Brand Seller'),
+        ('dropshipper', 'Dropshipper'),
+        ('social_reseller', 'Social Reseller'),
+        ('live_commerce', 'Live-Commerce / Influencer Seller'),
+        ('field_sales_agent', 'Field Sales Agent / Affiliate'),
+        ('refurbisher', 'Refurbisher / Re-commerce Dealer'),
+        ('surplus_liquidation', 'Surplus / Liquidation Dealer'),
+        ('parallel_importer', 'Parallel Importer'),
     )
 
     user = models.OneToOneField(
@@ -23,6 +40,7 @@ class SellerProfile(models.Model):
     )
     store_name = models.CharField(max_length=255, blank=True, default='')
     seller_type = models.CharField(max_length=50, choices=SELLER_TYPES, default='wholesaler')
+    ways_of_working = models.JSONField(default=list, blank=True)
     gstin = models.CharField(max_length=15, unique=True, blank=True, null=True)
     is_verified = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
