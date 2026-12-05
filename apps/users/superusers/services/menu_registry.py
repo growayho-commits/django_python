@@ -107,7 +107,7 @@ def get_base_modules() -> dict[str, dict]:
             "color": "blue",
             "badge": "Services",
             "status": "Active",
-            "description": "IndiaMART-Style Service Directory & Provider Workspace",
+            "description": "Gronexo Service Directory & Provider Workspace",
             "main_url": "/api/v1/professional_network/portal/",
             "sub_apps": sorted([
                 {"title": "Offer Service / Workspace", "url": "/api/v1/professional_network/portal/workspace/"},

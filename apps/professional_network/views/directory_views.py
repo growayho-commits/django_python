@@ -21,7 +21,7 @@ def _can_approve_services(user) -> bool:
 
 @login_required
 def service_directory_view(request):
-    """IndiaMART-style Service-Only Marketplace with BuyLeads, SearchLog, Sponsored Ads & 8-level coverage."""
+    """Gronexo Service-Only Marketplace with BuyLeads, SearchLog, Sponsored Ads & 8-level coverage."""
     if request.method == "POST" and request.POST.get("action") == "post_buy_requirement":
         title = (request.POST.get("title") or "").strip()
         desc = (request.POST.get("description") or "").strip()
