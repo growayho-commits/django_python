@@ -96,3 +96,39 @@ class SellerLedgerEntry(models.Model):
 
     def __str__(self):
         return f"{self.get_entry_type_display()} - {self.party_name}: {self.amount}"
+
+
+
+class ManufacturingBOM(models.Model):
+    seller = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='manufacturing_boms')
+    finished_catalogue = models.ForeignKey(
+        'core_catalogs.CoreCatalogProfile',
+        on_delete=models.CASCADE,
+        related_name='boms',
+    )
+    bom_name = models.CharField(max_length=160)
+    raw_materials = models.JSONField(default=list, blank=True)
+    estimated_unit_cost = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f"{self.bom_name} -> {self.finished_catalogue.name}"
+
+
+class ProductionBatch(models.Model):
+    seller = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='production_batches')
+    bom = models.ForeignKey(ManufacturingBOM, on_delete=models.CASCADE, related_name='batches')
+    batch_code = models.CharField(max_length=60)
+    produced_qty = models.PositiveIntegerField(default=1)
+    expiry_date = models.DateField(blank=True, null=True)
+    notes = models.CharField(max_length=255, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f"{self.batch_code} (+{self.produced_qty})"

@@ -19,6 +19,12 @@
             <a href="{% url 'sellers:orders' %}" class="px-3 py-1.5 hover:bg-indigo-50 {% if active_tab == 'orders' %}bg-indigo-50 text-indigo-700 font-semibold{% else %}text-gray-700{% endif %}">
                 Seller Orders
             </a>
+            <a href="{% url 'sellers:pos_khata' %}" class="px-3 py-1.5 hover:bg-indigo-50 {% if active_tab == 'pos_khata' %}bg-indigo-50 text-indigo-700 font-semibold{% else %}text-gray-700{% endif %}">
+                Smart POS &amp; Khata
+            </a>
+            <a href="{% url 'sellers:bom_gst' %}" class="px-3 py-1.5 hover:bg-indigo-50 {% if active_tab == 'bom_gst' %}bg-indigo-50 text-indigo-700 font-semibold{% else %}text-gray-700{% endif %}">
+                BOM ERP &amp; GST Filing
+            </a>
             <a href="{% url 'sellers:payouts' %}" class="px-3 py-1.5 hover:bg-indigo-50 {% if active_tab == 'payouts' %}bg-indigo-50 text-indigo-700 font-semibold{% else %}text-gray-700{% endif %}">
                 Payouts & Finances
             </a>
