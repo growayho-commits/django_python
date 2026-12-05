@@ -4,26 +4,34 @@ from django.db import models
 
 class SellerProfile(models.Model):
     SELLER_TYPES = (
-        ('manufacturer', 'Manufacturer'),
-        ('dealer', 'Dealer'),
-        ('wholesaler', 'Wholesaler'),
         ('authorized_dealer', 'Authorized Dealer (Sales + Service)'),
         ('sub_dealer', 'Sub-Dealer'),
-        ('sub_stockist', 'Sub-Stockist'),
         ('franchisee', 'Franchisee'),
-        ('retailer', 'Retailer / Local Shop'),
+        ('retailer', 'Retailer / Shopkeeper'),
         ('chain_store', 'Chain Store / Supermarket'),
         ('dark_store', 'Dark Store / Quick-Commerce'),
         ('duty_free', 'Duty-Free / Travel Retail'),
         ('vending_kiosk', 'Vending Machine / Kiosk Operator'),
+        ('small_manufacturer_c', 'Small / Micro Manufacturer (Direct to C)'),
+        ('home_preneur', 'Home-preneur / Artisan / Cottage Maker'),
+        ('local_custom_maker', 'Local Custom Maker / Boutique / Bakery'),
         ('d2c_brand', 'D2C Brand Seller'),
-        ('dropshipper', 'Dropshipper'),
+        ('dropshipper', 'Dropshipper (Zero-Inventory)'),
         ('social_reseller', 'Social Reseller'),
         ('live_commerce', 'Live-Commerce / Influencer Seller'),
         ('field_sales_agent', 'Field Sales Agent / Affiliate'),
         ('refurbisher', 'Refurbisher / Re-commerce Dealer'),
         ('surplus_liquidation', 'Surplus / Liquidation Dealer'),
         ('parallel_importer', 'Parallel Importer'),
+        ('dealer', 'Dealer (Legacy)'),
+        ('wholesaler', 'Wholesaler (Legacy)'),
+        ('manufacturer', 'Manufacturer (Legacy)'),
+    )
+
+    TAX_MODES = (
+        ('unregistered_enrolment', 'Without GST (Intra-State Enrolment ID)'),
+        ('composition', 'Composition Scheme (Intra-State)'),
+        ('regular_gstin', 'Regular GSTIN (All-India)'),
     )
 
     user = models.OneToOneField(
@@ -39,8 +47,10 @@ class SellerProfile(models.Model):
         related_name='assigned_sellers',
     )
     store_name = models.CharField(max_length=255, blank=True, default='')
-    seller_type = models.CharField(max_length=50, choices=SELLER_TYPES, default='wholesaler')
+    seller_type = models.CharField(max_length=50, choices=SELLER_TYPES, default='retailer')
     ways_of_working = models.JSONField(default=list, blank=True)
+    tax_mode = models.CharField(max_length=30, choices=TAX_MODES, default='unregistered_enrolment', blank=True)
+    gst_enrolment_id = models.CharField(max_length=30, blank=True, null=True)
     gstin = models.CharField(max_length=15, unique=True, blank=True, null=True)
     is_verified = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)

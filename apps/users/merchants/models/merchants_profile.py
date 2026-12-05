@@ -5,8 +5,16 @@ from django.db import models
 class MerchantProfile(models.Model):
     MERCHANT_TYPES = (
         ('distributor', 'Distributor'),
-        ('retail_merchant', 'Retail Merchant'),
-        ('manufacturer', 'Manufacturer'),
+        ('sub_distributor', 'Sub-Distributor (B2B)'),
+        ('authorized_distributor', 'Authorized Distributor'),
+        ('super_stockist', 'Super Stockist'),
+        ('master_franchisee', 'Master Franchisee'),
+        ('wholesaler', 'Wholesaler / Cash & Carry'),
+        ('cnf_agent', 'C&F Agent'),
+        ('csa_agent', 'CSA (Consignment Sales Agent)'),
+        ('del_credere_agent', 'Del Credere Agent (DCA)'),
+        ('large_manufacturer', 'Large / Industrial Manufacturer (B2B)'),
+        ('msme_b2b_manufacturer', 'MSME Manufacturer (B2B Bulk)'),
         ('oem_odm', 'OEM / ODM (Contract Manufacturer)'),
         ('white_label', 'White-Label / Private-Label Maker'),
         ('job_worker', 'Job Worker / Toll Manufacturer'),
@@ -17,12 +25,7 @@ class MerchantProfile(models.Model):
         ('trading_house', 'Trading House / EMC'),
         ('sez_ftz_operator', 'SEZ / FTZ Operator'),
         ('ship_chandler', 'Ship Chandler'),
-        ('master_franchisee', 'Master Franchisee'),
-        ('super_stockist', 'Super Stockist'),
-        ('wholesaler', 'Wholesaler / Cash & Carry'),
-        ('cnf_agent', 'C&F Agent'),
-        ('csa_agent', 'CSA (Consignment Sales Agent)'),
-        ('del_credere_agent', 'Del Credere Agent (DCA)'),
+        ('retail_merchant', 'Retail Merchant (Legacy)'),
     )
 
     user = models.OneToOneField(

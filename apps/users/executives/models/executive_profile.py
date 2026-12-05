@@ -8,7 +8,7 @@ class ExecutiveProfile(models.Model):
         ('marketing_promoter', 'Marketing Promoter'),
         ('support_lead', 'Support Lead'),
         ('staff_employee', 'Platform Staff Employee'),
-        ('service_provider', 'Standalone Service Provider'),
+        ('self_employed_support', 'Self-Employed Platform Support'),
         ('department_head', 'Department Head'),
         ('logistics_officer', 'Logistics Officer'),
         ('finance_officer', 'Finance Officer'),
