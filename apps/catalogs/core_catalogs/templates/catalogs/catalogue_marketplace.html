@@ -224,6 +224,13 @@
                         </span>
                         <span class="text-slate-400 truncate max-w-[90px]">{{ entry.catalogue.get_delivery_scope_display }}</span>
                     </div>
+                    {% if entry.schedule_badge %}
+                    <div class="text-[10px]" title="{{ entry.schedule_badge.notice }}">
+                        <span class="inline-block px-1.5 py-0.5 rounded font-bold {% if entry.schedule_badge.tone == 'rose' %}bg-rose-100 text-rose-700{% elif entry.schedule_badge.tone == 'amber' %}bg-amber-100 text-amber-800{% elif entry.schedule_badge.tone == 'emerald' %}bg-emerald-50 text-emerald-700{% else %}bg-slate-100 text-slate-600{% endif %}">
+                            {{ entry.schedule_badge.label }}
+                        </span>
+                    </div>
+                    {% endif %}
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
                         <form action="{% url 'catalogs:core_catalogs:add_to_cart_session' entry.catalogue.pk %}" method="POST" class="m-0">
@@ -441,6 +448,9 @@ document.addEventListener("DOMContentLoaded", function() {
           </div>
           <h3 class="font-bold text-sm text-slate-900 dark:text-white line-clamp-1">{{ card.service.skill_title }}</h3>
           <p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ card.service.service_category.name|default:"Service" }} • {{ card.service.city|default:"India" }} {{ card.service.pincode }}</p>
+        {% if card.schedule_badge %}
+        <span class="inline-block mt-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full {% if card.schedule_badge.tone == 'rose' %}bg-rose-100 text-rose-700{% elif card.schedule_badge.tone == 'amber' %}bg-amber-100 text-amber-800{% elif card.schedule_badge.tone == 'emerald' %}bg-emerald-50 text-emerald-700{% else %}bg-slate-100 text-slate-600{% endif %}" title="{{ card.schedule_badge.notice }}">{{ card.schedule_badge.label }}</span>
+        {% endif %}
         </a>
         {% endfor %}
       </div>
