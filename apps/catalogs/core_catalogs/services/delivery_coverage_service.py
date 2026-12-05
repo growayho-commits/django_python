@@ -40,3 +40,33 @@ class CatalogueDeliveryCoverageService:
             if cls.is_deliverable_to(cat, pincode=pincode, taluk=taluk, district=district, state=state)
         ]
         return queryset.filter(id__in=matching_ids)
+
+def enforce_intra_state_scope_for_seller(user, delivery_scope):
+    """CBIC Notification 34/2023: Unregistered / Composition sellers are restricted to intra-state delivery."""
+    from apps.users.superusers.services.role_request_service import get_user_current_role
+    if not user or not getattr(user, "is_authenticated", False) or user.is_superuser:
+        return delivery_scope, False
+    if get_user_current_role(user) != "seller":
+        return delivery_scope, False
+    sp = getattr(user, "seller_profile", None)
+    if not sp:
+        return delivery_scope, False
+    if sp.tax_mode in ("unregistered_enrolment", "composition") and not sp.gstin:
+        if delivery_scope in ("multi_state", "all_india"):
+            return "state", True
+    return delivery_scope, False
+
+
+def get_seller_tax_summary(user):
+    sp = getattr(user, "seller_profile", None)
+    if sp and sp.tax_mode == "unregistered_enrolment" and not sp.gstin:
+        return {
+            "is_gst_registered": False,
+            "tax_mode": sp.tax_mode,
+            "invoice_label": "Bill of Supply (Non-GST)",
+        }
+    return {
+        "is_gst_registered": True,
+        "tax_mode": getattr(sp, "tax_mode", "regular_gstin"),
+        "invoice_label": "Tax Invoice (GST)",
+    }

@@ -1,3 +1,4 @@
+from apps.catalogs.core_catalogs.services.delivery_coverage_service import enforce_intra_state_scope_for_seller
 import uuid
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -78,7 +79,7 @@ def catalogue_workspace_view(request):
                 base_price=request.POST.get("clone_base_price") or None,
                 mrp_price=request.POST.get("clone_mrp_price") or None,
                 stock_qty=int(request.POST.get("clone_stock") or 20),
-                delivery_scope=request.POST.get("clone_delivery_scope", ""),
+                delivery_scope=enforce_intra_state_scope_for_seller(request.user, request.POST.get("clone_delivery_scope", ""))[0],
                 delivery_locations=locs,
             )
             messages.success(request, f"Mapped '{cloned.name}' ({cloned.sku}) to your workspace!")
@@ -92,6 +93,10 @@ def catalogue_workspace_view(request):
             )
             raw_locations = request.POST.get("delivery_locations_text", "")
             catalogue.delivery_locations = [loc.strip() for loc in raw_locations.split(",") if loc.strip()]
+            clamped_scope, was_clamped = enforce_intra_state_scope_for_seller(catalogue.owner or request.user, catalogue.delivery_scope)
+            if was_clamped:
+                catalogue.delivery_scope = clamped_scope
+                messages.warning(request, "Without-GST / Composition sellers can supply intra-state only (Notification 34/2023). Delivery scope set to State.")
             kf_raw = request.POST.get("key_features_text", "")
             catalogue.key_features = [ln.strip() for ln in kf_raw.splitlines() if ln.strip()][:8]
             catalogue.in_box_contents = request.POST.get("in_box_contents", "").strip()

@@ -192,3 +192,35 @@ class ServicePortalService:
         prof.is_verified = not prof.is_verified
         prof.save(update_fields=["is_verified"])
         return prof
+
+
+    @staticmethod
+    def generate_available_slots(avail, target_date=None):
+        """Returns bookable time slots excluding weekly off, leave range, and holidays."""
+        from datetime import date, datetime, timedelta
+        if not avail or getattr(avail, "approval_status", "") != "approved":
+            return []
+        d = target_date or date.today()
+        if getattr(avail, "is_on_leave", False):
+            return []
+        if avail.leave_from and avail.leave_to and avail.leave_from <= d <= avail.leave_to:
+            return []
+        holidays = [str(h) for h in (avail.holiday_list or [])]
+        if any(d.isoformat() in h for h in holidays):
+            return []
+        off_days = [x.strip().lower() for x in (avail.weekly_off_days or "").split(",") if x.strip()]
+        if d.strftime("%A").lower() in off_days or d.strftime("%a").lower() in off_days:
+            return []
+        step = max(15, int(avail.slot_duration_mins or 60))
+        slots = []
+        try:
+            parts = [p.strip() for p in (avail.working_hours or "9:00 AM - 6:00 PM").split("-")]
+            start_dt = datetime.combine(d, datetime.strptime(parts[0], "%I:%M %p").time())
+            end_dt = datetime.combine(d, datetime.strptime(parts[1], "%I:%M %p").time())
+            cur = start_dt
+            while cur + timedelta(minutes=step) <= end_dt:
+                slots.append(cur.strftime("%I:%M %p"))
+                cur += timedelta(minutes=step)
+        except Exception:
+            slots = ["09:00 AM", "11:00 AM", "02:00 PM", "04:00 PM"]
+        return slots

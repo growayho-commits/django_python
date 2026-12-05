@@ -1,3 +1,4 @@
+from apps.catalogs.core_catalogs.services.delivery_coverage_service import get_seller_tax_summary
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -178,7 +179,16 @@ def catalogue_detail_view(request, pk):
     bundles = list(BundleKitProfile.objects.filter(catalogues=catalogue, is_active=True).prefetch_related("catalogues")[:4])
     attributes = list(AttributeProfile.objects.filter(category=catalogue.category)[:10]) if catalogue.category_id else []
 
+    from django.db.models import Q
+    authorized_services = list(
+        ServicePortalSelector.get_approved_profiles().filter(
+            Q(is_brand_authorized=True) | Q(service_category__name__icontains="Authorized Service")
+        )[:3]
+    )
+    tax_summary = get_seller_tax_summary(catalogue.owner)
     return render(request, "catalogs/catalogue_detail.html", {
+        "authorized_services": authorized_services,
+        "tax_summary": tax_summary,
         "catalogue": catalogue,
         "supplier_role": _supplier_badge(catalogue.owner),
         "selected_qty": selected_qty,

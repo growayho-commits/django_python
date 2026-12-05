@@ -55,6 +55,7 @@ class ProfessionalProfile(models.Model):
     service_warranty = models.CharField(max_length=120, blank=True, default='30-Day Service Warranty')
     response_sla = models.CharField(max_length=80, blank=True, default='Replies within 15 mins')
     is_verified = models.BooleanField(default=False)
+    is_brand_authorized = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
