@@ -52,7 +52,91 @@
                 <button type="button" onclick="switchOnboardTab('ai')" id="tabBtnAi" class="px-3 py-1.5 rounded-lg bg-slate-900 text-amber-400 cursor-pointer">1. Photo / AI 2.0</button>
                 <button type="button" onclick="switchOnboardTab('url')" id="tabBtnUrl" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 cursor-pointer">2. External URL &amp; Sync</button>
                 <button type="button" onclick="switchOnboardTab('clone')" id="tabBtnClone" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 cursor-pointer">3. Map Existing Catalogue</button>
+                <button type="button" onclick="toggleWorkspacePOS()" id="tabBtnPos" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white cursor-pointer"><i class="fa-solid fa-cash-register mr-1"></i> Smart POS (QR + Search)</button>
             </div>
+        </div>
+
+
+        <!-- 4. Integrated Standard Smart POS Terminal (QR/Barcode + Live Search + Multi-Item Cart) -->
+        <div id="workspacePosPanel" class="hidden mb-6 p-5 rounded-2xl bg-emerald-50/50 dark:bg-slate-800/80 border border-emerald-200 dark:border-emerald-800 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200/70 dark:border-slate-700 pb-3">
+                <div>
+                    <h4 class="text-base font-black text-slate-900 dark:text-white"><i class="fa-solid fa-cash-register text-emerald-600 mr-1.5"></i> Standard Smart POS Terminal</h4>
+                    <p class="text-[11px] text-slate-500">Search by Name/SKU or Scan QR/Barcode &middot; {{ pos_summary.tax_info.invoice_label }}</p>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-emerald-200 font-bold">Today Sales: &#8377;{{ pos_summary.today_sales }}</span>
+                    <button type="button" onclick="toggleQrScanner()" id="posQrBtn" class="px-3 py-1.5 rounded-xl bg-slate-900 text-amber-400 font-bold cursor-pointer"><i class="fa-solid fa-qrcode mr-1"></i> Scan QR / Barcode</button>
+                </div>
+            </div>
+
+            <div id="posQrReaderWrap" class="hidden max-w-sm mx-auto p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200">
+                <div id="posQrReader" class="w-full"></div>
+                <button type="button" onclick="stopQrScanner()" class="mt-2 w-full py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold cursor-pointer">Stop Camera</button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div class="lg:col-span-6 space-y-3">
+                    <input type="text" id="posSearchInput" placeholder="Search catalogue name, scan barcode or type SKU + Enter..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
+                    <div id="posCatalogueList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-80 overflow-y-auto pr-1"></div>
+                </div>
+
+                <form method="POST" id="posCheckoutForm" class="lg:col-span-6 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3 text-xs m-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="create_pos_bill">
+                    <input type="hidden" name="pos_items_json" id="posItemsJsonInput" value="[]">
+                    <div class="flex items-center justify-between">
+                        <span class="font-extrabold text-sm text-slate-900 dark:text-white">POS Bill Cart</span>
+                        <button type="button" onclick="clearPosCart()" class="text-[11px] text-rose-600 font-bold cursor-pointer">Clear</button>
+                    </div>
+                    <div id="posCartItems" class="space-y-1.5 max-h-44 overflow-y-auto border-y border-slate-100 dark:border-slate-800 py-2">
+                        <p class="text-slate-400 italic">Click + Add on any catalogue to start billing.</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" name="customer_name" placeholder="Customer Name" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                        <input type="text" name="customer_phone" placeholder="WhatsApp / Phone" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                        <select name="payment_mode" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                            <option value="cash">Cash</option>
+                            <option value="upi">UPI</option>
+                            <option value="card">Card</option>
+                            <option value="credit_khata">Credit / Khata</option>
+                            <option value="split">Split</option>
+                        </select>
+                        <input type="number" step="0.01" name="discount_amount" id="posDiscountInput" value="0" oninput="renderPosCart()" placeholder="Discount (Rs.)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-800 p-2.5 rounded-xl font-bold">
+                        <span>Subtotal: &#8377;<span id="posSubTotal">0.00</span></span>
+                        <span>Tax: &#8377;<span id="posTaxAmt">0.00</span></span>
+                        <span class="text-sm text-emerald-700 dark:text-emerald-400">Total: &#8377;<span id="posGrandTotal">0.00</span></span>
+                    </div>
+                    <input type="number" step="0.01" name="paid_amount" placeholder="Paid Amount (leave blank for full)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                    <button type="submit" onclick="return preparePosSubmit()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer">
+                        Generate POS Bill &amp; Sync Stock
+                    </button>
+                </form>
+            </div>
+
+            {% if recent_pos_bills %}
+            <div class="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-extrabold">Recent POS Bills</span>
+                    <button type="button" onclick="window.print()" class="text-[11px] font-bold px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 cursor-pointer">Print Receipt</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+                    {% for b in recent_pos_bills|slice:":3" %}
+                    <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 flex items-center justify-between">
+                        <div>
+                            <p class="font-bold">{{ b.bill_number }} &middot; &#8377;{{ b.total_amount }}</p>
+                            <p class="text-slate-500">{{ b.customer_name }} ({{ b.get_payment_mode_display }})</p>
+                        </div>
+                        {% if b.customer_phone %}
+                        <a target="_blank" href="https://wa.me/{{ b.customer_phone }}?text=Bill%20{{ b.bill_number }}%20Total%20Rs.{{ b.total_amount }}" class="px-2 py-1 rounded bg-emerald-100 text-emerald-800 font-bold">WhatsApp</a>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
         </div>
 
         <!-- Option 2: External Website URL Import -->
@@ -724,3 +808,143 @@ window.runAiCatalogueFill = async function() {
 };
 </script>
 {% endblock %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+(function() {
+    const posCatalogues = {{ pos_catalogues_json|safe|default:"[]" }};
+    const isGstRegistered = {{ pos_summary.tax_info.is_gst_registered|yesno:"true,false" }};
+    const posCart = {};
+    let html5Qr = null;
+
+    window.toggleWorkspacePOS = function() {
+        const panel = document.getElementById('workspacePosPanel');
+        if (panel) {
+            panel.classList.toggle('hidden');
+            renderPosCatalogues();
+        }
+    };
+
+    window.renderPosCatalogues = function() {
+        const box = document.getElementById('posCatalogueList');
+        const q = (document.getElementById('posSearchInput')?.value || '').trim().toLowerCase();
+        if (!box) return;
+        const filtered = posCatalogues.filter(c => !q || c.name.toLowerCase().includes(q) || c.sku.toLowerCase().includes(q));
+        box.innerHTML = filtered.slice(0, 20).map(c => `
+            <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-1.5 text-xs">
+                <div>
+                    <p class="font-bold text-slate-900 dark:text-white line-clamp-1">${c.name}</p>
+                    <p class="text-[11px] text-slate-500">SKU: ${c.sku} &middot; Stock: ${c.stock} &middot; &#8377;${c.price.toFixed(2)}</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <input type="number" id="posQty_${c.id}" value="1" min="1" class="w-14 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+                    <button type="button" onclick="addToPosCart(${c.id})" class="flex-1 py-1 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">+ Add</button>
+                </div>
+            </div>
+        `).join('') || '<p class="text-xs text-slate-400">No matching catalogues.</p>';
+    };
+
+    window.addToPosCart = function(catId, forceQty) {
+        const cat = posCatalogues.find(c => c.id === catId);
+        if (!cat) return;
+        const qtyInput = document.getElementById('posQty_' + catId);
+        const qty = forceQty || Math.max(1, parseInt(qtyInput ? qtyInput.value : 1, 10) || 1);
+        if (posCart[catId]) {
+            posCart[catId].quantity += qty;
+        } else {
+            posCart[catId] = { catalogue_id: cat.id, item_name: cat.name, unit_price: cat.price, quantity: qty };
+        }
+        renderPosCart();
+    };
+
+    window.changePosQty = function(catId, delta) {
+        if (!posCart[catId]) return;
+        posCart[catId].quantity += delta;
+        if (posCart[catId].quantity <= 0) delete posCart[catId];
+        renderPosCart();
+    };
+
+    window.clearPosCart = function() {
+        Object.keys(posCart).forEach(k => delete posCart[k]);
+        renderPosCart();
+    };
+
+    window.renderPosCart = function() {
+        const box = document.getElementById('posCartItems');
+        const items = Object.values(posCart);
+        if (!box) return;
+        if (!items.length) {
+            box.innerHTML = '<p class="text-slate-400 italic">Click + Add on any catalogue to start billing.</p>';
+            document.getElementById('posSubTotal').textContent = '0.00';
+            document.getElementById('posTaxAmt').textContent = '0.00';
+            document.getElementById('posGrandTotal').textContent = '0.00';
+            return;
+        }
+        let sub = 0;
+        box.innerHTML = items.map(it => {
+            const line = it.unit_price * it.quantity;
+            sub += line;
+            return `<div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-semibold truncate flex-1">${it.item_name}</span>
+                <div class="flex items-center gap-1">
+                    <button type="button" onclick="changePosQty(${it.catalogue_id}, -1)" class="px-1.5 rounded bg-slate-200 dark:bg-slate-700 font-bold cursor-pointer">-</button>
+                    <span class="w-5 text-center font-bold">${it.quantity}</span>
+                    <button type="button" onclick="changePosQty(${it.catalogue_id}, 1)" class="px-1.5 rounded bg-slate-200 dark:bg-slate-700 font-bold cursor-pointer">+</button>
+                </div>
+                <span class="font-bold w-16 text-right">&#8377;${line.toFixed(2)}</span>
+            </div>`;
+        }).join('');
+        const disc = parseFloat(document.getElementById('posDiscountInput')?.value || '0') || 0;
+        const taxable = Math.max(0, sub - disc);
+        const tax = isGstRegistered ? (taxable * 0.18) : 0;
+        document.getElementById('posSubTotal').textContent = sub.toFixed(2);
+        document.getElementById('posTaxAmt').textContent = tax.toFixed(2);
+        document.getElementById('posGrandTotal').textContent = (taxable + tax).toFixed(2);
+    };
+
+    window.preparePosSubmit = function() {
+        const items = Object.values(posCart);
+        if (!items.length) {
+            alert('Please add at least one item to the POS cart.');
+            return false;
+        }
+        document.getElementById('posItemsJsonInput').value = JSON.stringify(items);
+        return true;
+    };
+
+    window.toggleQrScanner = function() {
+        const wrap = document.getElementById('posQrReaderWrap');
+        if (!wrap) return;
+        if (!wrap.classList.contains('hidden')) { stopQrScanner(); return; }
+        wrap.classList.remove('hidden');
+        if (typeof Html5Qrcode === 'undefined') return;
+        html5Qr = new Html5Qrcode("posQrReader");
+        html5Qr.start({ facingMode: "environment" }, { fps: 10, qrbox: 200 }, (decoded) => {
+            const code = (decoded || '').trim().toLowerCase();
+            const match = posCatalogues.find(c => c.sku.toLowerCase() === code || String(c.id) === code);
+            if (match) {
+                addToPosCart(match.id, 1);
+                stopQrScanner();
+            }
+        }).catch(() => {});
+    };
+
+    window.stopQrScanner = function() {
+        const wrap = document.getElementById('posQrReaderWrap');
+        if (wrap) wrap.classList.add('hidden');
+        if (html5Qr) { html5Qr.stop().catch(() => {}); html5Qr = null; }
+    };
+
+    const searchEl = document.getElementById('posSearchInput');
+    if (searchEl) {
+        searchEl.addEventListener('input', renderPosCatalogues);
+        searchEl.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const code = this.value.trim().toLowerCase();
+                const exact = posCatalogues.find(c => c.sku.toLowerCase() === code);
+                if (exact) { addToPosCart(exact.id, 1); this.value = ''; renderPosCatalogues(); }
+            }
+        });
+    }
+})();
+</script>

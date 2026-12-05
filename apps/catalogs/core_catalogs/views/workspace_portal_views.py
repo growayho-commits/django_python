@@ -1,3 +1,6 @@
+from apps.users.sellers.models.seller_addons import POSBill
+from apps.users.sellers.services.pos_khata_service import POSKhataService
+import json
 from apps.catalogs.core_catalogs.services.delivery_coverage_service import enforce_intra_state_scope_for_seller
 import uuid
 from django.contrib import messages
@@ -68,6 +71,23 @@ def catalogue_workspace_view(request):
                     messages.error(request, "Please enter a comment or attach a file.")
             return redirect("catalogs:core_catalogs:catalogue_workspace")
 
+        if post_action == "create_pos_bill":
+            try:
+                items_data = json.loads(request.POST.get("pos_items_json") or "[]")
+                bill = POSKhataService.create_pos_bill(
+                    seller=request.user,
+                    customer_name=request.POST.get("customer_name", "").strip(),
+                    customer_phone=request.POST.get("customer_phone", "").strip(),
+                    payment_mode=request.POST.get("payment_mode", "cash"),
+                    items_data=items_data,
+                    discount_amount=request.POST.get("discount_amount") or "0",
+                    paid_amount=request.POST.get("paid_amount", "").strip(),
+                )
+                messages.success(request, f"POS Bill {bill.bill_number} generated (Total Rs.{bill.total_amount}). Stock synced!")
+            except Exception as exc:
+                messages.error(request, str(exc))
+            return redirect("catalogs:core_catalogs:catalogue_workspace")
+
         if post_action == "clone_existing":
             raw_locs = request.POST.get("delivery_locations_text", "")
             locs = [loc.strip() for loc in raw_locs.split(",") if loc.strip()]
@@ -129,7 +149,22 @@ def catalogue_workspace_view(request):
         form = CoreCatalogForm()
 
     catalogues = ApprovalWorkflowService.attach_threads(CoreCatalogSelector.get_all_catalogues() if can_commission else CoreCatalogSelector.get_owner_catalogues(request.user))
+    pos_catalogues = []
+    for c in catalogues:
+        inv = getattr(c, "inventory", None)
+        pos_catalogues.append({
+            "id": c.pk,
+            "name": c.name,
+            "sku": c.sku or f"CAT-{c.pk}",
+            "price": float(c.base_price or 0),
+            "stock": int(inv.stock_quantity) if inv else 0,
+        })
+    pos_summary = POSKhataService.get_dashboard_summary(request.user)
+    recent_pos_bills = POSBill.objects.filter(seller=request.user).prefetch_related("items")[:10]
     return render(request, "catalogs/catalogue_workspace.html", {
+        "pos_catalogues_json": json.dumps(pos_catalogues),
+        "pos_summary": pos_summary,
+        "recent_pos_bills": recent_pos_bills,
         "current_role": current_role,
         "can_create": can_create,
         "can_commission": can_commission,
