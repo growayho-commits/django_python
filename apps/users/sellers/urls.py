@@ -11,5 +11,6 @@ urlpatterns = [
     path('orders/', views.orders_view, name='orders'),
     path('payouts/', views.payouts_view, name='payouts'),
     path('support/', views.support_view, name='support'),
+    path('pos-khata/', views.pos_khata_view, name='pos_khata'),
     path('profile/', views.profile_view, name='profile'),
 ]
