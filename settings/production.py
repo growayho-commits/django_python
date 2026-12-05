@@ -68,3 +68,8 @@ EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD")
 
 DEFAULT_FROM_EMAIL = f"HYBRID MARKETPLACE <{os.environ.get('EMAIL_HOST_USER', 'noreply@hybridmarketplace.in')}>"
 SUPERUSER_EMAIL = os.environ.get("SUPERUSER_EMAIL", "growayho@gmail.com")
+
+
+for _h in ("brovex.in", "www.brovex.in", "gronexo.duckdns.org"):
+    if _h not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_h)

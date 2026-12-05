@@ -95,4 +95,4 @@ AUTH_USER_MODEL = 'superusers.CoreUser'
 # Session & Authentication Settings
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 LOGIN_URL = '/api/v1/common/login/'
-CSRF_TRUSTED_ORIGINS = ["https://groway.duckdns.org", "https://gronexo.duckdns.org", "http://localhost:8585", "http://127.0.0.1:8585"]
+CSRF_TRUSTED_ORIGINS = ["https://groway.duckdns.org", "https://gronexo.duckdns.org", "https://brovex.in", "https://www.brovex.in", "http://localhost:8585", "http://127.0.0.1:8585"]
