@@ -43,6 +43,27 @@ def service_workspace_view(request):
                 )
                 messages.success(request, f"Service '{prof.skill_title}' saved ({prof.get_approval_status_display()}).")
 
+        elif action == "edit_service":
+            prof = get_object_or_404(ProfessionalProfile, pk=request.POST.get("profile_id"))
+            if request.user.is_superuser or prof.user_id == request.user.id:
+                if request.POST.get("skill_title", "").strip():
+                    prof.skill_title = request.POST.get("skill_title", "").strip()
+                if request.POST.get("service_category_id"):
+                    prof.service_category_id = request.POST.get("service_category_id")
+                if request.POST.get("starting_fee"):
+                    prof.starting_fee = request.POST.get("starting_fee")
+                prof.hsn_service_code = request.POST.get("hsn_service_code", "").strip()
+                prof.city = request.POST.get("city", "").strip()
+                prof.pincode = request.POST.get("pincode", "").strip()
+                prof.delivery_scope = request.POST.get("delivery_scope", prof.delivery_scope)
+                raw_locs = request.POST.get("delivery_locations_text", "")
+                prof.delivery_locations = [x.strip() for x in raw_locs.split(",") if x.strip()]
+                if request.POST.get("description", "").strip():
+                    prof.description = request.POST.get("description", "").strip()
+                prof.approval_status = "approved" if request.user.is_superuser else "pending"
+                prof.save()
+                messages.success(request, f"Service '{prof.skill_title}' updated ({prof.get_approval_status_display()}).")
+
         elif action == "submit_service_approval":
             prof = get_object_or_404(ProfessionalProfile, pk=request.POST.get("target_id"))
             if can_approve or prof.user_id == request.user.id:

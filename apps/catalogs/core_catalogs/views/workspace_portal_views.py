@@ -188,7 +188,34 @@ def manage_catalogue_details_view(request, pk):
     inventory = CataloguePortalService.get_or_create_inventory(catalogue, request.user)
     if request.method == "POST":
         action = request.POST.get("action")
-        if action == "save_inventory":
+        if action == "edit_catalogue":
+            new_name = request.POST.get("name", "").strip()
+            if new_name and new_name.lower() != catalogue.name.lower() and CoreCatalogProfile.objects.filter(name__iexact=new_name).exclude(pk=catalogue.pk).exists():
+                messages.error(request, f"A catalogue named '{new_name}' already exists.")
+                return redirect("catalogs:core_catalogs:manage_catalogue_details", pk=catalogue.pk)
+            if new_name:
+                catalogue.name = new_name
+            catalogue.brand_name = request.POST.get("brand_name", "").strip()
+            if request.POST.get("base_price"):
+                catalogue.base_price = request.POST.get("base_price")
+            if request.POST.get("mrp_price"):
+                catalogue.mrp_price = request.POST.get("mrp_price")
+            if request.POST.get("min_order_quantity"):
+                catalogue.min_order_quantity = max(1, int(request.POST.get("min_order_quantity") or 1))
+            raw_scope = request.POST.get("delivery_scope", catalogue.delivery_scope)
+            clamped_scope, was_clamped = enforce_intra_state_scope_for_seller(catalogue.owner or request.user, raw_scope)
+            catalogue.delivery_scope = clamped_scope
+            if was_clamped:
+                messages.warning(request, "Without-GST sellers are restricted to intra-state delivery. Scope set to State.")
+            raw_locs = request.POST.get("delivery_locations_text", "")
+            catalogue.delivery_locations = [x.strip() for x in raw_locs.split(",") if x.strip()]
+            catalogue.lead_time_days = max(1, int(request.POST.get("lead_time_days") or catalogue.lead_time_days or 2))
+            catalogue.transport_included = bool(request.POST.get("transport_included"))
+            catalogue.description = request.POST.get("description", "").strip()
+            catalogue.approval_status = "approved" if request.user.is_superuser else "pending"
+            catalogue.save()
+            messages.success(request, f"Catalogue '{catalogue.name}' updated ({catalogue.get_approval_status_display()}).")
+        elif action == "save_inventory":
             inventory.stock_quantity = max(0, int(request.POST.get("stock_quantity") or 0))
             inventory.reserved_quantity = max(0, int(request.POST.get("reserved_quantity") or 0))
             inventory.low_stock_threshold = max(0, int(request.POST.get("low_stock_threshold") or 5))
@@ -235,6 +262,7 @@ def manage_catalogue_details_view(request, pk):
     return render(request, "catalogs/manage_catalogue_details.html", {
         "catalogue": catalogue,
         "inventory": inventory,
+        "scope_choices": CoreCatalogProfile._meta.get_field("delivery_scope").choices,
         "variants": catalogue.variants.all().order_by("variant_name"),
         "medias": catalogue.medias.all().order_by("display_order", "-is_primary"),
         "specifications": catalogue.specifications.all().order_by("display_order", "spec_group"),
