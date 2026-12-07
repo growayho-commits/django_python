@@ -16,6 +16,8 @@ class SellerAddonSubscription(models.Model):
     seller = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='seller_addons')
     addon_code = models.CharField(max_length=50, choices=ADDON_CHOICES)
     is_active = models.BooleanField(default=True)
+    plan_tier = models.CharField(max_length=30, default="pro")
+    monthly_fee_inr = models.DecimalField(max_digits=8, decimal_places=2, default=299)
     activated_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

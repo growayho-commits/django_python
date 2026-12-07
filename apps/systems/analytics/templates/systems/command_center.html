@@ -44,7 +44,7 @@
     <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
         <h3 class="text-lg font-bold">AI Operations Copilot</h3>
         <form method="GET" class="flex gap-3 text-sm">
-            <input type="text" name="copilot_q" value="{{ copilot_query }}" placeholder="Ask about revenue, pending approvals, or fraud alerts..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <select name="copilot_role" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold">{% for r in "superuser,executive,merchant,seller,member,service_provider".split %}{% endfor %}<option value="superuser">Superuser</option><option value="seller">Seller</option><option value="merchant">Merchant</option><option value="executive">Executive</option><option value="service_provider">Service Provider</option><option value="member">Member</option></select><input type="text" name="copilot_q" value="{{ copilot_query }}" placeholder="Ask about revenue, pending approvals, or fraud alerts..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
             <button type="submit" class="px-5 py-2 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold rounded-xl shrink-0 cursor-pointer">Ask Copilot</button>
         </form>
         {% if copilot_answer %}
@@ -54,6 +54,10 @@
         {% endif %}
     </div>
 
+    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-rose-200 dark:border-rose-900/50 space-y-2">
+        <div class="flex items-center justify-between"><h3 class="text-lg font-bold text-rose-600">Automated Risk &amp; Compliance Warnings ({{ risk_warnings|length }})</h3><span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">Active Seller SaaS Add-ons: {{ saas_active }}</span></div>
+        {% for w in risk_warnings %}<div class="p-2.5 rounded-xl text-xs font-semibold {% if w.level == critical %}bg-rose-50 text-rose-800 border border-rose-200{% else %}bg-amber-50 text-amber-800 border border-amber-200{% endif %}">[{{ w.category }}] {{ w.message }}</div>{% empty %}<p class="text-xs text-emerald-600 font-bold">All compliance checks clear (No GST threshold, SLA delay, or stock alerts).</p>{% endfor %}
+    </div>
     <!-- Demand Forecasting & External Sync -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">

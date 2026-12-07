@@ -5,6 +5,8 @@ from django.shortcuts import redirect, render
 
 from apps.systems.selectors.systems_portal_selectors import SystemsPortalSelector
 from apps.systems.services.copilot_service import answer_copilot_query
+from apps.systems.services.risk_warning_service import scan_risk_warnings
+from apps.users.sellers.models.seller_addons import SellerAddonSubscription
 from apps.systems.services.systems_portal_service import SystemsPortalService
 from apps.users.superusers.services.role_request_service import get_user_current_role
 
@@ -52,12 +54,15 @@ def systems_command_center_view(request):
         }
         for row in top_items
     ]
+    warnings = scan_risk_warnings(request.user)
+    c_role = request.GET.get("copilot_role", "superuser").strip()
+    saas_active = SellerAddonSubscription.objects.filter(is_active=True).count()
     copilot_query = request.GET.get("copilot_q", "").strip()
     return render(request, "systems/command_center.html", {
         "metrics": metrics,
         "forecast_rows": forecast_rows,
         "copilot_query": copilot_query,
-        "copilot_answer": answer_copilot_query(copilot_query, metrics),
+        "copilot_role": c_role, "risk_warnings": warnings, "saas_active": saas_active, "copilot_answer": answer_copilot_query(copilot_query, metrics, c_role, warnings),
         "audit_logs": audit_logs,
         "integrations": integrations,
         "feed_url": request.build_absolute_uri("/api/v1/systems/portal/external-feed/"),
