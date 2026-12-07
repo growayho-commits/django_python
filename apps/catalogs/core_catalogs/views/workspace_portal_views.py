@@ -131,6 +131,16 @@ def catalogue_workspace_view(request):
             if request.POST.get("submit_mode") == "draft":
                 catalogue.approval_status = "draft"
             else:
+                catalogue.barcode_gtin = request.POST.get("barcode_gtin", catalogue.barcode_gtin).strip()
+            catalogue.listing_mode = request.POST.get("listing_mode", catalogue.listing_mode) or "both"
+            catalogue.requires_installation_service = bool(request.POST.get("requires_installation_service"))
+            if request.POST.get("gst_percentage") not in (None, ""):
+                catalogue.gst_percentage = request.POST.get("gst_percentage")
+            if request.POST.get("weight_grams"):
+                catalogue.weight_grams = max(1, int(request.POST.get("weight_grams") or 500))
+            if catalogue.listing_mode == "pos_only":
+                catalogue.approval_status = "approved"
+            else:
                 catalogue.approval_status = "approved" if request.user.is_superuser else "pending"
             catalogue.save()
             CataloguePortalService.save_inline_catalogue_extras(

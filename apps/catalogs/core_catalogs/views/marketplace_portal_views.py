@@ -184,7 +184,7 @@ def catalogue_detail_view(request, pk):
         ServicePortalSelector.get_approved_profiles().filter(
             Q(is_brand_authorized=True) | Q(service_category__name__icontains="Authorized Service")
         )[:3]
-    )
+    ) if catalogue.requires_installation_service else []
     tax_summary = get_seller_tax_summary(catalogue.owner)
     return render(request, "catalogs/catalogue_detail.html", {
         "authorized_services": authorized_services,

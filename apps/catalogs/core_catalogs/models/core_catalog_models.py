@@ -110,6 +110,33 @@ class CoreCatalogProfile(models.Model):
         choices=ApprovalStatusChoices.choices,
         default=ApprovalStatusChoices.DRAFT,
     )
+    # Global Catalogue 2.0: POS, Service Tick, Logistics Physics, Legal Metrology & B2B Export
+    barcode_gtin = models.CharField(max_length=64, blank=True, default='', db_index=True)
+    listing_mode = models.CharField(
+        max_length=20,
+        choices=[('both', 'POS + Website'), ('pos_only', 'POS Only (Fast Entry)'), ('website_only', 'Website Only')],
+        default='both',
+    )
+    requires_installation_service = models.BooleanField(default=False)
+    weight_grams = models.PositiveIntegerField(default=500)
+    length_cm = models.DecimalField(max_digits=7, decimal_places=2, default=10)
+    width_cm = models.DecimalField(max_digits=7, decimal_places=2, default=10)
+    height_cm = models.DecimalField(max_digits=7, decimal_places=2, default=10)
+    is_fragile = models.BooleanField(default=False)
+    requires_cold_chain = models.BooleanField(default=False)
+    dietary_type = models.CharField(
+        max_length=20,
+        choices=[('na', 'N/A'), ('veg', 'Veg'), ('non_veg', 'Non-Veg'), ('vegan', 'Vegan')],
+        default='na',
+    )
+    shelf_life_days = models.PositiveIntegerField(blank=True, null=True)
+    is_expiry_tracked = models.BooleanField(default=False)
+    master_carton_qty = models.PositiveIntegerField(default=1)
+    oem_custom_branding = models.BooleanField(default=False)
+    payment_terms = models.CharField(max_length=80, blank=True, default='Prepaid / UPI / COD')
+    demo_video_url = models.URLField(blank=True, default='')
+    subscription_discount_pct = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

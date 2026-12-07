@@ -32,7 +32,7 @@ class CoreCatalogSelector:
         district=None,
         state=None,
     ):
-        qs = cls._base_queryset().filter(is_active=True, approval_status="approved")
+        qs = cls._base_queryset().filter(is_active=True, approval_status="approved").exclude(listing_mode="pos_only")
         if category_id:
             qs = qs.filter(category_id=category_id)
         if search_query:
@@ -81,7 +81,7 @@ class CoreCatalogSelector:
         district=None,
         state=None,
     ):
-        qs = cls._base_queryset().filter(is_active=True, approval_status="approved")
+        qs = cls._base_queryset().filter(is_active=True, approval_status="approved").exclude(listing_mode="pos_only")
         if trade_channel in {"b2b", "b2c"}:
             qs = qs.filter(Q(trade_channel=trade_channel) | Q(trade_channel="both"))
         if category_id:
