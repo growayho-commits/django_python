@@ -52,6 +52,7 @@ class SellerProfile(models.Model):
     tax_mode = models.CharField(max_length=30, choices=TAX_MODES, default='unregistered_enrolment', blank=True)
     gst_enrolment_id = models.CharField(max_length=30, blank=True, null=True)
     gstin = models.CharField(max_length=15, unique=True, blank=True, null=True)
+    upi_id = models.CharField(max_length=100, blank=True, default='')
     is_verified = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

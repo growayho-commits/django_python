@@ -72,7 +72,13 @@ def catalogue_workspace_view(request):
             return redirect("catalogs:core_catalogs:catalogue_workspace")
 
         if post_action == "create_pos_bill":
+            is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
             try:
+                seller_upi = request.POST.get("seller_upi_id", "").strip()
+                sp = getattr(request.user, "seller_profile", None)
+                if sp and seller_upi and seller_upi != sp.upi_id:
+                    sp.upi_id = seller_upi
+                    sp.save(update_fields=["upi_id", "updated_at"])
                 items_data = json.loads(request.POST.get("pos_items_json") or "[]")
                 bill = POSKhataService.create_pos_bill(
                     seller=request.user,
@@ -82,9 +88,15 @@ def catalogue_workspace_view(request):
                     items_data=items_data,
                     discount_amount=request.POST.get("discount_amount") or "0",
                     paid_amount=request.POST.get("paid_amount", "").strip(),
+                    member_user_id=request.POST.get("member_user_id") or None,
+                    apply_upi_discount=(request.POST.get("apply_upi_discount") == "1"),
                 )
+                if is_ajax:
+                    return JsonResponse({"ok": True, "bill_number": bill.bill_number, "total_amount": str(bill.total_amount)})
                 messages.success(request, f"POS Bill {bill.bill_number} generated (Total Rs.{bill.total_amount}). Stock synced!")
             except Exception as exc:
+                if is_ajax:
+                    return JsonResponse({"ok": False, "error": str(exc)}, status=400)
                 messages.error(request, str(exc))
             return redirect("catalogs:core_catalogs:catalogue_workspace")
 
@@ -166,15 +178,33 @@ def catalogue_workspace_view(request):
             "id": c.pk,
             "name": c.name,
             "sku": c.sku or f"CAT-{c.pk}",
+            "barcode": c.barcode_gtin or "",
             "price": float(c.base_price or 0),
+            "mrp": float(c.mrp_price or 0),
+            "gst_pct": float(c.gst_percentage or 0),
+            "listing_mode": c.listing_mode or "both",
             "stock": int(inv.stock_quantity) if inv else 0,
         })
     pos_summary = POSKhataService.get_dashboard_summary(request.user)
     recent_pos_bills = POSBill.objects.filter(seller=request.user).prefetch_related("items")[:10]
+    from apps.users.members.models.member_profile import MemberProfile
+    assigned_members = [
+        {
+            "user_id": mp.user_id,
+            "name": mp.user.get_full_name().strip() or mp.user.email or mp.user.username,
+            "phone": getattr(mp.user, "phone_number", "") or "",
+        }
+        for mp in MemberProfile.objects.filter(assigned_seller__user=request.user).select_related("user").order_by("id")[:200]
+        if mp.user
+    ]
+    sp = getattr(request.user, "seller_profile", None)
     return render(request, "catalogs/catalogue_workspace.html", {
         "pos_catalogues_json": json.dumps(pos_catalogues),
         "pos_summary": pos_summary,
         "recent_pos_bills": recent_pos_bills,
+        "assigned_members": assigned_members,
+        "seller_upi_id": getattr(sp, "upi_id", "") or "",
+        "seller_store_name": getattr(sp, "store_name", "") or "Brovex Store",
         "current_role": current_role,
         "can_create": can_create,
         "can_commission": can_commission,

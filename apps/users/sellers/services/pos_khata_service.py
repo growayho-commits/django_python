@@ -13,17 +13,35 @@ from apps.users.sellers.models.seller_addons import POSBill, POSBillItem, Seller
 class POSKhataService:
     @staticmethod
     @transaction.atomic
-    def create_pos_bill(seller, customer_name, customer_phone, payment_mode, items_data, discount_amount=0, paid_amount=None):
+    def create_pos_bill(seller, customer_name, customer_phone, payment_mode, items_data, discount_amount=0, paid_amount=None, member_user_id=None, apply_upi_discount=False):
         tax_info = get_seller_tax_summary(seller)
         subtotal = Decimal("0.00")
         prepared_items = []
         InventoryProfile = next((m for m in django_apps.get_models() if m.__name__ == "InventoryProfile"), None)
 
+        if member_user_id and (not customer_name or not customer_phone):
+            MemberProfile = next((m for m in django_apps.get_models() if m.__name__ == "MemberProfile"), None)
+            if MemberProfile:
+                mp = MemberProfile.objects.filter(user_id=member_user_id).select_related("user").first()
+                if mp and mp.user:
+                    if not customer_name:
+                        customer_name = mp.user.get_full_name().strip() or mp.user.email or mp.user.username
+                    if not customer_phone:
+                        customer_phone = getattr(mp.user, "phone_number", "") or ""
+
+        if member_user_id and (not customer_name or not customer_phone):
+            MP = next((m for m in django_apps.get_models() if m.__name__ == "MemberProfile"), None)
+            mp = MP.objects.filter(user_id=member_user_id).select_related("user").first() if MP else None
+            if mp and mp.user:
+                customer_name = customer_name or mp.user.get_full_name().strip() or mp.user.email
+                customer_phone = customer_phone or getattr(mp.user, "phone_number", "") or ""
         for row in items_data:
             qty = max(1, int(row.get("quantity") or 1))
             cat = None
             name = (row.get("item_name") or "").strip()
             price = Decimal(str(row.get("unit_price") or "0"))
+            gst_pct = Decimal(str(row.get("gst_pct") or "0"))
+            gst_pct = Decimal(str(row.get("gst_pct") or "0"))
             cat_id = row.get("catalogue_id")
             if cat_id:
                 cat = CoreCatalogProfile.objects.filter(pk=cat_id, owner=seller).first()
@@ -31,19 +49,27 @@ class POSKhataService:
                     name = cat.name
                     if price <= 0:
                         price = Decimal(str(cat.base_price or 0))
+                    gst_pct = Decimal(str(cat.gst_percentage or 0))
+                    gst_pct = Decimal(str(cat.gst_percentage or 0))
             if not name:
                 continue
             line_total = (price * qty).quantize(Decimal("0.01"))
             subtotal += line_total
-            prepared_items.append((cat, name, qty, price, line_total))
+            prepared_items.append((cat, name, qty, price, line_total, gst_pct))
 
         if not prepared_items:
             raise ValueError("Please add at least one item to generate a POS bill.")
 
         disc = Decimal(str(discount_amount or "0"))
+        if payment_mode == "upi" and apply_upi_discount and subtotal > 0:
+            disc += (subtotal * Decimal("0.01")).quantize(Decimal("0.01"))
+
         tax_amt = Decimal("0.00")
-        if tax_info["is_gst_registered"]:
-            tax_amt = ((subtotal - disc) * Decimal("0.18")).quantize(Decimal("0.01")) if subtotal > disc else Decimal("0.00")
+        if tax_info["is_gst_registered"] and subtotal > disc:
+            discount_ratio = (subtotal - disc) / subtotal
+            for _, _, _, _, line_total, gst_pct in prepared_items:
+                taxable_line = line_total * discount_ratio
+                tax_amt += (taxable_line * (gst_pct / Decimal("100"))).quantize(Decimal("0.01"))
         total = max(Decimal("0.00"), (subtotal - disc + tax_amt).quantize(Decimal("0.01")))
 
         if payment_mode == "credit_khata":
@@ -69,7 +95,7 @@ class POSKhataService:
             balance_due=balance_due,
         )
 
-        for cat, name, qty, price, line_total in prepared_items:
+        for cat, name, qty, price, line_total, _gst_pct in prepared_items:
             POSBillItem.objects.create(bill=bill, catalogue=cat, item_name=name, quantity=qty, unit_price=price, line_total=line_total)
             if cat and InventoryProfile:
                 inv = InventoryProfile.objects.filter(catalogue=cat).first()

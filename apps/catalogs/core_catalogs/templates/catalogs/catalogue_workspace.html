@@ -218,6 +218,33 @@
             </div>
             {% endif %}
 
+            <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-emerald-50/70 dark:bg-slate-800 border border-emerald-200 dark:border-slate-700 text-xs">
+                <div class="flex flex-wrap items-center gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Listing Mode</label>
+                        <select name="listing_mode" id="listingModeSelect" onchange="togglePosOnlyForm(this.value === 'pos_only')" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold">
+                            <option value="both">Website + POS (Default)</option>
+                            <option value="pos_only">POS Only (Store Private &middot; Instant Approved)</option>
+                            <option value="website_only">Website Only</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Barcode / GTIN (EAN-13 / UPC)</label>
+                        <input type="text" name="barcode_gtin" id="barcodeGtinInput" placeholder="Scan or type barcode" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono">
+                    </div>
+                </div>
+                <button type="button" onclick="document.getElementById('listingModeSelect').value='pos_only'; togglePosOnlyForm(true);" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer">
+                    <i class="fa-solid fa-bolt mr-1"></i> POS Only Fast Entry
+                </button>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-emerald-50/70 dark:bg-slate-800 border border-emerald-200 dark:border-slate-700 text-xs">
+                <div class="flex flex-wrap items-center gap-3">
+                    <div><label class="block font-bold mb-1">Listing Mode</label><select name="listing_mode" id="listingModeSelect" onchange="togglePosOnlyForm(this.value === 'pos_only')" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold"><option value="both">Website + POS</option><option value="pos_only">POS Only (Private)</option><option value="website_only">Website Only</option></select></div>
+                    <div><label class="block font-bold mb-1">Barcode / GTIN</label><input type="text" name="barcode_gtin" id="barcodeGtinInput" placeholder="Scan or type barcode" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"></div>
+                </div>
+                <button type="button" onclick="document.getElementById('listingModeSelect').value='pos_only'; togglePosOnlyForm(true);" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-extrabold cursor-pointer"><i class="fa-solid fa-bolt mr-1"></i> POS Only Fast Entry</button>
+            </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Catalogue Name *</label>
@@ -259,13 +286,13 @@
                     <input type="number" step="0.01" name="gst_percentage" value="{{ form.gst_percentage.value|default:'0.00' }}"
                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
                 </div>
-                <div>
+                <div class="pos-hide-when-pos-only">
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Min Order Quantity</label>
                     <input type="number" name="min_order_quantity" value="{{ form.min_order_quantity.value|default:'1' }}" min="1"
                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
                 </div>
 
-                <div>
+                <div class="pos-hide-when-pos-only">
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Delivery Scope</label>
                     {{ form.delivery_scope }}
                 </div>
@@ -288,7 +315,7 @@
                 </div>
             </div>
 
-            <div>
+            <div class="pos-hide-when-pos-only">
                 <label class="block font-semibold text-slate-700 dark:text-slate-300 text-sm mb-1">Catalogue Description</label>
                 <textarea name="description" rows="2" placeholder="Describe catalogue specifications and highlights"
                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">{{ form.description.value|default:'' }}</textarea>
@@ -296,11 +323,11 @@
 
             <!-- Multi-Photo / 360 Angles + Initial Stock -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm bg-slate-50/70 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700">
-                <div>
+                <div class="pos-hide-when-pos-only">
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Upload Photos / 360&deg; Angles (Multi-Select)</label>
                     <input type="file" name="media_files" multiple accept="image/*" class="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-amber-400 cursor-pointer">
                 </div>
-                <div>
+                <div class="pos-hide-when-pos-only">
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Image / 360&deg; URLs (One per line)</label>
                     <textarea name="media_urls_text" id="mediaUrlsInput" rows="2" placeholder="https://... (auto-filled when AI photo uploaded)"
                               class="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"></textarea>
@@ -313,7 +340,7 @@
             </div>
 
             <!-- Dynamic Specifications Builder (AI + Manual) -->
-            <div class="bg-slate-50/70 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5">
+            <div class="pos-hide-when-pos-only bg-slate-50/70 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5">
                 <div class="flex items-center justify-between">
                     <span class="text-sm font-bold text-slate-800 dark:text-slate-200"><i class="fa-solid fa-table-list text-amber-500 mr-1"></i> Technical Specifications (AI or Manual)</span>
                     <button type="button" onclick="addSpecRow()" class="px-3 py-1 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 text-xs font-bold rounded-lg cursor-pointer">
@@ -329,7 +356,7 @@
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-6 text-sm">
+            <div class="pos-hide-when-pos-only flex flex-wrap items-center gap-6 text-sm">
                 <label class="inline-flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" name="transport_included" checked class="w-4 h-4 text-amber-600 rounded">
                     <span class="font-semibold text-slate-700 dark:text-slate-300">Transport Included (Uncheck to show '+ Delivery Charges Extra')</span>
@@ -341,7 +368,7 @@
             </div>
 
             <!-- World #1 Highlights, Warranty, In-Box & B2B Fields -->
-            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3 text-xs">
+            <div class="pos-hide-when-pos-only p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3 text-xs">
                 <p class="font-extrabold text-slate-800 dark:text-amber-300"><i class="fa-solid fa-award mr-1"></i> Key Features, Warranty &amp; Global B2B/B2C Details</p>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
@@ -379,8 +406,8 @@
             </div>
 
             <div class="flex flex-wrap gap-2">
-                <button type="submit" name="submit_mode" value="draft" class="px-5 py-2.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 font-bold text-sm rounded-xl transition cursor-pointer">Save as Draft</button>
-                <button type="submit" name="submit_mode" value="submit" class="px-6 py-2.5 bg-slate-900 dark:bg-amber-500 hover:bg-black dark:hover:bg-amber-400 text-amber-400 dark:text-slate-950 font-bold text-sm rounded-xl transition cursor-pointer">Submit for Approval</button>
+                <button type="submit" id="saveDraftBtn" name="submit_mode" value="draft" class="px-5 py-2.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 font-bold text-sm rounded-xl transition cursor-pointer">Save as Draft</button>
+                <button type="submit" id="mainSubmitBtn" name="submit_mode" value="submit" class="px-6 py-2.5 bg-slate-900 dark:bg-amber-500 hover:bg-black dark:hover:bg-amber-400 text-amber-400 dark:text-slate-950 font-bold text-sm rounded-xl transition cursor-pointer">Submit for Approval</button>
             </div>
         </form>
     </div>
@@ -399,92 +426,52 @@
                 </button>
             </div>
         </div>
-        <div id="wsListView" class="overflow-x-auto">
-
+        <div id="wsListView" class="space-y-4">
         {% if catalogues %}
-        <table class="w-full text-left border-collapse text-sm">
-            <thead>
-                <tr class="border-b border-slate-200 dark:border-slate-700 text-slate-500 text-xs uppercase">
-                    <th class="py-3 px-4">Catalogue Name</th>
-                    <th class="py-3 px-4">SKU</th>
-                    <th class="py-3 px-4">Base Price</th>
-                    <th class="py-3 px-4">Delivery &amp; Transport</th>
-                    <th class="py-3 px-4">Approval</th>
-                    <th class="py-3 px-4">Actions</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                {% for cat in catalogues %}
-                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                    <td class="py-3 px-4">
-                        <p class="font-bold text-slate-900 dark:text-slate-100">{{ cat.name }}</p>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">{{ cat.brand_name|default:"No Brand" }} &middot; {{ cat.owner.email|default:"Platform" }}</p>
-                    </td>
-                    <td class="py-3 px-4 font-mono text-xs text-slate-600 dark:text-slate-300">{{ cat.sku }}</td>
-                    <td class="py-3 px-4 font-bold text-slate-800 dark:text-slate-200">&#8377;{{ cat.base_price }}</td>
-                    <td class="py-3 px-4">
-                        <span class="block text-xs font-semibold text-indigo-700 dark:text-indigo-400">{{ cat.get_delivery_scope_display }}</span>
-                        <span class="text-xs {% if cat.transport_included %}text-emerald-600 dark:text-emerald-400{% else %}text-amber-600 font-semibold{% endif %}">
-                            {{ cat.delivery_charge_label }}
-                        </span>
-                    </td>
-                    <td class="py-3 px-4">
-                        <span class="px-2.5 py-1 text-xs font-bold uppercase rounded-full
-                            {% if cat.approval_status == 'approved' %}bg-emerald-100 text-emerald-700
-                            {% elif cat.approval_status == 'rejected' %}bg-rose-100 text-rose-700
-                            {% else %}bg-amber-100 text-amber-800{% endif %}">
-                            {{ cat.approval_status }}
-                        </span>
-                    </td>
-                    <td class="py-3 px-4 space-y-2">
-                        <div class="flex flex-wrap gap-1.5">
-                            <a href="{% url 'catalogs:core_catalogs:configure_catalogue_pricing' cat.pk %}"
-                               class="inline-block px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition">
-                                Pricing &amp; Tiers
-                            </a>
-                            <a href="{% url 'catalogs:core_catalogs:manage_catalogue_details' cat.pk %}"
-                               class="inline-block px-3 py-1.5 bg-slate-800 hover:bg-black text-amber-400 text-xs font-bold rounded-lg transition">
-                                Stock / Variants / Media
-                            </a>
-                            {% if cat.external_source_url %}
-                            <form method="POST" action="{% url 'catalogs:core_catalogs:sync_external_catalogue' cat.pk %}" class="inline">
-                                {% csrf_token %}
-                                <button type="submit" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-lg cursor-pointer">Sync Now</button>
-                            </form>
-                            {% endif %}
-                        </div>
-                        <div class="inline-flex flex-wrap gap-1 mt-1">
-                            {% if cat.approval_status == 'draft' %}
-                            <form method="POST" class="inline m-0">
-                                {% csrf_token %}
-                                <input type="hidden" name="action" value="submit_catalogue_approval">
-                                <input type="hidden" name="target_id" value="{{ cat.pk }}">
-                                <button type="submit" class="px-2.5 py-1 bg-amber-500 text-slate-950 text-xs font-bold rounded-lg cursor-pointer">Submit for Approval</button>
-                            </form>
-                            {% endif %}
-                            <button type="button" onclick="toggleCatThread('{{ cat.pk }}')" class="px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-bold rounded-lg cursor-pointer">
-                                <i class="fa-regular fa-comments mr-1"></i> Thread ({{ cat.thread_messages|length }})
-                            </button>
-                            {% if can_commission %}
-                            <form method="POST" action="{% url 'catalogs:core_catalogs:approve_catalogue' cat.pk %}" class="inline-flex gap-1 m-0">
-                                {% csrf_token %}
-                                <button type="submit" name="approval_status" value="approved" class="px-2.5 py-1 bg-emerald-600 text-white text-xs font-bold rounded-lg cursor-pointer">Approve</button>
-                                <button type="submit" name="approval_status" value="rejected" class="px-2.5 py-1 bg-rose-600 text-white text-xs font-bold rounded-lg cursor-pointer">Reject</button>
-                            </form>
-                            {% endif %}
-                        </div>
-                    </td>
-                </tr>
-                <tr id="catThreadRow-{{ cat.pk }}" class="hidden bg-slate-50/80 dark:bg-slate-950/50">
-                    <td colspan="6" class="p-4">
-                        <div class="max-w-3xl">
-                            {% include "partials/approval_thread_box.html" with item=cat status_val=cat.approval_status reply_action="catalogue_thread_reply" is_reviewer=can_commission %}
-                        </div>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+            <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-emerald-50/70 dark:bg-slate-800/80 border border-emerald-200 dark:border-slate-700">
+                <div class="flex flex-1 min-w-[220px] items-center gap-2">
+                    <input type="text" id="lvPosSearchInput" placeholder="Scan Barcode or Name/SKU + Enter..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
+                    <button type="button" onclick="toggleLvQrScanner()" class="px-3 py-2 rounded-xl bg-slate-900 text-amber-400 text-xs font-bold cursor-pointer">QR Scan</button>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                    <span id="lvOfflineBadge" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold">Online</span>
+                    <button type="button" id="lvSyncOfflineBtn" onclick="syncOfflinePosQueue()" class="hidden px-3 py-1 rounded-lg bg-amber-500 text-slate-950 font-extrabold cursor-pointer">Sync (<span id="lvOfflineCount">0</span>)</button>
+                    <button type="button" onclick="clearLvPosQty()" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold cursor-pointer">Clear Qty</button>
+                </div>
+            </div>
+            <div id="lvQrReaderWrap" class="hidden max-w-sm mx-auto p-3 rounded-xl bg-white dark:bg-slate-900 border"><div id="lvQrReader" class="w-full"></div><button type="button" onclick="stopLvQrScanner()" class="mt-2 w-full py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold cursor-pointer">Stop Camera</button></div>
+            <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-sm" id="lvPosTable">
+                <thead><tr class="border-b border-slate-200 dark:border-slate-700 text-slate-500 text-xs uppercase">
+                    <th class="py-2 px-3">Catalogue &amp; Barcode/SKU</th><th class="py-2 px-3">Price &amp; GST</th><th class="py-2 px-3">POS Qty</th><th class="py-2 px-3">Line Total</th><th class="py-2 px-3">Manage</th>
+                </tr></thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">{% for cat in catalogues %}
+                    <tr class="lv-pos-row hover:bg-slate-50 dark:hover:bg-slate-800/50 transition" id="lvRow-{{ cat.pk }}" data-cat-id="{{ cat.pk }}" data-name="{{ cat.name|lower }}" data-sku="{{ cat.sku|default:''|lower }}" data-barcode="{{ cat.barcode_gtin|default:''|lower }}" data-price="{{ cat.base_price|default:0 }}" data-gst="{{ cat.gst_percentage|default:0 }}">
+                        <td class="py-2 px-3"><span class="font-bold">{{ cat.name }}</span>{% if cat.listing_mode == 'pos_only' %} <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-100 text-emerald-800">POS Only</span>{% endif %}<p class="text-[11px] text-slate-500 font-mono">{{ cat.sku }}{% if cat.barcode_gtin %} &middot; {{ cat.barcode_gtin }}{% endif %} &middot; Stock: {{ cat.inventory.stock_quantity|default:0 }}</p></td>
+                        <td class="py-2 px-3 text-xs"><span class="font-bold">&#8377;{{ cat.base_price }}</span><span class="block text-[11px] text-slate-500">GST {{ cat.gst_percentage|default:0 }}%</span></td>
+                        <td class="py-2 px-3"><div class="inline-flex items-center gap-1"><button type="button" onclick="stepLvQty({{ cat.pk }}, -1)" class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 font-bold text-xs cursor-pointer">-</button><input type="number" min="0" value="0" id="lvQty-{{ cat.pk }}" oninput="recalcLvPos()" class="lv-qty-input w-14 text-center py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold"><button type="button" onclick="stepLvQty({{ cat.pk }}, 1)" class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold text-xs cursor-pointer">+</button></div></td>
+                        <td class="py-2 px-3 font-extrabold text-emerald-700 dark:text-emerald-400 text-xs">&#8377;<span id="lvLine-{{ cat.pk }}">0.00</span></td>
+                        <td class="py-2 px-3 text-xs"><div class="flex flex-wrap gap-1"><a href="{% url 'catalogs:core_catalogs:manage_catalogue_details' cat.pk %}" class="px-2 py-1 bg-slate-800 text-amber-400 font-bold rounded-lg">Edit/Stock</a><a href="{% url 'catalogs:core_catalogs:configure_catalogue_pricing' cat.pk %}" class="px-2 py-1 bg-indigo-600 text-white font-bold rounded-lg">Pricing</a><button type="button" onclick="toggleCatThread('{{ cat.pk }}')" class="px-2 py-1 bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold rounded-lg cursor-pointer">Thread ({{ cat.thread_messages|length }})</button></div></td>
+                    </tr>
+                    <tr id="catThreadRow-{{ cat.pk }}" class="hidden bg-slate-50/80 dark:bg-slate-950/50"><td colspan="5" class="p-4"><div class="max-w-3xl">{% include "partials/approval_thread_box.html" with item=cat status_val=cat.approval_status reply_action="catalogue_thread_reply" is_reviewer=can_commission %}</div></td></tr>
+                    {% endfor %}</tbody></table></div>
+            <form method="POST" id="lvPosCheckoutForm" onsubmit="return handleLvPosSubmit(event)" class="p-4 rounded-2xl bg-slate-900 text-white space-y-3 text-xs">
+                {% csrf_token %}<input type="hidden" name="action" value="create_pos_bill"><input type="hidden" name="pos_items_json" id="lvPosItemsJson" value="[]"><input type="hidden" name="apply_upi_discount" id="lvApplyUpiDiscInput" value="0">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+                    <div><label class="block text-[11px] text-slate-300 mb-1">Walk-in / Assigned Member</label><select name="member_user_id" id="lvMemberSelect" onchange="onLvMemberChange(this)" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white"><option value="">Walk-in / Cash</option>{% for m in assigned_members %}<option value="{{ m.user_id }}" data-name="{{ m.name }}" data-phone="{{ m.phone }}">{{ m.name }}{% if m.phone %} ({{ m.phone }}){% endif %}</option>{% endfor %}</select></div>
+                    <div><label class="block text-[11px] text-slate-300 mb-1">Customer Name</label><input type="text" name="customer_name" id="lvCustomerName" placeholder="Walk-in Customer" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white"></div>
+                    <div><label class="block text-[11px] text-slate-300 mb-1">WhatsApp / Phone</label><input type="text" name="customer_phone" id="lvCustomerPhone" placeholder="Phone number" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white"></div>
+                    <div><label class="block text-[11px] text-slate-300 mb-1">Payment Mode</label><select name="payment_mode" id="lvPaymentMode" onchange="recalcLvPos()" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white font-bold"><option value="cash">Cash</option><option value="upi">UPI QR (1% Discount)</option><option value="card">Card</option><option value="credit_khata">Credit / Khata</option><option value="split">Split</option></select></div>
+                    <div><label class="block text-[11px] text-slate-300 mb-1">Discount (&#8377;)</label><input type="number" step="0.01" name="discount_amount" id="lvManualDiscount" value="0" oninput="recalcLvPos()" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white"></div>
+                </div>
+                <div id="lvUpiQrBox" class="hidden p-3 rounded-xl bg-slate-800 border border-emerald-500/50 flex flex-wrap items-center justify-between gap-3">
+                    <div class="space-y-1.5"><p class="font-extrabold text-emerald-400">Dynamic UPI QR (1% Instant Cash Discount)</p><input type="text" name="seller_upi_id" id="lvSellerUpiInput" value="{{ seller_upi_id }}" placeholder="UPI ID (e.g. shop@okaxis)" oninput="renderLvUpiQr()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs w-52"> <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" id="lvUpiDiscCheck" checked onchange="recalcLvPos()"> 1% UPI Disc</label></div>
+                    <div id="lvUpiQrCanvas" class="bg-white p-2 rounded-xl"></div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800">
+                    <div class="flex flex-wrap gap-3 font-bold"><span>Items: <span id="lvTotalItems" class="text-amber-400">0</span></span><span>Sub: &#8377;<span id="lvSubTotal">0.00</span></span><span>UPI Disc: -&#8377;<span id="lvUpiDiscAmt">0.00</span></span><span>Tax: &#8377;<span id="lvTaxAmt">0.00</span></span><span class="text-base text-emerald-400 font-black">Total: &#8377;<span id="lvGrandTotal">0.00</span></span></div>
+                    <div class="flex gap-2"><input type="number" step="0.01" name="paid_amount" id="lvPaidAmount" placeholder="Paid (blank=full)" class="w-32 px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white"><button type="submit" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black cursor-pointer">Complete Bill &amp; Sync Stock</button></div>
+                </div>
+            </form>
         </div>
         <div id="wsGridView" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {% for cat in catalogues %}
@@ -809,6 +796,373 @@ window.runAiCatalogueFill = async function() {
 </script>
 
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+window.togglePosOnlyForm = function(isPosOnly) {
+    document.querySelectorAll('.pos-hide-when-pos-only').forEach(el => el.classList.toggle('hidden', isPosOnly));
+    const d = document.getElementById('saveDraftBtn'), s = document.getElementById('mainSubmitBtn');
+    if (d) d.classList.toggle('hidden', isPosOnly);
+    if (s) s.textContent = isPosOnly ? 'Save POS Item (Instant Approved)' : 'Submit for Approval';
+};
+(function() {
+    const isGstReg = {{ pos_summary.tax_info.is_gst_registered|yesno:"true,false" }};
+    const storeName = "{{ seller_store_name|escapejs }}";
+    const OFFLINE_KEY = "brovex_offline_pos_queue_v1";
+    let lvQr = null;
+    function playBeep() { try { const c = new (window.AudioContext||window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.frequency.value=1040; g.gain.value=0.08; o.connect(g); g.connect(c.destination); o.start(); setTimeout(()=>{o.stop();c.close();},90); } catch(e){} }
+    function flashRow(id) { const r = document.getElementById('lvRow-' + id); if (!r) return; r.classList.add('bg-emerald-100'); setTimeout(() => r.classList.remove('bg-emerald-100'), 500); }
+    window.stepLvQty = function(id, d) { const i = document.getElementById('lvQty-' + id); if (!i) return; i.value = Math.max(0, (parseInt(i.value||'0',10)||0)+d); if (d>0){playBeep();flashRow(id);} recalcLvPos(); };
+    window.clearLvPosQty = function() { document.querySelectorAll('.lv-qty-input').forEach(e => e.value = 0); recalcLvPos(); };
+    window.onLvMemberChange = function(sel) {
+        const o = sel.options[sel.selectedIndex]; if (!o || !o.value) return;
+        if (o.dataset.name) document.getElementById('lvCustomerName').value = o.dataset.name;
+        if (o.dataset.phone) document.getElementById('lvCustomerPhone').value = o.dataset.phone;
+    };
+    window.recalcLvPos = function() {
+        let cnt = 0, sub = 0, rawTax = 0;
+        document.querySelectorAll('.lv-pos-row').forEach(r => {
+            const id = r.dataset.catId, p = parseFloat(r.dataset.price||'0')||0, g = parseFloat(r.dataset.gst||'0')||0;
+            const q = Math.max(0, parseInt(document.getElementById('lvQty-'+id)?.value||'0',10)||0), ln = p*q;
+            const el = document.getElementById('lvLine-'+id); if (el) el.textContent = ln.toFixed(2);
+            if (q > 0) { cnt += q; sub += ln; if (isGstReg) rawTax += ln * (g/100); }
+        });
+        const mode = document.getElementById('lvPaymentMode')?.value || 'cash';
+        document.getElementById('lvUpiQrBox')?.classList.toggle('hidden', mode !== 'upi');
+        const useUpi = mode === 'upi' && document.getElementById('lvUpiDiscCheck')?.checked !== false;
+        const uDisc = useUpi ? sub * 0.01 : 0, mDisc = parseFloat(document.getElementById('lvManualDiscount')?.value||'0')||0;
+        const totDisc = uDisc + mDisc, ratio = sub > totDisc && sub > 0 ? (sub - totDisc)/sub : 0;
+        const tax = isGstReg ? rawTax * ratio : 0, grand = Math.max(0, sub - totDisc + tax);
+        document.getElementById('lvApplyUpiDiscInput').value = useUpi ? '1' : '0';
+        document.getElementById('lvTotalItems').textContent = cnt;
+        document.getElementById('lvSubTotal').textContent = sub.toFixed(2);
+        document.getElementById('lvUpiDiscAmt').textContent = uDisc.toFixed(2);
+        document.getElementById('lvTaxAmt').textContent = tax.toFixed(2);
+        document.getElementById('lvGrandTotal').textContent = grand.toFixed(2);
+        if (mode === 'upi') renderLvUpiQr(grand);
+    };
+    window.renderLvUpiQr = function(forced) {
+        const el = document.getElementById('lvUpiQrCanvas'), upi = (document.getElementById('lvSellerUpiInput')?.value||'').trim();
+        const amt = forced !== undefined ? forced : (parseFloat(document.getElementById('lvGrandTotal')?.textContent||'0')||0);
+        if (!el) return; el.innerHTML = '';
+        if (!upi || amt <= 0 || typeof QRCode === 'undefined') { el.innerHTML = '<span class="text-[10px] text-slate-500 px-2">Enter UPI ID &amp; add items</span>'; return; }
+        new QRCode(el, { text: `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(storeName)}&am=${amt.toFixed(2)}&cu=INR&tn=BrovexPOS`, width: 108, height: 108 });
+    };
+    function collectLvItems() {
+        const arr = [];
+        document.querySelectorAll('.lv-pos-row').forEach(r => {
+            const id = parseInt(r.dataset.catId, 10), q = Math.max(0, parseInt(document.getElementById('lvQty-'+id)?.value||'0',10)||0);
+            if (q > 0) arr.push({ catalogue_id: id, item_name: r.dataset.name, unit_price: parseFloat(r.dataset.price||'0')||0, gst_pct: parseFloat(r.dataset.gst||'0')||0, quantity: q });
+        });
+        return arr;
+    }
+    function updateOfflineUi() {
+        const b = document.getElementById('lvOfflineBadge'), btn = document.getElementById('lvSyncOfflineBtn'), c = document.getElementById('lvOfflineCount');
+        const q = JSON.parse(localStorage.getItem(OFFLINE_KEY) || '[]');
+        if (b) { b.textContent = navigator.onLine ? 'Online' : 'Offline Mode'; b.className = navigator.onLine ? 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold' : 'px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 font-bold'; }
+        if (btn && c) { c.textContent = q.length; btn.classList.toggle('hidden', q.length === 0); }
+    }
+    window.handleLvPosSubmit = function(e) {
+        const items = collectLvItems();
+        if (!items.length) { alert('Please enter Qty > 0 for at least one item.'); e.preventDefault(); return false; }
+        document.getElementById('lvPosItemsJson').value = JSON.stringify(items);
+        if (!navigator.onLine) {
+            e.preventDefault();
+            const q = JSON.parse(localStorage.getItem(OFFLINE_KEY) || '[]');
+            q.push(Object.fromEntries(new FormData(document.getElementById('lvPosCheckoutForm')).entries()));
+            localStorage.setItem(OFFLINE_KEY, JSON.stringify(q)); clearLvPosQty(); updateOfflineUi();
+            alert('Offline: Bill queued locally and will auto-sync when online!'); return false;
+        }
+        return true;
+    };
+    window.syncOfflinePosQueue = async function() {
+        if (!navigator.onLine) return;
+        const q = JSON.parse(localStorage.getItem(OFFLINE_KEY) || '[]'), rem = [];
+        if (!q.length) return;
+        for (const p of q) {
+            try {
+                const r = await fetch(window.location.href, { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(p).toString() });
+                if (!r.ok) rem.push(p);
+            } catch (err) { rem.push(p); }
+        }
+        localStorage.setItem(OFFLINE_KEY, JSON.stringify(rem)); updateOfflineUi();
+        if (rem.length === 0) location.reload();
+    };
+    window.toggleLvQrScanner = function() {
+        const w = document.getElementById('lvQrReaderWrap'); if (!w) return;
+        if (!w.classList.contains('hidden')) { stopLvQrScanner(); return; }
+        w.classList.remove('hidden'); if (typeof Html5Qrcode === 'undefined') return;
+        lvQr = new Html5Qrcode('lvQrReader');
+        lvQr.start({ facingMode: 'environment' }, { fps: 10, qrbox: 200 }, (d) => {
+            const code = (d||'').trim().toLowerCase();
+            const m = Array.from(document.querySelectorAll('.lv-pos-row')).find(r => r.dataset.barcode === code || r.dataset.sku === code || r.dataset.catId === code);
+            if (m) { stepLvQty(parseInt(m.dataset.catId, 10), 1); stopLvQrScanner(); }
+        }).catch(() => {});
+    };
+    window.stopLvQrScanner = function() { document.getElementById('lvQrReaderWrap')?.classList.add('hidden'); if (lvQr) { lvQr.stop().catch(()=>{}); lvQr = null; } };
+    const s = document.getElementById('lvPosSearchInput');
+    if (s) {
+        s.addEventListener('input', function() {
+            const q = this.value.trim().toLowerCase();
+            document.querySelectorAll('.lv-pos-row').forEach(r => r.classList.toggle('hidden', !(!q || r.dataset.name.includes(q) || r.dataset.sku.includes(q) || r.dataset.barcode.includes(q))));
+        });
+        s.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault(); const c = this.value.trim().toLowerCase(); if (!c) return;
+                const m = Array.from(document.querySelectorAll('.lv-pos-row')).find(r => r.dataset.barcode === c || r.dataset.sku === c || r.dataset.name === c);
+                if (m) { stepLvQty(parseInt(m.dataset.catId, 10), 1); this.value = ''; document.querySelectorAll('.lv-pos-row').forEach(r => r.classList.remove('hidden')); }
+            }
+        });
+    }
+    window.addEventListener('online', () => { updateOfflineUi(); syncOfflinePosQueue(); });
+    window.addEventListener('offline', updateOfflineUi);
+    document.addEventListener('DOMContentLoaded', updateOfflineUi);
+})();
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+window.togglePosOnlyForm = function(isPosOnly) {
+    document.querySelectorAll('.pos-hide-when-pos-only').forEach(el => el.classList.toggle('hidden', isPosOnly));
+    const draftBtn = document.getElementById('saveDraftBtn');
+    const subBtn = document.getElementById('mainSubmitBtn');
+    if (draftBtn) draftBtn.classList.toggle('hidden', isPosOnly);
+    if (subBtn) subBtn.textContent = isPosOnly ? 'Save POS Item (Instant Approved)' : 'Submit for Approval';
+};
+
+(function() {
+    const isGstReg = {{ pos_summary.tax_info.is_gst_registered|yesno:"true,false" }};
+    const storeName = "{{ seller_store_name|escapejs }}";
+    const OFFLINE_KEY = "brovex_offline_pos_queue_v1";
+    let lvQrScanner = null;
+
+    function playBeep() {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine"; osc.frequency.value = 1040;
+            gain.gain.value = 0.08;
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(); setTimeout(() => { osc.stop(); ctx.close(); }, 90);
+        } catch (e) {}
+    }
+
+    function flashRow(catId) {
+        const row = document.getElementById('lvRow-' + catId);
+        if (!row) return;
+        row.classList.add('bg-emerald-100', 'dark:bg-emerald-900/50');
+        setTimeout(() => row.classList.remove('bg-emerald-100', 'dark:bg-emerald-900/50'), 500);
+    }
+
+    window.stepLvQty = function(catId, delta) {
+        const inp = document.getElementById('lvQty-' + catId);
+        if (!inp) return;
+        inp.value = Math.max(0, (parseInt(inp.value || '0', 10) || 0) + delta);
+        if (delta > 0) { playBeep(); flashRow(catId); }
+        recalcLvPos();
+    };
+
+    window.clearLvPosQty = function() {
+        document.querySelectorAll('.lv-qty-input').forEach(el => { el.value = 0; });
+        recalcLvPos();
+    };
+
+    window.onLvMemberChange = function(sel) {
+        const opt = sel.options[sel.selectedIndex];
+        if (!opt || !opt.value) return;
+        const nameEl = document.getElementById('lvCustomerName');
+        const phoneEl = document.getElementById('lvCustomerPhone');
+        if (nameEl && opt.dataset.name) nameEl.value = opt.dataset.name;
+        if (phoneEl && opt.dataset.phone) phoneEl.value = opt.dataset.phone;
+    };
+
+    window.recalcLvPos = function() {
+        let totalItems = 0, sub = 0, rawTax = 0;
+        const rows = document.querySelectorAll('.lv-pos-row');
+        rows.forEach(r => {
+            const id = r.dataset.catId;
+            const price = parseFloat(r.dataset.price || '0') || 0;
+            const gst = parseFloat(r.dataset.gst || '0') || 0;
+            const qty = Math.max(0, parseInt(document.getElementById('lvQty-' + id)?.value || '0', 10) || 0);
+            const line = price * qty;
+            const lineEl = document.getElementById('lvLine-' + id);
+            if (lineEl) lineEl.textContent = line.toFixed(2);
+            if (qty > 0) {
+                totalItems += qty;
+                sub += line;
+                if (isGstReg) rawTax += line * (gst / 100);
+            }
+        });
+        const mode = document.getElementById('lvPaymentMode')?.value || 'cash';
+        const upiBox = document.getElementById('lvUpiQrBox');
+        if (upiBox) upiBox.classList.toggle('hidden', mode !== 'upi');
+        const useUpiDisc = (mode === 'upi') && (document.getElementById('lvUpiDiscCheck')?.checked !== false);
+        const upiDisc = useUpiDisc ? (sub * 0.01) : 0;
+        const manDisc = parseFloat(document.getElementById('lvManualDiscount')?.value || '0') || 0;
+        const totalDisc = upiDisc + manDisc;
+        const discRatio = sub > totalDisc && sub > 0 ? (sub - totalDisc) / sub : 0;
+        const tax = isGstReg ? (rawTax * discRatio) : 0;
+        const grand = Math.max(0, (sub - totalDisc + tax));
+
+        document.getElementById('lvApplyUpiDiscInput').value = useUpiDisc ? '1' : '0';
+        document.getElementById('lvTotalItems').textContent = totalItems;
+        document.getElementById('lvSubTotal').textContent = sub.toFixed(2);
+        document.getElementById('lvUpiDiscAmt').textContent = upiDisc.toFixed(2);
+        document.getElementById('lvTaxAmt').textContent = tax.toFixed(2);
+        document.getElementById('lvGrandTotal').textContent = grand.toFixed(2);
+        if (mode === 'upi') renderLvUpiQr(grand);
+    };
+
+    window.renderLvUpiQr = function(forcedTotal) {
+        const qrEl = document.getElementById('lvUpiQrCanvas');
+        const upi = (document.getElementById('lvSellerUpiInput')?.value || '').trim();
+        const amt = forcedTotal !== undefined ? forcedTotal : (parseFloat(document.getElementById('lvGrandTotal')?.textContent || '0') || 0);
+        if (!qrEl) return;
+        qrEl.innerHTML = '';
+        if (!upi || amt <= 0 || typeof QRCode === 'undefined') {
+            qrEl.innerHTML = '<span class="text-[10px] text-slate-500 px-2">Enter UPI ID &amp; add items</span>';
+            return;
+        }
+        const upiUri = `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(storeName)}&am=${amt.toFixed(2)}&cu=INR&tn=${encodeURIComponent('Brovex POS Bill')}`;
+        new QRCode(qrEl, { text: upiUri, width: 108, height: 108 });
+    };
+
+    function collectLvItems() {
+        const items = [];
+        document.querySelectorAll('.lv-pos-row').forEach(r => {
+            const id = parseInt(r.dataset.catId, 10);
+            const qty = Math.max(0, parseInt(document.getElementById('lvQty-' + id)?.value || '0', 10) || 0);
+            if (qty > 0) {
+                items.push({
+                    catalogue_id: id,
+                    item_name: r.dataset.name,
+                    unit_price: parseFloat(r.dataset.price || '0') || 0,
+                    gst_pct: parseFloat(r.dataset.gst || '0') || 0,
+                    quantity: qty
+                });
+            }
+        });
+        return items;
+    }
+
+    function updateOfflineUi() {
+        const badge = document.getElementById('lvOfflineBadge');
+        const btn = document.getElementById('lvSyncOfflineBtn');
+        const cntEl = document.getElementById('lvOfflineCount');
+        const q = JSON.parse(localStorage.getItem(OFFLINE_KEY) || '[]');
+        if (badge) {
+            badge.textContent = navigator.onLine ? 'Online' : 'Offline Mode';
+            badge.className = navigator.onLine ? 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold' : 'px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 font-bold';
+        }
+        if (btn && cntEl) {
+            cntEl.textContent = q.length;
+            btn.classList.toggle('hidden', q.length === 0);
+        }
+    }
+
+    window.handleLvPosSubmit = function(e) {
+        const items = collectLvItems();
+        if (!items.length) {
+            alert('Please enter Qty > 0 for at least one catalogue.');
+            e.preventDefault();
+            return false;
+        }
+        document.getElementById('lvPosItemsJson').value = JSON.stringify(items);
+        if (!navigator.onLine) {
+            e.preventDefault();
+            const form = document.getElementById('lvPosCheckoutForm');
+            const fd = new FormData(form);
+            const payload = Object.fromEntries(fd.entries());
+            const q = JSON.parse(localStorage.getItem(OFFLINE_KEY) || '[]');
+            q.push(payload);
+            localStorage.setItem(OFFLINE_KEY, JSON.stringify(q));
+            clearLvPosQty();
+            updateOfflineUi();
+            alert('Offline mode: POS bill queued locally and will auto-sync when online!');
+            return false;
+        }
+        return true;
+    };
+
+    window.syncOfflinePosQueue = async function() {
+        if (!navigator.onLine) return;
+        const q = JSON.parse(localStorage.getItem(OFFLINE_KEY) || '[]');
+        if (!q.length) return;
+        const remaining = [];
+        for (const payload of q) {
+            try {
+                const body = new URLSearchParams(payload);
+                const res = await fetch(window.location.href, {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: body.toString()
+                });
+                if (!res.ok) remaining.push(payload);
+            } catch (err) {
+                remaining.push(payload);
+            }
+        }
+        localStorage.setItem(OFFLINE_KEY, JSON.stringify(remaining));
+        updateOfflineUi();
+        if (remaining.length === 0) location.reload();
+    };
+
+    window.toggleLvQrScanner = function() {
+        const wrap = document.getElementById('lvQrReaderWrap');
+        if (!wrap) return;
+        if (!wrap.classList.contains('hidden')) { stopLvQrScanner(); return; }
+        wrap.classList.remove('hidden');
+        if (typeof Html5Qrcode === 'undefined') return;
+        lvQrScanner = new Html5Qrcode('lvQrReader');
+        lvQrScanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 200 }, (decoded) => {
+            const code = (decoded || '').trim().toLowerCase();
+            const match = Array.from(document.querySelectorAll('.lv-pos-row')).find(r =>
+                r.dataset.barcode === code || r.dataset.sku === code || r.dataset.catId === code
+            );
+            if (match) {
+                stepLvQty(parseInt(match.dataset.catId, 10), 1);
+                stopLvQrScanner();
+            }
+        }).catch(() => {});
+    };
+
+    window.stopLvQrScanner = function() {
+        const wrap = document.getElementById('lvQrReaderWrap');
+        if (wrap) wrap.classList.add('hidden');
+        if (lvQrScanner) { lvQrScanner.stop().catch(() => {}); lvQrScanner = null; }
+    };
+
+    const lvSearch = document.getElementById('lvPosSearchInput');
+    if (lvSearch) {
+        lvSearch.addEventListener('input', function() {
+            const q = this.value.trim().toLowerCase();
+            document.querySelectorAll('.lv-pos-row').forEach(r => {
+                const hit = !q || r.dataset.name.includes(q) || r.dataset.sku.includes(q) || r.dataset.barcode.includes(q);
+                r.classList.toggle('hidden', !hit);
+            });
+        });
+        lvSearch.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const code = this.value.trim().toLowerCase();
+                if (!code) return;
+                const match = Array.from(document.querySelectorAll('.lv-pos-row')).find(r =>
+                    r.dataset.barcode === code || r.dataset.sku === code || r.dataset.name === code
+                );
+                if (match) {
+                    stepLvQty(parseInt(match.dataset.catId, 10), 1);
+                    this.value = '';
+                    document.querySelectorAll('.lv-pos-row').forEach(r => r.classList.remove('hidden'));
+                }
+            }
+        });
+    }
+
+    window.addEventListener('online', () => { updateOfflineUi(); syncOfflinePosQueue(); });
+    window.addEventListener('offline', updateOfflineUi);
+    document.addEventListener('DOMContentLoaded', updateOfflineUi);
+})();
+</script>
 <script>
 (function() {
     const posCatalogues = {{ pos_catalogues_json|safe|default:"[]" }};
