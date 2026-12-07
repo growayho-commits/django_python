@@ -7,6 +7,7 @@ from django.shortcuts import redirect, render
 
 from apps.logistics.selectors.logistics_portal_selectors import LogisticsPortalSelector
 from apps.logistics.services.courier_simulator_service import CourierSimulatorService
+from apps.logistics.services.nimbuspost_service import NimbusPostService
 from apps.logistics.services.logistics_portal_service import LogisticsPortalService
 from apps.logistics.shipments.models.shipment_profile import ShipmentProfile
 from apps.users.superusers.services.role_request_service import get_user_current_role
@@ -50,6 +51,11 @@ def logistics_dashboard_view(request):
                     messages.success(request, f"Demo AWB '{shipment.tracking_number}' generated via {demo_carrier}!")
                 except IntegrityError:
                     messages.error(request, "Shipment already exists for this Order.")
+        elif action == "nimbus_create_awb":
+            oid = request.POST.get("order_id", "").strip()
+            if oid:
+                res = NimbusPostService.create_shipment_awb(oid, origin_pin=request.POST.get("origin_pin", "641001"), dest_pin=request.POST.get("dest_pin", "600001"))
+                messages.success(request, f"NimbusPost AWB {res['awb']} created!")
         elif action == "advance_step":
             shipment = CourierSimulatorService.advance_shipment_step(request.POST.get("shipment_id"))
             if shipment:

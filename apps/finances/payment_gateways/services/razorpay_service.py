@@ -75,3 +75,22 @@ class RazorpayGatewayService:
         EscrowTransaction.objects.filter(order=order).update(
             gateway_name=label, gateway_reference=payment_id,
         )
+
+    @staticmethod
+    def verify_webhook_signature(body_bytes: bytes, signature: str) -> bool:
+        sec = os.environ.get("RAZORPAY_WEBHOOK_SECRET", "").strip()
+        if not sec:
+            return False
+        exp = hmac.new(sec.encode("utf-8"), body_bytes, hashlib.sha256).hexdigest()
+        return hmac.compare_digest(exp, signature or "")
+
+    @staticmethod
+    def create_route_transfer(payment_id: str, linked_account_id: str, amount_inr, receipt_ref: str) -> dict:
+        paise = max(100, int((Decimal(str(amount_inr)) * Decimal("100")).quantize(Decimal("1"))))
+        kid, sec = RazorpayGatewayService.get_credentials()
+        if not (kid and sec and linked_account_id and payment_id.startswith("pay_") and not payment_id.startswith("pay_demo_")):
+            return {"id": f"trf_demo_{uuid.uuid4().hex[:10].upper()}", "amount": paise, "demo_mode": True}
+        auth = base64.b64encode(f"{kid}:{sec}".encode("utf-8")).decode("utf-8")
+        pl = json.dumps({"transfers": [{"account": linked_account_id, "amount": paise, "currency": "INR", "notes": {"ref": receipt_ref[:30]}}]}).encode("utf-8")
+        req = urllib.request.Request(f"https://api.razorpay.com/v1/payments/{payment_id}/transfers", data=pl, headers={"Content-Type": "application/json", "Authorization": f"Basic {auth}"}, method="POST")
+        with urllib.request.urlopen(req, timeout=15) as r: return json.loads(r.read().decode("utf-8"))
