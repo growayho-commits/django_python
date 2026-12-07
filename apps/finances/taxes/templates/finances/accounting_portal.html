@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Double-Entry Accounts, P&amp;L &amp; Balance Sheet | Brovex{% endblock %}
+{% block body_content %}
+<div class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-black text-slate-900 dark:text-white">Double-Entry Accounts, P&amp;L, Balance Sheet &amp; GSTR-3B</h1>
+            <p class="text-xs text-slate-500">Centralized Accounting Engine (POS + Purchases + ITC + Closing Stock + Vouchers)</p>
+        </div>
+        {% if sellers %}
+        <form method="GET" class="flex items-center gap-2 text-xs m-0">
+            <select name="seller_id" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold">
+                <option value="">All Platform (Consolidated)</option>
+                {% for s in sellers %}<option value="{{ s.user_id }}" {% if selected_seller_id == s.user_id|stringformat:"s" %}selected{% endif %}>{{ s.store_name }} ({{ s.user.email }})</option>{% endfor %}
+            </select>
+        </form>
+        {% endif %}
+    </div>
+    {% if messages %}{% for m in messages %}<div class="p-3 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">{{ m }}</div>{% endfor %}{% endif %}
+    {% if data.provision_only %}
+    <div class="p-6 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-sm font-bold">{{ data.message }}</div>
+    {% else %}
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><p class="text-slate-500">Sales Revenue</p><p class="text-lg font-black text-emerald-600">&#8377;{{ data.sales_rev|floatformat:2 }}</p></div>
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><p class="text-slate-500">Closing Stock</p><p class="text-lg font-black text-indigo-600">&#8377;{{ data.closing_stock|floatformat:2 }}</p></div>
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><p class="text-slate-500">Net Profit (P&amp;L)</p><p class="text-lg font-black {% if data.net_profit >= 0 %}text-emerald-600{% else %}text-rose-600{% endif %}">&#8377;{{ data.net_profit|floatformat:2 }}</p></div>
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><p class="text-slate-500">Eligible ITC</p><p class="text-lg font-black text-sky-600">&#8377;{{ data.eligible_itc|floatformat:2 }}</p></div>
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"><p class="text-slate-500">Net GST Payable (3B)</p><p class="text-lg font-black text-amber-600">&#8377;{{ data.net_gst_payable|floatformat:2 }}</p></div>
+    </div>
+    <form method="POST" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-6 gap-2.5 text-xs items-end">
+        {% csrf_token %}
+        <div><label class="block font-bold mb-1">Debit Head</label><select name="debit_head" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">{% for k,v in heads_choices %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+        <div><label class="block font-bold mb-1">Credit Head</label><select name="credit_head" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">{% for k,v in heads_choices %}<option value="{{ k }}" {% if k == 'capital' %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+        <div><label class="block font-bold mb-1">Amount (&#8377;)</label><input type="number" step="0.01" name="amount" required class="w-full px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+        <div><label class="block font-bold mb-1">GST / ITC (&#8377;)</label><input type="number" step="0.01" name="gst_amount" value="0" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+        <div><label class="block font-bold mb-1">Narration</label><input type="text" name="narration" placeholder="Purchase ITC / Capital / Rent" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+        <div class="flex flex-col gap-1"><label class="inline-flex items-center gap-1 font-bold"><input type="checkbox" name="is_itc_eligible"> Eligible ITC</label><button type="submit" class="py-2 rounded-xl bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-black cursor-pointer">Post Voucher</button></div>
+    </form>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+            <h3 class="font-black text-sm">Profit &amp; Loss (P&amp;L)</h3>
+            <div class="flex justify-between"><span>Sales Revenue</span><span class="font-bold">&#8377;{{ data.sales_rev|floatformat:2 }}</span></div>
+            <div class="flex justify-between"><span>Closing Stock Valuation</span><span class="font-bold">&#8377;{{ data.closing_stock|floatformat:2 }}</span></div>
+            <div class="flex justify-between"><span>Less: Purchases</span><span class="font-bold text-rose-600">-&#8377;{{ data.purchases|floatformat:2 }}</span></div>
+            <div class="flex justify-between"><span>Less: Operating Expenses</span><span class="font-bold text-rose-600">-&#8377;{{ data.expenses|floatformat:2 }}</span></div>
+            <div class="flex justify-between pt-2 border-t font-black text-sm"><span>Net Profit</span><span>&#8377;{{ data.net_profit|floatformat:2 }}</span></div>
+        </div>
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+            <h3 class="font-black text-sm">Balance Sheet &amp; GSTR-3B</h3>
+            <div class="flex justify-between"><span>Total Assets (Cash+Bank+AR+Stock+ITC)</span><span class="font-bold">&#8377;{{ data.assets_total|floatformat:2 }}</span></div>
+            <div class="flex justify-between"><span>Liabilities &amp; Equity (AP+GST+Cap+P&amp;L)</span><span class="font-bold">&#8377;{{ data.liab_eq_total|floatformat:2 }}</span></div>
+            <div class="flex justify-between pt-2 border-t"><span>3.1 Output GST Liability</span><span class="font-bold">&#8377;{{ data.out_gst|floatformat:2 }}</span></div>
+            <div class="flex justify-between"><span>4. Eligible Purchase ITC</span><span class="font-bold text-emerald-600">-&#8377;{{ data.eligible_itc|floatformat:2 }}</span></div>
+            <div class="flex justify-between font-black"><span>Net GST Payable (Carryforward: &#8377;{{ data.itc_carryforward|floatformat:2 }})</span><span>&#8377;{{ data.net_gst_payable|floatformat:2 }}</span></div>
+        </div>
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-x-auto">
+            <h3 class="font-black text-sm mb-2">Trial Balance / Account Statement</h3>
+            <table class="w-full text-left text-[11px]"><thead><tr class="border-b text-slate-500"><th>Account</th><th>Dr</th><th>Cr</th></tr></thead><tbody>{% for r in data.trial %}<tr class="border-b border-slate-100 dark:border-slate-800"><td class="py-1 font-bold">{{ r.label }}</td><td>&#8377;{{ r.debit|floatformat:0 }}</td><td>&#8377;{{ r.credit|floatformat:0 }}</td></tr>{% endfor %}</tbody></table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

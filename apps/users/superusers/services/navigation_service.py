@@ -22,7 +22,7 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
     if current_role == "superuser":
         users_sub_apps = get_common_user_sub_apps(is_superuser=True)
         enterprise_modules = [
-            base["catalogs"], base["support"], base["finances"], base["logistics"],
+            base["catalogs"], base["support"], _with_sub_apps(base["finances"], [{"title": "Double-Entry Accounts, P&L & Balance Sheet", "url": "/api/v1/finances/portal/accounting/"}]), base["logistics"],
             base["marketing"], base["professional"], base["systems"],
             build_users_module(
                 "Full Control", "Restricted", "Governance Hub, Tree, Role Requests & Profile",
@@ -79,6 +79,7 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
         ], key=lambda x: x["title"])
         seller_finances_module = _with_sub_apps(base["finances"], [
             {"title": "Accounts & Credit Khata", "url": "/api/v1/users/sellers/pos-khata/"},
+            {"title": "Double-Entry Accounts, P&L & Balance Sheet", "url": "/api/v1/finances/portal/accounting/"},
             {"title": "GST Filing & Tax Reports", "url": "/api/v1/users/sellers/bom-gst/"},
         ])
         seller_professional_module = _with_sub_apps(base["professional"], [

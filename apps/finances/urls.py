@@ -1,5 +1,6 @@
 from django.urls import include, path
 
+from apps.finances.views.accounting_views import accounting_portal_view
 from apps.finances.views.finance_portal_views import (
     bank_accounts_portal_view,
     escrow_dashboard_view,
@@ -22,4 +23,5 @@ urlpatterns = [
     path('portal/wallet/', loyalty_wallet_view, name='loyalty_wallet'),
     path('portal/gst-invoices/', gst_invoices_view, name='gst_invoices'),
     path('portal/gst-invoices/<int:pk>/print/', gst_invoice_print_view, name='gst_invoice_print'),
+    path("portal/accounting/", accounting_portal_view, name="accounting_portal"),
 ]
