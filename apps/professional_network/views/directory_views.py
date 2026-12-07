@@ -140,6 +140,12 @@ def service_directory_view(request):
 def service_provider_detail_view(request, pk):
     """Service Provider detail page (accessible to Guests & Logged-in Users) with Packages, Ratings & Enquiry."""
     prof = ServicePortalSelector.get_profile_detail(pk)
+    from datetime import date
+    from django.http import JsonResponse
+    if request.GET.get("slots_date"):
+        try: d = date.fromisoformat(request.GET.get("slots_date"))
+        except Exception: d = date.today()
+        return JsonResponse({"slots": ServicePortalService.generate_available_slots(getattr(prof, "availability", None), d)})
     is_auth = request.user.is_authenticated
     can_approve = _can_approve_services(request.user) if is_auth else False
     if prof.approval_status != "approved" and (not is_auth or (prof.user_id != request.user.id and not can_approve)):
@@ -177,6 +183,8 @@ def service_provider_detail_view(request, pk):
     avg_stars = ratings.aggregate(avg=Avg("stars"))["avg"] or 0
     return render(request, "professional_network/service_provider_detail.html", {
         "prof": prof,
+        "available_slots": ServicePortalService.generate_available_slots(getattr(prof, "availability", None), date.today()),
+        "today_iso": date.today().isoformat(),
         "ratings": ratings,
         "avg_stars": round(avg_stars, 1),
         "rating_count": ratings.count(),

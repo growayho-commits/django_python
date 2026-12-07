@@ -163,6 +163,12 @@ def service_workspace_view(request):
         elif action == "toggle_verified" and can_approve:
             prof = ServicePortalService.toggle_verified(request.POST.get("profile_id"))
             messages.info(request, f"Verified badge updated for '{prof.skill_title}'.")
+        elif action == "toggle_brand_authorized" and can_approve:
+            from apps.professional_network.profiles.models.skill_profile import ProfessionalProfile
+            prof = get_object_or_404(ProfessionalProfile, pk=request.POST.get("profile_id"))
+            prof.is_brand_authorized = not prof.is_brand_authorized
+            prof.save(update_fields=["is_brand_authorized"])
+            messages.info(request, f"Brand Authorized badge updated for '{prof.skill_title}'.")
 
         return redirect("professional_network:service_workspace")
 

@@ -90,7 +90,7 @@
                 {% endif %}
                 {% endwith %}
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-50 text-indigo-700">{{ prov.service_category.name|default:"Professional Service" }}</span>
+                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-50 text-indigo-700">{{ prov.service_category.name|default:"Professional Service" }}</span>{% if prov.is_brand_authorized %} <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800"><i class="fa-solid fa-award mr-0.5"></i>Brand Authorized</span>{% endif %}
                     <span class="text-xs font-black text-amber-500"><i class="fa-solid fa-star mr-0.5"></i>{{ card.avg_stars|default:"5.0" }} <span class="text-slate-400 font-semibold">({{ card.rating_count }})</span></span>
                 </div>
                 <h3 class="text-base font-extrabold text-slate-900 dark:text-white">{{ prov.skill_title }}</h3>

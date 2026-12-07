@@ -260,6 +260,7 @@
                     <input type="hidden" name="profile_id" value="{{ p.pk }}">
                     <button type="submit" class="px-3 py-1 bg-indigo-600 text-white font-bold rounded-lg cursor-pointer">Toggle Badge</button>
                 </form>
+                <form method="POST" class="m-0">{% csrf_token %}<input type="hidden" name="action" value="toggle_brand_authorized"><input type="hidden" name="profile_id" value="{{ p.pk }}"><button type="submit" class="px-3 py-1 bg-amber-500 text-slate-950 font-bold rounded-lg cursor-pointer">Brand Auth ({% if p.is_brand_authorized %}ON{% else %}OFF{% endif %})</button></form>
             </div>
         </div>
         {% endfor %}

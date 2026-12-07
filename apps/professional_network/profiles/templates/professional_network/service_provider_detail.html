@@ -1,6 +1,14 @@
 {% extends "base.html" %}
 
-{% block title %}{{ prof.skill_title }} | Professional Network{% endblock %}
+{% block title %}{{ prof.skill_title }} | Professional Network<script>
+async function loadAvailableSlots(d) {
+    const sel = document.getElementById("svcBookingSlot"); if (!sel || !d) return;
+    const r = await fetch("?slots_date=" + encodeURIComponent(d));
+    const data = await r.json();
+    sel.innerHTML = (data.slots && data.slots.length) ? data.slots.map(s => `<option value="${s}">${s}</option>`).join("") : "<option value="">No Slots (Off / Leave / Holiday)</option>";
+}
+</script>
+{% endblock %}
 
 {% block body_content %}
 <div class="max-w-6xl mx-auto w-full px-3 sm:px-6 py-4 sm:py-6 space-y-4">
@@ -10,6 +18,7 @@
         </a>
         <div class="flex items-center gap-2 text-xs">
             <span class="px-2.5 py-1 rounded-full font-bold bg-indigo-50 text-indigo-700">{{ prof.get_delivery_scope_display }}</span>
+            {% if prof.is_brand_authorized %}<span class="px-2.5 py-1 rounded-full font-bold bg-indigo-100 text-indigo-800"><i class="fa-solid fa-award mr-1"></i>Brand Authorized</span>{% endif %}
             {% if prof.is_verified %}<span class="px-2.5 py-1 rounded-full font-bold bg-emerald-100 text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i>Verified</span>{% endif %}
         </div>
     </div>
@@ -131,13 +140,9 @@
                     {% csrf_token %}
                     <input type="hidden" name="action" value="send_enquiry">
                     <div class="grid grid-cols-2 gap-2">
-                        <input type="date" name="booking_date" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                        <select name="booking_slot" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                            <option value="">Flexible Slot</option>
-                            <option value="09:30 AM - 11:00 AM">09:30 AM - 11:00 AM</option>
-                            <option value="11:30 AM - 01:00 PM">11:30 AM - 01:00 PM</option>
-                            <option value="02:00 PM - 03:30 PM">02:00 PM - 03:30 PM</option>
-                            <option value="04:00 PM - 05:30 PM">04:00 PM - 05:30 PM</option>
+                        <input type="date" name="booking_date" id="svcBookingDate" value="{{ today_iso }}" min="{{ today_iso }}" onchange="loadAvailableSlots(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                        <select name="booking_slot" id="svcBookingSlot" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                            {% for s in available_slots %}<option value="{{ s }}">{{ s }}</option>{% empty %}<option value="">No Slots (Flexible Enquiry)</option>{% endfor %}
                         </select>
                     </div>
                     <textarea id="svcEnquiryMsg" name="message" rows="3" required placeholder="Describe requirement &amp; address..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
