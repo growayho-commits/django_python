@@ -43,6 +43,8 @@ class ServicePortalService:
             pass
     @staticmethod
     def send_enquiry(user, prof, msg, booking_date=None, booking_slot=""):
+        from apps.common.services.anti_bypass_service import sanitize_and_flag
+        msg, _flagged = sanitize_and_flag(msg)
         enq = SkillEnquiry.objects.create(
             sender=user, provider_profile=prof, message=msg,
             booking_date=booking_date or None, booking_slot=booking_slot or "",

@@ -478,7 +478,7 @@
             <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 flex flex-col justify-between gap-3">
                 <div>
                     <div class="flex items-center justify-between gap-2 mb-1">
-                        <span class="font-mono text-[11px] text-slate-500">{{ cat.sku }}</span>
+                        <span class="font-mono text-[11px] text-slate-500">{{ cat.sku }}</span> <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-sky-100 text-sky-800">Health {{ cat.health_info.score }}%</span>
                         <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full {% if cat.approval_status == 'approved' %}bg-emerald-100 text-emerald-700{% elif cat.approval_status == 'rejected' %}bg-rose-100 text-rose-700{% else %}bg-amber-100 text-amber-800{% endif %}">
                             {{ cat.approval_status }}
                         </span>

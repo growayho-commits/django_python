@@ -16,3 +16,7 @@ def get_required_kyc_fields(sub_roles=None):
     for sr in (sub_roles or []):
         required.update(KYC_REQUIRED_RULES.get(sr, []))
     return sorted(required)
+
+def get_missing_kyc_fields(user, sub_roles=None):
+    bp = getattr(user, "business_profile", None)
+    return [f for f in get_required_kyc_fields(sub_roles) if not getattr(bp, f, None)]

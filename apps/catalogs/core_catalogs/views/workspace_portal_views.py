@@ -16,6 +16,7 @@ from apps.catalogs.core_catalogs.forms.core_catalog_forms import CoreCatalogForm
 from apps.catalogs.core_catalogs.models.core_catalog_models import CoreCatalogProfile
 from apps.catalogs.core_catalogs.selectors.catalogue_portal_selectors import CataloguePortalSelector
 from apps.catalogs.core_catalogs.selectors.core_catalog_selectors import CoreCatalogSelector
+from apps.systems.services.catalogue_ai_intelligence import compute_listing_health_score
 from apps.catalogs.core_catalogs.services.ai_catalogue_analyzer import analyze_catalogue_input
 from apps.catalogs.core_catalogs.services.catalogue_onboarding_service import clone_existing_catalogue
 from apps.catalogs.core_catalogs.services.catalogue_portal_service import CataloguePortalService
@@ -173,6 +174,7 @@ def catalogue_workspace_view(request):
     catalogues = ApprovalWorkflowService.attach_threads(CoreCatalogSelector.get_all_catalogues() if can_commission else CoreCatalogSelector.get_owner_catalogues(request.user))
     pos_catalogues = []
     for c in catalogues:
+        c.health_info = compute_listing_health_score(c)
         inv = getattr(c, "inventory", None)
         pos_catalogues.append({
             "id": c.pk,
@@ -203,7 +205,7 @@ def catalogue_workspace_view(request):
         "pos_summary": pos_summary,
         "recent_pos_bills": recent_pos_bills,
         "assigned_members": assigned_members,
-        "seller_upi_id": getattr(sp, "upi_id", "") or "",
+        "seller_upi_id": getattr(sp, "upi_id", "") or getattr(sp, "virtual_upi_id", "") or "",
         "seller_store_name": getattr(sp, "store_name", "") or "Brovex Store",
         "current_role": current_role,
         "can_create": can_create,
