@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 
-{% block title %}Gronexo Verified Services | Gronexo{% endblock %}
+{% block title %}Brovex Verified Services | Brovex{% endblock %}
 
 {% block body_content %}
 <div class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-4 pb-24 md:pb-8 space-y-5">
 
-    <!-- Gronexo Enquiry-First Hero -->
+    <!-- Brovex Enquiry-First Hero -->
     <div class="bg-gradient-to-r from-indigo-950 via-slate-900 to-slate-950 text-white p-5 sm:p-6 rounded-2xl shadow-md flex flex-col md:flex-row md:items-center md:justify-between gap-4 border border-slate-800">
         <div class="space-y-1.5">
             <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase">Gronexo Enquiry Hub</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase">Brovex Enquiry Hub</span>
                 <span class="text-xs text-emerald-400 font-bold"><i class="fa-solid fa-bolt mr-1"></i>{{ open_buyleads_count|default:0 }} Active BuyLeads</span>
             </div>
             <h1 class="text-xl sm:text-2xl font-black">Verified Professional Services — Get Custom Quotes</h1>
@@ -35,7 +35,7 @@
     </div>
     {% endfor %}
 
-    <!-- Gronexo Multi-Filter Bar -->
+    <!-- Brovex Multi-Filter Bar -->
     <form method="GET" class="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center shadow-sm">
         <input type="text" name="q" value="{{ filters.q }}" placeholder="Search inverter, CA, architect, plumbing, city..."
                class="lg:col-span-4 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
@@ -108,7 +108,7 @@
     </div>
 </div>
 
-<!-- Post Buy Requirement Modal (Gronexo BuyLead) -->
+<!-- Post Buy Requirement Modal (Brovex BuyLead) -->
 <div id="buyLeadModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-5 space-y-3 border border-slate-200 dark:border-slate-700 shadow-2xl">
         <div class="flex items-center justify-between">

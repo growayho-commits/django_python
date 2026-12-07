@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Checkout | Hybrid Marketplace{% endblock %}
+{% block title %}Checkout | Brovex{% endblock %}
 
 {% block body_content %}
 <div class="max-w-5xl mx-auto w-full px-4 md:px-8 py-8 space-y-6">
@@ -79,7 +79,7 @@
         <div class="bg-slate-900 text-white p-5 flex items-center justify-between">
             <div>
                 <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase rounded bg-amber-500 text-slate-950">Sandbox Demo</span>
-                <h3 class="text-lg font-extrabold mt-1">Hybrid Marketplace Pay</h3>
+                <h3 class="text-lg font-extrabold mt-1">Brovex Pay</h3>
                 <p id="demoOrderRef" class="text-[11px] text-slate-400 font-mono"></p>
             </div>
             <div class="text-right">
@@ -185,7 +185,7 @@ document.getElementById("hmCheckoutForm")?.addEventListener("submit", async func
         key: ord.key_id,
         amount: ord.amount,
         currency: ord.currency,
-        name: "Hybrid Marketplace",
+        name: "Brovex",
         order_id: ord.id,
         prefill: { email: "{{ request.user.email|escapejs }}" },
         handler: async function(resp) {

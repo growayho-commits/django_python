@@ -59,7 +59,7 @@ def external_enquiry_webhook_view(request):
 def pwa_manifest_view(request):
     """Mobile PWA Manifest JSON."""
     return JsonResponse({
-        "name": "Hybrid Marketplace",
+        "name": "Brovex",
         "short_name": "HybridMkt",
         "start_url": "/",
         "display": "standalone",

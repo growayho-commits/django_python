@@ -9,7 +9,38 @@ from django.contrib import admin
 from django.urls import path, include
 from django.views.generic import RedirectView
 
+
+from django.http import HttpResponse
+
+
+def robots_txt_view(request):
+    lines = [
+        "User-agent: *",
+        "Allow: /",
+        "Disallow: /admin/",
+        f"Sitemap: https://brovex.in/sitemap.xml",
+    ]
+    return HttpResponse("\n".join(lines), content_type="text/plain")
+
+
+def sitemap_xml_view(request):
+    from apps.catalogs.core_catalogs.models.core_catalog_models import CoreCatalogProfile
+    from apps.professional_network.profiles.models.skill_profile import ProfessionalProfile
+    urls = [
+        "https://brovex.in/api/v1/users/superusers/guest-home/",
+        "https://brovex.in/api/v1/users/superusers/guest-services/",
+    ]
+    for cid in CoreCatalogProfile.objects.filter(approval_status="approved").values_list("id", flat=True)[:500]:
+        urls.append(f"https://brovex.in/api/v1/catalogs/core_catalogs/marketplace/{cid}/")
+    for sid in ProfessionalProfile.objects.filter(approval_status="approved").values_list("id", flat=True)[:500]:
+        urls.append(f"https://brovex.in/api/v1/professional_network/portal/provider/{sid}/")
+    items = "".join(f"<url><loc>{u}</loc></url>" for u in urls)
+    xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{items}</urlset>'
+    return HttpResponse(xml, content_type="application/xml")
+
 urlpatterns = [
+    path('robots.txt', robots_txt_view, name='robots_txt'),
+    path('sitemap.xml', sitemap_xml_view, name='sitemap_xml'),
     # Direct Root mapping to Guest Home page view
     path('', RedirectView.as_view(pattern_name='users:guest_home', permanent=False), name='home'),
     # Django Admin Panel

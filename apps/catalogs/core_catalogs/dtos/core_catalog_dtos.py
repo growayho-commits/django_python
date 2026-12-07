@@ -13,4 +13,4 @@ class CoreCatalogCreateDTO:
     long_description: str
     hsn_or_sac_code: str
     gst_percentage: Decimal
-    brand_name: str = "HYBRID MARKETPLACE"
+    brand_name: str = "BROVEX"
