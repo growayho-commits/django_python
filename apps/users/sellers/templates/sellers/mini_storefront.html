@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ seller_prof.store_name }} | Brovex Storefront{% endblock %}
+{% block body_content %}
+<div class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 space-y-6">
+    <div class="p-6 rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 text-white flex flex-wrap items-center justify-between gap-4">
+        <div><span class="px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-black uppercase">{{ seller_prof.get_seller_type_display }}</span><h1 class="text-2xl font-black mt-1">{{ seller_prof.store_name }}</h1><p class="text-xs text-slate-300">brovex.in/{{ seller_prof.store_slug }}/</p></div>
+        <form method="GET" class="flex gap-2 text-xs m-0"><input type="text" name="q" value="{{ q }}" placeholder="Search store products..." class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white"><button class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-black cursor-pointer">Search</button></form>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {% for c in catalogues %}
+        <a href="{% url 'catalogs:core_catalogs:catalogue_detail' c.pk %}" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-500 transition flex flex-col justify-between gap-2">
+            <div><h3 class="font-bold text-slate-900 dark:text-white line-clamp-2">{{ c.name }}</h3><p class="text-xs text-slate-500">{{ c.brand_name|default:"Brovex" }}</p></div>
+            <p class="text-lg font-black text-emerald-600">&#8377;{{ c.base_price }}</p>
+        </a>
+        {% empty %}<p class="text-sm text-slate-500 col-span-full">No public catalogues listed yet.</p>{% endfor %}
+    </div>
+</div>
+{% endblock %}

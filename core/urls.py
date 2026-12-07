@@ -11,6 +11,7 @@ from django.views.generic import RedirectView
 
 
 from django.http import HttpResponse
+from apps.users.sellers.views.storefront_views import seller_mini_storefront_view
 
 
 def robots_txt_view(request):
@@ -58,3 +59,4 @@ urlpatterns = [
 ]
 
 urlpatterns += [re_path(r"^media/(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT})]
+urlpatterns += [path("<slug:store_slug>/", seller_mini_storefront_view, name="seller_mini_storefront")]

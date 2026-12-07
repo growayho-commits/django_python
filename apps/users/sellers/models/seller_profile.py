@@ -1,3 +1,4 @@
+from django.utils.text import slugify
 from django.conf import settings
 from django.db import models
 
@@ -47,6 +48,7 @@ class SellerProfile(models.Model):
         related_name='assigned_sellers',
     )
     store_name = models.CharField(max_length=255, blank=True, default='')
+    store_slug = models.SlugField(max_length=120, unique=True, blank=True, null=True)
     seller_type = models.CharField(max_length=50, choices=SELLER_TYPES, default='retailer')
     ways_of_working = models.JSONField(default=list, blank=True)
     tax_mode = models.CharField(max_length=30, choices=TAX_MODES, default='unregistered_enrolment', blank=True)
@@ -60,6 +62,10 @@ class SellerProfile(models.Model):
     def save(self, *args, **kwargs):
         if not self.store_name and self.user_id:
             self.store_name = f"Store-{self.user_id}"
+        res = {"admin","api","static","media","portal","login","register","logout","brovex","groway"}
+        if not self.store_slug:
+            base = slugify(self.store_name or f"store-{self.user_id}") or f"store-{self.user_id}"
+            self.store_slug = f"{base}-{self.user_id}" if (base in res or SellerProfile.objects.filter(store_slug=base).exclude(pk=self.pk).exists()) else base
         super().save(*args, **kwargs)
 
     def __str__(self):
