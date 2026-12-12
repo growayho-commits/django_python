@@ -18,6 +18,20 @@
     <div id="pwaReadyHint" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-300 font-semibold">
         Open in Chrome / Edge / Safari to install, or use browser menu &rarr; <b>Install App</b> / <b>Add to Home Screen</b>.
     </div>
+    
+    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-left space-y-2.5">
+        <div class="text-xs font-black text-slate-800 dark:text-slate-100">Send App Link to Mobile</div>
+        <div class="flex gap-2">
+            <input id="custMobileInput" type="tel" placeholder="10-digit Mobile (e.g. 9876543210)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-semibold">
+            <button type="button" onclick="copyBrovexAppLink()" class="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white font-bold text-xs">Copy</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+            <button type="button" onclick="sendBrovexAppLink('wa')" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold">Send on WhatsApp</button>
+            <button type="button" onclick="sendBrovexAppLink('sms')" class="py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">Send via SMS</button>
+        </div>
+        <div id="appLinkStatus" class="hidden text-[11px] font-bold text-emerald-600"></div>
+    </div>
+
     <div class="pt-2 text-xs">
         <a href="/" class="block w-full py-2.5 px-4 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800">Open Marketplace</a>
     </div>
@@ -40,5 +54,28 @@ async function triggerBrovexInstall() {
     deferredPrompt = null;
     document.getElementById('pwaInstallBtn').classList.add('hidden');
 }
+
+function _normPhone(v) {
+    const d = (v || '').replace(/\D/g, '');
+    if (d.length === 10) return '91' + d;
+    return d;
+}
+function sendBrovexAppLink(mode) {
+    const num = _normPhone(document.getElementById('custMobileInput').value);
+    if (num.length < 10) { alert('Please enter a valid 10-digit mobile number.'); return; }
+    const msg = encodeURIComponent('Install the Brovex App here: https://brovex.in/app/');
+    if (mode === 'wa') {
+        window.open('https://wa.me/' + num + '?text=' + msg, '_blank');
+    } else {
+        window.location.href = 'sms:+' + num + '?body=' + msg;
+    }
+}
+function copyBrovexAppLink() {
+    navigator.clipboard.writeText('https://brovex.in/app/');
+    const st = document.getElementById('appLinkStatus');
+    st.textContent = 'Copied: https://brovex.in/app/';
+    st.classList.remove('hidden');
+}
+
 </script>
 {% endblock %}
