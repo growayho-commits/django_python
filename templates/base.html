@@ -460,5 +460,41 @@
         });
     </script>
     {% include "partials/ai_concierge_widget.html" %}
+
+<div id="brovexAppBanner" class="hidden fixed bottom-4 left-4 right-4 md:left-auto md:right-6 md:max-w-sm z-50 bg-slate-900 text-white p-3.5 rounded-2xl shadow-2xl border border-amber-400/50 flex items-center justify-between gap-3">
+  <div class="flex items-center gap-3 min-w-0">
+    <img src="/static/pwa/icon-192.png" alt="Brovex" class="w-10 h-10 rounded-xl shrink-0 border border-amber-400">
+    <div class="min-w-0">
+      <div class="text-xs font-black text-amber-400 truncate">Brovex App</div>
+      <div class="text-[11px] text-slate-300 truncate">Faster orders, POS &amp; live tracking</div>
+    </div>
+  </div>
+  <div class="flex items-center gap-1.5 shrink-0">
+    <a id="brovexBannerBtn" href="/app/" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">Install</a>
+    <button onclick="localStorage.setItem('brovex_app_dismissed','1');document.getElementById('brovexAppBanner').classList.add('hidden')" class="px-2 py-1 text-slate-400 hover:text-white text-xs font-bold">&times;</button>
+  </div>
+</div>
+<script>
+(function(){
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  const dismissed = localStorage.getItem('brovex_app_dismissed') === '1';
+  const onAppPage = window.location.pathname.startsWith('/app');
+  const b = document.getElementById('brovexAppBanner');
+  if (b && !isStandalone && !dismissed && !onAppPage) b.classList.remove('hidden');
+  let dp = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); dp = e;
+    const btn = document.getElementById('brovexBannerBtn');
+    if (btn) {
+      btn.addEventListener('click', async (ev) => {
+        if (!dp) return;
+        ev.preventDefault(); dp.prompt(); await dp.userChoice; dp = null;
+        if (b) b.classList.add('hidden');
+      });
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
