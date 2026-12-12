@@ -73,17 +73,12 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
             {"title": "Catalogue Wishlist", "url": "/api/v1/catalogs/core_catalogs/wishlist/"},
             {"title": "Catalogue Workspace (Manage)", "url": "/api/v1/catalogs/core_catalogs/workspace/"},
             {"title": "Categories", "url": "/api/v1/catalogs/core_catalogs/categories/"},
-            {"title": "Mini-Manufacturing BOM & Batches", "url": "/api/v1/users/sellers/bom-gst/"},
-            {"title": "Purchase & Dropship ERP", "url": "/api/v1/users/sellers/erp-toolkit/"},
-            {"title": "Smart POS & Billing", "url": "/api/v1/users/sellers/pos-khata/"},
         ], key=lambda x: x["title"])
         seller_finances_module = _with_sub_apps(base["finances"], [
-            {"title": "Accounts & Credit Khata", "url": "/api/v1/users/sellers/pos-khata/"},
             {"title": "Double-Entry Accounts, P&L & Balance Sheet", "url": "/api/v1/finances/portal/accounting/"},
-            {"title": "GST Filing & Tax Reports", "url": "/api/v1/users/sellers/bom-gst/"},
+            {"title": "Brovex ERP (GST, POS & Full ERP)", "url": "https://erp.brovex.in"},
         ])
         seller_professional_module = _with_sub_apps(base["professional"], [
-            {"title": "Service & Repair Job-Card", "url": "/api/v1/users/sellers/erp-toolkit/"},
         ])
         enterprise_modules = [
             seller_catalog_module, base["support"], seller_finances_module, base["logistics"],
