@@ -12,6 +12,7 @@ from django.views.generic import RedirectView
 
 from django.http import HttpResponse
 from apps.users.sellers.views.storefront_views import seller_mini_storefront_view
+from apps.systems.views.external_api_views import pwa_install_page_view, pwa_service_worker_view
 
 
 def robots_txt_view(request):
@@ -59,4 +60,8 @@ urlpatterns = [
 ]
 
 urlpatterns += [re_path(r"^media/(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT})]
-urlpatterns += [path("<slug:store_slug>/", seller_mini_storefront_view, name="seller_mini_storefront")]
+urlpatterns += [
+    path("app/", pwa_install_page_view, name="pwa_install"),
+    path("sw.js", pwa_service_worker_view, name="pwa_sw_root"),
+    path("<slug:store_slug>/", seller_mini_storefront_view, name="seller_mini_storefront"),
+]

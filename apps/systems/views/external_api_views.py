@@ -57,22 +57,35 @@ def external_enquiry_webhook_view(request):
 
 
 def pwa_manifest_view(request):
-    """Mobile PWA Manifest JSON."""
+    """Mobile PWA Manifest JSON (Single Brovex Brand)."""
     return JsonResponse({
         "name": "Brovex",
-        "short_name": "HybridMkt",
+        "short_name": "Brovex",
+        "description": "Brovex Marketplace, Orders, POS & Business ERP",
         "start_url": "/",
+        "scope": "/",
         "display": "standalone",
         "background_color": "#0f172a",
         "theme_color": "#f59e0b",
-        "icons": [],
+        "icons": [
+            {"src": "/static/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+            {"src": "/static/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
+        ],
     })
+
+
+def pwa_install_page_view(request):
+    """Shareable /app/ install page for Brovex Super App."""
+    from django.shortcuts import render
+    return render(request, "pwa_install.html")
 
 
 def pwa_service_worker_view(request):
     """Minimal PWA Service Worker."""
     js = "self.addEventListener('install', () => self.skipWaiting());" + chr(10) + "self.addEventListener('fetch', () => {});"
-    return HttpResponse(js, content_type="application/javascript")
+    resp = HttpResponse(js, content_type="application/javascript")
+    resp["Service-Worker-Allowed"] = "/"
+    return resp
 
 
 @csrf_exempt
