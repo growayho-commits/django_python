@@ -38,7 +38,7 @@
                     <h1 class="text-xl sm:text-3xl font-black leading-tight tracking-tight">{{ hero.headline|default:hero.campaign_name }}</h1>
                     <p class="text-xs sm:text-sm text-slate-300">{{ hero.subtitle|default:"Shop direct from Manufacturers, Dealers & Local Sellers across India." }}</p>
                     <div class="flex flex-wrap items-center gap-2.5 pt-1">
-                        <a href="{{ hero.target_url|default:'/api/v1/catalogs/core_catalogs/marketplace/' }}" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition shadow">
+                        <a href="{% if hero.promoted_catalogue_id %}{% url 'catalogs:core_catalogs:catalogue_detail' hero.promoted_catalogue_id %}{% elif hero.promoted_service_id %}{% url 'professional_network:service_provider_detail' hero.promoted_service_id %}{% else %}{{ hero.target_url|default:'/api/v1/catalogs/core_catalogs/marketplace/' }}{% endif %}" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition shadow">
                             {{ hero.cta_text|default:"Explore Catalogues" }} &rarr;
                         </a>
                         <a href="{% url 'users:guest_services' %}" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition">
@@ -70,7 +70,7 @@
                     <a href="{% url 'common:auth_portal' %}" class="text-xs font-bold text-amber-600 hover:underline">Login / Join Free</a>
                 </div>
                 {% for ad in active_campaigns|slice:"1:3" %}
-                <a href="{{ ad.target_url|default:'#' }}" class="block p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 hover:bg-amber-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition">
+                <a href="{% if ad.promoted_catalogue_id %}{% url 'catalogs:core_catalogs:catalogue_detail' ad.promoted_catalogue_id %}{% elif ad.promoted_service_id %}{% url 'professional_network:service_provider_detail' ad.promoted_service_id %}{% else %}{{ ad.target_url|default:'#' }}{% endif %}" class="block p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 hover:bg-amber-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition">
                     <div class="flex items-center justify-between gap-2">
                         <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[9px] font-black uppercase">{{ ad.badge_text|default:"SPONSORED" }}</span>
                         <span class="text-[10px] text-slate-400 font-semibold">Ad</span>
@@ -216,12 +216,12 @@
                         <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black"><i class="fa-solid fa-shield-check mr-0.5"></i>TrustSEAL</span>
                         {% endif %}
                     </div>
-                    <h3 class="text-sm font-extrabold text-slate-900 dark:text-white mt-2">{{ prov.skill_title }}</h3>
+                    <a href="{% url 'professional_network:service_provider_detail' prov.pk %}" class="block hover:text-indigo-600 mt-2"><h3 class="text-sm font-extrabold text-slate-900 dark:text-white">{{ prov.skill_title }}</h3></a>
                     <p class="text-[11px] text-slate-500 mt-0.5">{{ prov.experience_years|default:1 }} yrs exp &middot; {{ prov.response_sla|default:"15m Reply" }}</p>
                 </div>
                 <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
                     <span class="text-xs font-bold text-slate-600 dark:text-slate-300">
-                        {% if prov.starting_fee %}Indicative: &#8377;{{ prov.starting_fee|floatformat:0 }}+{else}Price on Request{% endif %}
+                        {% if prov.starting_fee %}Indicative: &#8377;{{ prov.starting_fee|floatformat:0 }}+{% else %}Price on Request{% endif %}
                     </span>
                     <a href="{% url 'professional_network:service_provider_detail' prov.pk %}" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold">Get Best Quote</a>
                 </div>
