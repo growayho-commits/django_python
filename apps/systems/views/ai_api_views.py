@@ -8,12 +8,23 @@ from apps.systems.services.ai_auto_rfq_service import dispatch_ai_auto_rfq
 from apps.systems.services.ai_concierge_service import advise_catalogue_pricing, search_and_rank_concierge
 
 
+def _int_or_none(val):
+    try:
+        return int(val) if str(val or "").strip().isdigit() else None
+    except Exception:
+        return None
+
+
 def ai_concierge_api_view(request):
     query = (request.GET.get("q") or "").strip()
+    cat_id = _int_or_none(request.GET.get("catalogue_id"))
+    svc_id = _int_or_none(request.GET.get("service_id"))
     if not query and request.method == "POST":
         try:
             body = json.loads(request.body.decode("utf-8"))
             query = (body.get("q") or "").strip()
+            cat_id = cat_id or _int_or_none(body.get("catalogue_id"))
+            svc_id = svc_id or _int_or_none(body.get("service_id"))
         except Exception:
             query = (request.POST.get("q") or "").strip()
 
@@ -21,7 +32,13 @@ def ai_concierge_api_view(request):
         return JsonResponse({"error": "Query 'q' is required."}, status=400)
 
     default_pin = (request.COOKIES.get("hm_pincode") or "").strip()
-    result = search_and_rank_concierge(query, default_pincode=default_pin)
+    result = search_and_rank_concierge(
+        query,
+        default_pincode=default_pin,
+        catalogue_id=cat_id,
+        service_id=svc_id,
+        user=request.user if request.user.is_authenticated else None,
+    )
     return JsonResponse({"status": "ok", "query": query, **result})
 
 

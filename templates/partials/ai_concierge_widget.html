@@ -1,59 +1,126 @@
-<div id="hmAiModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-end md:items-center justify-center p-3">
-    <div class="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col">
-        <div class="px-4 py-3 bg-gradient-to-r from-indigo-600 to-violet-600 text-white flex items-center justify-between">
-            <div class="flex items-center gap-2">
-                <i class="fa-solid fa-robot"></i>
+<div id="hmAiModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end md:items-center justify-center p-2 sm:p-4">
+    <div class="w-full max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+        <div class="px-4 py-3 bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
                 <div>
-                    <h3 class="text-sm font-extrabold">Hybrid AI Shopping & Sourcing Concierge</h3>
-                    <p class="text-[10px] text-indigo-100">Smart NLP Match across B2B, B2C Catalogues & Verified Services</p>
+                    <h3 class="text-sm font-black tracking-tight">Brovex AI Copilot 2.0</h3>
+                    <p class="text-[10px] text-indigo-100">Page-Aware Sourcing &middot; Bulk GST Quote Estimator &middot; Smart Comparison</p>
                 </div>
             </div>
-            <button type="button" onclick="document.getElementById('hmAiModal').classList.add('hidden')" class="text-white/80 hover:text-white text-lg font-bold">&times;</button>
+            <button type="button" onclick="document.getElementById('hmAiModal').classList.add('hidden')" class="w-7 h-7 rounded-lg hover:bg-white/15 text-white text-lg font-bold flex items-center justify-center">&times;</button>
         </div>
 
         <div class="p-4 space-y-3 overflow-y-auto flex-1">
+            <div id="hmAiPageCtx" class="hidden px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px] font-bold text-amber-800 dark:text-amber-300 flex items-center justify-between gap-2">
+                <span id="hmAiPageCtxText"><i class="fa-solid fa-crosshairs mr-1"></i> Page Context Active</span>
+                <button type="button" onclick="hmSetAiQ('Summarize GST, HSN and bulk quote for 50 pcs')" class="underline text-amber-700 dark:text-amber-200">Analyze This Page</button>
+            </div>
+
             <div class="flex gap-2">
-                <input id="hmAiQuery" type="text" placeholder="e.g. Cotton shirt under 800, Bulk LED bulbs 50 pcs, AC repair..."
-                    class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100"
-                    onkeydown="if(event.key==='Enter'){hmRunAiConcierge();}">
-                <button type="button" onclick="hmRunAiConcierge()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">Ask AI</button>
+                <div class="relative flex-1">
+                    <input id="hmAiQuery" type="text" placeholder="Ask anything: compare headphones, bulk quote 50 pcs, GST & MSME services..."
+                        class="w-full pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 outline-none"
+                        onkeydown="if(event.key==='Enter'){hmRunAiConcierge();}">
+                    <button type="button" id="hmAiMicBtn" onclick="hmStartVoiceAi()" title="Voice Search"
+                        class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-600 transition">
+                        <i class="fa-solid fa-microphone"></i>
+                    </button>
+                </div>
+                <button type="button" onclick="hmRunAiConcierge()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-sm">Ask AI</button>
             </div>
-            <div class="flex flex-wrap gap-1.5 text-[11px]">
-                <button type="button" onclick="hmSetAiQ('Best deals under 1000')" class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">Deals under &#8377;1000</button>
-                <button type="button" onclick="hmSetAiQ('Bulk wholesale B2B 50 pcs')" class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">Bulk B2B Sourcing</button>
-                <button type="button" onclick="hmSetAiQ('Verified service technician near me')" class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">Verified Services</button>
+
+            <div id="hmAiQuickChips" class="flex flex-wrap gap-1.5 text-[11px]">
+                <button type="button" onclick="hmSetAiQ('Best deals under 1500')" class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 text-slate-700 dark:text-slate-300 font-semibold">Deals under &#8377;1500</button>
+                <button type="button" onclick="hmSetAiQ('Compare top catalogues')" class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 text-slate-700 dark:text-slate-300 font-semibold">Compare Catalogues</button>
+                <button type="button" onclick="hmSetAiQ('Bulk wholesale 50 pcs with GST')" class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 text-slate-700 dark:text-slate-300 font-semibold">Bulk Quote + GST</button>
+                <button type="button" onclick="hmSetAiQ('Verified GST, CAD or Logistics service')" class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 text-slate-700 dark:text-slate-300 font-semibold">Verified Services</button>
             </div>
+
             <div id="hmAiIntent" class="hidden flex flex-wrap gap-1.5 text-[10px]"></div>
+            <div id="hmAiSummaryBox" class="hidden p-3 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs text-slate-800 dark:text-slate-200 leading-relaxed"></div>
+            <div id="hmAiQuoteBox" class="hidden p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs"></div>
+            <div id="hmAiCompareBox" class="hidden overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800"></div>
             <div id="hmAiResults" class="space-y-2 text-xs text-slate-600 dark:text-slate-300">
-                <p class="text-center py-6 text-slate-400">Type what you want to buy, source in bulk, or book as a service.</p>
+                <p class="text-center py-6 text-slate-400">Ask Brovex AI to search, compare products/services, or estimate bulk GST + WELCOME10 pricing.</p>
             </div>
+            <div id="hmAiFollowups" class="hidden flex flex-wrap gap-1.5 pt-1"></div>
         </div>
 
-        {% if user.is_authenticated %}
         <div id="hmAiRfqBar" class="hidden px-4 py-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 flex items-center justify-between gap-2">
             <span id="hmAiRfqStatus" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Send instant quote request to top matched suppliers/providers</span>
+            {% if user.is_authenticated %}
             <button type="button" onclick="hmSendAutoRfq()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap">
                 <i class="fa-solid fa-paper-plane mr-1"></i> AI Auto-RFQ
             </button>
+            {% else %}
+            <a href="{% url 'common:auth_portal' %}" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black whitespace-nowrap">
+                Login for Auto-RFQ
+            </a>
+            {% endif %}
         </div>
-        {% endif %}
     </div>
 </div>
 
 <script>
 let hmLastCatIds = [], hmLastProvIds = [], hmLastQuery = "";
+function hmGetPageContext() {
+    const p = window.location.pathname || "";
+    const catM = p.match(/\/marketplace\/(\d+)\//);
+    const svcM = p.match(/\/portal\/provider\/(\d+)\//);
+    return {
+        catalogue_id: catM ? catM[1] : "",
+        service_id: svcM ? svcM[1] : "",
+    };
+}
+(function initHmAiContext() {
+    const ctx = hmGetPageContext();
+    const box = document.getElementById("hmAiPageCtx");
+    const txt = document.getElementById("hmAiPageCtxText");
+    if (box && txt && (ctx.catalogue_id || ctx.service_id)) {
+        box.classList.remove("hidden");
+        txt.innerHTML = ctx.catalogue_id
+            ? `<i class="fa-solid fa-box mr-1"></i> Page-Aware Mode: Catalogue #${ctx.catalogue_id}`
+            : `<i class="fa-solid fa-briefcase mr-1"></i> Page-Aware Mode: Service #${ctx.service_id}`;
+    }
+})();
 function hmSetAiQ(q) { document.getElementById("hmAiQuery").value = q; hmRunAiConcierge(); }
 function hmGetCookie(name) {
     const m = document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)"));
     return m ? decodeURIComponent(m[2]) : "";
+}
+function hmStartVoiceAi() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { alert("Voice input is not supported in this browser."); return; }
+    const rec = new SR();
+    rec.lang = "en-IN";
+    const btn = document.getElementById("hmAiMicBtn");
+    if (btn) btn.classList.add("text-rose-500");
+    rec.onresult = (e) => {
+        const txt = e.results?.[0]?.[0]?.transcript || "";
+        if (txt) hmSetAiQ(txt);
+    };
+    rec.onend = () => { if (btn) btn.classList.remove("text-rose-500"); };
+    rec.start();
 }
 async function hmRunAiConcierge() {
     const q = (document.getElementById("hmAiQuery").value || "").trim();
     if (!q) return;
     hmLastQuery = q;
     const resBox = document.getElementById("hmAiResults");
-    resBox.innerHTML = '<p class="text-center py-6 text-indigo-500 font-bold">AI matching catalogues &amp; services...</p>';
-    const r = await fetch(`/api/v1/systems/portal/ai-concierge/?q=${encodeURIComponent(q)}`);
+    const sumBox = document.getElementById("hmAiSummaryBox");
+    const quoteBox = document.getElementById("hmAiQuoteBox");
+    const cmpBox = document.getElementById("hmAiCompareBox");
+    const fupBox = document.getElementById("hmAiFollowups");
+    [sumBox, quoteBox, cmpBox, fupBox].forEach(el => { if (el) el.classList.add("hidden"); });
+    resBox.innerHTML = '<p class="text-center py-6 text-indigo-500 font-bold"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Brovex AI analyzing catalogues, services &amp; GST...</p>';
+
+    const ctx = hmGetPageContext();
+    const params = new URLSearchParams({q});
+    if (ctx.catalogue_id) params.set("catalogue_id", ctx.catalogue_id);
+    if (ctx.service_id) params.set("service_id", ctx.service_id);
+
+    const r = await fetch(`/api/v1/systems/portal/ai-concierge/?${params.toString()}`);
     const d = await r.json();
     if (!r.ok) { resBox.innerHTML = `<p class="text-rose-500">${d.error || "Failed"}</p>`; return; }
 
@@ -61,11 +128,51 @@ async function hmRunAiConcierge() {
     intentBox.classList.remove("hidden");
     const p = d.parsed || {};
     intentBox.innerHTML = `
-        <span class="px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold">Mode: ${p.ai_mode || "smart"}</span>
+        <span class="px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold">Engine: ${p.ai_mode || "smart_nlp"}</span>
         <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-semibold">Intent: ${p.intent || "all"}</span>
+        ${p.min_qty > 1 ? `<span class="px-2 py-0.5 rounded bg-violet-100 dark:bg-violet-950 text-violet-700 dark:text-violet-300 font-semibold">Qty: ${p.min_qty}</span>` : ""}
         ${p.max_budget ? `<span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-semibold">Max &#8377;${p.max_budget}</span>` : ""}
         ${p.location ? `<span class="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 font-semibold">Loc: ${p.location}</span>` : ""}
     `;
+
+    if (d.ai_summary && sumBox) {
+        sumBox.classList.remove("hidden");
+        sumBox.innerHTML = `<p class="font-extrabold text-indigo-700 dark:text-indigo-300 mb-1"><i class="fa-solid fa-sparkles mr-1"></i> AI Advisor</p><p>${d.ai_summary}</p>`;
+    }
+
+    if (d.quote_estimate && quoteBox) {
+        const qe = d.quote_estimate;
+        quoteBox.classList.remove("hidden");
+        quoteBox.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <p class="font-extrabold text-emerald-800 dark:text-emerald-300"><i class="fa-solid fa-calculator mr-1"></i> Quote Estimate (${qe.qty} pcs &middot; ${qe.title})</p>
+                    <p class="text-[11px] text-slate-600 dark:text-slate-300">Subtotal &#8377;${qe.subtotal} &minus; ${qe.promo_code} &#8377;${qe.promo_discount} + GST (${qe.gst_pct}%) &#8377;${qe.gst_amount}</p>
+                </div>
+                <span class="text-sm font-black text-emerald-700 dark:text-emerald-300">Est. &#8377;${qe.estimated_total}</span>
+            </div>`;
+    }
+
+    if ((d.comparison || []).length >= 2 && cmpBox) {
+        cmpBox.classList.remove("hidden");
+        cmpBox.innerHTML = `
+            <table class="w-full text-[11px] text-left">
+                <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-extrabold">
+                    <tr><th class="px-2.5 py-1.5">Item</th><th class="px-2.5 py-1.5">Type</th><th class="px-2.5 py-1.5">Price</th><th class="px-2.5 py-1.5">GST / SLA</th><th class="px-2.5 py-1.5">Details</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                    ${d.comparison.map(row => `
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                            <td class="px-2.5 py-1.5 font-bold text-slate-900 dark:text-white"><a href="${row.url}" class="hover:underline text-indigo-600 dark:text-indigo-400">${row.title}</a></td>
+                            <td class="px-2.5 py-1.5">${row.kind}</td>
+                            <td class="px-2.5 py-1.5 font-extrabold">${row.price}</td>
+                            <td class="px-2.5 py-1.5">${row.tax_or_sla}</td>
+                            <td class="px-2.5 py-1.5 text-slate-500">${row.extra}</td>
+                        </tr>
+                    `).join("")}
+                </tbody>
+            </table>`;
+    }
 
     const all = [...(d.catalogues || []), ...(d.services || [])];
     hmLastCatIds = (d.catalogues || []).map(x => x.id);
@@ -75,24 +182,32 @@ async function hmRunAiConcierge() {
 
     if (!all.length) {
         resBox.innerHTML = '<p class="text-center py-6 text-slate-400">No exact matches found. Try broader keywords or remove budget limit.</p>';
-        return;
-    }
-    resBox.innerHTML = all.map(item => `
-        <a href="${item.url}" class="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 transition bg-slate-50/70 dark:bg-slate-800/60">
-            <div class="min-w-0">
-                <div class="flex items-center gap-1.5 mb-0.5">
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">${item.match_score}% Match</span>
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">${item.badge}</span>
+    } else {
+        resBox.innerHTML = all.map(item => `
+            <a href="${item.url}" class="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 transition bg-slate-50/70 dark:bg-slate-800/60">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    ${item.image ? `<img src="${item.image}" alt="${item.title}" class="w-11 h-11 rounded-lg object-cover shrink-0 border border-slate-200 dark:border-slate-700">` : `<div class="w-11 h-11 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-600 flex items-center justify-center shrink-0"><i class="fa-solid ${item.type === 'service' ? 'fa-briefcase' : 'fa-box'}"></i></div>`}
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 mb-0.5">
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">${item.match_score}% Match</span>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">${item.badge}</span>
+                        </div>
+                        <p class="font-bold text-slate-900 dark:text-white truncate">${item.title}</p>
+                        <p class="text-[11px] text-slate-500 truncate">${item.subtitle}</p>
+                    </div>
                 </div>
-                <p class="font-bold text-slate-900 dark:text-white truncate">${item.title}</p>
-                <p class="text-[11px] text-slate-500">${item.subtitle}</p>
-            </div>
-            <div class="text-right shrink-0">
-                <p class="text-sm font-black text-slate-900 dark:text-white">&#8377;${item.price}</p>
-                <span class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400">View &rarr;</span>
-            </div>
-        </a>
-    `).join("");
+                <div class="text-right shrink-0">
+                    <p class="text-sm font-black text-slate-900 dark:text-white">&#8377;${item.price}</p>
+                    <span class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400">Open Detail &rarr;</span>
+                </div>
+            </a>
+        `).join("");
+    }
+
+    if ((d.followups || []).length && fupBox) {
+        fupBox.classList.remove("hidden");
+        fupBox.innerHTML = d.followups.map(f => `<button type="button" onclick="hmSetAiQ('${f.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-slate-800 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">${f}</button>`).join("");
+    }
 }
 async function hmSendAutoRfq() {
     const st = document.getElementById("hmAiRfqStatus");
