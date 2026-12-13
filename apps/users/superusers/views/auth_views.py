@@ -95,7 +95,18 @@ def guest_home_view(request):
     try:
         from apps.marketing_leads.ads_campaigns.models.campaign_profile import AdsCampaignProfile
         from apps.marketing_leads.coupons_discounts.models.coupon_profile import CouponDiscountProfile
-        active_campaigns = list(AdsCampaignProfile.objects.filter(is_active=True).order_by('-id')[:4])
+        from django.db.models import Case, IntegerField, Value, When
+        active_campaigns = list(
+            AdsCampaignProfile.objects.filter(is_active=True).annotate(
+                slot_order=Case(
+                    When(campaign_type__in=['banner', 'social_media'], then=Value(0)),
+                    When(campaign_type='sponsored_catalogue', then=Value(1)),
+                    When(campaign_type='sponsored_service', then=Value(2)),
+                    default=Value(3),
+                    output_field=IntegerField(),
+                )
+            ).order_by('slot_order', '-id')[:4]
+        )
         active_coupons = list(CouponDiscountProfile.objects.filter(is_active=True).order_by('-id')[:4])
     except Exception:
         pass
