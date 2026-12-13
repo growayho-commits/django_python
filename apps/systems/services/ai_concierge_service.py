@@ -271,7 +271,7 @@ def search_and_rank_concierge(
         for cat in qs.order_by("-id")[:24]:
             qty_for_price = max(min_qty, cat.min_order_quantity or 1)
             pricing = CataloguePricingCalculatorService.calculate_price_breakdown(cat, quantity=qty_for_price)
-            unit_p = float(pricing.get("unit_price") or pricing.get("final_total") or cat.base_price or 0)
+            unit_p = float(pricing.get("unit_price") or (float(pricing.get("subtotal") or 0) / qty_for_price if pricing.get("subtotal") else 0) or cat.base_price or 0)
             if max_budget and unit_p > max_budget * 1.15:
                 continue
             blob = f"{cat.name} {cat.description} {cat.brand_name} {cat.search_tags}".lower()
