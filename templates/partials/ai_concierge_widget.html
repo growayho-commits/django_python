@@ -1,5 +1,14 @@
-<div id="hmAiModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end md:items-center justify-center p-2 sm:p-4">
-    <div class="w-full max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+<!-- Standard Bottom-Right Floating AI Copilot Button -->
+<button id="hmAiFabBtn" type="button"
+    onclick="document.getElementById('hmAiModal').classList.remove('hidden'); setTimeout(() => document.getElementById('hmAiQuery')?.focus(), 50);"
+    title="Brovex AI Copilot"
+    class="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-40 px-4 py-3 rounded-full bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition flex items-center gap-2 border border-white/20 cursor-pointer">
+    <i class="fa-solid fa-wand-magic-sparkles text-sm"></i>
+    <span class="text-xs font-black tracking-wide">AI Copilot</span>
+</button>
+
+<div id="hmAiModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end justify-center md:justify-end p-2 sm:p-4 md:p-6">
+    <div class="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
         <div class="px-4 py-3 bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white flex items-center justify-between">
             <div class="flex items-center gap-2.5">
                 <span class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
