@@ -36,28 +36,26 @@ GLB_MAP = {
 
 def fetch_hifi_photo(query):
     hdr = {"User-Agent": "BrovexBot/1.0 (https://brovex.in)"}
-    for extra in ("&category=photograph&size=large", "&category=photograph", ""):
-        url = (
-            "https://api.openverse.org/v1/images/?q="
-            + urllib.parse.quote(query)
-            + extra
-            + "&page_size=10&format=json"
-        )
+    url = (
+        "https://api.openverse.org/v1/images/?q="
+        + urllib.parse.quote(query)
+        + "&category=photograph&size=large&page_size=5&format=json"
+    )
+    try:
+        data = json.loads(urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=4).read().decode())
+    except Exception:
+        return None
+    for r in (data.get("results") or [])[:3]:
+        img_u = r.get("url")
+        if not img_u:
+            continue
         try:
-            data = json.loads(urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=15).read().decode())
+            raw = urllib.request.urlopen(urllib.request.Request(img_u, headers=hdr), timeout=4).read()
+            im = Image.open(io.BytesIO(raw)).convert("RGB")
+            if im.width >= 500 and im.height >= 350:
+                return im
         except Exception:
             continue
-        for r in data.get("results", []):
-            img_u = r.get("url")
-            if not img_u:
-                continue
-            try:
-                raw = urllib.request.urlopen(urllib.request.Request(img_u, headers=hdr), timeout=15).read()
-                im = Image.open(io.BytesIO(raw)).convert("RGB")
-                if im.width >= 600 and im.height >= 400:
-                    return im
-            except Exception:
-                continue
     return None
 
 
@@ -82,7 +80,7 @@ def download_glb(key, out_path):
     if os.path.exists(out_path) and os.path.getsize(out_path) > 10000:
         return True
     try:
-        raw = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "BrovexBot/1.0"}), timeout=25).read()
+        raw = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "BrovexBot/1.0"}), timeout=8).read()
         if len(raw) > 10000:
             with open(out_path, "wb") as f:
                 f.write(raw)
@@ -226,7 +224,7 @@ class Command(BaseCommand):
                     catalogue=c, media_type="3d_model", media_url=f"/media/catalogues/3d/{glb_key}.glb",
                     defaults={"alt_text": f"{name} 3D", "is_primary": False, "display_order": 10},
                 )
-            time.sleep(0.2)
+            self.stdout.write(f"CAT_OK: {sku}"); self.stdout.flush()
 
         self.stdout.write("CATALOGUES_10_HD_3D_OK")
 
@@ -271,6 +269,6 @@ class Command(BaseCommand):
             im.thumbnail((1200, 800))
             im.save(os.path.join("media", rel), "JPEG", quality=94)
             ProfMedia.objects.get_or_create(profile=prof, file=rel, defaults={"media_type": "image", "caption": title[:120]})
-            time.sleep(0.2)
+            self.stdout.write(f"SVC_OK: {idx}"); self.stdout.flush()
 
         self.stdout.write(self.style.SUCCESS("TRIAL_10X10_SEED_COMPLETE_OK"))
