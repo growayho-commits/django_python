@@ -198,7 +198,7 @@ class Command(BaseCommand):
                     "trade_channel": ch, "approval_status": "approved", "is_active": True,
                 },
             )
-            InventoryProfile.objects.get_or_create(catalogue=c, defaults={"stock_quantity": 100})
+            InventoryProfile.objects.get_or_create(catalogue=c, defaults={"sku": sku, "stock_quantity": 100})
             if not c.specifications.exists():
                 for idx, (sk, sv) in enumerate(specs, start=1):
                     SpecModel.objects.create(catalogue=c, spec_group="Specifications", spec_key=sk, spec_value=sv, display_order=idx)
