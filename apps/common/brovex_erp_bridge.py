@@ -63,12 +63,22 @@ class BrovexErpBridge:
         with urllib.request.urlopen(req, timeout=10) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
-    def provision_erp_company(self, name, code, industry_mode="apparel_textile"):
+    def provision_erp_company(
+        self, name, code, industry_mode="apparel_textile",
+        gstin="", brovex_org_id="", owner_email="",
+        is_manufacturer=False, is_trader=True, is_service_provider=False,
+    ):
         return self.push_payload({
             "type": "provision_company",
             "name": name,
             "code": code,
             "industry_mode": industry_mode,
+            "gstin": (gstin or "").strip().upper(),
+            "brovex_org_id": str(brovex_org_id or ""),
+            "owner_email": (owner_email or "").strip().lower(),
+            "is_manufacturer": bool(is_manufacturer),
+            "is_trader": bool(is_trader),
+            "is_service_provider": bool(is_service_provider),
         })
 
     def sync_if_adopted(self, erp_enabled, company_id, payload):

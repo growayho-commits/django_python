@@ -7,6 +7,15 @@
             <h1 class="text-2xl font-black text-slate-900 dark:text-white">Double-Entry Accounts, P&amp;L, Balance Sheet &amp; GSTR-3B</h1>
             <p class="text-xs text-slate-500">Centralized Accounting Engine (POS + Purchases + ITC + Closing Stock + Vouchers)</p>
         </div>
+        {% if role == "superuser" %}
+        <form method="POST" class="m-0">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="sync_marketplace_to_erp">
+            <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+                Sync Marketplace P&amp;L &rarr; GROWAY SOLUTIONS ERP
+            </button>
+        </form>
+        {% endif %}
         {% if sellers %}
         <form method="GET" class="flex items-center gap-2 text-xs m-0">
             <select name="seller_id" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold">

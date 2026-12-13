@@ -105,4 +105,31 @@ class InHouseGSTInvoiceService:
                 grand_total=comm_taxable + c_gst,
             ))
 
+        def _push_to_erp():
+            try:
+                from apps.common.brovex_erp_bridge import BrovexERPBridge
+                br = BrovexERPBridge()
+                for inv in created:
+                    is_comm = inv.invoice_type == "platform_commission"
+                    taxable_val = float(inv.taxable_amount or 0)
+                    gst_val = float(inv.total_gst or 0)
+                    gst_pct = round((gst_val / taxable_val * 100), 2) if taxable_val > 0 else 18.0
+                    buyer_name = getattr(inv.buyer, "email", "") or getattr(inv.buyer, "username", "") or "Customer"
+                    br.push_payload({
+                        "type": "sales_invoice",
+                        "company_id": 1 if is_comm else None,
+                        "company_code": "" if is_comm else (f"BRX{inv.seller_id:05d}" if inv.seller_id else ""),
+                        "invoice_no": inv.invoice_number,
+                        "customer": buyer_name,
+                        "customer_gstin": "" if inv.buyer_gstin == "UNREGISTERED" else inv.buyer_gstin,
+                        "item_nature": "service" if is_comm else "traded",
+                        "hsn_code": "9985" if is_comm else "6109",
+                        "is_interstate": float(inv.igst_amount or 0) > 0,
+                        "taxable": str(inv.taxable_amount),
+                        "gst_pct": str(gst_pct),
+                        "total": str(inv.grand_total),
+                    })
+            except Exception:
+                pass
+        transaction.on_commit(_push_to_erp)
         return created

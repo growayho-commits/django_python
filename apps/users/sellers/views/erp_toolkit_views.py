@@ -49,6 +49,32 @@ def erp_toolkit_view(request):
                 messages.success(request, f"Job {job.job_number} updated to {job.get_status_display()}.")
             return redirect("sellers:erp_toolkit")
 
+        if action == "request_erp_sync":
+            from apps.common.brovex_erp_bridge import BrovexERPBridge
+            cname = (request.POST.get("company_name") or "").strip() or getattr(request.user, "username", "Seller Co")
+            gstin = (request.POST.get("gstin") or "").strip().upper()
+            ind = (request.POST.get("industry_mode") or "wholesale_distribution").strip()
+            code = f"BRX{request.user.id:05d}"
+            try:
+                res = BrovexERPBridge().provision_erp_company(
+                    name=cname,
+                    code=code,
+                    industry_mode=ind,
+                    gstin=gstin,
+                    brovex_org_id=str(request.user.id),
+                    owner_email=getattr(request.user, "email", "") or getattr(request.user, "username", ""),
+                    is_manufacturer=bool(request.POST.get("is_manufacturer")),
+                    is_trader=bool(request.POST.get("is_trader")),
+                    is_service_provider=bool(request.POST.get("is_service_provider")),
+                )
+                if res.get("ok"):
+                    messages.success(request, f"Synced '{res.get('name')}' (Code: {res.get('code')}) to Full Brovex ERP (erp.brovex.in)!")
+                else:
+                    messages.error(request, f"ERP sync failed: {res.get('error', 'Unknown error')}")
+            except Exception as exc:
+                messages.error(request, f"ERP sync connection error: {exc}")
+            return redirect("sellers:erp_toolkit")
+
         if action == "create_dropship":
             ds = ERPToolkitService.create_dropship_forward(
                 seller=request.user,
