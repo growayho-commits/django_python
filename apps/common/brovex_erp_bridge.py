@@ -103,3 +103,13 @@ class BrovexErpBridge:
             "service_tickets": service_tickets or [],
             "stock_lots": stock_lots or [],
         })
+
+    def delete_erp_company(self, brovex_org_id="", code=""):
+        return self.push_payload({
+            "type": "delete_company",
+            "brovex_org_id": str(brovex_org_id or ""),
+            "code": (code or "").strip().upper()[:16],
+        })
+
+
+BrovexERPBridge = BrovexErpBridge
