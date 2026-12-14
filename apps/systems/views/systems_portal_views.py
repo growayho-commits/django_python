@@ -93,3 +93,85 @@ def erp_seller_sync_api_view(request):
     seller._from_erp_bridge = True
     seller.save()
     return _JsonResponse({"ok": True, "action": "upsert", "created": False, "seller_id": seller.id, "user_id": seller.user_id})
+
+@csrf_exempt
+def erp_catalog_sync_api_view(request):
+    import json as _json
+    import os as _os
+    from decimal import Decimal as _Decimal
+    from django.contrib.auth import get_user_model
+    from django.http import JsonResponse as _JsonResponse
+    from apps.catalogs.core_catalogs.models.core_catalog_models import CoreCatalogProfile
+
+    expected = _os.environ.get("BROVEX_BRIDGE_TOKEN", "brovex-erp-bridge-2026")
+    tok = request.headers.get("X-Brovex-Bridge-Token") or request.GET.get("token") or ""
+    if not (tok and tok == expected):
+        return _JsonResponse({"ok": False, "error": "Unauthorized"}, status=401)
+    if request.method != "POST":
+        return _JsonResponse({"ok": False, "error": "POST required"}, status=405)
+
+    try:
+        data = _json.loads(request.body.decode("utf-8") or "{}")
+    except Exception:
+        return _JsonResponse({"ok": False, "error": "Invalid JSON"}, status=400)
+
+    action = (data.get("action") or "upsert").strip().lower()
+    cat_id = str(data.get("brovex_catalog_id") or "").strip()
+    org_id = str(data.get("brovex_org_id") or "").strip()
+    sku = (data.get("sku") or "").strip()[:100]
+    name = (data.get("name") or "").strip()[:255]
+
+    cat = None
+    if cat_id.isdigit():
+        cat = CoreCatalogProfile.objects.filter(pk=int(cat_id)).first()
+    if not cat and sku:
+        cat = CoreCatalogProfile.objects.filter(sku=sku).first()
+
+    if action == "delete":
+        if not cat:
+            return _JsonResponse({"ok": True, "action": "delete", "deleted": False})
+        cat._from_erp_bridge = True
+        cid = cat.id
+        cat.delete()
+        return _JsonResponse({"ok": True, "action": "delete", "deleted": True, "catalog_id": cid})
+
+    if not name:
+        return _JsonResponse({"ok": False, "error": "name required"}, status=400)
+
+    owner = None
+    if org_id.isdigit():
+        owner = get_user_model().objects.filter(pk=int(org_id)).first()
+
+    if not cat:
+        cat = CoreCatalogProfile(
+            owner=owner,
+            name=name,
+            sku=sku or None,
+            trade_channel="b2c",
+            approval_status="approved",
+        )
+    else:
+        cat.name = name
+        if sku:
+            cat.sku = sku
+
+    if "unit_price" in data:
+        cat.base_price = _Decimal(str(data.get("unit_price") or 0))
+    if "gst_pct" in data:
+        cat.gst_percentage = _Decimal(str(data.get("gst_pct") or 0))
+    if "hsn_code" in data:
+        cat.hsn_sac_code = (data.get("hsn_code") or "").strip()[:20]
+
+    cat._from_erp_bridge = True
+    cat.save()
+
+    if "qty" in data:
+        try:
+            inv = getattr(cat, "inventory", None)
+            if inv:
+                inv.stock_quantity = max(0, int(float(data.get("qty") or 0)))
+                inv.save(update_fields=["stock_quantity"])
+        except Exception:
+            pass
+
+    return _JsonResponse({"ok": True, "action": "upsert", "catalog_id": cat.id, "sku": cat.sku})
