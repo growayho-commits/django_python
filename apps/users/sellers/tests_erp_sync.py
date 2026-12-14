@@ -83,3 +83,32 @@ class ErpSellerSyncApiTest(TestCase):
         self.assertEqual(r_del.status_code, 200)
         self.assertTrue(r_del.json()["deleted"])
         self.assertFalse(CoreCatalogProfile.objects.filter(pk=cat.pk).exists())
+
+    def test_walkin_new_member_goes_to_seller_referred_line(self):
+        from django.contrib.auth import get_user_model
+        from apps.users.members.models.member_profile import MemberProfile
+        from apps.users.sellers.models.seller_profile import SellerProfile
+        U = get_user_model()
+        seller_u = U.objects.create_user(email="pos_seller_ref@brovex.in", password="Password123!")
+        SellerProfile.objects.create(user=seller_u, store_name="POS Ref Store")
+        headers = {"HTTP_X_BROVEX_BRIDGE_TOKEN": "brovex-erp-bridge-2026"}
+
+        r1 = self.client.post(
+            "/api/v1/systems/erp-member-sync/",
+            data=json.dumps({"brovex_org_id": str(seller_u.id), "name": "Karthik Walkin", "phone": "9876543210"}),
+            content_type="application/json",
+            **headers,
+        )
+        self.assertEqual(r1.status_code, 200)
+        d1 = r1.json()
+        self.assertTrue(d1["ok"])
+        self.assertTrue(d1["created"])
+        self.assertTrue(d1["referred"])
+
+        mp = MemberProfile.objects.get(user__phone_number="9876543210")
+        self.assertEqual(mp.referred_by_id, seller_u.id)
+        self.assertEqual(mp.assigned_seller.user_id, seller_u.id)
+
+        rg = self.client.get(f"/api/v1/systems/erp-member-sync/?brovex_org_id={seller_u.id}", **headers)
+        self.assertEqual(rg.status_code, 200)
+        self.assertTrue(any(m["phone"] == "9876543210" for m in rg.json()["members"]))
