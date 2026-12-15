@@ -350,7 +350,7 @@ def erp_members_api(request):
     U = get_user_model()
     if request.method == "GET":
         q = (request.GET.get("q") or "").strip()
-        qs = U.objects.filter(Q(referred_by=request.user) | Q(assigned_seller=request.user)).distinct()
+        qs = U.objects.filter(Q(referred_by=request.user)).distinct()
         if q:
             qs = qs.filter(Q(full_name__icontains=q) | Q(phone__icontains=q) | Q(email__icontains=q) | Q(username__icontains=q))
         return JsonResponse({
