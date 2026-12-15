@@ -17,7 +17,7 @@
       <button type="button" onclick="setErpFrame('{{ erp_company_sso_url|escapejs }}', this)" class="erp-ftab px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold cursor-pointer">Company &amp; Add-Ons</button>
     </div>
   </div>
-  <iframe id="brovexErpFrame" src="{{ erp_pos_sso_url }}" class="w-full h-[80vh] rounded-xl border border-slate-200 bg-white" loading="lazy"></iframe>
+  <iframe id="brovexErpFrame" src="{{ erp_pos_sso_url }}" class="w-full rounded-xl border border-slate-200 bg-white" style="width:100%; height:82vh; min-height:680px;" loading="lazy"></iframe>
 </div>
 <script>
 function setErpFrame(url, btn) {
@@ -35,7 +35,9 @@ function setErpFrame(url, btn) {
 </script>
 </div>
 
-<div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+<details class="max-w-7xl mx-auto px-4 py-3 mt-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200">
+<summary class="cursor-pointer text-xs font-extrabold text-slate-700 dark:text-slate-200 select-none">More Seller Tools: Purchase Serial/IMEI Inward, Service Job-Card &amp; Dropship Forward</summary>
+<div class="pt-4 space-y-6">
     <div>
         <h1 class="text-2xl font-black text-slate-900 dark:text-white">Purchase ERP, Service Job-Card &amp; Dropship Toolkit</h1>
         <p class="text-xs text-slate-500">Serial/IMEI Stock Inward &middot; Warranty/AMC Repairs &middot; Zero-Inventory Dropshipping</p>
@@ -202,4 +204,6 @@ function setErpFrame(url, btn) {
         </div>
     </div>
 </div>
+
+</details>
 {% endblock %}
