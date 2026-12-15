@@ -90,3 +90,7 @@ urlpatterns += [
     path("erp/ai-bookkeeping/", erp_world_no1_views.erp_ai_voice_bookkeeping_api, name="erp_ai_voice_bookkeeping_api"),
     path("erp/itc-radar-trust/", erp_world_no1_views.erp_itc_radar_trust_api, name="erp_itc_radar_trust_api"),
 ]
+
+urlpatterns += [
+    path("erp/ai-cfo/", erp_world_no1_views.erp_autonomous_cfo_api, name="erp_autonomous_cfo_api"),
+]

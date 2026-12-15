@@ -631,7 +631,7 @@ async function loadExtraTab(tab) {
 <div id="erp-world-no1-panel" style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#f8fafc;border-radius:10px;padding:14px;margin:12px 0;">
   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
     <div><strong>World #1 AI Bookkeeping (Tamil / Tanglish / English) & ITC Risk Radar</strong> <span style="font-size:11px;color:#94a3b8;">Shortcuts: Alt+R Radar</span></div>
-    <button type="button" onclick="loadItcRadarTrust()" class="btn btn-sm btn-warning">Refresh ITC Radar & Trust Score</button>
+    <button type="button" onclick="loadItcRadarTrust()" class="btn btn-sm btn-warning" style="margin-right:6px;">Refresh ITC Radar & Trust Score</button><button type="button" onclick="loadAiCfoAndShield()" class="btn btn-sm btn-light">AI CFO & Audit Shield</button>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;">
     <input id="ai-voice-input" class="form-control form-control-sm" style="flex:1;min-width:240px;" placeholder="e.g. Murugan-kku 5000 cash kuduthen / Cotton yarn 12000 5% GST">
@@ -660,6 +660,15 @@ async function submitAiBookkeeping(autoSave) {
   document.getElementById("world-no1-output").innerHTML = d.ok
     ? `Parsed: <b>${d.parsed.entry_kind}</b> | Party: <b>${d.parsed.party_guess}</b> | ₹${d.parsed.amount} (${d.parsed.payment_mode}) ${d.parsed.saved ? "✅ Saved!" : ""}`
     : "Parse error";
+}
+async function loadAiCfoAndShield() {
+  const r = await fetch("/api/v1/finances/erp/ai-cfo/?boost=10");
+  const d = await r.json();
+  if (!d.ok) return;
+  const c = d.cfo_forecast;
+  document.getElementById("world-no1-output").innerHTML =
+    `📈 <b>AI CFO 30d/60d/90d Net:</b> 30d ₹${c.horizon_30d.net} | 60d ₹${c.horizon_60d.net} | 90d ₹${c.horizon_90d.net}<br>` +
+    `📦 <b>Dead-Stock Alerts:</b> ${(d.dead_stock || []).length} items | 🔐 <b>MCA 11(g) Hash Shield:</b> ${d.audit_shield.mca_rule_11g_status} (${d.audit_shield.records_hashed} docs)`;
 }
 async function loadItcRadarTrust() {
   const r = await fetch("/api/v1/finances/erp/itc-radar-trust/");

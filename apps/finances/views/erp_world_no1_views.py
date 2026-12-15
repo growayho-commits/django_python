@@ -58,3 +58,23 @@ def erp_itc_radar_trust_api(request):
     radar = compute_itc_risk_radar(request.user)
     trust_rows = compute_party_trust_and_upi(request.user)
     return JsonResponse({"ok": True, "radar": radar, "party_trust": trust_rows})
+
+
+@login_required
+@require_http_methods(["GET"])
+def erp_autonomous_cfo_api(request):
+    from apps.finances.services.autonomous_cfo_service import (
+        compute_ai_cfo_forecast,
+        compute_global_tax,
+        detect_dead_stock,
+        verify_mca_audit_hash_chain,
+    )
+    boost = request.GET.get("boost", "0")
+    regime = request.GET.get("regime", "IN_GST")
+    return JsonResponse({
+        "ok": True,
+        "cfo_forecast": compute_ai_cfo_forecast(request.user, boost),
+        "dead_stock": detect_dead_stock(request.user),
+        "audit_shield": verify_mca_audit_hash_chain(request.user),
+        "global_tax_sample": compute_global_tax(regime, Decimal("1000"), Decimal("5" if "VAT" in regime else "18")),
+    })
