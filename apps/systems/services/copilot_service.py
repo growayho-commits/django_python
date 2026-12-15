@@ -376,7 +376,9 @@ _orig_run_advanced_copilot = run_advanced_copilot
 
 
 def _answer_brovex_howto(query: str, role: str) -> dict | None:
-    ql = (query or "").lower()
+    import re as _re
+    ql = (query or "").lower().strip()
+    has_tamil = bool(_re.search(r"[\u0b80-\u0bff]", query or ""))
     dash_url = {
         "seller": "/api/v1/users/sellers/",
         "merchant": "/api/v1/users/merchants/",
@@ -384,10 +386,35 @@ def _answer_brovex_howto(query: str, role: str) -> dict | None:
         "superuser": "/api/v1/users/superusers/dashboard/",
     }.get(role, "/api/v1/users/superusers/guest-home/")
 
-    if any(k in ql for k in ["quote", "quotation", "estimate", "proforma", "rfq"]):
+    if any(k in ql for k in ["tamil", "tanglish", "english", "language", "speak", "voice", "mic", "pesalama", "pesalam", "தமிழ்"]):
         return {
             "reply": (
-                "You can add a Quote / Estimate in two places depending on your need:\n"
+                "ஆம்! நீங்கள் இங்கேயே தமிழ், Tanglish, அல்லது English-ல் type செய்யலாம் அல்லது Mic பட்டனை அழுத்திப் பேசலாம்."
+                if has_tamil
+                else "Yes! You can type or speak in Tamil, Tanglish, or English right here. Click the Mic button to speak, or type in any of the three languages anytime."
+            ),
+            "actions": [],
+        }
+
+    if ql in {"hi", "hello", "hey", "vanakkam", "வணக்கம்", "thanks", "thank you", "நன்றி"}:
+        return {
+            "reply": (
+                "வணக்கம்! Quotes, Invoices, Products, Services, Orders, அல்லது Support பற்றி எது வேண்டுமானாலும் கேளுங்கள்."
+                if has_tamil
+                else "Hello! Ask me anything in Tamil, Tanglish, or English about Quotes, Invoices, Products, Services, Orders, or Support."
+            ),
+            "actions": [],
+        }
+
+    if any(k in ql for k in ["quote", "quotation", "estimate", "proforma", "rfq", "கொட்டேஷன்"]):
+        return {
+            "reply": (
+                "Quote / Estimate இரண்டு இடங்களில் போடலாம்:\n"
+                "1. Product / GST Quotes: Brovex ERP -> Sales Documents -> Type 'Quote / Estimate' தேர்ந்தெடுத்து Party & Items சேர்த்து Save & Print அழுத்தவும்.\n"
+                "2. Service Quotes / RFQs: Service Workspace-ல் service quotation அனுப்பலாம்.\n"
+                "குறிப்பு: இங்கேயே 'create quote for <Party Name> <Amount>' என்றும் type செய்யலாம்."
+                if has_tamil
+                else "You can add a Quote / Estimate in two places depending on your need:\n"
                 "1. Product / GST Quotes: Open Brovex ERP -> Sales Documents -> select Type 'Quote / Estimate', choose your Party & Items, and click Save & Print.\n"
                 "2. Service Quotes / RFQs: Open Service Workspace to send or manage service quotations.\n"
                 "Tip: You can also type 'create quote for <Party Name> <Amount>' right here to generate a draft quote immediately."
@@ -398,10 +425,12 @@ def _answer_brovex_howto(query: str, role: str) -> dict | None:
             ],
         }
 
-    if any(k in ql for k in ["invoice", "bill", "pos", "challan", "dc", "bom", "job work", "gst", "gstr", "khata", "erp"]):
+    if any(k in ql for k in ["invoice", "bill", "pos", "challan", "dc", "bom", "job work", "gst", "gstr", "khata", "erp", "பில்", "ரசீது"]):
         return {
             "reply": (
-                "All billing, POS, Delivery Challans (DC), BOM / Job Work, Khata, and GST Reports are inside Brovex ERP:\n"
+                "Billing, POS, Delivery Challan (DC), BOM / Job Work, Khata, மற்றும் GST Reports அனைத்தும் Brovex ERP-க்குள் உள்ளன."
+                if has_tamil
+                else "All billing, POS, Delivery Challans (DC), BOM / Job Work, Khata, and GST Reports are inside Brovex ERP:\n"
                 "• Open Brovex ERP -> choose Sales Documents (Invoice/Quote), POS Quick Bill, Delivery Challans, Manufacturing BOM, or GST Reports."
             ),
             "actions": [
@@ -409,10 +438,12 @@ def _answer_brovex_howto(query: str, role: str) -> dict | None:
             ],
         }
 
-    if any(k in ql for k in ["product", "catalog", "catalogue", "item", "listing", "stock"]):
+    if any(k in ql for k in ["product", "catalog", "catalogue", "item", "listing", "stock", "பொருள்", "சரக்கு"]):
         return {
             "reply": (
-                "To add or manage products:\n"
+                "புதிய பொருட்களைச் சேர்க்க உங்கள் Dashboard -> Catalogs / Add Product பகுதிக்குச் செல்லவும். Live பட்டியலைப் பார்க்க Marketplace Catalogs-ஐத் திறக்கவும்."
+                if has_tamil
+                else "To add or manage products:\n"
                 "• Open your Dashboard -> go to Catalogs / Add Product to publish items with price, GST/HSN, and photos.\n"
                 "• To browse live listings, open Marketplace Catalogs."
             ),
@@ -422,20 +453,24 @@ def _answer_brovex_howto(query: str, role: str) -> dict | None:
             ],
         }
 
-    if any(k in ql for k in ["member", "staff", "team", "employee", "user"]):
+    if any(k in ql for k in ["member", "staff", "team", "employee", "user", "நபர்", "ஊழியர்"]):
         return {
             "reply": (
-                "You can add and manage Members directly from your Dashboard (Members section) — no separate ERP member entry is needed."
+                "உங்கள் Dashboard-ல் உள்ள Members பகுதியிலேயே நேரடியாக Members-ஐ add/manage செய்யலாம்."
+                if has_tamil
+                else "You can add and manage Members directly from your Dashboard (Members section) — no separate ERP member entry is needed."
             ),
             "actions": [
                 {"label": "Open Dashboard", "url": dash_url},
             ],
         }
 
-    if any(k in ql for k in ["service", "provider", "plumber", "cad", "consult"]):
+    if any(k in ql for k in ["service", "provider", "plumber", "cad", "consult", "சேவை"]):
         return {
             "reply": (
-                "To browse services or request a quote, open the Service Catalogue. To manage your own service listings and quotes, open Service Workspace."
+                "சேவைகளைப் பார்க்க Service Catalogue-க்கும், உங்கள் சொந்த service profile & quotes-ஐ நிர்வகிக்க Service Workspace-க்கும் செல்லவும்."
+                if has_tamil
+                else "To browse services or request a quote, open the Service Catalogue. To manage your own service listings and quotes, open Service Workspace."
             ),
             "actions": [
                 {"label": "Service Catalogue", "url": "/api/v1/professional_network/portal/"},
@@ -443,26 +478,43 @@ def _answer_brovex_howto(query: str, role: str) -> dict | None:
             ],
         }
 
-    if any(k in ql for k in ["ticket", "support", "complaint", "helpdesk"]):
+    if any(k in ql for k in ["order", "delivery", "track", "shipment", "ஆர்டர்"]):
         return {
             "reply": (
-                "You can view existing tickets in My Tickets, or tell me your issue and say 'create ticket' to log one with this chat attached."
+                "உங்கள் ஆர்டர்கள் மற்றும் shipment tracking விவரங்களை My Orders பக்கத்தில் பார்க்கலாம்."
+                if has_tamil
+                else "You can view all your orders and live NimbusPost shipment tracking on the My Orders page."
+            ),
+            "actions": [
+                {"label": "My Orders", "url": "/api/v1/marketing_leads/orders/my-orders/"},
+            ],
+        }
+
+    if any(k in ql for k in ["ticket", "support", "complaint", "helpdesk", "புகார்"]):
+        return {
+            "reply": (
+                "பழைய ticket-களை My Tickets-ல் பார்க்கலாம், அல்லது உங்கள் பிரச்சனையைச் சொல்லி 'create ticket' என்று கேட்டால் உடனே பதிவு செய்து தருவேன்."
+                if has_tamil
+                else "You can view existing tickets in My Tickets, or tell me your issue and say 'create ticket' to log one with this chat attached."
             ),
             "actions": [
                 {"label": "View My Tickets", "url": "/api/v1/customer_supports/helpdesk_tickets/ticket-list/"},
             ],
         }
 
-    if any(k in ql for k in ["login", "register", "sign in", "account"]):
+    if any(k in ql for k in ["login", "register", "sign in", "account", "லாகின்"]):
         return {
-            "reply": "You can sign in or create a new Brovex account on the Login / Register page.",
+            "reply": (
+                "Login / Register பக்கத்தில் உங்கள் கணக்கில் உள்நுழையலாம் அல்லது புதிய கணக்கு தொடங்கலாம்."
+                if has_tamil
+                else "You can sign in or create a new Brovex account on the Login / Register page."
+            ),
             "actions": [
                 {"label": "Login / Register", "url": "/api/v1/common/auth/"},
             ],
         }
 
     return None
-
 
 def _pick_positive_followup(query: str, reply: str) -> str:
     import random
