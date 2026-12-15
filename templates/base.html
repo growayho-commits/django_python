@@ -563,8 +563,7 @@ async function askBrovexCopilot(preset, makeTicket) {
   const r = await fetch("/api/v1/systems/portal/ai-copilot/", {
     method: "POST",
     headers: {"Content-Type": "application/json", "X-CSRFToken": m ? m[1] : ""},
-    body: JSON.stringify({query: q, create_ticket: !!makeTicket, current_page: window.location.pathname, transcript: bcHistory.slice(-6).join("
-")})
+    body: JSON.stringify({query: q, create_ticket: !!makeTicket, current_page: window.location.pathname, transcript: bcHistory.slice(-6).join("\n")})
   });
   const d = await r.json();
   bcHistory.push("AI: " + d.reply);
@@ -572,7 +571,7 @@ async function askBrovexCopilot(preset, makeTicket) {
   log.innerHTML += `<div style="background:#e2e8f0;color:#0f172a;padding:8px 10px;border-radius:10px;margin-bottom:8px;white-space:pre-line;">${d.reply}${acts ? "<br>" + acts : ""}</div>`;
   log.scrollTop = log.scrollHeight;
   const nxt = document.getElementById("bc-next");
-  nxt.innerHTML = (d.next_questions || []).map(nq => `<button type="button" onclick="askBrovexCopilot('${nq.replace(/'/g, "\'")}')" style="font-size:11px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:999px;padding:3px 9px;cursor:pointer;">${nq}</button>`).join("");
+  nxt.innerHTML = (d.next_questions || []).map(nq => `<button type="button" onclick="askBrovexCopilot('${nq.replace(/'/g, "\\'")}')" style="font-size:11px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:999px;padding:3px 9px;cursor:pointer;">${nq}</button>`).join("");
 }
 fetch("/api/v1/systems/portal/ai-copilot/?alerts=1").then(r => r.json()).then(d => {
   if (d && d.count > 0) {
