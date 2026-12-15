@@ -30,11 +30,11 @@ def detect_user_role(user):
 ROLE_SUGGESTIONS = {
     "seller": (
         ["Daily CEO Briefing", "Check ITC Risk & MSME 45-day alerts", "Show 30/60/90d AI CFO Cash Flow"],
-        [{"label": "Brovex ERP", "url": "/api/v1/finances/portal/erp/"}, {"label": "Seller Dashboard", "url": "/api/v1/users/sellers/dashboard/"}],
+        [{"label": "Brovex ERP", "url": "/api/v1/finances/portal/erp/"}, {"label": "Seller Dashboard", "url": "/api/v1/users/sellers/"}],
     ),
     "merchant": (
         ["Daily CEO Briefing", "Show 30/60/90d AI CFO Cash Flow", "Check ITC Risk & MSME 45-day alerts"],
-        [{"label": "Merchant Dashboard", "url": "/api/v1/users/merchants/dashboard/"}, {"label": "Brovex ERP", "url": "/api/v1/finances/portal/erp/"}],
+        [{"label": "Merchant Dashboard", "url": "/api/v1/users/merchants/"}, {"label": "Brovex ERP", "url": "/api/v1/finances/portal/erp/"}],
     ),
     "executive": (
         ["Daily CEO Briefing", "View Vendor Onboarding & Leads", "Raise a Helpdesk Ticket"],
@@ -46,7 +46,7 @@ ROLE_SUGGESTIONS = {
     ),
     "superuser": (
         ["Daily CEO Briefing", "Check ITC Risk & MSME 45-day alerts", "Show 30/60/90d AI CFO Cash Flow"],
-        [{"label": "Command Center", "url": "/api/v1/systems/portal/command-center/"}, {"label": "Role Requests", "url": "/api/v1/users/superusers/role-requests/"}],
+        [{"label": "Command Center", "url": "/api/v1/users/superusers/dashboard/"}, {"label": "Role Requests", "url": "/api/v1/users/superusers/manage-roles/"}],
     ),
     "member": (
         ["Check my recent orders & tracking", "Browse Verified Catalogs & Services", "Raise a Helpdesk Ticket"],
@@ -378,10 +378,10 @@ _orig_run_advanced_copilot = run_advanced_copilot
 def _answer_brovex_howto(query: str, role: str) -> dict | None:
     ql = (query or "").lower()
     dash_url = {
-        "seller": "/api/v1/users/sellers/dashboard/",
-        "merchant": "/api/v1/users/merchants/dashboard/",
+        "seller": "/api/v1/users/sellers/",
+        "merchant": "/api/v1/users/merchants/",
         "executive": "/api/v1/users/executives/dashboard/",
-        "superuser": "/api/v1/systems/portal/command-center/",
+        "superuser": "/api/v1/users/superusers/dashboard/",
     }.get(role, "/api/v1/users/superusers/guest-home/")
 
     if any(k in ql for k in ["quote", "quotation", "estimate", "proforma", "rfq"]):
