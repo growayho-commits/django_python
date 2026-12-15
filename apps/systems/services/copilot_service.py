@@ -3,6 +3,59 @@ from django.apps import apps
 from django.db.models import Q
 
 
+def detect_user_role(user):
+    if not user or not getattr(user, "is_authenticated", False):
+        return "guest"
+    if getattr(user, "is_superuser", False):
+        return "superuser"
+    for attr, label in [
+        ("seller_profile", "seller"),
+        ("merchants_profile", "merchant"),
+        ("executive_profile", "executive"),
+        ("member_profile", "member"),
+    ]:
+        if hasattr(user, attr):
+            try:
+                if getattr(user, attr) is not None:
+                    return label
+            except Exception:
+                pass
+    if hasattr(user, "professional_skills") and user.professional_skills.exists():
+        return "service_provider"
+    return "member"
+
+
+ROLE_SUGGESTIONS = {
+    "seller": (
+        ["Open Inbuilt Brovex ERP (POS & BOM)", "Check my Seller Orders & Payouts", "Raise a Helpdesk Ticket"],
+        [{"label": "Brovex ERP", "url": "/api/v1/finances/portal/erp/"}, {"label": "Seller Dashboard", "url": "/api/v1/users/sellers/dashboard/"}],
+    ),
+    "merchant": (
+        ["Manage B2B Catalogs & Bundles", "Check Escrow & Warehouse Transfers", "Open Brovex ERP"],
+        [{"label": "Merchant Dashboard", "url": "/api/v1/users/merchants/dashboard/"}, {"label": "Brovex ERP", "url": "/api/v1/finances/portal/erp/"}],
+    ),
+    "executive": (
+        ["View Vendor Onboarding & Leads", "Check Field Inspections & Commissions", "Raise a Helpdesk Ticket"],
+        [{"label": "Executive Dashboard", "url": "/api/v1/users/executives/dashboard/"}],
+    ),
+    "service_provider": (
+        ["Open Service Workspace & Enquiries", "Browse Service Directory", "Raise a Helpdesk Ticket"],
+        [{"label": "Service Workspace", "url": "/api/v1/professional_network/portal/workspace/"}],
+    ),
+    "superuser": (
+        ["Open Systems Command Center", "Review Role Upgrade Requests", "Check Audit Logs & ITC Radar"],
+        [{"label": "Command Center", "url": "/api/v1/systems/portal/command-center/"}, {"label": "Role Requests", "url": "/api/v1/users/superusers/role-requests/"}],
+    ),
+    "member": (
+        ["Check my recent orders & tracking", "Browse Verified Catalogs & Services", "Raise a Helpdesk Ticket"],
+        [{"label": "My Orders", "url": "/api/v1/marketing_leads/orders/my-orders/"}, {"label": "Helpdesk", "url": "/api/v1/customer_supports/portal/"}],
+    ),
+    "guest": (
+        ["Browse Verified Catalogues", "Explore Brovex Services & Quotes", "How do I Register / Login?"],
+        [{"label": "Catalogues", "url": "/api/v1/users/superusers/guest-home/"}, {"label": "Login / Register", "url": "/api/v1/users/superusers/login/"}],
+    ),
+}
+
 def answer_copilot_query(query: str, metrics: dict, role: str = "superuser", warnings: list = None) -> str:
     q = (query or "").strip()
     if not q:
@@ -31,7 +84,7 @@ def run_advanced_copilot(user, query: str, role: str = "auto", create_ticket: bo
     q = (query or "").strip()
     low = q.lower()
     is_auth = bool(user and getattr(user, "is_authenticated", False))
-    resolved_role = role if role != "auto" else ("superuser" if is_auth and user.is_superuser else ("member" if is_auth else "guest"))
+    resolved_role = role if role != "auto" else detect_user_role(user)
 
     # 1. Explicit Helpdesk Ticket Creation
     if create_ticket or any(k in low for k in ["create ticket", "raise ticket", "open ticket", "complaint", "support ticket"]):
@@ -155,16 +208,11 @@ def run_advanced_copilot(user, query: str, role: str = "auto", create_ticket: bo
             "actions": [{"label": r.strip("/").split("/")[-1].replace("-", " ").title() or "Open", "url": r} for r in dyn_routes[:3]],
         }
 
-    # 6. Smart General Fallback with Guided Next Questions
+    # 6. Smart Role-Aware Fallback with Guided Next Questions
+    sugg_q, sugg_act = ROLE_SUGGESTIONS.get(resolved_role, ROLE_SUGGESTIONS["member"])
     return {
-        "reply": f"I'm your Brovex AI Copilot & Helpdesk Assistant ({resolved_role}). I can help you search Catalogs & Services, track Orders, manage ERP/GST/Delivery Challans, or raise & route Helpdesk Tickets. What would you like to do next?",
-        "next_questions": [
-            "Check my recent orders & tracking",
-            "How do I use Delivery Challan & ERP?",
-            "Raise a Helpdesk Ticket",
-        ],
-        "actions": [
-            {"label": "Brovex ERP", "url": "/api/v1/finances/portal/erp/"},
-            {"label": "Helpdesk Portal", "url": "/api/v1/customer_supports/portal/"},
-        ],
+        "reply": f"Welcome ({resolved_role.title()})! I'm your Brovex AI Copilot & Helpdesk Assistant. Ask me anything about your workspace, Catalogs, Services, Orders, ERP/GST, or Helpdesk Tickets.",
+        "role": resolved_role,
+        "next_questions": sugg_q,
+        "actions": sugg_act,
     }
