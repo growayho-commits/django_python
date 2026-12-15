@@ -63,7 +63,7 @@
         <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
             <h3 class="text-lg font-bold mb-3">30-Day Demand Forecast</h3>
             {% if forecast_rows %}
-            <table class="w-full text-left text-xs">
+            <div style="overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;"><table class="w-full text-left text-xs">
                 <thead>
                     <tr class="border-b border-slate-200 dark:border-slate-700 text-slate-500 uppercase">
                         <th class="py-2">Catalogue</th>
@@ -80,7 +80,7 @@
                     </tr>
                     {% endfor %}
                 </tbody>
-            </table>
+            </table></div>
             {% else %}
             <p class="text-xs text-slate-400">Order data will populate demand forecasts automatically.</p>
             {% endif %}

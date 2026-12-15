@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta charset="utf-8">
 <title>{{ bill.bill_number }} - {{ bill.bill_title }}</title>
 <style>
@@ -25,7 +26,7 @@
   <div>Customer: {{ bill.customer_name }}{% if bill.customer_phone %} ({{ bill.customer_phone }}){% endif %}</div>
   <div>Pay Mode: {{ bill.payment_mode }}</div>
   <div class="line"></div>
-  <table>
+  <div style="overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;"><table>
     <thead><tr><th>Item</th><th class="right">Qty</th><th class="right">Amt</th></tr></thead>
     <tbody>
       {% for it in bill.items_json %}
@@ -36,16 +37,16 @@
       </tr>
       {% endfor %}
     </tbody>
-  </table>
+  </table></div>
   <div class="line"></div>
-  <table>
+  <div style="overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;"><table>
     <tr><td>Subtotal</td><td class="right">Rs. {{ bill.subtotal|floatformat:2 }}</td></tr>
     {% if bill.cgst_total %}<tr><td>CGST</td><td class="right">Rs. {{ bill.cgst_total|floatformat:2 }}</td></tr>{% endif %}
     {% if bill.sgst_total %}<tr><td>SGST</td><td class="right">Rs. {{ bill.sgst_total|floatformat:2 }}</td></tr>{% endif %}
     {% if bill.igst_total %}<tr><td>IGST</td><td class="right">Rs. {{ bill.igst_total|floatformat:2 }}</td></tr>{% endif %}
     {% if bill.discount_total %}<tr><td>UPI / Disc</td><td class="right">- Rs. {{ bill.discount_total|floatformat:2 }}</td></tr>{% endif %}
     <tr class="bold" style="font-size:14px;"><td>GRAND TOTAL</td><td class="right">Rs. {{ bill.grand_total|floatformat:2 }}</td></tr>
-  </table>
+  </table></div>
   <div class="line"></div>
   <div class="center">Thank you for your business! Powered by Brovex.in</div>
   <div class="center no-print" style="margin-top:12px;">

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta charset="utf-8">
 <title>{{ doc.doc_number }} - {{ doc.get_doc_type_display }}</title>
 <style>
@@ -28,7 +29,7 @@
     </div>
   </div>
   <div><b>Bill To:</b> {{ doc.party_name }} {% if doc.party_gstin %}(GSTIN: {{ doc.party_gstin }}){% endif %}</div>
-  <table>
+  <div style="overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;"><table>
     <thead><tr><th>Item</th><th>HSN</th><th class="right">Qty</th><th class="right">Rate</th><th class="right">GST%</th><th class="right">Total</th></tr></thead>
     <tbody>
       {% for it in doc.items_json %}
@@ -39,7 +40,7 @@
       </tr>
       {% endfor %}
     </tbody>
-  </table>
+  </table></div>
   <div class="right" style="margin-top:16px;">
     <div>Subtotal: Rs. {{ doc.subtotal|floatformat:2 }}</div>
     {% if doc.cgst_total %}<div>CGST: Rs. {{ doc.cgst_total|floatformat:2 }}</div>{% endif %}

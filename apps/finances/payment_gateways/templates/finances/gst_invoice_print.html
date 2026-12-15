@@ -34,7 +34,7 @@
             </div>
         </div>
 
-        <table class="w-full text-xs text-left border-collapse">
+        <div style="overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;"><table class="w-full text-xs text-left border-collapse">
             <thead>
                 <tr class="border-b-2 border-slate-300 uppercase">
                     <th class="py-2">Description</th>
@@ -55,7 +55,7 @@
                     <td class="py-3 text-right font-bold">&#8377;{{ invoice.grand_total }}</td>
                 </tr>
             </tbody>
-        </table>
+        </table></div>
 
         <div class="flex justify-between items-center pt-4 print:hidden">
             <button onclick="window.print()" class="px-5 py-2 bg-slate-900 text-amber-400 font-bold text-xs uppercase rounded-xl cursor-pointer">Print / Save PDF</button>
