@@ -1,0 +1,397 @@
+{% extends 'base.html' %}
+{% block title %}Brovex ERP — POS, BOM, Khata &amp; GST | Brovex{% endblock %}
+{% block body_content %}
+<div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-4 space-y-4">
+  <!-- Premium Header -->
+  <div class="rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-4 sm:p-5 shadow-xl">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-lg sm:text-xl font-black tracking-tight">Brovex ERP</h1>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Inbuilt &middot; Independent</span>
+          <span id="hdrRegimeBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">{{ profile.tax_regime }}</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/30">
+            {% if profile.is_free_tier %}Base ERP FREE (&le; &#8377;1.5 Cr){% else %}Paid Tier (&gt; &#8377;1.5 Cr){% endif %}
+          </span>
+        </div>
+        <p class="text-xs text-slate-300 mt-0.5">{{ profile.business_name }}{% if profile.gstin %} &middot; GSTIN: {{ profile.gstin }}{% endif %} &middot; Rule: {{ gst_rule.rule_code }}</p>
+      </div>
+      <div class="flex flex-wrap gap-1.5 bg-slate-800/80 p-1 rounded-xl border border-slate-700">
+        <button type="button" onclick="showErpTab('pos', this)" class="erp-tab px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer">POS Counter</button>
+        <button type="button" onclick="showErpTab('items', this)" class="erp-tab px-3 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">Items &amp; BOM</button>
+        <button type="button" onclick="showErpTab('khata', this)" class="erp-tab px-3 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">Khata</button>
+        <button type="button" onclick="showErpTab('purchase', this)" class="erp-tab px-3 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">Purchase &amp; ITC</button>
+        <button type="button" onclick="showErpTab('bank', this)" class="erp-tab px-3 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">Bank Rec &amp; Recurring</button>
+        <button type="button" onclick="showErpTab('gst', this)" class="erp-tab px-3 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">GST &amp; E-Way</button>
+        <button type="button" onclick="showErpTab('biz', this)" class="erp-tab px-3 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">Business &amp; Plan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 1: POS COUNTER -->
+  <div id="tab-pos" class="erp-panel grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">POS Billing Counter</h2>
+        <div class="flex gap-2">
+          <input id="posItemSearch" type="text" placeholder="Search item / SKU..." oninput="loadItems()" class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-900">
+          <button type="button" onclick="addBlankPosRow()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer">+ Quick Row</button>
+        </div>
+      </div>
+
+      <div id="posQuickItems" class="flex flex-wrap gap-1.5"></div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500 text-left">
+              <th class="py-1.5">Item</th><th class="py-1.5 w-16">Qty</th><th class="py-1.5 w-24">Price</th><th class="py-1.5 w-16">GST%</th><th class="py-1.5 text-right">Total</th><th class="w-8"></th>
+            </tr>
+          </thead>
+          <tbody id="posCartBody"></tbody>
+        </table>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-200 text-xs">
+        <input id="posCustName" value="Walk-in Customer" placeholder="Customer Name" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+        <input id="posCustPhone" placeholder="10-digit Mobile (optional)" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+        <input id="posCustGstin" placeholder="Customer GSTIN (B2B)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 uppercase">
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <select id="posPayMode" onchange="renderPosCart()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 font-bold">
+            <option value="CASH">Cash</option>
+            <option value="UPI">UPI</option>
+            <option value="CARD">Card</option>
+            <option value="CREDIT">Credit (Khata)</option>
+          </select>
+          <label class="inline-flex items-center gap-1 cursor-pointer">
+            <input id="posUpiDisc" type="checkbox" onchange="renderPosCart()"> <span>1% UPI Discount</span>
+          </label>
+        </div>
+        <div class="text-right">
+          <div class="text-xs text-slate-500">Grand Total: <span id="posGrandTotal" class="text-lg font-black text-indigo-700">&#8377;0.00</span></div>
+          <div class="flex gap-2 mt-1 justify-end">
+            <button type="button" onclick="submitPosBill('DRAFT')" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold cursor-pointer">Save Draft</button>
+            <button type="button" onclick="submitPosBill('POSTED')" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Post &amp; Print Bill</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Recent POS Bills</h2>
+        <button type="button" onclick="loadPosBills()" class="text-xs text-indigo-600 font-bold cursor-pointer">Refresh</button>
+      </div>
+      <div id="posBillsList" class="space-y-2 max-h-[480px] overflow-y-auto text-xs"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: ITEMS & BOM -->
+  <div id="tab-items" class="erp-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-3">
+      <h2 class="text-sm font-extrabold">Add Item / Raw Material / Service</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+        <input id="itName" placeholder="Item Name *" class="col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300">
+        <input id="itSku" placeholder="SKU" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+        <input id="itHsn" placeholder="HSN/SAC" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+        <input id="itSale" type="number" step="0.01" placeholder="Sale Price" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+        <input id="itPurch" type="number" step="0.01" placeholder="Purchase Cost" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+        <input id="itGst" type="number" step="0.01" value="5" placeholder="GST %" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+        <input id="itStock" type="number" step="0.01" value="10" placeholder="Opening Stock" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+        <button type="button" onclick="saveItem()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">Save Item</button>
+      </div>
+      <div id="itemsTable" class="space-y-1.5 max-h-80 overflow-y-auto text-xs pt-2"></div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-3">
+      <h2 class="text-sm font-extrabold">Bill of Materials (BOM) &amp; Production</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+        <select id="bomFin" class="px-2 py-1.5 rounded-lg border border-slate-300"></select>
+        <select id="bomRaw" class="px-2 py-1.5 rounded-lg border border-slate-300"></select>
+        <input id="bomQty" type="number" step="0.01" value="1" placeholder="Qty Req" class="px-2 py-1.5 rounded-lg border border-slate-300">
+        <button type="button" onclick="saveBom()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold cursor-pointer">Add BOM</button>
+      </div>
+      <div class="flex gap-2 items-center text-xs pt-1 border-t border-slate-100">
+        <select id="prodFin" class="px-2 py-1.5 rounded-lg border border-slate-300"></select>
+        <input id="prodQty" type="number" step="1" value="1" class="w-20 px-2 py-1.5 rounded-lg border border-slate-300">
+        <button type="button" onclick="produceBom()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">Produce Units</button>
+      </div>
+      <div id="bomTable" class="space-y-1.5 max-h-72 overflow-y-auto text-xs"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: KHATA -->
+  <div id="tab-khata" class="erp-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-3">
+      <h2 class="text-sm font-extrabold">Khata Entry (Customer / Supplier)</h2>
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <input id="khParty" placeholder="Party Name *" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+        <input id="khPhone" placeholder="Phone" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+        <select id="khPType" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+          <option value="CUSTOMER">Customer</option><option value="SUPPLIER">Supplier</option>
+        </select>
+        <select id="khEType" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+          <option value="CREDIT_GIVEN">Credit Given (+)</option>
+          <option value="PAYMENT_RECEIVED">Payment Received (-)</option>
+          <option value="PURCHASE_DUE">Purchase Due (+)</option>
+          <option value="PAYMENT_MADE">Payment Made (-)</option>
+        </select>
+        <input id="khAmt" type="number" step="0.01" placeholder="Amount *" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+        <input id="khNotes" placeholder="Notes / Ref" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+      </div>
+      <button type="button" onclick="saveKhata()" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer">Save Entry</button>
+      <div id="khataEntries" class="space-y-1.5 max-h-64 overflow-y-auto text-xs pt-2"></div>
+    </div>
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-3">
+      <h2 class="text-sm font-extrabold">Net Party Balances</h2>
+      <div id="khataBalances" class="space-y-1.5 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: PURCHASE & ITC -->
+  <div id="tab-purchase" class="erp-panel hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-3">
+    <h2 class="text-sm font-extrabold">Purchase Bills &amp; Input Tax Credit (ITC)</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
+      <input id="purVendor" placeholder="Vendor Name *" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+      <input id="purGstin" placeholder="Vendor GSTIN" class="px-2.5 py-1.5 rounded-lg border border-slate-300 uppercase">
+      <input id="purBillNo" placeholder="Bill No" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+      <input id="purTaxable" type="number" step="0.01" placeholder="Taxable Amt *" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+      <input id="purGst" type="number" step="0.01" value="18" placeholder="GST %" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+      <button type="button" onclick="savePurchase()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">Add Purchase</button>
+    </div>
+    <div id="purchaseList" class="space-y-1.5 text-xs"></div>
+  </div>
+
+  <!-- TAB 5: BANK REC & RECURRING -->
+  <div id="tab-bank" class="erp-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-3">
+      <h2 class="text-sm font-extrabold">Bank Statement Reconciliation (CSV)</h2>
+      <textarea id="bankCsv" rows="4" placeholder="date,description,credit,debit&#10;2026-12-15,UPI Sale,525.00,0" class="w-full p-2 text-xs font-mono rounded-lg border border-slate-300"></textarea>
+      <button type="button" onclick="uploadBankCsv()" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer">Import &amp; Auto-Match</button>
+      <div id="bankLines" class="space-y-1.5 max-h-64 overflow-y-auto text-xs"></div>
+    </div>
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-3">
+      <h2 class="text-sm font-extrabold">Recurring Invoice Rules</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+        <input id="recCust" placeholder="Customer *" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+        <select id="recFreq" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+          <option value="MONTHLY">Monthly</option><option value="WEEKLY">Weekly</option><option value="QUARTERLY">Quarterly</option><option value="YEARLY">Yearly</option>
+        </select>
+        <input id="recAmt" type="number" step="0.01" placeholder="Amount" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+        <button type="button" onclick="saveRecurring()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold cursor-pointer">Add Rule</button>
+      </div>
+      <div id="recurringList" class="space-y-1.5 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- TAB 6: GST & E-WAY -->
+  <div id="tab-gst" class="erp-panel hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-sm font-extrabold">Live GSTR-1 &amp; GSTR-3B Summary (with Input ITC)</h2>
+      <div class="flex gap-2">
+        <button type="button" onclick="loadGst()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold cursor-pointer">Refresh</button>
+        <a href="/api/v1/finances/erp/gst/summary/?download=1" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Download JSON</a>
+      </div>
+    </div>
+    <pre id="gstJsonBox" class="p-3 rounded-xl bg-slate-950 text-emerald-300 text-xs overflow-x-auto"></pre>
+  </div>
+
+  <!-- TAB 7: BUSINESS & PLAN -->
+  <div id="tab-biz" class="erp-panel hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-3">
+    <h2 class="text-sm font-extrabold">Business Profile, Tax Regime &amp; Brovex Tier</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+      <div><label class="font-bold">Business Name</label><input id="bizName" value="{{ profile.business_name }}" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-300"></div>
+      <div><label class="font-bold">GSTIN</label><input id="bizGstin" value="{{ profile.gstin }}" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-300 uppercase"></div>
+      <div><label class="font-bold">State Code</label><input id="bizState" value="{{ profile.state_code }}" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-300"></div>
+      <div><label class="font-bold">Tax Regime</label>
+        <select id="bizRegime" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-300">
+          <option value="REGULAR" {% if profile.tax_regime == 'REGULAR' %}selected{% endif %}>Regular GST</option>
+          <option value="COMPOSITION" {% if profile.tax_regime == 'COMPOSITION' %}selected{% endif %}>Composition Scheme</option>
+          <option value="NON_GST" {% if profile.tax_regime == 'NON_GST' %}selected{% endif %}>Unregistered / Non-GST (0% Tax)</option>
+        </select>
+      </div>
+      <div><label class="font-bold">Annual Turnover (&#8377;)</label><input id="bizTurnover" type="number" value="{{ profile.annual_turnover_inr }}" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-300"></div>
+      <div><label class="font-bold">UPI ID</label><input id="bizUpi" value="{{ profile.upi_id }}" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-300"></div>
+    </div>
+    <button type="button" onclick="saveBizProfile()" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer">Save Business Settings</button>
+    <div class="p-3 rounded-xl bg-indigo-50 text-indigo-950 text-xs space-y-1">
+      <div><b>Brovex ERP Base (80%):</b> FREE up to &#8377;1.5 Cr annual turnover (includes POS Counter, BOM, Khata, Bank Rec, Recurring, Purchase ITC, Full GST).</div>
+      <div><b>Paid Version (&gt; &#8377;1.5 Cr):</b> Enables NIC E-Invoicing (IRN + QR). <b>Brovex Prime:</b> &#8377;1/day per Add-On (&#8377;365/yr + 18% GST = &#8377;430.70/yr).</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CSRF = "{{ csrf_token }}";
+const REGIME = "{{ profile.tax_regime }}";
+let posCart = [{item_id: null, name: "Sample Item", qty: 1, price: 100, gst_rate: 5}];
+let cachedItems = [];
+
+function apiHeaders() { return {"Content-Type": "application/json", "X-CSRFToken": CSRF}; }
+
+function showErpTab(name, btn) {
+  document.querySelectorAll(".erp-panel").forEach(p => p.classList.add("hidden"));
+  document.getElementById("tab-" + name).classList.remove("hidden");
+  document.querySelectorAll(".erp-tab").forEach(b => b.className = "erp-tab px-3 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer");
+  if (btn) btn.className = "erp-tab px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer";
+  if (name === "items") { loadItems(); loadBom(); }
+  if (name === "khata") loadKhata();
+  if (name === "purchase") loadPurchases();
+  if (name === "bank") { loadBank(); loadRecurring(); }
+  if (name === "gst") loadGst();
+}
+
+function addBlankPosRow() {
+  posCart.push({item_id: null, name: "", qty: 1, price: 0, gst_rate: 5});
+  renderPosCart();
+}
+function addItemToCart(it) {
+  posCart.push({item_id: it.id, name: it.name, qty: 1, price: it.sale_price, gst_rate: it.gst_rate});
+  renderPosCart();
+}
+function renderPosCart() {
+  const tb = document.getElementById("posCartBody");
+  let gross = 0;
+  tb.innerHTML = posCart.map((r, i) => {
+    const rate = (REGIME === "NON_GST" || REGIME === "COMPOSITION") ? 0 : Number(r.gst_rate || 0);
+    const line = Number(r.qty || 0) * Number(r.price || 0) * (1 + rate / 100);
+    gross += line;
+    return `<tr class="border-b border-slate-100">
+      <td class="py-1"><input value="${r.name}" onchange="posCart[${i}].name=this.value" class="w-full px-1.5 py-1 border rounded"></td>
+      <td class="py-1"><input type="number" step="0.01" value="${r.qty}" onchange="posCart[${i}].qty=Number(this.value);renderPosCart()" class="w-14 px-1.5 py-1 border rounded"></td>
+      <td class="py-1"><input type="number" step="0.01" value="${r.price}" onchange="posCart[${i}].price=Number(this.value);renderPosCart()" class="w-20 px-1.5 py-1 border rounded"></td>
+      <td class="py-1"><input type="number" step="0.01" value="${rate}" onchange="posCart[${i}].gst_rate=Number(this.value);renderPosCart()" class="w-14 px-1.5 py-1 border rounded"></td>
+      <td class="py-1 text-right font-bold">&#8377;${line.toFixed(2)}</td>
+      <td class="py-1 text-right"><button type="button" onclick="posCart.splice(${i},1);renderPosCart()" class="text-rose-600 font-bold cursor-pointer">&times;</button></td>
+    </tr>`;
+  }).join("");
+  const upiDisc = (document.getElementById("posPayMode").value === "UPI" && document.getElementById("posUpiDisc").checked) ? gross * 0.01 : 0;
+  document.getElementById("posGrandTotal").textContent = "₹" + Math.max(0, gross - upiDisc).toFixed(2);
+}
+
+async function submitPosBill(status) {
+  const res = await fetch("/api/v1/finances/erp/pos/bills/", {
+    method: "POST", headers: apiHeaders(),
+    body: JSON.stringify({
+      status,
+      items: posCart.filter(x => x.name && x.qty > 0),
+      customer_name: document.getElementById("posCustName").value,
+      customer_phone: document.getElementById("posCustPhone").value,
+      customer_gstin: document.getElementById("posCustGstin").value,
+      payment_mode: document.getElementById("posPayMode").value,
+      apply_upi_discount: document.getElementById("posUpiDisc").checked,
+    })
+  });
+  const data = await res.json();
+  if (data.ok) {
+    loadPosBills();
+    if (status === "POSTED" && data.print_url) window.open(data.print_url, "_blank");
+  } else alert(data.error || "Error saving bill");
+}
+
+async function loadPosBills() {
+  const res = await fetch("/api/v1/finances/erp/pos/bills/");
+  const d = await res.json();
+  document.getElementById("posBillsList").innerHTML = (d.bills || []).map(b => `
+    <div class="p-2.5 rounded-xl border border-slate-200 flex items-center justify-between">
+      <div>
+        <div class="font-bold">${b.bill_number} &middot; ${b.customer_name}</div>
+        <div class="text-slate-500">${b.created_at} &middot; ${b.payment_mode} &middot; ${b.status}</div>
+      </div>
+      <div class="text-right">
+        <div class="font-black text-indigo-700">&#8377;${b.grand_total.toFixed(2)}</div>
+        <a href="/api/v1/finances/erp/pos/${b.id}/print/" target="_blank" class="text-[11px] text-indigo-600 font-bold underline">Print 80mm</a>
+      </div>
+    </div>`).join("") || "<p class='text-slate-400'>No bills yet.</p>";
+}
+
+async function loadItems() {
+  const q = (document.getElementById("posItemSearch")?.value || "").trim();
+  const res = await fetch("/api/v1/finances/erp/items/?q=" + encodeURIComponent(q));
+  const d = await res.json();
+  cachedItems = d.items || [];
+  document.getElementById("posQuickItems").innerHTML = cachedItems.slice(0, 8).map(it =>
+    `<button type="button" onclick='addItemToCart(${JSON.stringify(it)})' class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 text-xs font-bold border border-indigo-200 cursor-pointer">+ ${it.name} (&#8377;${it.sale_price})</button>`
+  ).join("");
+  const tbl = document.getElementById("itemsTable");
+  if (tbl) tbl.innerHTML = cachedItems.map(it => `<div class="p-2 rounded-lg border flex justify-between"><span><b>${it.name}</b> (${it.sku || "No SKU"})</span><span>&#8377;${it.sale_price} &middot; Stock: ${it.stock_qty}</span></div>`).join("");
+  const opts = cachedItems.map(it => `<option value="${it.id}">${it.name} (Stock: ${it.stock_qty})</option>`).join("");
+  ["bomFin", "bomRaw", "prodFin"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = opts; });
+}
+
+async function saveItem() {
+  await fetch("/api/v1/finances/erp/items/", {
+    method: "POST", headers: apiHeaders(),
+    body: JSON.stringify({
+      name: document.getElementById("itName").value, sku: document.getElementById("itSku").value,
+      hsn_sac: document.getElementById("itHsn").value, sale_price: document.getElementById("itSale").value || 0,
+      purchase_price: document.getElementById("itPurch").value || 0, gst_rate: document.getElementById("itGst").value || 5,
+      stock_qty: document.getElementById("itStock").value || 0,
+    })
+  });
+  loadItems();
+}
+async function loadBom() {
+  const res = await fetch("/api/v1/finances/erp/bom/"); const d = await res.json();
+  document.getElementById("bomTable").innerHTML = (d.boms || []).map(b => `<div class="p-2 rounded-lg border flex justify-between"><span>${b.finished_name} &larr; ${b.qty_required}x ${b.raw_name}</span><span>Est: &#8377;${b.est_cost}</span></div>`).join("");
+}
+async function saveBom() {
+  await fetch("/api/v1/finances/erp/bom/", {method: "POST", headers: apiHeaders(), body: JSON.stringify({finished_item_id: document.getElementById("bomFin").value, raw_item_id: document.getElementById("bomRaw").value, qty_required: document.getElementById("bomQty").value})});
+  loadBom();
+}
+async function produceBom() {
+  const res = await fetch("/api/v1/finances/erp/bom/", {method: "POST", headers: apiHeaders(), body: JSON.stringify({action: "produce", finished_item_id: document.getElementById("prodFin").value, qty: document.getElementById("prodQty").value})});
+  const d = await res.json();
+  if (!d.ok) alert(d.error || "Production failed");
+  loadItems(); loadBom();
+}
+async function loadKhata() {
+  const res = await fetch("/api/v1/finances/erp/khata/"); const d = await res.json();
+  document.getElementById("khataEntries").innerHTML = (d.entries || []).map(e => `<div class="p-2 rounded-lg border flex justify-between"><span><b>${e.party_name}</b> (${e.entry_type})</span><span>&#8377;${e.amount.toFixed(2)}</span></div>`).join("");
+  document.getElementById("khataBalances").innerHTML = (d.balances || []).map(b => `<div class="p-2 rounded-lg border flex justify-between"><span><b>${b.party_name}</b> (${b.party_type})</span><span class="font-bold">&#8377;${b.balance.toFixed(2)}</span></div>`).join("");
+}
+async function saveKhata() {
+  await fetch("/api/v1/finances/erp/khata/", {method: "POST", headers: apiHeaders(), body: JSON.stringify({party_name: document.getElementById("khParty").value, party_phone: document.getElementById("khPhone").value, party_type: document.getElementById("khPType").value, entry_type: document.getElementById("khEType").value, amount: document.getElementById("khAmt").value, notes: document.getElementById("khNotes").value})});
+  loadKhata();
+}
+async function loadPurchases() {
+  const res = await fetch("/api/v1/finances/erp/purchases/"); const d = await res.json();
+  document.getElementById("purchaseList").innerHTML = (d.purchases || []).map(p => `<div class="p-2 rounded-lg border flex justify-between"><span><b>${p.vendor_name}</b> (${p.bill_number})</span><span>Total: &#8377;${p.total_amount.toFixed(2)} (ITC: ${p.itc_eligible ? "Yes" : "No"})</span></div>`).join("");
+}
+async function savePurchase() {
+  await fetch("/api/v1/finances/erp/purchases/", {method: "POST", headers: apiHeaders(), body: JSON.stringify({vendor_name: document.getElementById("purVendor").value, vendor_gstin: document.getElementById("purGstin").value, bill_number: document.getElementById("purBillNo").value, taxable_amount: document.getElementById("purTaxable").value, gst_rate: document.getElementById("purGst").value})});
+  loadPurchases();
+}
+async function loadBank() {
+  const res = await fetch("/api/v1/finances/erp/bank-rec/"); const d = await res.json();
+  document.getElementById("bankLines").innerHTML = (d.lines || []).map(l => `<div class="p-2 rounded-lg border flex justify-between"><span>${l.description}</span><span>Cr: &#8377;${l.credit_amount} &middot; <b>${l.match_status}</b> ${l.matched_bill}</span></div>`).join("");
+}
+async function uploadBankCsv() {
+  await fetch("/api/v1/finances/erp/bank-rec/", {method: "POST", headers: apiHeaders(), body: JSON.stringify({csv_text: document.getElementById("bankCsv").value})});
+  loadBank();
+}
+async function loadRecurring() {
+  const res = await fetch("/api/v1/finances/erp/recurring/"); const d = await res.json();
+  document.getElementById("recurringList").innerHTML = (d.rules || []).map(r => `<div class="p-2 rounded-lg border flex justify-between"><span><b>${r.customer_name}</b> (${r.frequency})</span><span>&#8377;${r.amount.toFixed(2)}</span></div>`).join("");
+}
+async function saveRecurring() {
+  await fetch("/api/v1/finances/erp/recurring/", {method: "POST", headers: apiHeaders(), body: JSON.stringify({customer_name: document.getElementById("recCust").value, frequency: document.getElementById("recFreq").value, amount: document.getElementById("recAmt").value})});
+  loadRecurring();
+}
+async function loadGst() {
+  const res = await fetch("/api/v1/finances/erp/gst/summary/"); const d = await res.json();
+  document.getElementById("gstJsonBox").textContent = JSON.stringify(d, null, 2);
+}
+async function saveBizProfile() {
+  const res = await fetch("/api/v1/finances/erp/profile/", {method: "POST", headers: apiHeaders(), body: JSON.stringify({business_name: document.getElementById("bizName").value, gstin: document.getElementById("bizGstin").value, state_code: document.getElementById("bizState").value, tax_regime: document.getElementById("bizRegime").value, annual_turnover_inr: document.getElementById("bizTurnover").value, upi_id: document.getElementById("bizUpi").value})});
+  if ((await res.json()).ok) location.reload();
+}
+
+renderPosCart();
+loadItems();
+loadPosBills();
+</script>
+{% endblock %}

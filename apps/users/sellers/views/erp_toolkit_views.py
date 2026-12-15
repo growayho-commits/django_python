@@ -9,6 +9,7 @@ from apps.users.sellers.services.erp_toolkit_service import ERPToolkitService
 
 @login_required
 def erp_toolkit_view(request):
+    return redirect("/api/v1/finances/portal/erp/")
     if request.method == "POST":
         action = request.POST.get("action")
         if action == "create_po":
