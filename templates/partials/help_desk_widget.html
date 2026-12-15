@@ -1,18 +1,17 @@
-<!-- BROVEX ROYAL SUPPORT WIDGET (GEMINI-SIZED MOBILE/DESKTOP + SESSION PERSISTENCE) -->
+<!-- BROVEX ROYAL SUPPORT WIDGET (CLEAN SLEEK CONTROLS + TALL CHAT VIEW) -->
 <style>
 #brovex-copilot-drawer {
   display: none;
   position: fixed;
-  bottom: 68px;
-  right: 20px;
-  width: 420px;
+  top: 14px;
+  bottom: 56px;
+  right: 18px;
+  width: 400px;
   max-width: calc(100vw - 24px);
-  height: calc(100vh - 84px);
-  max-height: 760px;
   flex-direction: column;
   background: #faf8f5;
   border: 1.5px solid rgba(212,175,55,.65);
-  border-radius: 18px;
+  border-radius: 16px;
   z-index: 9999;
   box-shadow: 0 24px 60px rgba(11,17,32,.36);
   overflow: hidden;
@@ -32,88 +31,58 @@
 }
 /* Mobile (<=767px) */
 @media (max-width: 767px) {
-  #brovex-copilot-fab {
-    bottom: 68px !important;
-    right: 12px !important;
-  }
-  #brovex-copilot-fab button {
-    font-size: 14px !important;
-    padding: 10px 18px !important;
-  }
-  #brovex-copilot-fab svg {
-    width: 17px !important;
-    height: 17px !important;
-  }
-  #brovex-copilot-drawer {
-    top: 8px;
-    bottom: 8px;
-    left: 8px;
-    right: 8px;
-    width: auto;
-    max-width: none;
-    height: calc(100dvh - 16px);
-    max-height: none;
-    border-radius: 16px;
-  }
-  #brovex-copilot-drawer strong { font-size: 17px !important; }
-  #brovex-copilot-drawer strong + div { font-size: 12px !important; }
-  #brovex-copilot-drawer button[onclick*="clearBrovexSupport"] { font-size: 12.5px !important; padding: 5px 11px !important; }
-  #brovex-copilot-drawer button[onclick*="closeBrovexCopilot"] { width: 32px !important; height: 32px !important; font-size: 20px !important; }
-  #bc-log, #bc-log > div, #bc-log > div > span { font-size: 16px !important; line-height: 1.55 !important; font-weight: 500 !important; }
-  #bc-log a { font-size: 13.5px !important; padding: 6px 12px !important; }
-  #bc-input { font-size: 16px !important; padding: 9px 12px !important; }
-  #brovex-copilot-drawer button[onclick*="startCopilotMic"],
-  #brovex-copilot-drawer button[onclick*="askBrovexCopilot"] { font-size: 14px !important; padding: 9px 13px !important; }
-}
-/* Laptop / Desktop (>=768px): sleek controls + full-height chat box */
-@media (min-width: 768px) {
-  #brovex-copilot-fab button { font-size: 13px !important; padding: 9px 18px !important; }
+  #brovex-copilot-fab { bottom: 68px !important; right: 12px !important; }
+  #brovex-copilot-fab button { font-size: 13px !important; padding: 8px 15px !important; }
   #brovex-copilot-fab svg { width: 15px !important; height: 15px !important; }
   #brovex-copilot-drawer {
-    height: calc(100vh - 84px) !important;
-    max-height: 760px !important;
-    bottom: 68px !important;
+    top: 8px; bottom: 8px; left: 8px; right: 8px;
+    width: auto; max-width: none; height: calc(100dvh - 16px); border-radius: 16px;
   }
-  #brovex-copilot-drawer strong { font-size: 15px !important; }
-  #brovex-copilot-drawer strong + div { font-size: 11px !important; }
-  #brovex-copilot-drawer button[onclick*="clearBrovexSupport"] { font-size: 11.5px !important; padding: 4px 10px !important; }
-  #brovex-copilot-drawer button[onclick*="closeBrovexCopilot"] { width: 28px !important; height: 28px !important; font-size: 17px !important; }
+  #bc-log, #bc-log > div, #bc-log > div > span { font-size: 16px !important; line-height: 1.55 !important; font-weight: 500 !important; }
+  #bc-log a { font-size: 13.5px !important; padding: 6px 12px !important; }
+  #bc-input { font-size: 16px !important; padding: 8px 11px !important; }
+  #bc-mic-btn, #bc-ask-btn { font-size: 13.5px !important; padding: 8px 12px !important; }
+}
+/* Laptop / Desktop (>=768px) */
+@media (min-width: 768px) {
+  #brovex-copilot-fab { bottom: 14px !important; right: 18px !important; }
+  #brovex-copilot-fab button { font-size: 12px !important; padding: 7px 14px !important; }
+  #brovex-copilot-fab svg { width: 14px !important; height: 14px !important; }
   #bc-log, #bc-log > div, #bc-log > div > span { font-size: 13.5px !important; line-height: 1.55 !important; font-weight: 500 !important; }
   #bc-log a { font-size: 12px !important; padding: 4px 10px !important; }
-  #bc-input { font-size: 13.5px !important; padding: 8px 11px !important; }
-  #brovex-copilot-drawer button[onclick*="startCopilotMic"],
-  #brovex-copilot-drawer button[onclick*="askBrovexCopilot"] { font-size: 13px !important; padding: 8px 12px !important; }
+  #bc-input { font-size: 13px !important; padding: 7px 10px !important; }
+  #bc-mic-btn, #bc-ask-btn { font-size: 12px !important; padding: 7px 11px !important; }
 }
 </style>
-<div id="brovex-copilot-fab" style="position:fixed;bottom:20px;right:20px;z-index:9998;">
-  <button type="button" onclick="toggleBrovexCopilot()" style="display:inline-flex;align-items:center;gap:10px;background:linear-gradient(135deg,#0b1120 0%,#172554 100%);color:#fef3c7;border:2px solid #d4af37;padding:14px 26px;border-radius:999px;font-size:18px !important;font-weight:700;letter-spacing:.5px;box-shadow:0 12px 30px rgba(11,17,32,.45),0 0 0 1px rgba(212,175,55,.25);cursor:pointer;font-family:Georgia,'Times New Roman',serif;">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f5d061" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20"/><path d="M4 15l2-9 6 5 6-5 2 9z"/></svg>
+<div id="brovex-copilot-fab" style="position:fixed;bottom:14px;right:18px;z-index:9998;">
+  <button type="button" onclick="toggleBrovexCopilot()" style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#0b1120 0%,#172554 100%);color:#fef3c7;border:1.5px solid #d4af37;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.3px;box-shadow:0 8px 20px rgba(11,17,32,.35);cursor:pointer;">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f5d061" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20"/><path d="M4 15l2-9 6 5 6-5 2 9z"/></svg>
     <span>Support</span>
   </button>
 </div>
 <div id="brovex-copilot-drawer">
-  <div style="background:linear-gradient(135deg,#0b1120 0%,#172554 100%);color:#fef3c7;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #d4af37;flex-shrink:0;">
-    <div style="display:flex;align-items:center;gap:10px;">
-      <div style="width:36px;height:36px;border-radius:50%;background:rgba(212,175,55,.15);border:1px solid #d4af37;display:flex;align-items:center;justify-content:center;">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f5d061" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20"/><path d="M4 15l2-9 6 5 6-5 2 9z"/></svg>
+  <div style="background:linear-gradient(135deg,#0b1120 0%,#172554 100%);color:#fef3c7;padding:10px 14px;display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #d4af37;flex-shrink:0;">
+    <div style="display:flex;align-items:center;gap:9px;padding-top:2px;">
+      <div style="width:30px;height:30px;border-radius:50%;background:rgba(212,175,55,.15);border:1px solid #d4af37;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f5d061" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20"/><path d="M4 15l2-9 6 5 6-5 2 9z"/></svg>
       </div>
       <div>
-        <strong style="font-size:26px !important;letter-spacing:.4px;color:#fef3c7;font-family:Georgia,'Times New Roman',serif;">Support</strong>
-        <div style="font-size:17px !important;color:#e2e8f0;letter-spacing:.2px;">Brovex Concierge • Tamil / English</div>
+        <strong style="font-size:15px;letter-spacing:.3px;color:#fef3c7;display:block;line-height:1.2;">Support</strong>
+        <div style="font-size:11px;color:#cbd5e1;white-space:nowrap;">Brovex Concierge • Tamil / English</div>
       </div>
     </div>
-    <div style="display:flex;align-items:center;gap:8px;">
-      <button type="button" onclick="clearBrovexSupport()" title="New Chat" style="background:rgba(255,255,255,.12);border:1.5px solid rgba(212,175,55,.5);color:#fef3c7;padding:9px 18px;border-radius:999px;font-size:18px !important;font-weight:700;cursor:pointer;">Clear</button>
-      <button type="button" onclick="closeBrovexCopilot(event)" aria-label="Close Support" style="flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;position:relative;z-index:10;background:rgba(255,255,255,.14);border:1.5px solid rgba(212,175,55,.6);color:#fef3c7;width:44px;height:44px;border-radius:50%;font-size:28px !important;line-height:1;cursor:pointer;">&times;</button>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <button type="button" onclick="clearBrovexSupport()" title="New Chat" style="background:rgba(255,255,255,.12);border:1px solid rgba(212,175,55,.45);color:#fef3c7;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600;cursor:pointer;">Clear</button>
+      <button type="button" onclick="closeBrovexCopilot(event)" aria-label="Close Support" style="flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;position:relative;z-index:10;background:rgba(255,255,255,.14);border:1px solid rgba(212,175,55,.55);color:#fef3c7;width:26px;height:26px;border-radius:50%;font-size:16px;line-height:1;cursor:pointer;">&times;</button>
     </div>
   </div>
   <div id="bc-log">
-    <div style="background:#ffffff;color:#0f172a;padding:12px 15px;border-radius:14px;border-left:3.5px solid #d4af37;box-shadow:0 2px 10px rgba(15,23,42,.06);margin-bottom:12px;">Hi! How can I help you today?</div>
+    <div style="background:#ffffff;color:#0f172a;padding:10px 13px;border-radius:12px;border-left:3px solid #d4af37;box-shadow:0 2px 8px rgba(15,23,42,.06);margin-bottom:10px;">Hi! How can I help you today?</div>
   </div>
-  <div style="display:flex;gap:8px;padding:9px 11px;background:#ffffff;border-top:1px solid rgba(212,175,55,.35);flex-shrink:0;">
-    <button type="button" onclick="startCopilotMic()" title="Tamil/English Voice" style="background:#0f172a;color:#f5d061;border:1.5px solid #d4af37;padding:15px 20px;border-radius:12px;font-size:22px !important;font-weight:700;cursor:pointer;flex-shrink:0;">Mic</button>
-    <input id="bc-input" placeholder="Ask your question..." style="flex:1;min-width:0;padding:10px 14px;border:1px solid #cbd5e1;border-radius:12px;font-size:16px;background:#faf8f5;color:#0f172a;outline:none;" onkeydown="if(event.key==='Enter')askBrovexCopilot()">
-    <button type="button" onclick="askBrovexCopilot()" style="background:linear-gradient(135deg,#f5d061 0%,#d4af37 100%);color:#0b1120;border:1.5px solid #b48811;padding:15px 22px;border-radius:12px;font-size:22px !important;font-weight:800;cursor:pointer;flex-shrink:0;">Ask</button>
+  <div style="display:flex;gap:6px;padding:8px 10px;background:#ffffff;border-top:1px solid rgba(212,175,55,.35);flex-shrink:0;align-items:center;">
+    <button id="bc-mic-btn" type="button" onclick="startCopilotMic()" title="Tamil/English Voice" style="background:#0f172a;color:#f5d061;border:1px solid #d4af37;padding:7px 11px;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer;flex-shrink:0;">Mic</button>
+    <input id="bc-input" placeholder="Ask your question..." style="flex:1;min-width:0;padding:7px 10px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px;background:#faf8f5;color:#0f172a;outline:none;" onkeydown="if(event.key==='Enter')askBrovexCopilot()">
+    <button id="bc-ask-btn" type="button" onclick="askBrovexCopilot()" style="background:linear-gradient(135deg,#f5d061 0%,#d4af37 100%);color:#0b1120;border:1px solid #b48811;padding:7px 12px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;">Ask</button>
   </div>
 </div>
 <script>
@@ -126,13 +95,13 @@ function escHtml(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt
 function renderBrovexMessages() {
   const log = document.getElementById("bc-log");
   if (!log) return;
-  let html = '<div style="background:#ffffff;color:#0f172a;padding:12px 15px;border-radius:14px;border-left:3.5px solid #d4af37;box-shadow:0 2px 10px rgba(15,23,42,.06);margin-bottom:12px;">Hi! How can I help you today?</div>';
+  let html = '<div style="background:#ffffff;color:#0f172a;padding:10px 13px;border-radius:12px;border-left:3px solid #d4af37;box-shadow:0 2px 8px rgba(15,23,42,.06);margin-bottom:10px;">Hi! How can I help you today?</div>';
   for (const m of bcMessages) {
     if (m.role === "user") {
-      html += `<div style="text-align:right;margin-bottom:12px;"><span style="display:inline-block;max-width:85%;text-align:left;background:linear-gradient(135deg,#0b1120,#172554);color:#ffffff !important;border:1px solid rgba(212,175,55,.55);padding:10px 14px;border-radius:14px 14px 2px 14px;box-shadow:0 2px 8px rgba(11,17,32,.15);">${escHtml(m.text)}</span></div>`;
+      html += `<div style="text-align:right;margin-bottom:10px;"><span style="display:inline-block;max-width:85%;text-align:left;background:linear-gradient(135deg,#0b1120,#172554);color:#ffffff;border:1px solid rgba(212,175,55,.5);padding:9px 13px;border-radius:12px 12px 2px 12px;box-shadow:0 2px 8px rgba(11,17,32,.15);">${escHtml(m.text)}</span></div>`;
     } else {
-      const acts = (m.actions || []).map(a => `<a href="${escHtml(a.url)}" style="display:inline-block;margin-top:10px;margin-right:8px;font-size:13px;background:#fefce8;color:#854d0e;border:1px solid #d4af37;border-radius:999px;padding:5px 12px;text-decoration:none;font-weight:700;">${escHtml(a.label)} &rarr;</a>`).join("");
-      html += `<div style="background:#ffffff;color:#0f172a;padding:12px 15px;border-radius:14px 14px 14px 2px;border-left:3.5px solid #d4af37;box-shadow:0 2px 10px rgba(15,23,42,.06);margin-bottom:12px;white-space:pre-line;">${escHtml(m.text)}${acts ? "<br>" + acts : ""}</div>`;
+      const acts = (m.actions || []).map(a => `<a href="${escHtml(a.url)}" style="display:inline-block;margin-top:8px;margin-right:6px;background:#fefce8;color:#854d0e;border:1px solid #d4af37;border-radius:999px;text-decoration:none;font-weight:700;">${escHtml(a.label)} &rarr;</a>`).join("");
+      html += `<div style="background:#ffffff;color:#0f172a;padding:10px 13px;border-radius:12px 12px 12px 2px;border-left:3px solid #d4af37;box-shadow:0 2px 8px rgba(15,23,42,.06);margin-bottom:10px;white-space:pre-line;">${escHtml(m.text)}${acts ? "<br>" + acts : ""}</div>`;
     }
   }
   log.innerHTML = html;
