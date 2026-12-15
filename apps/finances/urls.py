@@ -69,3 +69,13 @@ urlpatterns = [
     path("erp/locks/", erp_locks_api, name="erp_locks_api"),
     path("erp/reports/", erp_reports_api, name="erp_reports_api"),
 ]
+
+from apps.finances.views import erp_zoho_extra_views
+urlpatterns += [
+    path("erp/price-lists/", erp_zoho_extra_views.erp_price_lists_api, name="erp_price_lists_api"),
+    path("erp/inventory-adjustments/", erp_zoho_extra_views.erp_inventory_adjustments_api, name="erp_inventory_adjustments_api"),
+    path("erp/accountant/", erp_zoho_extra_views.erp_accountant_api, name="erp_accountant_api"),
+    path("erp/projects/", erp_zoho_extra_views.erp_projects_timesheets_api, name="erp_projects_timesheets_api"),
+    path("erp/documents/", erp_zoho_extra_views.erp_documents_vault_api, name="erp_documents_vault_api"),
+    path("erp/workflows/", erp_zoho_extra_views.erp_workflows_api, name="erp_workflows_api"),
+]
