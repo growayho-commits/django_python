@@ -112,3 +112,11 @@ class ErpSellerSyncApiTest(TestCase):
         rg = self.client.get(f"/api/v1/systems/erp-member-sync/?brovex_org_id={seller_u.id}", **headers)
         self.assertEqual(rg.status_code, 200)
         self.assertTrue(any(m["phone"] == "9876543210" for m in rg.json()["members"]))
+
+    def test_build_sso_iframe_url(self):
+        from django.contrib.auth import get_user_model
+        from apps.common.brovex_erp_bridge import BrovexErpBridge
+        u = get_user_model().objects.create_user(email="sso_test_u@brovex.in", password="Password123!")
+        url = BrovexErpBridge().build_sso_iframe_url(u, "/pipeline/pos/")
+        self.assertIn("/sso/brovex/?p=", url)
+        self.assertIn("&sig=", url)

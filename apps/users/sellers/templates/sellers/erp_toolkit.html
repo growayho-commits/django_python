@@ -6,13 +6,13 @@
       <p class="text-[11px] text-slate-500">Embedded directly inside brovex.in &mdash; Single Source of Truth</p>
     </div>
     <div class="flex flex-wrap gap-1.5 text-xs">
-      <button type="button" onclick="setErpFrame('https://erp.brovex.in/pipeline/pos/', this)" class="erp-ftab px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">POS Counter</button>
-      <button type="button" onclick="setErpFrame('https://erp.brovex.in/pipeline/finance/', this)" class="erp-ftab px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold cursor-pointer">Finance &amp; Khata</button>
-      <button type="button" onclick="setErpFrame('https://erp.brovex.in/review/', this)" class="erp-ftab px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold cursor-pointer">Live Flow</button>
-      <button type="button" onclick="setErpFrame('https://erp.brovex.in/settings/company/', this)" class="erp-ftab px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold cursor-pointer">Company &amp; Add-Ons</button>
+      <button type="button" onclick="setErpFrame('{{ erp_pos_sso_url|escapejs }}', this)" class="erp-ftab px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">POS Counter</button>
+      <button type="button" onclick="setErpFrame('{{ erp_finance_sso_url|escapejs }}', this)" class="erp-ftab px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold cursor-pointer">Finance &amp; Khata</button>
+      <button type="button" onclick="setErpFrame('{{ erp_flow_sso_url|escapejs }}', this)" class="erp-ftab px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold cursor-pointer">Live Flow</button>
+      <button type="button" onclick="setErpFrame('{{ erp_company_sso_url|escapejs }}', this)" class="erp-ftab px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold cursor-pointer">Company &amp; Add-Ons</button>
     </div>
   </div>
-  <iframe id="brovexErpFrame" src="https://erp.brovex.in/pipeline/pos/" class="w-full h-[80vh] rounded-xl border border-slate-200 bg-white" loading="lazy"></iframe>
+  <iframe id="brovexErpFrame" src="{{ erp_pos_sso_url }}" class="w-full h-[80vh] rounded-xl border border-slate-200 bg-white" loading="lazy"></iframe>
 </div>
 <script>
 function setErpFrame(url, btn) {

@@ -92,7 +92,13 @@ def erp_toolkit_view(request):
     purchase_orders = SellerPurchaseOrder.objects.filter(seller=request.user)[:15]
     job_cards = ServiceJobCard.objects.filter(seller=request.user)[:15]
     dropships = DropshipOrderForward.objects.filter(seller=request.user).select_related("catalogue", "merchant_user")[:15]
+    from apps.common.brovex_erp_bridge import BrovexErpBridge
+    _br = BrovexErpBridge()
     return render(request, "sellers/erp_toolkit.html", {
+        "erp_pos_sso_url": _br.build_sso_iframe_url(request.user, "/pipeline/pos/"),
+        "erp_finance_sso_url": _br.build_sso_iframe_url(request.user, "/pipeline/finance/"),
+        "erp_flow_sso_url": _br.build_sso_iframe_url(request.user, "/review/"),
+        "erp_company_sso_url": _br.build_sso_iframe_url(request.user, "/settings/company/"),
         "my_catalogues": my_catalogues,
         "b2b_catalogues": b2b_catalogues,
         "purchase_orders": purchase_orders,

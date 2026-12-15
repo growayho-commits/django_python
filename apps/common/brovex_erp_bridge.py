@@ -112,4 +112,23 @@ class BrovexErpBridge:
         })
 
 
+    def build_sso_iframe_url(self, user, next_path="/pipeline/pos/"):
+        import base64
+        import hashlib
+        import hmac
+        import time
+        sp = getattr(user, "seller_profile", None)
+        payload = {
+            "email": getattr(user, "email", "") or getattr(user, "username", ""),
+            "brovex_org_id": str(getattr(user, "id", "") or ""),
+            "name": (getattr(sp, "store_name", "") if sp else "") or getattr(user, "username", "") or "Seller Store",
+            "gstin": (getattr(sp, "gstin", "") if sp else "") or "",
+            "next": next_path,
+            "ts": int(time.time()),
+        }
+        p_b64 = base64.urlsafe_b64encode(json.dumps(payload).encode("utf-8")).decode("utf-8").rstrip("=")
+        sig = hmac.new(self.token.encode("utf-8"), p_b64.encode("utf-8"), hashlib.sha256).hexdigest()
+        return f"{self.base_url}/sso/brovex/?p={p_b64}&sig={sig}"
+
+
 BrovexERPBridge = BrovexErpBridge
