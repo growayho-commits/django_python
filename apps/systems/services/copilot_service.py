@@ -396,7 +396,17 @@ def _answer_brovex_howto(query: str, role: str) -> dict | None:
             "actions": [],
         }
 
-    if ql in {"hi", "hello", "hey", "vanakkam", "வணக்கம்", "thanks", "thank you", "நன்றி"}:
+    if ql in {"sari", "seri", "ok", "okay", "okey", "fine", "good", "super", "great", "cool", "nandri", "thanks", "thank you", "சரி", "ஓகே", "நன்றி", "நல்லது"}:
+        return {
+            "reply": (
+                "சரிங்க! வேற ஏதாவது கேள்வி அல்லது உதவி தேவைப்பட்டால் தாராளமாகக் கேளுங்கள்."
+                if (has_tamil or ql in {"sari", "seri", "nandri"})
+                else "Sounds good! Feel free to ask anytime if you need help with anything else."
+            ),
+            "actions": [],
+        }
+
+    if ql in {"hi", "hello", "hey", "vanakkam", "வணக்கம்"}:
         return {
             "reply": (
                 "வணக்கம்! Quotes, Invoices, Products, Services, Orders, அல்லது Support பற்றி எது வேண்டுமானாலும் கேளுங்கள்."
@@ -587,6 +597,67 @@ def _pick_positive_followup(query: str, reply: str) -> str:
     return random.choice(pool)
 
 
+def _call_gemini_support(query: str, role: str, current_page: str = "", transcript: str = "") -> str | None:
+    import json
+    import os
+    import urllib.request
+    from pathlib import Path
+    from django.conf import settings
+
+    api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or getattr(settings, "GEMINI_API_KEY", "")
+    if not api_key:
+        env_path = Path(getattr(settings, "BASE_DIR", ".")) / ".env"
+        if env_path.exists():
+            for line in env_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+                if line.startswith("GEMINI_API_KEY="):
+                    api_key = line.split("=", 1)[1].strip().strip('"').strip("'")
+                    break
+    if not api_key or api_key.startswith("PASTE"):
+        return None
+
+    system_prompt = (
+        "You are Brovex Support, a warm, concise, helpful assistant for brovex.in (B2B/B2C Hybrid Marketplace + Inbuilt Brovex ERP + Services). "
+        "Reply in the exact language/style the user uses (Tamil, Tanglish, or English). "
+        "Give a direct, accurate answer first, and end with one short, positive, context-aware follow-up question. "
+        "Verified Brovex pages (mention only when relevant, never invent URLs): "
+        "Brovex ERP (Quotes, Invoices, POS, Delivery Challans, BOM, GST): /api/v1/finances/portal/erp/ | "
+        "Marketplace Catalogs: /api/v1/catalogs/core_catalogs/marketplace/ | "
+        "Service Catalogue: /api/v1/professional_network/portal/ | "
+        "Service Workspace: /api/v1/professional_network/portal/workspace/ | "
+        "My Orders: /api/v1/marketing_leads/orders/my-orders/ | "
+        "My Tickets: /api/v1/customer_supports/helpdesk_tickets/ticket-list/ | "
+        "Login / Register: /api/v1/common/auth/ | "
+        "Seller Dashboard: /api/v1/users/sellers/ | Merchant Dashboard: /api/v1/users/merchants/ | "
+        "Executive Dashboard: /api/v1/users/executives/dashboard/. "
+        "Note: Users can also type 'create quote for <Party> <Amount>', 'create invoice for <Party> <Amount>', or 'create ticket' directly in this chat."
+    )
+    user_content = f"User role: {role}\nCurrent page: {current_page or '/'}\n"
+    if transcript:
+        user_content += f"Recent chat:\n{transcript[-1200:]}\n"
+    user_content += f"User message: {query}"
+
+    payload = {
+        "system_instruction": {"parts": [{"text": system_prompt}]},
+        "contents": [{"role": "user", "parts": [{"text": user_content}]}],
+        "generationConfig": {"temperature": 0.4, "maxOutputTokens": 350},
+    }
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+        text = "".join(p.get("text", "") for p in parts).strip()
+        return text or None
+    except Exception:
+        return None
+
+
 def run_advanced_copilot(user=None, query: str = "", role: str = "auto", current_page: str = "", create_ticket: bool = False, transcript: str = ""):
     res = _orig_run_advanced_copilot(
         user=user,
@@ -602,7 +673,11 @@ def run_advanced_copilot(user=None, query: str = "", role: str = "auto", current
 
         if reply.startswith("Welcome (") or "Autonomous Brovex AI Copilot" in reply:
             howto = _answer_brovex_howto(query, resolved_role)
-            if howto:
+            gem_reply = _call_gemini_support(query, resolved_role, current_page=current_page, transcript=transcript)
+            if gem_reply:
+                res["reply"] = gem_reply
+                res["actions"] = howto["actions"] if howto else []
+            elif howto:
                 res["reply"] = howto["reply"]
                 res["actions"] = howto["actions"]
             else:
