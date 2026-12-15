@@ -431,7 +431,7 @@
                 if (lat && lng) {
                     localStorage.setItem("hm_lat", String(lat));
                     localStorage.setItem("hm_lng", String(lng));
-                    if (locBadge) locBadge.title = `${label} (${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}) — Click to update`;
+                    if (locBadge) locBadge.title = `${label} (${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}) — Click to refresh live GPS`;
                 }
             }
 
@@ -457,11 +457,12 @@
                 if (locText && locText.textContent === "Detecting...") locText.textContent = "India";
             }
 
-            function detectExactGps(forceNotify) {
+            function detectExactGps(isUserClick) {
                 if (!navigator.geolocation) {
                     detectIpFallback();
                     return;
                 }
+                if (isUserClick && locText) locText.textContent = "Locating...";
                 navigator.geolocation.getCurrentPosition(
                     async function(pos) {
                         try {
@@ -479,8 +480,23 @@
                             detectIpFallback();
                         }
                     },
-                    function() {
-                        if (forceNotify) alert("Please allow Location access in your browser, or enter your 6-digit pincode.");
+                    async function() {
+                        if (isUserClick) {
+                            const val = prompt("Browser Location is blocked. Enter 6-digit Pincode (e.g. 641001):", "");
+                            if (val && /^\d{6}$/.test(val.trim())) {
+                                const clean = val.trim();
+                                try {
+                                    const res = await fetch(`https://api.postalpincode.in/pincode/${clean}`);
+                                    const data = await res.json();
+                                    if (data && data[0] && data[0].Status === "Success" && data[0].PostOffice && data[0].PostOffice.length) {
+                                        applyLocation(`${data[0].PostOffice[0].Name} - ${clean}`, clean);
+                                        return;
+                                    }
+                                } catch (e) {}
+                                applyLocation(clean, clean);
+                                return;
+                            }
+                        }
                         detectIpFallback();
                     },
                     { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
@@ -490,35 +506,13 @@
             const savedLoc = localStorage.getItem("hm_custom_loc");
             if (savedLoc && savedLoc !== "India" && locText) {
                 locText.textContent = savedLoc;
-            } else if (locText) {
+            }
+            if (locText) {
                 detectExactGps(false);
             }
-
             if (locBadge) {
-                locBadge.addEventListener("click", async function() {
-                    const val = prompt("Enter 6-digit Pincode (e.g. 641001), City - Pincode, or type 'gps' for live exact location:", locText ? locText.textContent : "");
-                    if (!val || !val.trim()) return;
-                    const clean = val.trim();
-                    if (clean.toLowerCase() === "gps" || clean.toLowerCase() === "auto") {
-                        localStorage.removeItem("hm_custom_loc");
-                        if (locText) locText.textContent = "Detecting...";
-                        detectExactGps(true);
-                        return;
-                    }
-                    if (/^\d{6}$/.test(clean)) {
-                        document.cookie = `hm_pincode=${clean};path=/;max-age=2592000`;
-                        localStorage.setItem("hm_custom_pincode", clean);
-                        try {
-                            const res = await fetch(`https://api.postalpincode.in/pincode/${clean}`);
-                            const data = await res.json();
-                            if (data && data[0] && data[0].Status === "Success" && data[0].PostOffice && data[0].PostOffice.length) {
-                                const label = `${data[0].PostOffice[0].Name} - ${clean}`;
-                                applyLocation(label, clean);
-                                return;
-                            }
-                        } catch (e) {}
-                    }
-                    applyLocation(clean, "");
+                locBadge.addEventListener("click", function() {
+                    detectExactGps(true);
                 });
             }
         });
