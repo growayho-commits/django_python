@@ -11,6 +11,22 @@ def answer_copilot_query(query: str, metrics: dict, role: str = "superuser", war
     return res["reply"]
 
 
+
+def discover_live_routes(keyword: str):
+    from django.urls import get_resolver, URLPattern, URLResolver
+    kw = (keyword or "").lower()
+    hits = []
+    def walk(patterns, prefix=""):
+        for p in patterns:
+            if isinstance(p, URLPattern):
+                path_str = "/" + (prefix + str(p.pattern)).lstrip("/")
+                if "<" not in path_str and kw and kw in path_str.lower():
+                    hits.append(path_str)
+            elif isinstance(p, URLResolver):
+                walk(p.url_patterns, prefix + str(p.pattern))
+    walk(get_resolver().url_patterns)
+    return sorted(set(hits))[:5]
+
 def run_advanced_copilot(user, query: str, role: str = "auto", create_ticket: bool = False):
     q = (query or "").strip()
     low = q.lower()
@@ -125,6 +141,18 @@ def run_advanced_copilot(user, query: str, role: str = "auto", create_ticket: bo
                 {"label": "Browse Catalogs", "url": "/api/v1/catalogs/core_catalogs/marketplace/"},
                 {"label": "Service Directory", "url": "/api/v1/professional_network/portal/"},
             ],
+        }
+
+    # 5b. Auto-discover any matching live routes from current codebase
+    words_dyn = [w for w in q.split() if len(w) > 3][:2]
+    dyn_routes = []
+    for w in words_dyn:
+        dyn_routes.extend(discover_live_routes(w))
+    if dyn_routes:
+        return {
+            "reply": f"I found live Brovex sections matching '{q}':",
+            "next_questions": ["Raise a Helpdesk Ticket", "Check my recent orders", "Open Brovex ERP"],
+            "actions": [{"label": r.strip("/").split("/")[-1].replace("-", " ").title() or "Open", "url": r} for r in dyn_routes[:3]],
         }
 
     # 6. Smart General Fallback with Guided Next Questions
