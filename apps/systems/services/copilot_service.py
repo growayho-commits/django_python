@@ -54,7 +54,7 @@ ROLE_SUGGESTIONS = {
     ),
     "guest": (
         ["Browse Verified Catalogues", "Explore Brovex Services & Quotes", "How do I Register / Login?"],
-        [{"label": "Catalogues", "url": "/api/v1/users/superusers/guest-home/"}, {"label": "Login / Register", "url": "/api/v1/users/superusers/login/"}],
+        [{"label": "Catalogues", "url": "/api/v1/users/superusers/guest-home/"}, {"label": "Login / Register", "url": "/api/v1/common/auth/"}],
     ),
 }
 
@@ -123,7 +123,7 @@ def run_advanced_copilot(user, query: str, role: str = "auto", create_ticket: bo
                 "reply": "To create a tracked Helpdesk Ticket linked to your account, please log in first — or share your requirement on the Instant Lead & RFQ form.",
                 "role": resolved_role,
                 "next_questions": ["How do I log in or register?", "Show verified catalogues", "Show Brovex services"],
-                "actions": [{"label": "Login / Register", "url": "/api/v1/users/superusers/login/"}],
+                "actions": [{"label": "Login / Register", "url": "/api/v1/common/auth/"}],
             }
         Ticket = apps.get_model("helpdesk_tickets", "HelpdeskTicket")
         dept = "SUPPORT"
@@ -309,7 +309,7 @@ def run_advanced_copilot(user, query: str, role: str = "auto", create_ticket: bo
                 "reply": "Please log in to view your live orders and NimbusPost shipment tracking.",
                 "role": resolved_role,
                 "next_questions": ["Login to my account", "Browse verified catalogues", "How does Escrow protection work?"],
-                "actions": [{"label": "Login", "url": "/api/v1/users/superusers/login/"}],
+                "actions": [{"label": "Login", "url": "/api/v1/common/auth/"}],
             }
         Order = apps.get_model("orders", "OrderProfile")
         recent = list(Order.objects.filter(user=user).order_by("-id")[:3].values("order_number", "status", "total_amount"))
@@ -457,7 +457,7 @@ def _answer_brovex_howto(query: str, role: str) -> dict | None:
         return {
             "reply": "You can sign in or create a new Brovex account on the Login / Register page.",
             "actions": [
-                {"label": "Login / Register", "url": "/api/v1/users/superusers/login/"},
+                {"label": "Login / Register", "url": "/api/v1/common/auth/"},
             ],
         }
 
