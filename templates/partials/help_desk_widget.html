@@ -1,19 +1,30 @@
-<!-- BROVEX HELP DESK WIDGET (DRY SINGLE SOURCE) -->
-<div id="brovex-copilot-fab" style="position:fixed;bottom:18px;right:18px;z-index:9998;">
-  <button type="button" onclick="toggleBrovexCopilot()" style="background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;border:none;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:700;box-shadow:0 6px 18px rgba(37,99,235,.35);cursor:pointer;">Support</button>
+<!-- BROVEX ROYAL SUPPORT WIDGET (DRY SINGLE SOURCE) -->
+<div id="brovex-copilot-fab" style="position:fixed;bottom:20px;right:20px;z-index:9998;">
+  <button type="button" onclick="toggleBrovexCopilot()" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#0b1120 0%,#172554 100%);color:#fef3c7;border:1.5px solid #d4af37;padding:11px 20px;border-radius:999px;font-size:13.5px;font-weight:700;letter-spacing:.4px;box-shadow:0 10px 28px rgba(11,17,32,.42),0 0 0 1px rgba(212,175,55,.22);cursor:pointer;font-family:Georgia,'Times New Roman',serif;">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f5d061" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20"/><path d="M4 15l2-9 6 5 6-5 2 9z"/></svg>
+    <span>Support</span>
+  </button>
 </div>
-<div id="brovex-copilot-drawer" style="display:none;position:fixed;bottom:68px;right:18px;width:375px;max-width:94vw;background:#fff;border:1px solid #cbd5e1;border-radius:14px;z-index:9999;box-shadow:0 16px 40px rgba(15,23,42,.22);overflow:hidden;font-family:sans-serif;">
-  <div style="background:#0f172a;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
-    <div><strong style="font-size:14px;">Support</strong><div style="font-size:11px;color:#94a3b8;">Ask anything • Tamil / English</div></div>
-    <button type="button" onclick="toggleBrovexCopilot()" style="background:none;border:none;color:#cbd5e1;font-size:18px;cursor:pointer;">&times;</button>
+<div id="brovex-copilot-drawer" style="display:none;position:fixed;bottom:74px;right:20px;width:385px;max-width:94vw;background:#faf8f5;border:1.5px solid rgba(212,175,55,.65);border-radius:18px;z-index:9999;box-shadow:0 24px 60px rgba(11,17,32,.36);overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
+  <div style="background:linear-gradient(135deg,#0b1120 0%,#172554 100%);color:#fef3c7;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #d4af37;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="width:32px;height:32px;border-radius:50%;background:rgba(212,175,55,.15);border:1px solid #d4af37;display:flex;align-items:center;justify-content:center;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f5d061" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20"/><path d="M4 15l2-9 6 5 6-5 2 9z"/></svg>
+      </div>
+      <div>
+        <strong style="font-size:15px;letter-spacing:.4px;color:#fef3c7;font-family:Georgia,'Times New Roman',serif;">Support</strong>
+        <div style="font-size:11px;color:#cbd5e1;letter-spacing:.2px;">Brovex Concierge • Tamil / English</div>
+      </div>
+    </div>
+    <button type="button" onclick="toggleBrovexCopilot()" style="background:rgba(255,255,255,.08);border:1px solid rgba(212,175,55,.35);color:#fef3c7;width:28px;height:28px;border-radius:50%;font-size:16px;line-height:1;cursor:pointer;">&times;</button>
   </div>
-  <div id="bc-log" style="height:280px;overflow-y:auto;padding:12px;background:#f8fafc;font-size:13px;">
-    <div style="background:#e2e8f0;color:#0f172a;padding:8px 10px;border-radius:10px;margin-bottom:8px;">Hi! How can I help you today?</div>
+  <div id="bc-log" style="height:290px;overflow-y:auto;padding:14px;background:linear-gradient(180deg,#faf8f5 0%,#f3efe6 100%);font-size:13px;">
+    <div style="background:#ffffff;color:#0f172a;padding:10px 12px;border-radius:12px;border-left:3px solid #d4af37;box-shadow:0 2px 8px rgba(15,23,42,.06);margin-bottom:10px;line-height:1.45;">Hi! How can I help you today?</div>
   </div>
-  <div style="display:flex;gap:5px;padding:8px 10px;background:#fff;border-top:1px solid #e2e8f0;">
-    <button type="button" onclick="startCopilotMic()" title="Tamil/English Voice" style="background:#0ea5e9;color:#fff;border:none;padding:7px 10px;border-radius:8px;font-weight:600;cursor:pointer;">Mic</button>
-    <input id="bc-input" placeholder="Ask your question..." style="flex:1;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;" onkeydown="if(event.key==='Enter')askBrovexCopilot()">
-    <button type="button" onclick="askBrovexCopilot()" style="background:#2563eb;color:#fff;border:none;padding:7px 12px;border-radius:8px;font-weight:600;cursor:pointer;">Ask</button>
+  <div style="display:flex;gap:6px;padding:10px 12px;background:#ffffff;border-top:1px solid rgba(212,175,55,.35);">
+    <button type="button" onclick="startCopilotMic()" title="Tamil/English Voice" style="background:#0f172a;color:#f5d061;border:1px solid #d4af37;padding:8px 11px;border-radius:10px;font-size:12px;font-weight:600;cursor:pointer;">Mic</button>
+    <input id="bc-input" placeholder="Ask your question..." style="flex:1;padding:8px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;background:#faf8f5;color:#0f172a;outline:none;" onkeydown="if(event.key==='Enter')askBrovexCopilot()">
+    <button type="button" onclick="askBrovexCopilot()" style="background:linear-gradient(135deg,#f5d061 0%,#d4af37 100%);color:#0b1120;border:1px solid #b48811;padding:8px 14px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;">Ask</button>
   </div>
 </div>
 <script>
@@ -38,7 +49,7 @@ async function askBrovexCopilot(preset, makeTicket) {
   if (!preset) inp.value = "";
   bcHistory.push("User: " + q);
   const log = document.getElementById("bc-log");
-  log.innerHTML += `<div style="text-align:right;margin-bottom:8px;"><span style="display:inline-block;background:#2563eb;color:#fff;padding:7px 10px;border-radius:10px;">${escHtml(q)}</span></div>`;
+  log.innerHTML += `<div style="text-align:right;margin-bottom:10px;"><span style="display:inline-block;background:linear-gradient(135deg,#0b1120,#172554);color:#fef3c7;border:1px solid rgba(212,175,55,.45);padding:8px 12px;border-radius:12px 12px 2px 12px;box-shadow:0 2px 6px rgba(11,17,32,.15);">${escHtml(q)}</span></div>`;
   const m = document.cookie.match(/csrftoken=([^;]+)/);
   const r = await fetch("/api/v1/systems/portal/ai-copilot/", {
     method: "POST",
@@ -47,8 +58,8 @@ async function askBrovexCopilot(preset, makeTicket) {
   });
   const d = await r.json();
   bcHistory.push("AI: " + d.reply);
-  const acts = (d.actions || []).map(a => `<a href="${a.url}" style="display:inline-block;margin-top:5px;margin-right:6px;font-size:11px;color:#1d4ed8;font-weight:600;">${a.label} &rarr;</a>`).join("");
-  log.innerHTML += `<div style="background:#e2e8f0;color:#0f172a;padding:8px 10px;border-radius:10px;margin-bottom:8px;white-space:pre-line;">${escHtml(d.reply)}${acts ? "<br>" + acts : ""}</div>`;
+  const acts = (d.actions || []).map(a => `<a href="${a.url}" style="display:inline-block;margin-top:8px;margin-right:6px;font-size:11px;background:#fefce8;color:#854d0e;border:1px solid #d4af37;border-radius:999px;padding:3px 10px;text-decoration:none;font-weight:700;">${escHtml(a.label)} &rarr;</a>`).join("");
+  log.innerHTML += `<div style="background:#ffffff;color:#0f172a;padding:10px 12px;border-radius:12px 12px 12px 2px;border-left:3px solid #d4af37;box-shadow:0 2px 8px rgba(15,23,42,.06);margin-bottom:10px;white-space:pre-line;line-height:1.45;">${escHtml(d.reply)}${acts ? "<br>" + acts : ""}</div>`;
   log.scrollTop = log.scrollHeight;
 }
 </script>
