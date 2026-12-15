@@ -1,6 +1,6 @@
 from decimal import Decimal
 from django.apps import apps
-from django.db.models import Q
+from django.db.models import F, Q
 
 
 def detect_user_role(user):
@@ -27,11 +27,11 @@ def detect_user_role(user):
 
 ROLE_SUGGESTIONS = {
     "seller": (
-        ["Open Inbuilt Brovex ERP (POS & BOM)", "Check my Seller Orders & Payouts", "Raise a Helpdesk Ticket"],
+        ["Check ITC Risk & MSME 45-day alerts", "Show 30/60/90d AI CFO Cash Flow", "Raise a Helpdesk Ticket"],
         [{"label": "Brovex ERP", "url": "/api/v1/finances/portal/erp/"}, {"label": "Seller Dashboard", "url": "/api/v1/users/sellers/dashboard/"}],
     ),
     "merchant": (
-        ["Manage B2B Catalogs & Bundles", "Check Escrow & Warehouse Transfers", "Open Brovex ERP"],
+        ["Show 30/60/90d AI CFO Cash Flow", "Check ITC Risk & MSME 45-day alerts", "Open Brovex ERP"],
         [{"label": "Merchant Dashboard", "url": "/api/v1/users/merchants/dashboard/"}, {"label": "Brovex ERP", "url": "/api/v1/finances/portal/erp/"}],
     ),
     "executive": (
@@ -43,7 +43,7 @@ ROLE_SUGGESTIONS = {
         [{"label": "Service Workspace", "url": "/api/v1/professional_network/portal/workspace/"}],
     ),
     "superuser": (
-        ["Open Systems Command Center", "Review Role Upgrade Requests", "Check Audit Logs & ITC Radar"],
+        ["Check ITC Risk & MSME 45-day alerts", "Show 30/60/90d AI CFO Cash Flow", "Open Systems Command Center"],
         [{"label": "Command Center", "url": "/api/v1/systems/portal/command-center/"}, {"label": "Role Requests", "url": "/api/v1/users/superusers/role-requests/"}],
     ),
     "member": (
@@ -55,14 +55,6 @@ ROLE_SUGGESTIONS = {
         [{"label": "Catalogues", "url": "/api/v1/users/superusers/guest-home/"}, {"label": "Login / Register", "url": "/api/v1/users/superusers/login/"}],
     ),
 }
-
-def answer_copilot_query(query: str, metrics: dict, role: str = "superuser", warnings: list = None) -> str:
-    q = (query or "").strip()
-    if not q:
-        return "Ask about revenue, pending approvals, orders, ERP GST, or helpdesk tickets."
-    res = run_advanced_copilot(user=None, query=q, role=role)
-    return res["reply"]
-
 
 
 def discover_live_routes(keyword: str):
@@ -80,17 +72,54 @@ def discover_live_routes(keyword: str):
     walk(get_resolver().url_patterns)
     return sorted(set(hits))[:5]
 
-def run_advanced_copilot(user, query: str, role: str = "auto", create_ticket: bool = False):
+
+def get_proactive_alerts(user):
+    if not user or not getattr(user, "is_authenticated", False):
+        return {"count": 0, "alerts": []}
+    alerts = []
+    try:
+        ERPItem = apps.get_model("taxes", "ERPItem")
+        low_cnt = ERPItem.objects.filter(owner=user, stock_qty__lte=F("low_stock_alert")).count()
+        if low_cnt:
+            alerts.append(f"{low_cnt} low-stock ERP item(s) need reorder")
+    except Exception:
+        pass
+    try:
+        Ticket = apps.get_model("helpdesk_tickets", "HelpdeskTicket")
+        open_t = Ticket.objects.filter(user=user, status__in=["Open", "In Progress"]).count()
+        if open_t:
+            alerts.append(f"{open_t} active Helpdesk Ticket(s)")
+    except Exception:
+        pass
+    try:
+        from apps.finances.services.world_no1_service import compute_itc_risk_radar
+        radar = compute_itc_risk_radar(user)
+        if radar.get("msme_43bh_count"):
+            alerts.append(f"{radar['msme_43bh_count']} MSME bill(s) > 45d Sec 43B(h) risk")
+    except Exception:
+        pass
+    return {"count": len(alerts), "alerts": alerts}
+
+
+def answer_copilot_query(query: str, metrics: dict, role: str = "superuser", warnings: list = None) -> str:
+    q = (query or "").strip()
+    if not q:
+        return "Ask about revenue, pending approvals, orders, ERP GST, or helpdesk tickets."
+    return run_advanced_copilot(user=None, query=q, role=role)["reply"]
+
+
+def run_advanced_copilot(user, query: str, role: str = "auto", create_ticket: bool = False, current_page: str = "", transcript: str = ""):
     q = (query or "").strip()
     low = q.lower()
     is_auth = bool(user and getattr(user, "is_authenticated", False))
     resolved_role = role if role != "auto" else detect_user_role(user)
 
-    # 1. Explicit Helpdesk Ticket Creation
+    # 1. Transcript-Linked Helpdesk Ticket Creation
     if create_ticket or any(k in low for k in ["create ticket", "raise ticket", "open ticket", "complaint", "support ticket"]):
         if not is_auth:
             return {
                 "reply": "To create a tracked Helpdesk Ticket linked to your account, please log in first — or share your requirement on the Instant Lead & RFQ form.",
+                "role": resolved_role,
                 "next_questions": ["How do I log in or register?", "Show verified catalogues", "Show Brovex services"],
                 "actions": [{"label": "Login / Register", "url": "/api/v1/users/superusers/login/"}],
             }
@@ -102,85 +131,134 @@ def run_advanced_copilot(user, query: str, role: str = "auto", create_ticket: bo
             dept = "LOGISTICS"
         elif any(k in low for k in ["catalog", "stock", "product", "price"]):
             dept = "CATALOGS"
+        desc = f"Raised via Brovex AI Copilot ({resolved_role}) from {current_page or '/'}:\n{q}"
+        if transcript:
+            desc += f"\n\n--- Chat Transcript ---\n{transcript[:1000]}"
         t = Ticket.objects.create(
             user=user,
             subject=q[:120] or "AI Copilot Support Request",
-            description=f"Raised via Brovex AI Copilot ({resolved_role}): {q}",
+            description=desc,
             department=dept,
             priority="High" if any(k in low for k in ["urgent", "fail", "stuck", "error"]) else "Medium",
         )
         return {
-            "reply": f"Helpdesk Ticket #{t.id} created and routed to the {dept} department. You can track its live status anytime in Helpdesk Tickets.",
+            "reply": f"Helpdesk Ticket #{t.id} created with chat transcript and routed to {dept} department.",
+            "role": resolved_role,
             "ticket_id": t.id,
             "next_questions": ["Show my open tickets", "Check my recent orders", "Open Brovex ERP"],
             "actions": [{"label": "View My Tickets", "url": "/api/v1/customer_supports/helpdesk_tickets/ticket-list/"}],
         }
 
-    # 2. Helpdesk / Tickets / Refunds / FAQs
+    # 2. Live Action: Tamil / Tanglish / English Bookkeeping inside Copilot
+    if is_auth and any(k in low for k in ["kuduthen", "vanthuchu", "paid", "received", "expense", "khata"]) and any(ch.isdigit() for ch in low):
+        from apps.finances.services.world_no1_service import parse_tamil_tanglish_bookkeeping
+        from apps.finances.taxes.models.erp_models import ERPKhataEntry, ERPPurchaseDocument
+        from django.utils import timezone
+        parsed = parse_tamil_tanglish_bookkeeping(q)
+        amt = Decimal(parsed["amount"])
+        if amt > 0:
+            if parsed["entry_kind"] == "EXPENSE_OR_PAID":
+                ERPPurchaseDocument.objects.create(
+                    owner=user, doc_type="EXPENSE",
+                    doc_number=f"AI-EXP-{timezone.now().strftime('%H%M%S')}",
+                    party_name=parsed["party_guess"], doc_date=timezone.localdate(),
+                    subtotal=amt, grand_total=amt, amount_paid=amt, status="PAID",
+                    notes=f"Copilot Voice/Text: {q}",
+                )
+            else:
+                ERPKhataEntry.objects.create(
+                    owner=user, party_name=parsed["party_guess"],
+                    entry_type="PAYMENT_RECEIVED", amount=amt, note=f"Copilot: {q}",
+                )
+            return {
+                "reply": f"Posted automatically to Brovex ERP! {parsed['entry_kind']} | Party: {parsed['party_guess']} | ₹{amt} ({parsed['payment_mode']}).",
+                "role": resolved_role,
+                "next_questions": ["Show 30/60/90d AI CFO Cash Flow", "Check ITC Risk & MSME 45-day alerts", "Open Brovex ERP"],
+                "actions": [{"label": "Open Brovex ERP", "url": "/api/v1/finances/portal/erp/"}],
+            }
+
+    # 3. Live Action: ITC Risk Radar & MSME 45-Day Sec 43B(h)
+    if is_auth and any(k in low for k in ["itc", "radar", "msme", "43b", "2b", "risk"]):
+        from apps.finances.services.world_no1_service import compute_itc_risk_radar
+        radar = compute_itc_risk_radar(user)
+        return {
+            "reply": f"Live ITC Risk Radar: {radar['gstr2b_risk_count']} unmatched GSTR-2B bill(s), {radar['msme_43bh_count']} MSME bill(s) overdue > 45 days (Sec 43B(h) risk).",
+            "role": resolved_role,
+            "next_questions": ["Show 30/60/90d AI CFO Cash Flow", "Open Brovex ERP", "Raise a Helpdesk Ticket"],
+            "actions": [{"label": "Open Brovex ERP", "url": "/api/v1/finances/portal/erp/"}],
+        }
+
+    # 4. Live Action: AI CFO 30/60/90-Day Cash-Flow Forecast
+    if is_auth and any(k in low for k in ["cfo", "cash flow", "cashflow", "forecast", "receivable", "payable"]):
+        from apps.finances.services.autonomous_cfo_service import compute_ai_cfo_forecast
+        c = compute_ai_cfo_forecast(user)
+        return {
+            "reply": f"AI CFO Live Forecast: Receivables ₹{c['total_receivable']} | Payables ₹{c['total_payable']}. Net Cash Flow -> 30d: ₹{c['horizon_30d']['net']} | 60d: ₹{c['horizon_60d']['net']} | 90d: ₹{c['horizon_90d']['net']}.",
+            "role": resolved_role,
+            "next_questions": ["Check ITC Risk & MSME 45-day alerts", "Open Brovex ERP", "Raise a Helpdesk Ticket"],
+            "actions": [{"label": "Open Brovex ERP", "url": "/api/v1/finances/portal/erp/"}],
+        }
+
+    # 5. Helpdesk / Tickets / Refunds / FAQs
     if any(k in low for k in ["ticket", "helpdesk", "refund", "return", "faq", "help", "support", "issue"]):
         FAQ = apps.get_model("faqs", "FAQProfile") if apps.is_installed("apps.customer_supports.faqs") else None
         faq_hits = []
         if FAQ:
             for f in FAQ.objects.filter(Q(question__icontains=q[:40]) | Q(answer__icontains=q[:40]))[:3]:
                 faq_hits.append(f"Q: {f.question} -> {f.answer[:120]}")
-        t_count = 0
-        if is_auth:
-            Ticket = apps.get_model("helpdesk_tickets", "HelpdeskTicket")
-            t_count = Ticket.objects.filter(user=user).count()
+        t_count = apps.get_model("helpdesk_tickets", "HelpdeskTicket").objects.filter(user=user).count() if is_auth else 0
         extra = ("\n" + "\n".join(faq_hits)) if faq_hits else ""
         return {
-            "reply": f"You currently have {t_count} Helpdesk Ticket(s) on file. I can answer common questions, check refund status, or raise a new Helpdesk Ticket for you right here.{extra}",
+            "reply": f"You currently have {t_count} Helpdesk Ticket(s). I can answer FAQs, check refunds, or escalate this chat into a Helpdesk Ticket.{extra}",
+            "role": resolved_role,
             "next_questions": ["Raise a new Helpdesk Ticket", "How do returns & refunds work?", "Check my recent orders"],
             "actions": [
-                {"label": "Open Support Portal", "url": "/api/v1/customer_supports/portal/"},
+                {"label": "Support Portal", "url": "/api/v1/customer_supports/portal/"},
                 {"label": "My Tickets", "url": "/api/v1/customer_supports/helpdesk_tickets/ticket-list/"},
             ],
         }
 
-    # 3. ERP / GST / Delivery Challan / Bill of Supply / POS / BOM
-    if any(k in low for k in ["erp", "gst", "challan", "dc", "bill of supply", "invoice", "bom", "pos", "khata", "itc", "cfo", "hsn"]):
+    # 6. General ERP / Delivery Challan / POS / BOM
+    if any(k in low for k in ["erp", "gst", "challan", "dc", "bill of supply", "invoice", "bom", "pos", "khata", "hsn"]):
         summary = ""
         if is_auth:
             Sales = apps.get_model("taxes", "ERPSalesDocument")
             Items = apps.get_model("taxes", "ERPItem")
-            summary = f" Your ERP currently has {Sales.objects.filter(owner=user).count()} sales docs and {Items.objects.filter(owner=user).count()} items."
+            summary = f" Your ERP has {Sales.objects.filter(owner=user).count()} sales docs and {Items.objects.filter(owner=user).count()} items."
         return {
-            "reply": f"Brovex Inbuilt ERP supports Quotes, Sales Orders, Tax Invoices, Bill of Supply, Returnable/Non-Returnable & Job Work Delivery Challans (including Multi-DC 1-Click Invoice), POS, BOM, Khata, GSTR-1/2B/3B, ITC Risk Radar, and AI CFO.{summary}",
-            "next_questions": ["How do I convert multiple Delivery Challans into 1 Invoice?", "Check ITC Risk Radar & MSME 45-day alerts", "Open Brovex ERP Workspace"],
+            "reply": f"Brovex Inbuilt ERP supports Quotes, Sales Orders, Invoices, Bill of Supply, Returnable/Non-Returnable & Job Work Delivery Challans (Multi-DC 1-Click Invoice), POS, BOM, Khata, GSTR-1/2B/3B, ITC Radar, and AI CFO.{summary}",
+            "role": resolved_role,
+            "next_questions": ["Check ITC Risk & MSME 45-day alerts", "Show 30/60/90d AI CFO Cash Flow", "Open Brovex ERP"],
             "actions": [{"label": "Open Brovex ERP", "url": "/api/v1/finances/portal/erp/"}],
         }
 
-    # 4. Orders / Tracking / Delivery
+    # 7. Orders / Tracking
     if any(k in low for k in ["order", "track", "shipment", "delivery", "dispatch", "status"]):
         if not is_auth:
             return {
                 "reply": "Please log in to view your live orders and NimbusPost shipment tracking.",
+                "role": resolved_role,
                 "next_questions": ["Login to my account", "Browse verified catalogues", "How does Escrow protection work?"],
                 "actions": [{"label": "Login", "url": "/api/v1/users/superusers/login/"}],
             }
         Order = apps.get_model("orders", "OrderProfile")
         recent = list(Order.objects.filter(user=user).order_by("-id")[:3].values("order_number", "status", "total_amount"))
-        if recent:
-            lines = ", ".join(f"#{o['order_number']} ({o['status']}, ₹{o['total_amount']})" for o in recent)
-            reply = f"Your latest orders: {lines}."
-        else:
-            reply = "You have no orders placed yet. You can explore Verified Catalogues or B2B quotes anytime."
+        reply = ("Your latest orders: " + ", ".join(f"#{o['order_number']} ({o['status']}, ₹{o['total_amount']})" for o in recent)) if recent else "You have no orders yet."
         return {
             "reply": reply,
+            "role": resolved_role,
             "next_questions": ["Raise a Helpdesk Ticket for an order", "Request a return or refund", "Browse Verified Catalogues"],
             "actions": [{"label": "My Orders", "url": "/api/v1/marketing_leads/orders/my-orders/"}],
         }
 
-    # 5. Products / Catalogs / Services Search
+    # 8. Catalogs & Services Search
     CoreCat = apps.get_model("core_catalogs", "CoreCatalogProfile")
     Prof = apps.get_model("profiles", "ProfessionalProfile")
     words = [w for w in q.split() if len(w) > 2][:3]
-    cat_hits = []
-    svc_hits = []
+    cat_hits, svc_hits = [], []
     for w in words:
         cat_hits.extend(list(CoreCat.objects.filter(approval_status="approved", name__icontains=w).values("id", "name", "base_price")[:3]))
         svc_hits.extend(list(Prof.objects.filter(skill_title__icontains=w).values("id", "skill_title", "starting_fee")[:3]))
-
     if cat_hits or svc_hits:
         parts = []
         if cat_hits:
@@ -188,7 +266,8 @@ def run_advanced_copilot(user, query: str, role: str = "auto", create_ticket: bo
         if svc_hits:
             parts.append("Services: " + ", ".join(f"{s['skill_title']} (₹{s['starting_fee']}+)" for s in svc_hits[:3]))
         return {
-            "reply": "Here is what I found on Brovex:\n" + "\n".join(parts),
+            "reply": "Found on Brovex:\n" + "\n".join(parts),
+            "role": resolved_role,
             "next_questions": ["Compare B2B bulk pricing / MOQ", "Get a custom service quote", "Raise a Helpdesk Ticket"],
             "actions": [
                 {"label": "Browse Catalogs", "url": "/api/v1/catalogs/core_catalogs/marketplace/"},
@@ -196,22 +275,26 @@ def run_advanced_copilot(user, query: str, role: str = "auto", create_ticket: bo
             ],
         }
 
-    # 5b. Auto-discover any matching live routes from current codebase
-    words_dyn = [w for w in q.split() if len(w) > 3][:2]
+    # 9. Auto-discover live routes
     dyn_routes = []
-    for w in words_dyn:
+    for w in [w for w in q.split() if len(w) > 3][:2]:
         dyn_routes.extend(discover_live_routes(w))
     if dyn_routes:
         return {
-            "reply": f"I found live Brovex sections matching '{q}':",
+            "reply": f"Live Brovex sections matching '{q}':",
+            "role": resolved_role,
             "next_questions": ["Raise a Helpdesk Ticket", "Check my recent orders", "Open Brovex ERP"],
             "actions": [{"label": r.strip("/").split("/")[-1].replace("-", " ").title() or "Open", "url": r} for r in dyn_routes[:3]],
         }
 
-    # 6. Smart Role-Aware Fallback with Guided Next Questions
+    # 10. Page-Context + Role-Aware Welcome
     sugg_q, sugg_act = ROLE_SUGGESTIONS.get(resolved_role, ROLE_SUGGESTIONS["member"])
+    if "erp" in (current_page or "").lower():
+        sugg_q = ["Check ITC Risk & MSME 45-day alerts", "Show 30/60/90d AI CFO Cash Flow", "How do I convert multiple DCs to Invoice?"]
+    elif "marketplace" in (current_page or "").lower():
+        sugg_q = ["Search cotton yarn or textiles", "How does Escrow protection work?", "Raise a Helpdesk Ticket"]
     return {
-        "reply": f"Welcome ({resolved_role.title()})! I'm your Brovex AI Copilot & Helpdesk Assistant. Ask me anything about your workspace, Catalogs, Services, Orders, ERP/GST, or Helpdesk Tickets.",
+        "reply": f"Welcome ({resolved_role.title()})! I'm your World #1 Brovex AI Copilot & Helpdesk. I can run ITC/CFO checks, post Tamil/Tanglish ERP entries, search Catalogs/Services, or raise transcript-linked Helpdesk Tickets.",
         "role": resolved_role,
         "next_questions": sugg_q,
         "actions": sugg_act,

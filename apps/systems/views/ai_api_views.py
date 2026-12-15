@@ -76,12 +76,13 @@ def ai_price_advisor_api_view(request):
 @require_http_methods(["GET", "POST"])
 def ai_copilot_chat_view(request):
     from django.http import JsonResponse
-    from apps.systems.services.copilot_service import run_advanced_copilot
+    from apps.systems.services.copilot_service import get_proactive_alerts, run_advanced_copilot
     import json
 
     if request.method == "GET":
-        q = request.GET.get("q", "")
-        res = run_advanced_copilot(request.user, q)
+        if request.GET.get("alerts") == "1":
+            return JsonResponse({"ok": True, **get_proactive_alerts(request.user)})
+        res = run_advanced_copilot(request.user, request.GET.get("q", ""), current_page=request.GET.get("page", ""))
         return JsonResponse({"ok": True, **res})
     try:
         d = json.loads(request.body.decode("utf-8") or "{}")
@@ -92,5 +93,7 @@ def ai_copilot_chat_view(request):
         d.get("query", ""),
         role=d.get("role", "auto"),
         create_ticket=bool(d.get("create_ticket", False)),
+        current_page=d.get("current_page", ""),
+        transcript=d.get("transcript", ""),
     )
     return JsonResponse({"ok": True, **res})
