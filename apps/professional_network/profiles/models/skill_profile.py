@@ -31,6 +31,7 @@ class ProfessionalProfile(models.Model):
         null=True,
         blank=True,
     )
+    image_url = models.CharField(max_length=500, blank=True, default='')
     skill_title = models.CharField(max_length=150)
     hsn_service_code = models.CharField(max_length=50, blank=True, null=True)
     description = models.TextField()
