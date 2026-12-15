@@ -3,16 +3,16 @@
 #brovex-copilot-drawer {
   display: none;
   position: fixed;
-  bottom: 78px;
+  bottom: 72px;
   right: 20px;
-  width: 460px;
+  width: 400px;
   max-width: calc(100vw - 24px);
   height: 620px;
-  max-height: calc(100vh - 96px);
+  max-height: calc(100vh - 90px);
   flex-direction: column;
   background: #faf8f5;
   border: 1.5px solid rgba(212,175,55,.65);
-  border-radius: 20px;
+  border-radius: 18px;
   z-index: 9999;
   box-shadow: 0 24px 60px rgba(11,17,32,.36);
   overflow: hidden;
@@ -27,26 +27,23 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 18px 16px;
+  padding: 14px;
   background: linear-gradient(180deg,#faf8f5 0%,#f3efe6 100%);
 }
-#bc-log,
-#bc-log > div,
-#bc-log > div > span {
-  font-size: 24px !important;
-  line-height: 1.65 !important;
-  font-weight: 500 !important;
-}
-#bc-log a {
-  font-size: 20px !important;
-  padding: 10px 16px !important;
-  line-height: 1.4 !important;
-}
-#bc-input {
-  font-size: 22px !important;
-  padding: 15px 16px !important;
-}
-@media (max-width: 640px) {
+/* Mobile (<=767px): sleek readable sizes + tall chat area + FAB above bottom nav */
+@media (max-width: 767px) {
+  #brovex-copilot-fab {
+    bottom: 68px !important;
+    right: 12px !important;
+  }
+  #brovex-copilot-fab button {
+    font-size: 14px !important;
+    padding: 10px 18px !important;
+  }
+  #brovex-copilot-fab svg {
+    width: 17px !important;
+    height: 17px !important;
+  }
   #brovex-copilot-drawer {
     top: 8px;
     bottom: 8px;
@@ -56,68 +53,31 @@
     max-width: none;
     height: calc(100dvh - 16px);
     max-height: none;
-    border-radius: 18px;
+    border-radius: 16px;
   }
-}
-@media (max-width: 767px) {
-  #brovex-copilot-fab {
-    bottom: 68px !important;
-    right: 12px !important;
-  }
-}
-
-@media (min-width: 768px) {
-  #brovex-copilot-fab button {
-    font-size: 13.5px !important;
-    padding: 11px 20px !important;
-  }
-  #brovex-copilot-fab svg {
-    width: 17px !important;
-    height: 17px !important;
-  }
-  #brovex-copilot-drawer {
-    width: 390px !important;
-    height: 530px !important;
-    bottom: 74px !important;
-    right: 20px !important;
-  }
-  #brovex-copilot-drawer strong {
-    font-size: 16px !important;
-  }
-  #brovex-copilot-drawer strong + div {
-    font-size: 12px !important;
-  }
-  #brovex-copilot-drawer button[onclick*="clearBrovexSupport"] {
-    font-size: 12px !important;
-    padding: 5px 11px !important;
-  }
-  #brovex-copilot-drawer button[onclick*="closeBrovexCopilot"] {
-    width: 30px !important;
-    height: 30px !important;
-    font-size: 18px !important;
-  }
-  #bc-log {
-    padding: 14px !important;
-  }
-  #bc-log,
-  #bc-log > div,
-  #bc-log > div > span {
-    font-size: 14.5px !important;
-    line-height: 1.55 !important;
-  }
-  #bc-log a {
-    font-size: 12.5px !important;
-    padding: 5px 12px !important;
-  }
-  #bc-input {
-    font-size: 14px !important;
-    padding: 9px 12px !important;
-  }
+  #brovex-copilot-drawer strong { font-size: 17px !important; }
+  #brovex-copilot-drawer strong + div { font-size: 12px !important; }
+  #brovex-copilot-drawer button[onclick*="clearBrovexSupport"] { font-size: 12.5px !important; padding: 5px 11px !important; }
+  #brovex-copilot-drawer button[onclick*="closeBrovexCopilot"] { width: 32px !important; height: 32px !important; font-size: 20px !important; }
+  #bc-log, #bc-log > div, #bc-log > div > span { font-size: 16px !important; line-height: 1.55 !important; font-weight: 500 !important; }
+  #bc-log a { font-size: 13.5px !important; padding: 6px 12px !important; }
+  #bc-input { font-size: 16px !important; padding: 9px 12px !important; }
   #brovex-copilot-drawer button[onclick*="startCopilotMic"],
-  #brovex-copilot-drawer button[onclick*="askBrovexCopilot"] {
-    font-size: 13.5px !important;
-    padding: 9px 14px !important;
-  }
+  #brovex-copilot-drawer button[onclick*="askBrovexCopilot"] { font-size: 14px !important; padding: 9px 13px !important; }
+}
+/* Laptop / Desktop (>=768px): compact controls + extra-tall chat area */
+@media (min-width: 768px) {
+  #brovex-copilot-fab button { font-size: 13px !important; padding: 9px 18px !important; }
+  #brovex-copilot-fab svg { width: 15px !important; height: 15px !important; }
+  #brovex-copilot-drawer strong { font-size: 14.5px !important; }
+  #brovex-copilot-drawer strong + div { font-size: 11px !important; }
+  #brovex-copilot-drawer button[onclick*="clearBrovexSupport"] { font-size: 11.5px !important; padding: 4px 10px !important; }
+  #brovex-copilot-drawer button[onclick*="closeBrovexCopilot"] { width: 28px !important; height: 28px !important; font-size: 17px !important; }
+  #bc-log, #bc-log > div, #bc-log > div > span { font-size: 13.5px !important; line-height: 1.55 !important; font-weight: 500 !important; }
+  #bc-log a { font-size: 12px !important; padding: 4px 10px !important; }
+  #bc-input { font-size: 13.5px !important; padding: 8px 11px !important; }
+  #brovex-copilot-drawer button[onclick*="startCopilotMic"],
+  #brovex-copilot-drawer button[onclick*="askBrovexCopilot"] { font-size: 13px !important; padding: 8px 12px !important; }
 }
 </style>
 <div id="brovex-copilot-fab" style="position:fixed;bottom:20px;right:20px;z-index:9998;">
@@ -127,7 +87,7 @@
   </button>
 </div>
 <div id="brovex-copilot-drawer">
-  <div style="background:linear-gradient(135deg,#0b1120 0%,#172554 100%);color:#fef3c7;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #d4af37;flex-shrink:0;">
+  <div style="background:linear-gradient(135deg,#0b1120 0%,#172554 100%);color:#fef3c7;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #d4af37;flex-shrink:0;">
     <div style="display:flex;align-items:center;gap:10px;">
       <div style="width:36px;height:36px;border-radius:50%;background:rgba(212,175,55,.15);border:1px solid #d4af37;display:flex;align-items:center;justify-content:center;">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f5d061" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20"/><path d="M4 15l2-9 6 5 6-5 2 9z"/></svg>
@@ -145,7 +105,7 @@
   <div id="bc-log">
     <div style="background:#ffffff;color:#0f172a;padding:12px 15px;border-radius:14px;border-left:3.5px solid #d4af37;box-shadow:0 2px 10px rgba(15,23,42,.06);margin-bottom:12px;">Hi! How can I help you today?</div>
   </div>
-  <div style="display:flex;gap:8px;padding:12px 14px;background:#ffffff;border-top:1px solid rgba(212,175,55,.35);flex-shrink:0;">
+  <div style="display:flex;gap:8px;padding:9px 11px;background:#ffffff;border-top:1px solid rgba(212,175,55,.35);flex-shrink:0;">
     <button type="button" onclick="startCopilotMic()" title="Tamil/English Voice" style="background:#0f172a;color:#f5d061;border:1.5px solid #d4af37;padding:15px 20px;border-radius:12px;font-size:22px !important;font-weight:700;cursor:pointer;flex-shrink:0;">Mic</button>
     <input id="bc-input" placeholder="Ask your question..." style="flex:1;min-width:0;padding:10px 14px;border:1px solid #cbd5e1;border-radius:12px;font-size:16px;background:#faf8f5;color:#0f172a;outline:none;" onkeydown="if(event.key==='Enter')askBrovexCopilot()">
     <button type="button" onclick="askBrovexCopilot()" style="background:linear-gradient(135deg,#f5d061 0%,#d4af37 100%);color:#0b1120;border:1.5px solid #b48811;padding:15px 22px;border-radius:12px;font-size:22px !important;font-weight:800;cursor:pointer;flex-shrink:0;">Ask</button>
