@@ -214,7 +214,7 @@
 
                 {% if not request.user.is_authenticated %}
                 <button id="geo-location-badge" type="button" title="Click to set your delivery area / pincode"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-extrabold rounded-full bg-amber-50 dark:bg-slate-800 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-slate-700 hover:bg-amber-100 transition cursor-pointer max-w-[150px] lg:max-w-[185px] shrink-0">
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-extrabold rounded-full bg-amber-50 dark:bg-slate-800 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-slate-700 hover:bg-amber-100 transition cursor-pointer max-w-[210px] lg:max-w-[270px] shrink-0">
                     <i class="fa-solid fa-location-dot text-amber-600 shrink-0"></i>
                     <span id="location-text" class="truncate">Detecting...</span>
                 </button>
@@ -421,13 +421,18 @@
             const locText = document.getElementById("location-text");
             const locBadge = document.getElementById("geo-location-badge");
 
-            function applyLocation(label, postal) {
+            function applyLocation(label, postal, lat, lng) {
                 if (locText && label) locText.textContent = label;
                 if (postal) {
                     document.cookie = `hm_pincode=${encodeURIComponent(postal)};path=/;max-age=2592000`;
                     localStorage.setItem("hm_custom_pincode", postal);
                 }
                 if (label) localStorage.setItem("hm_custom_loc", label);
+                if (lat && lng) {
+                    localStorage.setItem("hm_lat", String(lat));
+                    localStorage.setItem("hm_lng", String(lng));
+                    if (locBadge) locBadge.title = `${label} (${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}) — Click to update`;
+                }
             }
 
             async function detectIpFallback() {
@@ -436,7 +441,7 @@
                     const d1 = await r1.json();
                     if (d1 && d1.success && d1.city) {
                         const lbl = d1.postal ? `${d1.city} - ${d1.postal}` : d1.city;
-                        applyLocation(lbl, d1.postal || "");
+                        applyLocation(lbl, d1.postal || "", d1.latitude, d1.longitude);
                         return;
                     }
                 } catch (e) {}
@@ -445,7 +450,7 @@
                     const d2 = await r2.json();
                     if (d2 && d2.city) {
                         const lbl = d2.postal ? `${d2.city} - ${d2.postal}` : d2.city;
-                        applyLocation(lbl, d2.postal || "");
+                        applyLocation(lbl, d2.postal || "", d2.latitude, d2.longitude);
                         return;
                     }
                 } catch (e) {}
@@ -461,24 +466,24 @@
                     async function(pos) {
                         try {
                             const { latitude, longitude } = pos.coords;
-                            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`);
+                            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${latitude}&lon=${longitude}`);
                             const data = await res.json();
                             const addr = (data && data.address) || {};
-                            const area = addr.suburb || addr.neighbourhood || addr.village || addr.town || "";
+                            const area = addr.suburb || addr.neighbourhood || addr.road || addr.village || addr.town || "";
                             const city = addr.city || addr.state_district || addr.county || addr.state || "";
                             const postal = addr.postcode || "";
                             const place = (area && city && area !== city) ? `${area}, ${city}` : (city || area || "India");
                             const label = postal ? `${place} - ${postal}` : place;
-                            applyLocation(label, postal);
+                            applyLocation(label, postal, latitude, longitude);
                         } catch (e) {
                             detectIpFallback();
                         }
                     },
                     function() {
-                        if (forceNotify) alert("Location permission denied. Please enter your 6-digit pincode.");
+                        if (forceNotify) alert("Please allow Location access in your browser, or enter your 6-digit pincode.");
                         detectIpFallback();
                     },
-                    { enableHighAccuracy: true, timeout: 6000, maximumAge: 300000 }
+                    { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
                 );
             }
 
@@ -491,7 +496,7 @@
 
             if (locBadge) {
                 locBadge.addEventListener("click", async function() {
-                    const val = prompt("Enter 6-digit Pincode (e.g. 641001), City - Pincode, or type 'gps' for exact location:", locText ? locText.textContent : "");
+                    const val = prompt("Enter 6-digit Pincode (e.g. 641001), City - Pincode, or type 'gps' for live exact location:", locText ? locText.textContent : "");
                     if (!val || !val.trim()) return;
                     const clean = val.trim();
                     if (clean.toLowerCase() === "gps" || clean.toLowerCase() === "auto") {
