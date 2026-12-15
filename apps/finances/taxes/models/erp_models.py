@@ -377,3 +377,105 @@ class ERPAccountLock(models.Model):
 
     class Meta:
         unique_together = ("owner", "module_name")
+
+
+class ERPPriceList(models.Model):
+    LIST_TYPE = [("SALE", "Sales Price List"), ("PURCHASE", "Purchase Price List")]
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="erp_price_lists")
+    name = models.CharField(max_length=160)
+    list_type = models.CharField(max_length=16, choices=LIST_TYPE, default="SALE")
+    adjustment_pct = models.DecimalField(max_digits=6, decimal_places=2, default=0)
+    items_json = models.JSONField(default=list, blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class ERPInventoryAdjustment(models.Model):
+    ADJ_TYPE = [("QTY", "Quantity Adjustment"), ("VALUE", "Value Adjustment")]
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="erp_inv_adjustments")
+    item = models.ForeignKey(ERPItem, on_delete=models.CASCADE, related_name="adjustments")
+    adjustment_type = models.CharField(max_length=12, choices=ADJ_TYPE, default="QTY")
+    qty_delta = models.DecimalField(max_digits=14, decimal_places=3, default=0)
+    value_delta = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    reason = models.CharField(max_length=255, default="Stocktake / Damaged")
+    adjusted_at = models.DateTimeField(auto_now_add=True)
+
+
+class ERPAccountHead(models.Model):
+    ACC_TYPES = [
+        ("ASSET", "Asset"),
+        ("LIABILITY", "Liability"),
+        ("EQUITY", "Equity"),
+        ("INCOME", "Income"),
+        ("EXPENSE", "Expense"),
+    ]
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="erp_accounts")
+    code = models.CharField(max_length=24)
+    name = models.CharField(max_length=160)
+    account_type = models.CharField(max_length=16, choices=ACC_TYPES, default="EXPENSE")
+    opening_balance = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    is_system = models.BooleanField(default=False)
+
+    class Meta:
+        unique_together = [("owner", "code")]
+
+
+class ERPManualJournal(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="erp_journals")
+    journal_number = models.CharField(max_length=48)
+    journal_date = models.DateField()
+    notes = models.CharField(max_length=255, blank=True, default="")
+    lines_json = models.JSONField(default=list, blank=True)
+    total_debit = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    total_credit = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    status = models.CharField(max_length=16, default="POSTED")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class ERPBudget(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="erp_budgets")
+    name = models.CharField(max_length=160)
+    fiscal_year = models.CharField(max_length=24, default="2026-27")
+    period = models.CharField(max_length=16, default="MONTHLY")
+    allocations_json = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class ERPProject(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="erp_projects")
+    name = models.CharField(max_length=180)
+    party = models.ForeignKey(ERPParty, on_delete=models.SET_NULL, null=True, blank=True)
+    hourly_rate = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    status = models.CharField(max_length=24, default="ACTIVE")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class ERPTimesheet(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="erp_timesheets")
+    project = models.ForeignKey(ERPProject, on_delete=models.CASCADE, related_name="timesheets")
+    task_name = models.CharField(max_length=180)
+    work_date = models.DateField()
+    hours = models.DecimalField(max_digits=6, decimal_places=2, default=1)
+    is_billable = models.BooleanField(default=True)
+    is_billed = models.BooleanField(default=False)
+    notes = models.CharField(max_length=255, blank=True, default="")
+
+
+class ERPDocumentVault(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="erp_vault_docs")
+    title = models.CharField(max_length=180)
+    category = models.CharField(max_length=48, default="INVOICE_ATTACHMENT")
+    file_url = models.CharField(max_length=500, blank=True, default="")
+    linked_ref = models.CharField(max_length=120, blank=True, default="")
+    notes = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class ERPWorkflowRule(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="erp_workflows")
+    name = models.CharField(max_length=180)
+    trigger_event = models.CharField(max_length=64, default="INVOICE_OVERDUE")
+    condition_text = models.CharField(max_length=255, blank=True, default="")
+    action_type = models.CharField(max_length=64, default="SEND_REMINDER")
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)

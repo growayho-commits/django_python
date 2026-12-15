@@ -18,3 +18,13 @@ from .erp_models import (
     ERPPaymentRecord,
     ERPAccountLock,
 )
+
+from .erp_models import ERPPriceList
+from .erp_models import ERPInventoryAdjustment
+from .erp_models import ERPAccountHead
+from .erp_models import ERPManualJournal
+from .erp_models import ERPBudget
+from .erp_models import ERPProject
+from .erp_models import ERPTimesheet
+from .erp_models import ERPDocumentVault
+from .erp_models import ERPWorkflowRule
