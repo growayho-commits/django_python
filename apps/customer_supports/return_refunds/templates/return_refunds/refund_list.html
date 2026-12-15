@@ -9,7 +9,7 @@
 <body class="container mt-5">
     <h2 class="mb-4">Return & Refund Requests</h2>
     
-    <a href="{% url 'refund_request' %}" class="btn btn-primary mb-3">Request Return/Refund</a>
+    <a href="{% url 'customer_supports:refund_request' %}" class="btn btn-primary mb-3">Request Return/Refund</a>
 
     <div class="list-group">
         {% for refund in refunds %}

@@ -9,7 +9,7 @@ def chat_room_view(request):
     return render(request, 'live_chats/room.html')
 
 @login_required
-def room_view(request, room_name):
+def room_view(request, room_name="general"):
     """
     Renders a specific live chat room based on the room name.
     """

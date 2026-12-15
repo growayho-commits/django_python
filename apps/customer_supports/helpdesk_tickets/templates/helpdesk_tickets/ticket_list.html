@@ -9,7 +9,7 @@
 <body class="container mt-5">
     <h2 class="mb-4">My Helpdesk Tickets</h2>
     
-    <a href="{% url 'ticket_create' %}" class="btn btn-primary mb-3">Create New Ticket</a>
+    <a href="{% url 'customer_supports:ticket_create' %}" class="btn btn-primary mb-3">Create New Ticket</a>
 
     <div class="list-group">
         {% for ticket in tickets %}

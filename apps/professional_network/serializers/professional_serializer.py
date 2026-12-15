@@ -8,8 +8,7 @@ class ProfessionalProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProfessionalProfile
         fields = [
-            'id', 'user', 'user_username', 'user_email', 'title', 
-            'bio', 'skills', 'hourly_rate', 'is_available', 
+            'id', 'user', 'user_username', 'user_email', 'bio', 'skills', 'hourly_rate', 'is_available', 
             'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'user', 'created_at', 'updated_at']
