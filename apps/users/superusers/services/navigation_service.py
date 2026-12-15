@@ -76,7 +76,7 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
         ], key=lambda x: x["title"])
         seller_finances_module = _with_sub_apps(base["finances"], [
             {"title": "Double-Entry Accounts, P&L & Balance Sheet", "url": "/api/v1/finances/portal/accounting/"},
-            {"title": "Brovex ERP (GST, POS & Full ERP)", "url": "/api/v1/users/sellers/erp-sso/"},
+            {"title": "Brovex ERP (GST, POS & Full ERP)", "url": "/api/v1/users/sellers/erp-toolkit/"},
         ])
         seller_professional_module = _with_sub_apps(base["professional"], [
         ])
