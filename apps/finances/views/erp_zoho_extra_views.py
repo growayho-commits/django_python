@@ -271,3 +271,21 @@ def erp_workflows_api(request):
         is_active=bool(d.get("is_active", True)),
     )
     return JsonResponse({"ok": True, "id": wf.id})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def erp_marketplace_sync_api(request):
+    from apps.core_catalogs.models import CoreCatalogProfile
+    from apps.finances.services.marketplace_erp_sync import bulk_sync_user_marketplace
+    from apps.finances.taxes.models.erp_models import ERPItem
+
+    if request.method == "POST":
+        res = bulk_sync_user_marketplace(request.user)
+        return JsonResponse({"ok": True, **res})
+    return JsonResponse({
+        "ok": True,
+        "marketplace_catalogs": CoreCatalogProfile.objects.filter(owner=request.user).count(),
+        "erp_items": ERPItem.objects.filter(owner=request.user).count(),
+        "synced_invoices": ERPSalesDocument.objects.filter(owner=request.user, doc_number__startswith="MKT-").count(),
+    })

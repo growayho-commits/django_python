@@ -499,7 +499,7 @@ loadPosBills();
 <!-- PART 1E: ACCOUNTANT, PROJECTS, PRICE LISTS, VAULT & WORKFLOWS -->
 <div id="erp-extra-suite-bar" style="margin:12px 0;padding:10px 14px;background:#0f172a;color:#fff;border-radius:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
   <div><strong>Zoho Parity Suite:</strong> <span style="font-size:12px;color:#94a3b8;">CoA, Journals, Trial Balance, Price Lists, Stock Adj, Projects, Vault & Workflows</span></div>
-  <button type="button" onclick="toggleErpExtraSuite()" style="background:#2563eb;color:#fff;border:none;padding:7px 14px;border-radius:6px;cursor:pointer;font-weight:600;">Open Accountant & More</button>
+  <button type="button" onclick="syncMarketplaceToErp()" style="background:#10b981;color:#fff;border:none;padding:7px 14px;border-radius:6px;cursor:pointer;font-weight:600;margin-right:6px;">Sync Marketplace</button><button type="button" onclick="toggleErpExtraSuite()" style="background:#2563eb;color:#fff;border:none;padding:7px 14px;border-radius:6px;cursor:pointer;font-weight:600;">Open Accountant & More</button>
 </div>
 
 <div id="erp-extra-suite-panel" style="display:none;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:16px;margin-bottom:16px;">
@@ -518,6 +518,16 @@ loadPosBills();
 function getErpCsrf() {
   const m = document.cookie.match(/csrftoken=([^;]+)/);
   return m ? m[1] : "";
+}
+async function syncMarketplaceToErp() {
+  const r = await fetch("/api/v1/finances/erp/marketplace-sync/", {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-CSRFToken": getErpCsrf()},
+    body: "{}"
+  });
+  const d = await r.json();
+  alert(d.ok ? `Synced ${d.catalogs_synced} Catalogs & ${d.orders_synced} Orders!` : "Sync failed");
+  location.reload();
 }
 function toggleErpExtraSuite() {
   const p = document.getElementById("erp-extra-suite-panel");

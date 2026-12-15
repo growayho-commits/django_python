@@ -79,3 +79,7 @@ urlpatterns += [
     path("erp/documents/", erp_zoho_extra_views.erp_documents_vault_api, name="erp_documents_vault_api"),
     path("erp/workflows/", erp_zoho_extra_views.erp_workflows_api, name="erp_workflows_api"),
 ]
+
+urlpatterns += [
+    path("erp/marketplace-sync/", erp_zoho_extra_views.erp_marketplace_sync_api, name="erp_marketplace_sync_api"),
+]
