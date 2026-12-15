@@ -7,11 +7,8 @@ class ProfessionalProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ProfessionalProfile
-        fields = [
-            'id', 'user', 'user_username', 'user_email', 'bio', 'skills', 'hourly_rate', 'is_available', 
-            'created_at', 'updated_at'
-        ]
-        read_only_fields = ['id', 'user', 'created_at', 'updated_at']
+        fields = "__all__"
+        read_only_fields = "__all__"
 
 
 class ServiceRequestSerializer(serializers.ModelSerializer):
@@ -20,9 +17,5 @@ class ServiceRequestSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ServiceRequest
-        fields = [
-            'id', 'client', 'client_username', 'professional', 
-            'professional_title', 'description', 'status', 
-            'budget', 'created_at', 'updated_at'
-        ]
-        read_only_fields = ['id', 'client', 'created_at', 'updated_at']
+        fields = "__all__"
+        read_only_fields = "__all__"

@@ -13,7 +13,7 @@
         {% csrf_token %}
         {{ form.as_p }}
         <button type="submit" class="btn btn-success">Save FAQ</button>
-        <a href="{% url 'customer_supports:faq_list' %}" class="btn btn-secondary">Back to List</a>
+        <a href="{% url 'customer_supports:faqs:faq_list' %}" class="btn btn-secondary">Back to List</a>
     </form>
 </body>
 </html>
