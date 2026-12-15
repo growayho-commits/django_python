@@ -495,3 +495,124 @@ loadItems();
 loadPosBills();
 </script>
 {% endblock %}
+
+<!-- PART 1E: ACCOUNTANT, PROJECTS, PRICE LISTS, VAULT & WORKFLOWS -->
+<div id="erp-extra-suite-bar" style="margin:12px 0;padding:10px 14px;background:#0f172a;color:#fff;border-radius:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+  <div><strong>Zoho Parity Suite:</strong> <span style="font-size:12px;color:#94a3b8;">CoA, Journals, Trial Balance, Price Lists, Stock Adj, Projects, Vault & Workflows</span></div>
+  <button type="button" onclick="toggleErpExtraSuite()" style="background:#2563eb;color:#fff;border:none;padding:7px 14px;border-radius:6px;cursor:pointer;font-weight:600;">Open Accountant & More</button>
+</div>
+
+<div id="erp-extra-suite-panel" style="display:none;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:16px;margin-bottom:16px;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:14px;">
+    <button type="button" onclick="loadExtraTab('accountant')" class="btn btn-sm btn-outline-primary">CoA & Journals</button>
+    <button type="button" onclick="loadExtraTab('price-lists')" class="btn btn-sm btn-outline-primary">Price Lists</button>
+    <button type="button" onclick="loadExtraTab('inventory-adjustments')" class="btn btn-sm btn-outline-primary">Stock Adjustments</button>
+    <button type="button" onclick="loadExtraTab('projects')" class="btn btn-sm btn-outline-primary">Projects & Timesheets</button>
+    <button type="button" onclick="loadExtraTab('documents')" class="btn btn-sm btn-outline-primary">Document Vault</button>
+    <button type="button" onclick="loadExtraTab('workflows')" class="btn btn-sm btn-outline-primary">Workflow Rules</button>
+  </div>
+  <div id="erp-extra-suite-body" style="font-size:13px;">Select a module above to view or add records.</div>
+</div>
+
+<script>
+function getErpCsrf() {
+  const m = document.cookie.match(/csrftoken=([^;]+)/);
+  return m ? m[1] : "";
+}
+function toggleErpExtraSuite() {
+  const p = document.getElementById("erp-extra-suite-panel");
+  p.style.display = p.style.display === "none" ? "block" : "none";
+  if (p.style.display === "block") loadExtraTab("accountant");
+}
+async function postExtra(ep, payload, reloadTab) {
+  const r = await fetch(`/api/v1/finances/erp/${ep}/`, {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-CSRFToken": getErpCsrf()},
+    body: JSON.stringify(payload)
+  });
+  const d = await r.json();
+  if (!d.ok) { alert(d.error || "Action failed"); return; }
+  loadExtraTab(reloadTab);
+}
+async function loadExtraTab(tab) {
+  const box = document.getElementById("erp-extra-suite-body");
+  box.innerHTML = "Loading...";
+  const r = await fetch(`/api/v1/finances/erp/${tab}/`);
+  const d = await r.json();
+  if (tab === "accountant") {
+    const accRows = (d.accounts || []).map(a => `<tr><td>${a.code}</td><td>${a.name}</td><td>${a.account_type}</td><td>₹${a.opening_balance}</td></tr>`).join("");
+    const jRows = (d.journals || []).map(j => `<tr><td>${j.journal_number}</td><td>${j.journal_date}</td><td>${j.notes}</td><td>₹${j.total_debit}</td></tr>`).join("");
+    box.innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div>
+          <h6>Chart of Accounts</h6>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <input id="coa-code" placeholder="Code" style="width:70px" class="form-control form-control-sm">
+            <input id="coa-name" placeholder="Account Name" class="form-control form-control-sm">
+            <select id="coa-type" class="form-select form-select-sm" style="width:110px"><option>EXPENSE</option><option>INCOME</option><option>ASSET</option><option>LIABILITY</option><option>EQUITY</option></select>
+            <button type="button" class="btn btn-sm btn-primary" onclick="postExtra('accountant',{action:'account',code:document.getElementById('coa-code').value,name:document.getElementById('coa-name').value,account_type:document.getElementById('coa-type').value},'accountant')">Add</button>
+          </div>
+          <table class="table table-sm table-bordered"><thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Opening</th></tr></thead><tbody>${accRows}</tbody></table>
+        </div>
+        <div>
+          <h6>Manual Journals (Balanced Dr = Cr)</h6>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <input id="jrn-note" placeholder="Journal Note" class="form-control form-control-sm">
+            <input id="jrn-amt" type="number" placeholder="Amount ₹" style="width:110px" class="form-control form-control-sm">
+            <button type="button" class="btn btn-sm btn-success" onclick="postExtra('accountant',{action:'journal',notes:document.getElementById('jrn-note').value,lines_json:[{account:'Cash on Hand',debit:document.getElementById('jrn-amt').value,credit:0},{account:'Sales Revenue',debit:0,credit:document.getElementById('jrn-amt').value}]},'accountant')">Post JRN</button>
+          </div>
+          <table class="table table-sm table-bordered"><thead><tr><th>#</th><th>Date</th><th>Note</th><th>Amount</th></tr></thead><tbody>${jRows}</tbody></table>
+        </div>
+      </div>`;
+  } else if (tab === "price-lists") {
+    const rows = (d.price_lists || []).map(x => `<tr><td>${x.name}</td><td>${x.list_type}</td><td>${x.adjustment_pct}%</td></tr>`).join("");
+    box.innerHTML = `
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <input id="pl-name" placeholder="Price List Name" class="form-control form-control-sm" style="max-width:220px">
+        <select id="pl-type" class="form-select form-select-sm" style="max-width:140px"><option value="SALE">SALE</option><option value="PURCHASE">PURCHASE</option></select>
+        <input id="pl-pct" type="number" placeholder="Adj %" class="form-control form-control-sm" style="max-width:100px">
+        <button type="button" class="btn btn-sm btn-primary" onclick="postExtra('price-lists',{name:document.getElementById('pl-name').value,list_type:document.getElementById('pl-type').value,adjustment_pct:document.getElementById('pl-pct').value||0},'price-lists')">Create Price List</button>
+      </div>
+      <table class="table table-sm table-bordered"><thead><tr><th>Name</th><th>Type</th><th>Adjustment %</th></tr></thead><tbody>${rows}</tbody></table>`;
+  } else if (tab === "inventory-adjustments") {
+    const rows = (d.adjustments || []).map(x => `<tr><td>${x.item_name}</td><td>${x.qty_delta}</td><td>${x.reason}</td><td>${x.adjusted_at.slice(0,10)}</td></tr>`).join("");
+    box.innerHTML = `
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <input id="adj-item" type="number" placeholder="Item ID" class="form-control form-control-sm" style="max-width:110px">
+        <input id="adj-qty" type="number" placeholder="Qty (+/-)" class="form-control form-control-sm" style="max-width:110px">
+        <input id="adj-reason" placeholder="Reason (Damaged/Audit)" class="form-control form-control-sm" style="max-width:220px">
+        <button type="button" class="btn btn-sm btn-warning" onclick="postExtra('inventory-adjustments',{item_id:document.getElementById('adj-item').value,qty_delta:document.getElementById('adj-qty').value,reason:document.getElementById('adj-reason').value},'inventory-adjustments')">Adjust Stock</button>
+      </div>
+      <table class="table table-sm table-bordered"><thead><tr><th>Item</th><th>Qty Delta</th><th>Reason</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table>`;
+  } else if (tab === "projects") {
+    const rows = (d.projects || []).map(x => `<tr><td>#${x.id} ${x.name}</td><td>₹${x.hourly_rate}/hr</td><td>${x.status}</td><td><button type="button" class="btn btn-xs btn-outline-success" onclick="postExtra('projects',{action:'bill_project',project_id:${x.id}},'projects')">1-Click Bill</button></td></tr>`).join("");
+    box.innerHTML = `
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <input id="prj-name" placeholder="Project Name" class="form-control form-control-sm" style="max-width:220px">
+        <input id="prj-rate" type="number" placeholder="Hourly Rate ₹" class="form-control form-control-sm" style="max-width:130px">
+        <button type="button" class="btn btn-sm btn-primary" onclick="postExtra('projects',{action:'project',name:document.getElementById('prj-name').value,hourly_rate:document.getElementById('prj-rate').value||500},'projects')">Add Project</button>
+      </div>
+      <table class="table table-sm table-bordered"><thead><tr><th>Project</th><th>Rate</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table>`;
+  } else if (tab === "documents") {
+    const rows = (d.documents || []).map(x => `<tr><td>${x.title}</td><td>${x.category}</td><td>${x.linked_ref}</td><td>${x.file_url}</td></tr>`).join("");
+    box.innerHTML = `
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <input id="doc-title" placeholder="Document Title" class="form-control form-control-sm" style="max-width:200px">
+        <input id="doc-ref" placeholder="Ref (INV/DC #)" class="form-control form-control-sm" style="max-width:140px">
+        <input id="doc-url" placeholder="File URL / Path" class="form-control form-control-sm" style="max-width:220px">
+        <button type="button" class="btn btn-sm btn-primary" onclick="postExtra('documents',{title:document.getElementById('doc-title').value,linked_ref:document.getElementById('doc-ref').value,file_url:document.getElementById('doc-url').value},'documents')">Save Doc</button>
+      </div>
+      <table class="table table-sm table-bordered"><thead><tr><th>Title</th><th>Category</th><th>Linked Ref</th><th>URL</th></tr></thead><tbody>${rows}</tbody></table>`;
+  } else if (tab === "workflows") {
+    const rows = (d.workflows || []).map(x => `<tr><td>${x.name}</td><td>${x.trigger_event}</td><td>${x.condition_text}</td><td>${x.action_type}</td></tr>`).join("");
+    box.innerHTML = `
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <input id="wf-name" placeholder="Rule Name" class="form-control form-control-sm" style="max-width:200px">
+        <select id="wf-trig" class="form-select form-select-sm" style="max-width:170px"><option>INVOICE_OVERDUE</option><option>LOW_STOCK</option><option>DC_RETURN_DUE</option></select>
+        <input id="wf-cond" placeholder="Condition (e.g. Due > 7d)" class="form-control form-control-sm" style="max-width:180px">
+        <button type="button" class="btn btn-sm btn-primary" onclick="postExtra('workflows',{name:document.getElementById('wf-name').value,trigger_event:document.getElementById('wf-trig').value,condition_text:document.getElementById('wf-cond').value},'workflows')">Add Rule</button>
+      </div>
+      <table class="table table-sm table-bordered"><thead><tr><th>Rule</th><th>Trigger</th><th>Condition</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+}
+</script>
