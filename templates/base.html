@@ -515,5 +515,55 @@
   {% endfor %}
 </div>
 {% endif %}
+
+<!-- BROVEX ADVANCED AI COPILOT & HELPDESK WIDGET -->
+<div id="brovex-copilot-fab" style="position:fixed;bottom:18px;right:18px;z-index:9998;">
+  <button type="button" onclick="toggleBrovexCopilot()" style="background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;border:none;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;box-shadow:0 6px 18px rgba(37,99,235,.35);cursor:pointer;">AI Copilot & Helpdesk</button>
+</div>
+<div id="brovex-copilot-drawer" style="display:none;position:fixed;bottom:68px;right:18px;width:360px;max-width:94vw;background:#fff;border:1px solid #cbd5e1;border-radius:14px;z-index:9999;box-shadow:0 16px 40px rgba(15,23,42,.22);overflow:hidden;font-family:sans-serif;">
+  <div style="background:#0f172a;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+    <div><strong style="font-size:14px;">Brovex AI Copilot</strong><div style="font-size:11px;color:#94a3b8;">Orders • ERP/GST • Catalogs • Helpdesk</div></div>
+    <button type="button" onclick="toggleBrovexCopilot()" style="background:none;border:none;color:#cbd5e1;font-size:18px;cursor:pointer;">&times;</button>
+  </div>
+  <div id="bc-log" style="height:260px;overflow-y:auto;padding:12px;background:#f8fafc;font-size:13px;">
+    <div style="background:#e2e8f0;color:#0f172a;padding:8px 10px;border-radius:10px;margin-bottom:8px;">Hi! Ask me anything about Brovex Catalogs, Services, Orders, ERP/GST, or Helpdesk Tickets.</div>
+  </div>
+  <div id="bc-next" style="padding:6px 10px;display:flex;flex-wrap:wrap;gap:5px;background:#fff;border-top:1px solid #e2e8f0;">
+    <button type="button" onclick="askBrovexCopilot('Check my recent orders & tracking')" style="font-size:11px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:999px;padding:3px 9px;cursor:pointer;">Check my orders</button>
+    <button type="button" onclick="askBrovexCopilot('How do I use Delivery Challan & ERP?')" style="font-size:11px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:999px;padding:3px 9px;cursor:pointer;">ERP & Challan help</button>
+    <button type="button" onclick="askBrovexCopilot('Raise a Helpdesk Ticket', true)" style="font-size:11px;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:999px;padding:3px 9px;cursor:pointer;">Raise Ticket</button>
+  </div>
+  <div style="display:flex;gap:6px;padding:8px 10px;background:#fff;border-top:1px solid #e2e8f0;">
+    <input id="bc-input" placeholder="Ask anything or describe issue..." style="flex:1;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;" onkeydown="if(event.key==='Enter')askBrovexCopilot()">
+    <button type="button" onclick="askBrovexCopilot()" style="background:#2563eb;color:#fff;border:none;padding:7px 12px;border-radius:8px;font-weight:600;cursor:pointer;">Ask</button>
+  </div>
+</div>
+<script>
+function toggleBrovexCopilot() {
+  const d = document.getElementById("brovex-copilot-drawer");
+  d.style.display = d.style.display === "none" ? "block" : "none";
+}
+async function askBrovexCopilot(preset, makeTicket) {
+  const inp = document.getElementById("bc-input");
+  const q = (preset || inp.value || "").trim();
+  if (!q) return;
+  if (!preset) inp.value = "";
+  const log = document.getElementById("bc-log");
+  log.innerHTML += `<div style="text-align:right;margin-bottom:8px;"><span style="display:inline-block;background:#2563eb;color:#fff;padding:7px 10px;border-radius:10px;">${q}</span></div>`;
+  const m = document.cookie.match(/csrftoken=([^;]+)/);
+  const r = await fetch("/api/v1/systems/portal/ai-copilot/", {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-CSRFToken": m ? m[1] : ""},
+    body: JSON.stringify({query: q, create_ticket: !!makeTicket})
+  });
+  const d = await r.json();
+  const acts = (d.actions || []).map(a => `<a href="${a.url}" style="display:inline-block;margin-top:5px;margin-right:6px;font-size:11px;color:#1d4ed8;font-weight:600;">${a.label} &rarr;</a>`).join("");
+  log.innerHTML += `<div style="background:#e2e8f0;color:#0f172a;padding:8px 10px;border-radius:10px;margin-bottom:8px;white-space:pre-line;">${d.reply}${acts ? "<br>" + acts : ""}</div>`;
+  log.scrollTop = log.scrollHeight;
+  const nxt = document.getElementById("bc-next");
+  nxt.innerHTML = (d.next_questions || []).map(nq => `<button type="button" onclick="askBrovexCopilot('${nq.replace(/'/g, "\'")}')" style="font-size:11px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:999px;padding:3px 9px;cursor:pointer;">${nq}</button>`).join("");
+}
+</script>
+
 </body>
 </html>

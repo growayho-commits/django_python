@@ -3,6 +3,7 @@ from django.urls import include, path
 from apps.systems.views.systems_portal_views import (
     ai_auto_rfq_api_view,
     ai_concierge_api_view,
+    ai_copilot_chat_view,
     ai_price_advisor_api_view,
     erp_catalog_sync_api_view,
     erp_member_sync_api_view,
@@ -23,6 +24,7 @@ urlpatterns = [
     path('integrations/', include('apps.systems.integrations.urls')),
     path('portal/', systems_command_center_view, name='command_center'),
     path('portal/ai-concierge/', ai_concierge_api_view, name='ai_concierge'),
+    path('portal/ai-copilot/', ai_copilot_chat_view, name='ai_copilot'),
     path('portal/ai-auto-rfq/', ai_auto_rfq_api_view, name='ai_auto_rfq'),
     path('portal/ai-price-advisor/', ai_price_advisor_api_view, name='ai_price_advisor'),
     path('erp-seller-sync/', erp_seller_sync_api_view, name='erp_seller_sync'),
