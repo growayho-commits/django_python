@@ -67,7 +67,7 @@ def discover_live_routes(keyword: str):
         for p in patterns:
             if isinstance(p, URLPattern):
                 path_str = "/" + (prefix + str(p.pattern)).lstrip("/")
-                if "<" not in path_str and kw and kw in path_str.lower():
+                if "<" not in path_str and kw and kw in path_str.lower() and "/erp/members" not in path_str and "/ai-" not in path_str and ("/portal/" in path_str or "/dashboard" in path_str or "/guest-" in path_str):
                     hits.append(path_str)
             elif isinstance(p, URLResolver):
                 walk(p.url_patterns, prefix + str(p.pattern))
@@ -369,3 +369,113 @@ def run_advanced_copilot(user, query: str, role: str = "auto", create_ticket: bo
         "next_questions": sugg_q,
         "actions": sugg_act,
     }
+
+
+_orig_run_advanced_copilot = run_advanced_copilot
+
+
+def _pick_positive_followup(query: str, reply: str) -> str:
+    import random
+    import re as _re
+    ql = (query or "").lower()
+    has_tamil = bool(_re.search(r"[\u0b80-\u0bff]", query or ""))
+
+    if any(k in ql for k in ["invoice", "bill", "challan", "quote", "estimate", "doc", "ரசீது", "பில்"]):
+        pool = (
+            [
+                "இதன் print view-ஐ திறக்கட்டுமா, அல்லது வேறு invoice/challan உருவாக்கட்டுமா?",
+                "இதனுடன் வேறு பொருட்களோ payment விவரமோ சேர்க்க வேண்டுமா?",
+            ]
+            if has_tamil
+            else [
+                "Would you like me to open the print view, or help create another document?",
+                "Should we record a payment against this or work on another invoice next?",
+            ]
+        )
+    elif any(k in ql for k in ["gst", "itc", "tax", "gstr", "msme", "வரி"]):
+        pool = (
+            [
+                "Vendor வாரியான ITC விவரம் அல்லது GSTR-1/3B நிலை பார்க்க வேண்டுமா?",
+                "இதில் ஏதேனும் supplier mismatch சரிபார்க்க வேண்டுமா?",
+            ]
+            if has_tamil
+            else [
+                "Would you like to review the vendor-wise ITC details or check GSTR-1/3B status next?",
+                "Shall I help you check any supplier compliance or MSME due dates?",
+            ]
+        )
+    elif any(k in ql for k in ["stock", "inventory", "cfo", "cash", "flow", "dead", "சரக்கு", "பணம்"]):
+        pool = (
+            [
+                "குறைந்த stock உள்ள பொருட்கள் அல்லது 30/60/90 நாள் cash-flow விவரம் பார்க்க வேண்டுமா?",
+                "அதிகம் விற்பனையாகும் பொருட்களின் பட்டியலைப் பார்க்கலாமா?",
+            ]
+            if has_tamil
+            else [
+                "Would you like to check low-stock items or explore a 30/60/90-day cash-flow breakdown?",
+                "Should we look at fast-moving products or pending receivables next?",
+            ]
+        )
+    elif any(k in ql for k in ["ticket", "help", "issue", "error", "problem", "support", "பிரச்சனை", "உதவி"]):
+        pool = (
+            [
+                "இதை Helpdesk ticket-ஆக பதிவு செய்யட்டுமா, அல்லது பழைய ticket நிலையைப் பார்க்கட்டுமா?",
+                "இதுபற்றி வேறு ஏதேனும் விவரம் சேர்க்க வேண்டுமா?",
+            ]
+            if has_tamil
+            else [
+                "Would you like me to log this as a Helpdesk ticket or check an existing ticket status?",
+                "Is there any other detail you'd like me to add or troubleshoot with you?",
+            ]
+        )
+    elif any(k in ql for k in ["order", "sale", "revenue", "briefing", "payment", "ஆர்டர்", "விற்பனை"]):
+        pool = (
+            [
+                "இன்றைய pending orders அல்லது வரவேண்டிய பாக்கி (receivables) விவரம் பார்க்க வேண்டுமா?",
+                "சமீபத்திய விற்பனை நிலவரத்தை இன்னும் விரிவாகப் பார்க்கலாமா?",
+            ]
+            if has_tamil
+            else [
+                "Would you like to check today's pending orders or review party-wise receivables?",
+                "Shall we dive deeper into recent sales trends or payouts next?",
+            ]
+        )
+    else:
+        pool = (
+            [
+                "அடுத்து வேறு என்ன விவரம் பார்க்கலாம் அல்லது உதவி செய்யட்டும்?",
+                "இதோடு தொடர்புடைய வேறு ஏதாவது தகவலோ வேலையோ செய்ய வேண்டுமா?",
+                "வேறு ஏதாவது சந்தேகம் அல்லது உதவி தேவையா? தயங்காமல் கேளுங்கள்!",
+                "அடுத்த கட்டமாக என்ன செய்யலாம்—வேற ஏதாவது பார்க்க வேண்டுமா?",
+            ]
+            if has_tamil
+            else [
+                "What would you like to check or tackle next?",
+                "Would you like me to pull up any related details or help with something else?",
+                "Happy to help with the next step—what else can I look up for you?",
+                "Is there anything else you'd like to explore or get done?",
+            ]
+        )
+    return random.choice(pool)
+
+
+def run_advanced_copilot(user=None, query: str = "", role: str = "", current_page: str = "", create_ticket: bool = False, transcript: str = ""):
+    res = _orig_run_advanced_copilot(
+        user=user,
+        query=query,
+        role=role,
+        current_page=current_page,
+        create_ticket=create_ticket,
+        transcript=transcript,
+    )
+    if isinstance(res, dict):
+        res["next_questions"] = []
+        res["actions"] = [
+            a for a in (res.get("actions") or [])
+            if "/erp/members" not in (a.get("url") or "")
+        ]
+        reply = (res.get("reply") or "").strip()
+        if reply and not reply.endswith("?"):
+            closing = _pick_positive_followup(query, reply)
+            res["reply"] = f"{reply}\n\n{closing}"
+    return res
