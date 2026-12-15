@@ -216,8 +216,8 @@ def erp_projects_timesheets_api(request):
             doc_date=timezone.localdate(),
             items_json=[{"name": f"{proj.name} ({total_hrs} hrs)", "qty": str(total_hrs), "rate": str(proj.hourly_rate), "amount": str(amt)}],
             subtotal=amt,
-            total_amount=amt,
-            balance_due=amt,
+            grand_total=amt,
+            amount_paid=Decimal('0'),
             status="SENT",
         )
         unbilled.update(is_billed=True)

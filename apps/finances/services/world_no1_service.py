@@ -55,16 +55,16 @@ def compute_itc_risk_radar(user):
                 "id": b.id,
                 "doc_number": b.doc_number,
                 "party_name": b.party_name,
-                "total": str(b.total_amount),
+                "total": str(b.grand_total),
                 "status": b.gstr2b_status or "UNMATCHED",
             })
-        if b.balance_due > 0 and b.doc_date and b.doc_date <= cutoff_45:
+        if (b.grand_total - b.amount_paid) > 0 and b.doc_date and b.doc_date <= cutoff_45:
             msme_43bh_risk.append({
                 "id": b.id,
                 "doc_number": b.doc_number,
                 "party_name": b.party_name,
                 "days_overdue": (today - b.doc_date).days,
-                "balance_due": str(b.balance_due),
+                "balance_due": str(b.grand_total - b.amount_paid),
             })
     return {
         "gstr2b_risk_count": len(missing_2b),
@@ -79,7 +79,7 @@ def compute_party_trust_and_upi(user, upi_vpa="brovex@upi"):
     rows = []
     for p in parties:
         inv_cnt = ERPSalesDocument.objects.filter(owner=user, party=p).count()
-        overdue_cnt = ERPSalesDocument.objects.filter(owner=user, party=p, balance_due__gt=0, due_date__lt=timezone.localdate()).count()
+        overdue_cnt = ERPSalesDocument.objects.filter(owner=user, party=p, grand_total__gt=0, due_date__lt=timezone.localdate()).count()
         score = max(35, min(100, 85 + (inv_cnt * 2) - (overdue_cnt * 12) + (5 if p.gstin else 0)))
         net_bal = (p.receivable_balance or Decimal("0")) - (p.payable_balance or Decimal("0"))
         upi_link = ""

@@ -1,6 +1,6 @@
 import hashlib
 from decimal import Decimal
-from django.db.models import Sum
+from django.db.models import F, Sum
 from django.utils import timezone
 
 from apps.finances.taxes.models.erp_models import (
@@ -11,8 +11,14 @@ from apps.finances.taxes.models.erp_models import (
 
 
 def compute_ai_cfo_forecast(user, collection_boost_pct=0):
-    receivable = ERPSalesDocument.objects.filter(owner=user, balance_due__gt=0).aggregate(s=Sum("balance_due"))["s"] or Decimal("0")
-    payable = ERPPurchaseDocument.objects.filter(owner=user, balance_due__gt=0).aggregate(s=Sum("balance_due"))["s"] or Decimal("0")
+    rec_agg = ERPSalesDocument.objects.filter(owner=user).exclude(status="VOID").aggregate(
+        gt=Sum("grand_total"), paid=Sum("amount_paid")
+    )
+    pay_agg = ERPPurchaseDocument.objects.filter(owner=user).exclude(status="VOID").aggregate(
+        gt=Sum("grand_total"), paid=Sum("amount_paid")
+    )
+    receivable = max((rec_agg["gt"] or Decimal("0")) - (rec_agg["paid"] or Decimal("0")), Decimal("0"))
+    payable = max((pay_agg["gt"] or Decimal("0")) - (pay_agg["paid"] or Decimal("0")), Decimal("0"))
     boost = Decimal(str(collection_boost_pct or 0)) / Decimal("100")
 
     in_30 = (receivable * (Decimal("0.55") + boost)).quantize(Decimal("0.01"))
@@ -49,10 +55,10 @@ def detect_dead_stock(user):
 
 
 def verify_mca_audit_hash_chain(user):
-    docs = list(ERPSalesDocument.objects.filter(owner=user).order_by("id").values("id", "doc_number", "total_amount", "doc_date")[:200])
+    docs = list(ERPSalesDocument.objects.filter(owner=user).order_by("id").values("id", "doc_number", "grand_total", "doc_date")[:200])
     prev_hash = "GENESIS-BROVEX-MCA-11G"
     for d in docs:
-        payload = f"{prev_hash}|{d['id']}|{d['doc_number']}|{d['total_amount']}|{d['doc_date']}"
+        payload = f"{prev_hash}|{d['id']}|{d['doc_number']}|{d['grand_total']}|{d['doc_date']}"
         prev_hash = hashlib.sha256(payload.encode("utf-8")).hexdigest()
     return {
         "records_hashed": len(docs),

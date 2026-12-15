@@ -35,8 +35,8 @@ def erp_ai_voice_bookkeeping_api(request):
                 party_name=parsed["party_guess"],
                 doc_date=timezone.localdate(),
                 subtotal=amt,
-                total_amount=amt,
-                balance_due=Decimal("0"),
+                grand_total=amt,
+                amount_paid=amt,
                 status="PAID",
                 notes=f"Voice/AI Entry: {parsed['raw_text']}",
             )
