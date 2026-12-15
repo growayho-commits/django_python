@@ -54,7 +54,7 @@ function setErpFrame(url, btn) {
                 <h2 class="text-sm font-extrabold text-indigo-950 dark:text-white">Sync / Request Full Cloud ERP (erp.brovex.in)</h2>
                 <p class="text-[11px] text-slate-600 dark:text-slate-400">Create or update your Company &amp; GSTIN on erp.brovex.in directly from your Seller account.</p>
             </div>
-            <a href="https://erp.brovex.in/" target="_blank" class="px-3 py-1.5 rounded-lg bg-indigo-700 text-white text-xs font-bold">Open erp.brovex.in &rarr;</a>
+            <a href="{% url 'sellers:erp_sso_redirect' %}" target="_blank" class="px-3 py-1.5 rounded-lg bg-indigo-700 text-white text-xs font-bold">Open erp.brovex.in &rarr;</a>
         </div>
         <form method="POST" class="grid grid-cols-1 md:grid-cols-6 gap-2 items-end text-xs">
             {% csrf_token %}

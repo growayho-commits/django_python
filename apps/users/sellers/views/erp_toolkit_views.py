@@ -105,3 +105,12 @@ def erp_toolkit_view(request):
         "job_cards": job_cards,
         "dropships": dropships,
     })
+
+
+@login_required
+def erp_sso_redirect_view(request):
+    from apps.common.brovex_erp_bridge import BrovexErpBridge
+    next_path = (request.GET.get("next") or "/pipeline/pos/").strip()
+    if not next_path.startswith("/") or next_path.startswith("//"):
+        next_path = "/pipeline/pos/"
+    return redirect(BrovexErpBridge().build_sso_iframe_url(request.user, next_path))
