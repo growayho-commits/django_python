@@ -14,7 +14,7 @@ from apps.finances.taxes.models.erp_models import (
 def sync_catalog_to_erp_item(catalogue):
     if not catalogue or not getattr(catalogue, "owner_id", None):
         return None
-    from apps.inventories.models import InventoryProfile
+    from django.apps import apps as django_apps; InventoryProfile = django_apps.get_model('inventories', 'InventoryProfile')
 
     sku = (catalogue.sku or f"CAT-{catalogue.id}")[:64]
     inv = InventoryProfile.objects.filter(owner_id=catalogue.owner_id, catalogue_id=catalogue.id).first()
@@ -40,7 +40,7 @@ def sync_catalog_to_erp_item(catalogue):
 def sync_erp_stock_to_marketplace(erp_item):
     if not erp_item or not erp_item.sku:
         return 0
-    from apps.inventories.models import InventoryProfile
+    from django.apps import apps as django_apps; InventoryProfile = django_apps.get_model('inventories', 'InventoryProfile')
 
     qs = InventoryProfile.objects.filter(owner_id=erp_item.owner_id, sku=erp_item.sku)
     updated = 0
@@ -59,7 +59,7 @@ def sync_order_to_erp(order):
         return []
     items = list(order.items.select_related("catalogue", "catalogue__owner").all()) if hasattr(order, "items") else []
     if not items:
-        from apps.orders.models import OrderItem
+        from django.apps import apps as django_apps; OrderItem = django_apps.get_model('orders', 'OrderItem')
         items = list(OrderItem.objects.filter(order=order).select_related("catalogue", "catalogue__owner"))
 
     grouped = {}
@@ -149,8 +149,8 @@ def get_or_create_business_profile_by_id(owner_id):
 
 
 def bulk_sync_user_marketplace(user):
-    from apps.core_catalogs.models import CoreCatalogProfile
-    from apps.orders.models import OrderItem
+    from django.apps import apps as django_apps; CoreCatalogProfile = django_apps.get_model('core_catalogs', 'CoreCatalogProfile')
+    from django.apps import apps as django_apps; OrderItem = django_apps.get_model('orders', 'OrderItem')
 
     cat_count = 0
     for cat in CoreCatalogProfile.objects.filter(owner=user):
@@ -160,7 +160,7 @@ def bulk_sync_user_marketplace(user):
     order_ids = list(
         OrderItem.objects.filter(catalogue__owner=user).values_list("order_id", flat=True).distinct()[:100]
     )
-    from apps.orders.models import OrderProfile
+    from django.apps import apps as django_apps; OrderProfile = django_apps.get_model('orders', 'OrderProfile')
     ord_count = 0
     for ord_obj in OrderProfile.objects.filter(id__in=order_ids):
         sync_order_to_erp(ord_obj)
