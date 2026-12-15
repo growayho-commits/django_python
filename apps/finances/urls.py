@@ -83,3 +83,10 @@ urlpatterns += [
 urlpatterns += [
     path("erp/marketplace-sync/", erp_zoho_extra_views.erp_marketplace_sync_api, name="erp_marketplace_sync_api"),
 ]
+
+
+from apps.finances.views import erp_world_no1_views
+urlpatterns += [
+    path("erp/ai-bookkeeping/", erp_world_no1_views.erp_ai_voice_bookkeeping_api, name="erp_ai_voice_bookkeeping_api"),
+    path("erp/itc-radar-trust/", erp_world_no1_views.erp_itc_radar_trust_api, name="erp_itc_radar_trust_api"),
+]

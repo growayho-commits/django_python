@@ -626,3 +626,50 @@ async function loadExtraTab(tab) {
   }
 }
 </script>
+
+<!-- PART 3: WORLD #1 AI VOICE/TEXT BOOKKEEPING, ITC RADAR & TRUST SCORE -->
+<div id="erp-world-no1-panel" style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#f8fafc;border-radius:10px;padding:14px;margin:12px 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;">
+    <div><strong>World #1 AI Bookkeeping (Tamil / Tanglish / English) & ITC Risk Radar</strong> <span style="font-size:11px;color:#94a3b8;">Shortcuts: Alt+R Radar</span></div>
+    <button type="button" onclick="loadItcRadarTrust()" class="btn btn-sm btn-warning">Refresh ITC Radar & Trust Score</button>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <input id="ai-voice-input" class="form-control form-control-sm" style="flex:1;min-width:240px;" placeholder="e.g. Murugan-kku 5000 cash kuduthen / Cotton yarn 12000 5% GST">
+    <button type="button" onclick="startVoiceMic()" class="btn btn-sm btn-info">Mic (ta-IN)</button>
+    <button type="button" onclick="submitAiBookkeeping(true)" class="btn btn-sm btn-success">Auto-Post Entry</button>
+  </div>
+  <div id="world-no1-output" style="margin-top:10px;font-size:12px;color:#cbd5e1;"></div>
+</div>
+<script>
+function startVoiceMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert("Voice Mic supported in Chrome/Edge"); return; }
+  const rec = new SR();
+  rec.lang = "ta-IN";
+  rec.onresult = e => { document.getElementById("ai-voice-input").value = e.results[0][0].transcript; };
+  rec.start();
+}
+async function submitAiBookkeeping(autoSave) {
+  const txt = document.getElementById("ai-voice-input").value;
+  const r = await fetch("/api/v1/finances/erp/ai-bookkeeping/", {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-CSRFToken": getErpCsrf()},
+    body: JSON.stringify({text: txt, auto_save: autoSave})
+  });
+  const d = await r.json();
+  document.getElementById("world-no1-output").innerHTML = d.ok
+    ? `Parsed: <b>${d.parsed.entry_kind}</b> | Party: <b>${d.parsed.party_guess}</b> | ₹${d.parsed.amount} (${d.parsed.payment_mode}) ${d.parsed.saved ? "✅ Saved!" : ""}`
+    : "Parse error";
+}
+async function loadItcRadarTrust() {
+  const r = await fetch("/api/v1/finances/erp/itc-radar-trust/");
+  const d = await r.json();
+  if (!d.ok) return;
+  const topTrust = (d.party_trust || []).slice(0, 5).map(p => `${p.name}: Score ${p.trust_score}/100 ${p.upi_link ? `<a href="${p.upi_link}" style="color:#38bdf8">[UPI Pay]</a>` : ""}`).join(" | ");
+  document.getElementById("world-no1-output").innerHTML =
+    `🚨 GSTR-2B Unmatched Bills: <b>${d.radar.gstr2b_risk_count}</b> | ⏱️ MSME 45-Day Sec 43B(h) Risk: <b>${d.radar.msme_43bh_count}</b><br>🏆 Trust Scores: ${topTrust || "No parties yet"}`;
+}
+document.addEventListener("keydown", e => {
+  if (e.altKey && e.key.toLowerCase() === "r") { e.preventDefault(); loadItcRadarTrust(); }
+});
+</script>
