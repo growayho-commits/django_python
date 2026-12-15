@@ -1,6 +1,16 @@
 from django.urls import include, path
 
 from apps.finances.views.accounting_views import accounting_portal_view
+from apps.finances.views.erp_zoho_core_views import (
+    erp_challans_api,
+    erp_locks_api,
+    erp_parties_api,
+    erp_payments_api,
+    erp_purchase_docs_api,
+    erp_reports_api,
+    erp_sales_doc_print_view,
+    erp_sales_docs_api,
+)
 from apps.finances.views.erp_workspace_views import (
     erp_bank_rec_api,
     erp_bom_api,
@@ -50,4 +60,12 @@ urlpatterns = [
     path("erp/bank-rec/", erp_bank_rec_api, name="erp_bank_rec_api"),
     path("erp/recurring/", erp_recurring_api, name="erp_recurring_api"),
     path("erp/gst/summary/", erp_gst_summary_api, name="erp_gst_summary_api"),
+    path("erp/parties/", erp_parties_api, name="erp_parties_api"),
+    path("erp/sales-docs/", erp_sales_docs_api, name="erp_sales_docs_api"),
+    path("erp/sales-docs/<int:pk>/print/", erp_sales_doc_print_view, name="erp_sales_doc_print"),
+    path("erp/challans/", erp_challans_api, name="erp_challans_api"),
+    path("erp/purchase-docs/", erp_purchase_docs_api, name="erp_purchase_docs_api"),
+    path("erp/payments/", erp_payments_api, name="erp_payments_api"),
+    path("erp/locks/", erp_locks_api, name="erp_locks_api"),
+    path("erp/reports/", erp_reports_api, name="erp_reports_api"),
 ]

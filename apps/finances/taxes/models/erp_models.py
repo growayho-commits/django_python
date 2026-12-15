@@ -76,12 +76,53 @@ class ERPItem(models.Model):
         return f"{self.name} ({self.sku})"
 
 
+class ERPParty(models.Model):
+    ROLE_CHOICES = [("CUSTOMER", "Customer"), ("VENDOR", "Vendor"), ("BOTH", "Both (Customer & Vendor)")]
+    GST_TREATMENT = [
+        ("REGULAR", "Registered Business - Regular"),
+        ("COMPOSITION", "Registered Business - Composition"),
+        ("UNREGISTERED", "Unregistered / Consumer"),
+        ("OVERSEAS", "Overseas / Export"),
+        ("SEZ", "SEZ"),
+    ]
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="erp_parties")
+    linked_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="erp_party_links"
+    )
+    name = models.CharField(max_length=160)
+    party_role = models.CharField(max_length=16, choices=ROLE_CHOICES, default="BOTH")
+    phone = models.CharField(max_length=30, blank=True, default="")
+    email = models.EmailField(blank=True, default="")
+    gstin = models.CharField(max_length=20, blank=True, default="")
+    gst_treatment = models.CharField(max_length=20, choices=GST_TREATMENT, default="UNREGISTERED")
+    place_of_supply = models.CharField(max_length=4, default="33")
+    is_msme = models.BooleanField(default=False)
+    udyam_number = models.CharField(max_length=40, blank=True, default="")
+    tds_section = models.CharField(max_length=16, blank=True, default="")
+    tds_rate = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0.00"))
+    payment_terms_days = models.PositiveIntegerField(default=30)
+    credit_limit = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    opening_balance = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    billing_address = models.TextField(blank=True, default="")
+    shipping_address = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name", "id"]
+
+    def __str__(self):
+        return f"{self.name} ({self.party_role})"
+
+
 class ERPBOMItem(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="erp_bom_items")
     finished_item = models.ForeignKey(ERPItem, on_delete=models.CASCADE, related_name="bom_components")
     raw_item = models.ForeignKey(ERPItem, on_delete=models.CASCADE, related_name="used_in_boms")
     qty_required = models.DecimalField(max_digits=12, decimal_places=4, default=Decimal("1.0000"))
     wastage_pct = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0.00"))
+    line_type = models.CharField(max_length=16, default="MATERIAL")
+    job_work_vendor = models.ForeignKey(ERPParty, on_delete=models.SET_NULL, null=True, blank=True)
+    job_work_charge = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
     notes = models.CharField(max_length=200, blank=True, default="")
 
     class Meta:
@@ -201,3 +242,138 @@ class ERPRecurringInvoiceRule(models.Model):
 
     class Meta:
         ordering = ["next_run_date", "-id"]
+
+
+class ERPSalesDocument(models.Model):
+    DOC_TYPES = [
+        ("QUOTE", "Quote / Estimate"),
+        ("SALES_ORDER", "Sales Order"),
+        ("INVOICE", "Tax Invoice"),
+        ("BILL_OF_SUPPLY", "Bill of Supply"),
+        ("RETAINER", "Retainer / Advance Invoice"),
+        ("CREDIT_NOTE", "Credit Note"),
+    ]
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="erp_sales_docs")
+    doc_type = models.CharField(max_length=20, choices=DOC_TYPES, default="INVOICE")
+    doc_number = models.CharField(max_length=40, db_index=True)
+    party = models.ForeignKey(ERPParty, on_delete=models.SET_NULL, null=True, blank=True, related_name="sales_docs")
+    party_name = models.CharField(max_length=160, default="Customer")
+    party_gstin = models.CharField(max_length=20, blank=True, default="")
+    place_of_supply = models.CharField(max_length=4, default="33")
+    source_doc = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True)
+    doc_date = models.DateField(default=timezone.localdate)
+    due_date = models.DateField(null=True, blank=True)
+    items_json = models.JSONField(default=list)
+    subtotal = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    discount_total = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    cgst_total = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    sgst_total = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    igst_total = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    tds_tcs_amount = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    grand_total = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    amount_paid = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    status = models.CharField(max_length=24, default="DRAFT")
+    eway_bill_no = models.CharField(max_length=40, blank=True, default="")
+    irn = models.CharField(max_length=80, blank=True, default="")
+    notes = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-doc_date", "-id"]
+
+
+class ERPDeliveryChallan(models.Model):
+    DIRECTIONS = [("OUTWARD", "Outward DC"), ("INWARD", "Inward DC")]
+    TYPES = [
+        ("JOB_WORK_RETURNABLE", "Job Work (Returnable)"),
+        ("APPROVAL_RETURNABLE", "Goods on Approval (Returnable)"),
+        ("NON_RETURNABLE", "Non-Returnable Dispatch"),
+        ("BRANCH_TRANSFER", "Branch / Warehouse Transfer"),
+    ]
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="erp_challans")
+    dc_direction = models.CharField(max_length=12, choices=DIRECTIONS, default="OUTWARD")
+    dc_type = models.CharField(max_length=24, choices=TYPES, default="JOB_WORK_RETURNABLE")
+    dc_number = models.CharField(max_length=40, db_index=True)
+    party = models.ForeignKey(ERPParty, on_delete=models.SET_NULL, null=True, blank=True, related_name="challans")
+    party_name = models.CharField(max_length=160, default="Party")
+    dc_date = models.DateField(default=timezone.localdate)
+    items_json = models.JSONField(default=list)
+    total_value = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    vehicle_no = models.CharField(max_length=40, blank=True, default="")
+    transporter = models.CharField(max_length=120, blank=True, default="")
+    eway_bill_no = models.CharField(max_length=40, blank=True, default="")
+    status = models.CharField(max_length=24, default="OPEN")
+    converted_invoice = models.ForeignKey(ERPSalesDocument, on_delete=models.SET_NULL, null=True, blank=True)
+    notes = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-dc_date", "-id"]
+
+
+class ERPPurchaseDocument(models.Model):
+    DOC_TYPES = [
+        ("PO", "Purchase Order"),
+        ("BILL", "Vendor Bill"),
+        ("EXPENSE", "Expense"),
+        ("VENDOR_CREDIT", "Vendor Credit / Debit Note"),
+        ("BILL_OF_ENTRY", "Bill of Entry (Import)"),
+    ]
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="erp_purchase_docs")
+    doc_type = models.CharField(max_length=20, choices=DOC_TYPES, default="BILL")
+    doc_number = models.CharField(max_length=40, db_index=True)
+    party = models.ForeignKey(ERPParty, on_delete=models.SET_NULL, null=True, blank=True, related_name="purchase_docs")
+    party_name = models.CharField(max_length=160, default="Vendor")
+    party_gstin = models.CharField(max_length=20, blank=True, default="")
+    place_of_supply = models.CharField(max_length=4, default="33")
+    source_po = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True)
+    doc_date = models.DateField(default=timezone.localdate)
+    due_date = models.DateField(null=True, blank=True)
+    items_json = models.JSONField(default=list)
+    subtotal = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    cgst_total = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    sgst_total = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    igst_total = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    tds_amount = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    grand_total = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    amount_paid = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    itc_eligible = models.BooleanField(default=True)
+    gstr2b_status = models.CharField(max_length=20, default="PENDING")
+    status = models.CharField(max_length=24, default="OPEN")
+    notes = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-doc_date", "-id"]
+
+
+class ERPPaymentRecord(models.Model):
+    DIRECTIONS = [("RECEIVED", "Payment Received"), ("MADE", "Payment Made")]
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="erp_payments")
+    payment_direction = models.CharField(max_length=12, choices=DIRECTIONS, default="RECEIVED")
+    party = models.ForeignKey(ERPParty, on_delete=models.SET_NULL, null=True, blank=True, related_name="payments")
+    party_name = models.CharField(max_length=160, default="Party")
+    payment_date = models.DateField(default=timezone.localdate)
+    payment_mode = models.CharField(max_length=20, default="UPI")
+    reference_no = models.CharField(max_length=80, blank=True, default="")
+    amount = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    tds_deducted = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    sales_doc = models.ForeignKey(ERPSalesDocument, on_delete=models.SET_NULL, null=True, blank=True)
+    purchase_doc = models.ForeignKey(ERPPurchaseDocument, on_delete=models.SET_NULL, null=True, blank=True)
+    notes = models.CharField(max_length=255, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-payment_date", "-id"]
+
+
+class ERPAccountLock(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="erp_locks")
+    module_name = models.CharField(max_length=20, default="ALL")
+    lock_date = models.DateField()
+    reason = models.CharField(max_length=255, blank=True, default="")
+    is_locked = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("owner", "module_name")

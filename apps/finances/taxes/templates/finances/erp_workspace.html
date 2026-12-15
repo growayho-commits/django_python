@@ -1,226 +1,296 @@
 {% extends 'base.html' %}
-{% block title %}Brovex ERP — POS, BOM, Khata &amp; GST | Brovex{% endblock %}
+{% block title %}Brovex ERP — Zoho Books Core + POS + BOM | Brovex{% endblock %}
 {% block body_content %}
 <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-4 space-y-4">
-  <!-- Premium Header -->
   <div class="rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-4 sm:p-5 shadow-xl">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <div class="flex flex-wrap items-center gap-2">
           <h1 class="text-lg sm:text-xl font-black tracking-tight">Brovex ERP</h1>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Inbuilt &middot; Independent</span>
-          <span id="hdrRegimeBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">{{ profile.tax_regime }}</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Zoho Core + POS + BOM</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">{{ profile.tax_regime }}</span>
           <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/30">
-            {% if profile.is_free_tier %}Base ERP FREE (&le; &#8377;1.5 Cr){% else %}Paid Tier (&gt; &#8377;1.5 Cr){% endif %}
+            {% if profile.is_free_tier %}FREE (&le; &#8377;1.5 Cr){% else %}Paid (&gt; &#8377;1.5 Cr){% endif %}
           </span>
         </div>
         <p class="text-xs text-slate-300 mt-0.5">{{ profile.business_name }}{% if profile.gstin %} &middot; GSTIN: {{ profile.gstin }}{% endif %} &middot; Rule: {{ gst_rule.rule_code }}</p>
       </div>
-      <div class="flex flex-wrap gap-1.5 bg-slate-800/80 p-1 rounded-xl border border-slate-700">
-        <button type="button" onclick="showErpTab('pos', this)" class="erp-tab px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer">POS Counter</button>
-        <button type="button" onclick="showErpTab('items', this)" class="erp-tab px-3 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">Items &amp; BOM</button>
-        <button type="button" onclick="showErpTab('khata', this)" class="erp-tab px-3 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">Khata</button>
-        <button type="button" onclick="showErpTab('purchase', this)" class="erp-tab px-3 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">Purchase &amp; ITC</button>
-        <button type="button" onclick="showErpTab('bank', this)" class="erp-tab px-3 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">Bank Rec &amp; Recurring</button>
-        <button type="button" onclick="showErpTab('gst', this)" class="erp-tab px-3 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">GST &amp; E-Way</button>
-        <button type="button" onclick="showErpTab('biz', this)" class="erp-tab px-3 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">Business &amp; Plan</button>
+      <div class="flex flex-wrap gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700">
+        <button type="button" onclick="showErpTab('pos', this)" class="erp-tab px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer">POS</button>
+        <button type="button" onclick="showErpTab('parties', this)" class="erp-tab px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">Parties</button>
+        <button type="button" onclick="showErpTab('sales', this)" class="erp-tab px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">Sales</button>
+        <button type="button" onclick="showErpTab('dc', this)" class="erp-tab px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">DC (Challan)</button>
+        <button type="button" onclick="showErpTab('purchase', this)" class="erp-tab px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">Purchases</button>
+        <button type="button" onclick="showErpTab('items', this)" class="erp-tab px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">Items &amp; BOM</button>
+        <button type="button" onclick="showErpTab('bank', this)" class="erp-tab px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">Pay / Khata / Bank</button>
+        <button type="button" onclick="showErpTab('reports', this)" class="erp-tab px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">Reports, GST &amp; Lock</button>
+        <button type="button" onclick="showErpTab('biz', this)" class="erp-tab px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">Settings</button>
       </div>
     </div>
   </div>
 
-  <!-- TAB 1: POS COUNTER -->
+  <!-- 1. POS COUNTER -->
   <div id="tab-pos" class="erp-panel grid grid-cols-1 lg:grid-cols-12 gap-4">
-    <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+    <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">POS Billing Counter</h2>
+        <h2 class="text-sm font-extrabold">POS Billing Counter</h2>
         <div class="flex gap-2">
-          <input id="posItemSearch" type="text" placeholder="Search item / SKU..." oninput="loadItems()" class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-900">
-          <button type="button" onclick="addBlankPosRow()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer">+ Quick Row</button>
+          <input id="posItemSearch" type="text" placeholder="Search item / SKU..." oninput="loadItems()" class="px-3 py-1.5 text-xs rounded-lg border border-slate-300">
+          <button type="button" onclick="addBlankPosRow()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer">+ Row</button>
         </div>
       </div>
-
       <div id="posQuickItems" class="flex flex-wrap gap-1.5"></div>
-
       <div class="overflow-x-auto">
         <table class="w-full text-xs">
-          <thead>
-            <tr class="border-b border-slate-200 text-slate-500 text-left">
-              <th class="py-1.5">Item</th><th class="py-1.5 w-16">Qty</th><th class="py-1.5 w-24">Price</th><th class="py-1.5 w-16">GST%</th><th class="py-1.5 text-right">Total</th><th class="w-8"></th>
-            </tr>
-          </thead>
+          <thead><tr class="border-b text-slate-500 text-left"><th class="py-1.5">Item</th><th class="w-16">Qty</th><th class="w-24">Price</th><th class="w-16">GST%</th><th class="text-right">Total</th><th class="w-8"></th></tr></thead>
           <tbody id="posCartBody"></tbody>
         </table>
       </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-200 text-xs">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t text-xs">
         <input id="posCustName" value="Walk-in Customer" placeholder="Customer Name" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
-        <input id="posCustPhone" placeholder="10-digit Mobile (optional)" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
-        <input id="posCustGstin" placeholder="Customer GSTIN (B2B)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 uppercase">
+        <input id="posCustPhone" placeholder="10-digit Mobile" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+        <input id="posCustGstin" placeholder="Customer GSTIN" class="px-2.5 py-1.5 rounded-lg border border-slate-300 uppercase">
       </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200">
-        <div class="flex flex-wrap items-center gap-2 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t text-xs">
+        <div class="flex items-center gap-2">
           <select id="posPayMode" onchange="renderPosCart()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 font-bold">
-            <option value="CASH">Cash</option>
-            <option value="UPI">UPI</option>
-            <option value="CARD">Card</option>
-            <option value="CREDIT">Credit (Khata)</option>
+            <option value="CASH">Cash</option><option value="UPI">UPI</option><option value="CARD">Card</option><option value="CREDIT">Credit (Khata)</option>
           </select>
-          <label class="inline-flex items-center gap-1 cursor-pointer">
-            <input id="posUpiDisc" type="checkbox" onchange="renderPosCart()"> <span>1% UPI Discount</span>
-          </label>
+          <label class="inline-flex items-center gap-1 cursor-pointer"><input id="posUpiDisc" type="checkbox" onchange="renderPosCart()"> <span>1% UPI Disc</span></label>
         </div>
         <div class="text-right">
-          <div class="text-xs text-slate-500">Grand Total: <span id="posGrandTotal" class="text-lg font-black text-indigo-700">&#8377;0.00</span></div>
-          <div class="flex gap-2 mt-1 justify-end">
-            <button type="button" onclick="submitPosBill('DRAFT')" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold cursor-pointer">Save Draft</button>
-            <button type="button" onclick="submitPosBill('POSTED')" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Post &amp; Print Bill</button>
-          </div>
+          <span class="text-slate-500 mr-2">Total: <b id="posGrandTotal" class="text-base text-indigo-700">&#8377;0.00</b></span>
+          <button type="button" onclick="submitPosBill('DRAFT')" class="px-3 py-1.5 rounded-lg border font-bold cursor-pointer">Draft</button>
+          <button type="button" onclick="submitPosBill('POSTED')" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">Post &amp; Print</button>
         </div>
       </div>
     </div>
-
-    <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Recent POS Bills</h2>
-        <button type="button" onclick="loadPosBills()" class="text-xs text-indigo-600 font-bold cursor-pointer">Refresh</button>
-      </div>
-      <div id="posBillsList" class="space-y-2 max-h-[480px] overflow-y-auto text-xs"></div>
+    <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2">
+      <div class="flex justify-between items-center"><h2 class="text-sm font-extrabold">Recent POS Bills</h2><button type="button" onclick="loadPosBills()" class="text-xs text-indigo-600 font-bold cursor-pointer">Refresh</button></div>
+      <div id="posBillsList" class="space-y-2 max-h-[460px] overflow-y-auto text-xs"></div>
     </div>
   </div>
 
-  <!-- TAB 2: ITEMS & BOM -->
-  <div id="tab-items" class="erp-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
+  <!-- 2. UNIFIED PARTIES (CUSTOMER + VENDOR = ONE USER) -->
+  <div id="tab-parties" class="erp-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-3 text-xs">
+      <h2 class="text-sm font-extrabold">Add Unified Party (Customer / Vendor / Both)</h2>
+      <div class="grid grid-cols-2 gap-2">
+        <input id="pName" placeholder="Party / Business Name *" class="col-span-2 px-2.5 py-1.5 rounded-lg border">
+        <select id="pRole" class="px-2.5 py-1.5 rounded-lg border"><option value="BOTH">Both (Customer &amp; Vendor)</option><option value="CUSTOMER">Customer</option><option value="VENDOR">Vendor</option></select>
+        <input id="pPhone" placeholder="Mobile" class="px-2.5 py-1.5 rounded-lg border">
+        <input id="pGstin" placeholder="GSTIN" class="px-2.5 py-1.5 rounded-lg border uppercase">
+        <input id="pPos" value="33" placeholder="State Code (33)" class="px-2.5 py-1.5 rounded-lg border">
+        <input id="pTdsSec" placeholder="TDS Sec (194C/194J)" class="px-2.5 py-1.5 rounded-lg border">
+        <input id="pTdsRate" type="number" step="0.1" value="0" placeholder="TDS %" class="px-2.5 py-1.5 rounded-lg border">
+        <label class="col-span-2 inline-flex items-center gap-1.5"><input id="pMsme" type="checkbox"> <span>MSME Registered (45-day Sec 43B(h) alert)</span></label>
+        <input id="pUdyam" placeholder="Udyam No (optional)" class="col-span-2 px-2.5 py-1.5 rounded-lg border">
+      </div>
+      <button type="button" onclick="saveParty()" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">Save Unified Party</button>
+    </div>
+    <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-2 text-xs">
+      <h2 class="text-sm font-extrabold">Unified Parties &amp; Combined Ledger (Receivable / Payable / Netting)</h2>
+      <div id="partiesList" class="space-y-2 max-h-[460px] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- 3. SALES CHAIN (QUOTE -> SO -> INVOICE / BILL OF SUPPLY / RETAINER / CREDIT NOTE) -->
+  <div id="tab-sales" class="erp-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
+    <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-2.5">
+      <h2 class="text-sm font-extrabold">Create Sales Document (No Quote Required)</h2>
+      <div class="grid grid-cols-2 gap-2">
+        <select id="sdType" class="px-2.5 py-1.5 rounded-lg border font-bold">
+          <option value="INVOICE">Tax Invoice</option><option value="BILL_OF_SUPPLY">Bill of Supply (0%)</option>
+          <option value="QUOTE">Quote / Estimate</option><option value="SALES_ORDER">Sales Order</option>
+          <option value="RETAINER">Retainer / Advance</option><option value="CREDIT_NOTE">Credit Note</option>
+        </select>
+        <select id="sdParty" class="px-2.5 py-1.5 rounded-lg border"></select>
+        <input id="sdItemName" placeholder="Item / Service Name *" class="col-span-2 px-2.5 py-1.5 rounded-lg border">
+        <input id="sdHsn" placeholder="HSN/SAC" class="px-2.5 py-1.5 rounded-lg border">
+        <input id="sdQty" type="number" step="0.01" value="1" placeholder="Qty" class="px-2.5 py-1.5 rounded-lg border">
+        <input id="sdRate" type="number" step="0.01" placeholder="Rate *" class="px-2.5 py-1.5 rounded-lg border">
+        <input id="sdGst" type="number" step="0.01" value="5" placeholder="GST %" class="px-2.5 py-1.5 rounded-lg border">
+      </div>
+      <button type="button" onclick="saveSalesDoc()" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">Create Sales Doc</button>
+    </div>
+    <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-2">
+      <h2 class="text-sm font-extrabold">Quotes, Sales Orders, Invoices, Retainers &amp; Credit Notes</h2>
+      <div id="salesDocsList" class="space-y-2 max-h-[460px] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- 4. DELIVERY CHALLANS (OUTWARD / INWARD / JOB WORK / MULTI-DC -> INVOICE) -->
+  <div id="tab-dc" class="erp-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
+    <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-2.5">
+      <h2 class="text-sm font-extrabold">Create Outward / Inward DC (Challan)</h2>
+      <div class="grid grid-cols-2 gap-2">
+        <select id="dcDir" class="px-2.5 py-1.5 rounded-lg border font-bold"><option value="OUTWARD">Outward DC</option><option value="INWARD">Inward DC</option></select>
+        <select id="dcType" class="px-2.5 py-1.5 rounded-lg border">
+          <option value="JOB_WORK_RETURNABLE">Job Work (Returnable)</option>
+          <option value="APPROVAL_RETURNABLE">Approval / Sample (Returnable)</option>
+          <option value="NON_RETURNABLE">Non-Returnable Dispatch</option>
+          <option value="BRANCH_TRANSFER">Branch Transfer</option>
+        </select>
+        <select id="dcParty" class="col-span-2 px-2.5 py-1.5 rounded-lg border"></select>
+        <input id="dcItemName" placeholder="Material / Item Name *" class="col-span-2 px-2.5 py-1.5 rounded-lg border">
+        <input id="dcQty" type="number" step="0.01" value="1" placeholder="Qty" class="px-2.5 py-1.5 rounded-lg border">
+        <input id="dcRate" type="number" step="0.01" value="0" placeholder="Est Value/Unit" class="px-2.5 py-1.5 rounded-lg border">
+        <input id="dcVeh" placeholder="Vehicle No" class="px-2.5 py-1.5 rounded-lg border uppercase">
+        <input id="dcTrans" placeholder="Transporter" class="px-2.5 py-1.5 rounded-lg border">
+      </div>
+      <button type="button" onclick="saveDc()" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">Create Delivery Challan</button>
+    </div>
+    <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-2">
+      <div class="flex justify-between items-center">
+        <h2 class="text-sm font-extrabold">Delivery Challans (Select &rarr; 1-Click Invoice)</h2>
+        <button type="button" onclick="convertSelectedDcs()" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">Consolidate Selected to Invoice</button>
+      </div>
+      <div id="dcList" class="space-y-2 max-h-[460px] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- 5. PURCHASES (PO -> BILL, EXPENSE, VENDOR CREDIT, BILL OF ENTRY, TDS, GSTR-2B MATCH) -->
+  <div id="tab-purchase" class="erp-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
+    <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-2.5">
+      <h2 class="text-sm font-extrabold">Create PO / Bill / Expense / Vendor Credit</h2>
+      <div class="grid grid-cols-2 gap-2">
+        <select id="pdType" class="px-2.5 py-1.5 rounded-lg border font-bold">
+          <option value="BILL">Vendor Bill</option><option value="PO">Purchase Order (PO)</option>
+          <option value="EXPENSE">Expense</option><option value="VENDOR_CREDIT">Vendor Credit (Debit Note)</option>
+          <option value="BILL_OF_ENTRY">Bill of Entry (Import)</option>
+        </select>
+        <select id="pdParty" class="px-2.5 py-1.5 rounded-lg border"></select>
+        <input id="pdNo" placeholder="Vendor Bill No (optional)" class="px-2.5 py-1.5 rounded-lg border">
+        <input id="pdItemName" placeholder="Item / Expense Desc *" class="px-2.5 py-1.5 rounded-lg border">
+        <input id="pdQty" type="number" step="0.01" value="1" placeholder="Qty" class="px-2.5 py-1.5 rounded-lg border">
+        <input id="pdRate" type="number" step="0.01" placeholder="Rate *" class="px-2.5 py-1.5 rounded-lg border">
+        <input id="pdGst" type="number" step="0.01" value="18" placeholder="GST %" class="px-2.5 py-1.5 rounded-lg border">
+        <input id="pdTds" type="number" step="0.1" placeholder="TDS % (auto if blank)" class="px-2.5 py-1.5 rounded-lg border">
+      </div>
+      <button type="button" onclick="savePurchaseDoc()" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">Save Purchase Doc</button>
+      <div class="pt-3 border-t space-y-1.5">
+        <div class="font-bold">GSTR-2B ITC Reconciliation (JSON)</div>
+        <textarea id="gstr2bJson" rows="2" placeholder='[{"ctin":"33ABCDE1234F1Z5","inum":"BILL-01","val":1180}]' class="w-full p-2 border rounded-lg font-mono"></textarea>
+        <button type="button" onclick="runGstr2b()" class="px-3 py-1 rounded-lg bg-slate-900 text-white font-bold cursor-pointer">Match GSTR-2B</button>
+      </div>
+    </div>
+    <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-2">
+      <h2 class="text-sm font-extrabold">Purchase Orders, Bills, Expenses &amp; Vendor Credits</h2>
+      <div id="purchaseDocsList" class="space-y-2 max-h-[460px] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- 6. ITEMS & BOM (WITH JOB WORK) -->
+  <div id="tab-items" class="erp-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
     <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-3">
-      <h2 class="text-sm font-extrabold">Add Item / Raw Material / Service</h2>
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-        <input id="itName" placeholder="Item Name *" class="col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300">
-        <input id="itSku" placeholder="SKU" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
-        <input id="itHsn" placeholder="HSN/SAC" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
-        <input id="itSale" type="number" step="0.01" placeholder="Sale Price" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
-        <input id="itPurch" type="number" step="0.01" placeholder="Purchase Cost" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
-        <input id="itGst" type="number" step="0.01" value="5" placeholder="GST %" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
-        <input id="itStock" type="number" step="0.01" value="10" placeholder="Opening Stock" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+      <h2 class="text-sm font-extrabold">Unified Items / Services / Raw Materials</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <input id="itName" placeholder="Item Name *" class="col-span-2 px-2.5 py-1.5 rounded-lg border">
+        <input id="itSku" placeholder="SKU" class="px-2.5 py-1.5 rounded-lg border">
+        <input id="itHsn" placeholder="HSN/SAC" class="px-2.5 py-1.5 rounded-lg border">
+        <input id="itSale" type="number" step="0.01" placeholder="Sale Price" class="px-2.5 py-1.5 rounded-lg border">
+        <input id="itPurch" type="number" step="0.01" placeholder="Purchase Cost" class="px-2.5 py-1.5 rounded-lg border">
+        <input id="itGst" type="number" step="0.01" value="5" placeholder="GST %" class="px-2.5 py-1.5 rounded-lg border">
+        <input id="itStock" type="number" step="0.01" value="10" placeholder="Stock" class="px-2.5 py-1.5 rounded-lg border">
         <button type="button" onclick="saveItem()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">Save Item</button>
       </div>
-      <div id="itemsTable" class="space-y-1.5 max-h-80 overflow-y-auto text-xs pt-2"></div>
+      <div id="itemsTable" class="space-y-1.5 max-h-72 overflow-y-auto"></div>
     </div>
-
     <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-3">
-      <h2 class="text-sm font-extrabold">Bill of Materials (BOM) &amp; Production</h2>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-        <select id="bomFin" class="px-2 py-1.5 rounded-lg border border-slate-300"></select>
-        <select id="bomRaw" class="px-2 py-1.5 rounded-lg border border-slate-300"></select>
-        <input id="bomQty" type="number" step="0.01" value="1" placeholder="Qty Req" class="px-2 py-1.5 rounded-lg border border-slate-300">
+      <h2 class="text-sm font-extrabold">BOM &amp; Production (Material + Job Work)</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <select id="bomFin" class="px-2 py-1.5 rounded-lg border"></select>
+        <select id="bomRaw" class="px-2 py-1.5 rounded-lg border"></select>
+        <input id="bomQty" type="number" step="0.01" value="1" placeholder="Qty Req" class="px-2 py-1.5 rounded-lg border">
         <button type="button" onclick="saveBom()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold cursor-pointer">Add BOM</button>
       </div>
-      <div class="flex gap-2 items-center text-xs pt-1 border-t border-slate-100">
-        <select id="prodFin" class="px-2 py-1.5 rounded-lg border border-slate-300"></select>
-        <input id="prodQty" type="number" step="1" value="1" class="w-20 px-2 py-1.5 rounded-lg border border-slate-300">
+      <div class="flex gap-2 items-center pt-1 border-t">
+        <select id="prodFin" class="px-2 py-1.5 rounded-lg border"></select>
+        <input id="prodQty" type="number" step="1" value="1" class="w-20 px-2 py-1.5 rounded-lg border">
         <button type="button" onclick="produceBom()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">Produce Units</button>
       </div>
-      <div id="bomTable" class="space-y-1.5 max-h-72 overflow-y-auto text-xs"></div>
+      <div id="bomTable" class="space-y-1.5 max-h-72 overflow-y-auto"></div>
     </div>
   </div>
 
-  <!-- TAB 3: KHATA -->
-  <div id="tab-khata" class="erp-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
+  <!-- 7. PAYMENTS, KHATA, BANK REC & RECURRING -->
+  <div id="tab-bank" class="erp-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
     <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-3">
-      <h2 class="text-sm font-extrabold">Khata Entry (Customer / Supplier)</h2>
-      <div class="grid grid-cols-2 gap-2 text-xs">
-        <input id="khParty" placeholder="Party Name *" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
-        <input id="khPhone" placeholder="Phone" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
-        <select id="khPType" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
-          <option value="CUSTOMER">Customer</option><option value="SUPPLIER">Supplier</option>
-        </select>
-        <select id="khEType" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
-          <option value="CREDIT_GIVEN">Credit Given (+)</option>
-          <option value="PAYMENT_RECEIVED">Payment Received (-)</option>
-          <option value="PURCHASE_DUE">Purchase Due (+)</option>
-          <option value="PAYMENT_MADE">Payment Made (-)</option>
-        </select>
-        <input id="khAmt" type="number" step="0.01" placeholder="Amount *" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
-        <input id="khNotes" placeholder="Notes / Ref" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
+      <h2 class="text-sm font-extrabold">Payments Received / Made</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <select id="payDir" class="px-2 py-1.5 rounded-lg border"><option value="RECEIVED">Received</option><option value="MADE">Made</option></select>
+        <select id="payParty" class="px-2 py-1.5 rounded-lg border"></select>
+        <input id="payAmt" type="number" step="0.01" placeholder="Amount *" class="px-2 py-1.5 rounded-lg border">
+        <button type="button" onclick="savePayment()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">Record Payment</button>
       </div>
-      <button type="button" onclick="saveKhata()" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer">Save Entry</button>
-      <div id="khataEntries" class="space-y-1.5 max-h-64 overflow-y-auto text-xs pt-2"></div>
+      <div id="paymentsList" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+      <h2 class="text-sm font-extrabold pt-2 border-t">Bank Statement CSV Auto-Match</h2>
+      <textarea id="bankCsv" rows="3" placeholder="date,description,credit,debit&#10;2026-12-15,UPI Sale,525.00,0" class="w-full p-2 font-mono rounded-lg border"></textarea>
+      <button type="button" onclick="uploadBankCsv()" class="px-4 py-1.5 rounded-lg bg-slate-900 text-white font-bold cursor-pointer">Import &amp; Match</button>
+      <div id="bankLines" class="space-y-1 max-h-40 overflow-y-auto"></div>
     </div>
     <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-3">
-      <h2 class="text-sm font-extrabold">Net Party Balances</h2>
-      <div id="khataBalances" class="space-y-1.5 text-xs"></div>
-    </div>
-  </div>
-
-  <!-- TAB 4: PURCHASE & ITC -->
-  <div id="tab-purchase" class="erp-panel hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-3">
-    <h2 class="text-sm font-extrabold">Purchase Bills &amp; Input Tax Credit (ITC)</h2>
-    <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
-      <input id="purVendor" placeholder="Vendor Name *" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
-      <input id="purGstin" placeholder="Vendor GSTIN" class="px-2.5 py-1.5 rounded-lg border border-slate-300 uppercase">
-      <input id="purBillNo" placeholder="Bill No" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
-      <input id="purTaxable" type="number" step="0.01" placeholder="Taxable Amt *" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
-      <input id="purGst" type="number" step="0.01" value="18" placeholder="GST %" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
-      <button type="button" onclick="savePurchase()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">Add Purchase</button>
-    </div>
-    <div id="purchaseList" class="space-y-1.5 text-xs"></div>
-  </div>
-
-  <!-- TAB 5: BANK REC & RECURRING -->
-  <div id="tab-bank" class="erp-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
-    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-3">
-      <h2 class="text-sm font-extrabold">Bank Statement Reconciliation (CSV)</h2>
-      <textarea id="bankCsv" rows="4" placeholder="date,description,credit,debit&#10;2026-12-15,UPI Sale,525.00,0" class="w-full p-2 text-xs font-mono rounded-lg border border-slate-300"></textarea>
-      <button type="button" onclick="uploadBankCsv()" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer">Import &amp; Auto-Match</button>
-      <div id="bankLines" class="space-y-1.5 max-h-64 overflow-y-auto text-xs"></div>
-    </div>
-    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-3">
-      <h2 class="text-sm font-extrabold">Recurring Invoice Rules</h2>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-        <input id="recCust" placeholder="Customer *" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
-        <select id="recFreq" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
-          <option value="MONTHLY">Monthly</option><option value="WEEKLY">Weekly</option><option value="QUARTERLY">Quarterly</option><option value="YEARLY">Yearly</option>
-        </select>
-        <input id="recAmt" type="number" step="0.01" placeholder="Amount" class="px-2.5 py-1.5 rounded-lg border border-slate-300">
-        <button type="button" onclick="saveRecurring()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold cursor-pointer">Add Rule</button>
+      <h2 class="text-sm font-extrabold">Khata &amp; Recurring Invoices</h2>
+      <div class="grid grid-cols-2 gap-2">
+        <input id="khParty" placeholder="Party Name *" class="px-2.5 py-1.5 rounded-lg border">
+        <select id="khEType" class="px-2.5 py-1.5 rounded-lg border"><option value="CREDIT_GIVEN">Credit Given (+)</option><option value="PAYMENT_RECEIVED">Payment Received (-)</option></select>
+        <input id="khAmt" type="number" step="0.01" placeholder="Amount *" class="px-2.5 py-1.5 rounded-lg border">
+        <button type="button" onclick="saveKhata()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">Save Khata</button>
       </div>
-      <div id="recurringList" class="space-y-1.5 text-xs"></div>
+      <div id="khataBalances" class="space-y-1 max-h-40 overflow-y-auto"></div>
+      <div class="grid grid-cols-3 gap-2 pt-2 border-t">
+        <input id="recCust" placeholder="Recurring Customer" class="px-2 py-1.5 rounded-lg border">
+        <input id="recAmt" type="number" step="0.01" placeholder="Amount" class="px-2 py-1.5 rounded-lg border">
+        <button type="button" onclick="saveRecurring()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold cursor-pointer">Add Recurring</button>
+      </div>
+      <div id="recurringList" class="space-y-1 max-h-36 overflow-y-auto"></div>
     </div>
   </div>
 
-  <!-- TAB 6: GST & E-WAY -->
-  <div id="tab-gst" class="erp-panel hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-3">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-sm font-extrabold">Live GSTR-1 &amp; GSTR-3B Summary (with Input ITC)</h2>
-      <div class="flex gap-2">
-        <button type="button" onclick="loadGst()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold cursor-pointer">Refresh</button>
-        <a href="/api/v1/finances/erp/gst/summary/?download=1" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Download JSON</a>
+  <!-- 8. REPORTS, GST & TRANSACTION LOCKING -->
+  <div id="tab-reports" class="erp-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-2">
+      <div class="flex justify-between items-center">
+        <h2 class="text-sm font-extrabold">Ageing, P&amp;L, MSME 45-Day Alerts &amp; TDS</h2>
+        <button type="button" onclick="loadReports();loadGst();" class="text-indigo-600 font-bold cursor-pointer">Refresh</button>
+      </div>
+      <pre id="reportsBox" class="p-3 rounded-xl bg-slate-950 text-sky-300 overflow-x-auto max-h-64"></pre>
+      <div class="pt-2 border-t flex justify-between items-center">
+        <span class="font-bold">Transaction Locking (Period Freeze)</span>
+        <div class="flex gap-1.5">
+          <select id="lkMod" class="px-2 py-1 border rounded"><option value="ALL">ALL</option><option value="SALES">SALES</option><option value="PURCHASES">PURCHASES</option></select>
+          <input id="lkDate" type="date" class="px-2 py-1 border rounded">
+          <button type="button" onclick="saveLock()" class="px-3 py-1 rounded bg-rose-600 text-white font-bold cursor-pointer">Lock</button>
+        </div>
       </div>
     </div>
-    <pre id="gstJsonBox" class="p-3 rounded-xl bg-slate-950 text-emerald-300 text-xs overflow-x-auto"></pre>
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-2">
+      <div class="flex justify-between items-center">
+        <h2 class="text-sm font-extrabold">GSTR-1 &amp; GSTR-3B Summary</h2>
+        <a href="/api/v1/finances/erp/gst/summary/?download=1" class="px-3 py-1 rounded-lg bg-indigo-600 text-white font-bold">Download JSON</a>
+      </div>
+      <pre id="gstJsonBox" class="p-3 rounded-xl bg-slate-950 text-emerald-300 overflow-x-auto max-h-72"></pre>
+    </div>
   </div>
 
-  <!-- TAB 7: BUSINESS & PLAN -->
-  <div id="tab-biz" class="erp-panel hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-3">
+  <!-- 9. BUSINESS & TIER SETTINGS -->
+  <div id="tab-biz" class="erp-panel hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-3 text-xs">
     <h2 class="text-sm font-extrabold">Business Profile, Tax Regime &amp; Brovex Tier</h2>
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-      <div><label class="font-bold">Business Name</label><input id="bizName" value="{{ profile.business_name }}" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-300"></div>
-      <div><label class="font-bold">GSTIN</label><input id="bizGstin" value="{{ profile.gstin }}" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-300 uppercase"></div>
-      <div><label class="font-bold">State Code</label><input id="bizState" value="{{ profile.state_code }}" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-300"></div>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div><label class="font-bold">Business Name</label><input id="bizName" value="{{ profile.business_name }}" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border"></div>
+      <div><label class="font-bold">GSTIN</label><input id="bizGstin" value="{{ profile.gstin }}" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border uppercase"></div>
+      <div><label class="font-bold">State Code</label><input id="bizState" value="{{ profile.state_code }}" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border"></div>
       <div><label class="font-bold">Tax Regime</label>
-        <select id="bizRegime" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-300">
+        <select id="bizRegime" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border">
           <option value="REGULAR" {% if profile.tax_regime == 'REGULAR' %}selected{% endif %}>Regular GST</option>
           <option value="COMPOSITION" {% if profile.tax_regime == 'COMPOSITION' %}selected{% endif %}>Composition Scheme</option>
-          <option value="NON_GST" {% if profile.tax_regime == 'NON_GST' %}selected{% endif %}>Unregistered / Non-GST (0% Tax)</option>
+          <option value="NON_GST" {% if profile.tax_regime == 'NON_GST' %}selected{% endif %}>Unregistered / Non-GST (0%)</option>
         </select>
       </div>
-      <div><label class="font-bold">Annual Turnover (&#8377;)</label><input id="bizTurnover" type="number" value="{{ profile.annual_turnover_inr }}" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-300"></div>
-      <div><label class="font-bold">UPI ID</label><input id="bizUpi" value="{{ profile.upi_id }}" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-300"></div>
+      <div><label class="font-bold">Annual Turnover (&#8377;)</label><input id="bizTurnover" type="number" value="{{ profile.annual_turnover_inr }}" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border"></div>
+      <div><label class="font-bold">UPI ID</label><input id="bizUpi" value="{{ profile.upi_id }}" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border"></div>
     </div>
-    <button type="button" onclick="saveBizProfile()" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer">Save Business Settings</button>
-    <div class="p-3 rounded-xl bg-indigo-50 text-indigo-950 text-xs space-y-1">
-      <div><b>Brovex ERP Base (80%):</b> FREE up to &#8377;1.5 Cr annual turnover (includes POS Counter, BOM, Khata, Bank Rec, Recurring, Purchase ITC, Full GST).</div>
-      <div><b>Paid Version (&gt; &#8377;1.5 Cr):</b> Enables NIC E-Invoicing (IRN + QR). <b>Brovex Prime:</b> &#8377;1/day per Add-On (&#8377;365/yr + 18% GST = &#8377;430.70/yr).</div>
-    </div>
+    <button type="button" onclick="saveBizProfile()" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">Save Business Settings</button>
   </div>
 </div>
 
@@ -228,166 +298,196 @@
 const CSRF = "{{ csrf_token }}";
 const REGIME = "{{ profile.tax_regime }}";
 let posCart = [{item_id: null, name: "Sample Item", qty: 1, price: 100, gst_rate: 5}];
-let cachedItems = [];
-
-function apiHeaders() { return {"Content-Type": "application/json", "X-CSRFToken": CSRF}; }
+let cachedItems = [], cachedParties = [];
+function hdrs() { return {"Content-Type": "application/json", "X-CSRFToken": CSRF}; }
 
 function showErpTab(name, btn) {
   document.querySelectorAll(".erp-panel").forEach(p => p.classList.add("hidden"));
   document.getElementById("tab-" + name).classList.remove("hidden");
-  document.querySelectorAll(".erp-tab").forEach(b => b.className = "erp-tab px-3 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer");
-  if (btn) btn.className = "erp-tab px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer";
+  document.querySelectorAll(".erp-tab").forEach(b => b.className = "erp-tab px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer");
+  if (btn) btn.className = "erp-tab px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer";
+  if (name === "parties" || name === "sales" || name === "dc" || name === "purchase" || name === "bank") loadParties();
+  if (name === "sales") loadSalesDocs();
+  if (name === "dc") loadDcs();
+  if (name === "purchase") loadPurchaseDocs();
   if (name === "items") { loadItems(); loadBom(); }
-  if (name === "khata") loadKhata();
-  if (name === "purchase") loadPurchases();
-  if (name === "bank") { loadBank(); loadRecurring(); }
-  if (name === "gst") loadGst();
+  if (name === "bank") { loadPayments(); loadBank(); loadKhata(); loadRecurring(); }
+  if (name === "reports") { loadReports(); loadGst(); }
 }
 
-function addBlankPosRow() {
-  posCart.push({item_id: null, name: "", qty: 1, price: 0, gst_rate: 5});
-  renderPosCart();
-}
-function addItemToCart(it) {
-  posCart.push({item_id: it.id, name: it.name, qty: 1, price: it.sale_price, gst_rate: it.gst_rate});
-  renderPosCart();
-}
+function addBlankPosRow() { posCart.push({item_id: null, name: "", qty: 1, price: 0, gst_rate: 5}); renderPosCart(); }
+function addItemToCart(it) { posCart.push({item_id: it.id, name: it.name, qty: 1, price: it.sale_price, gst_rate: it.gst_rate}); renderPosCart(); }
 function renderPosCart() {
-  const tb = document.getElementById("posCartBody");
   let gross = 0;
-  tb.innerHTML = posCart.map((r, i) => {
+  document.getElementById("posCartBody").innerHTML = posCart.map((r, i) => {
     const rate = (REGIME === "NON_GST" || REGIME === "COMPOSITION") ? 0 : Number(r.gst_rate || 0);
     const line = Number(r.qty || 0) * Number(r.price || 0) * (1 + rate / 100);
     gross += line;
-    return `<tr class="border-b border-slate-100">
-      <td class="py-1"><input value="${r.name}" onchange="posCart[${i}].name=this.value" class="w-full px-1.5 py-1 border rounded"></td>
-      <td class="py-1"><input type="number" step="0.01" value="${r.qty}" onchange="posCart[${i}].qty=Number(this.value);renderPosCart()" class="w-14 px-1.5 py-1 border rounded"></td>
-      <td class="py-1"><input type="number" step="0.01" value="${r.price}" onchange="posCart[${i}].price=Number(this.value);renderPosCart()" class="w-20 px-1.5 py-1 border rounded"></td>
-      <td class="py-1"><input type="number" step="0.01" value="${rate}" onchange="posCart[${i}].gst_rate=Number(this.value);renderPosCart()" class="w-14 px-1.5 py-1 border rounded"></td>
-      <td class="py-1 text-right font-bold">&#8377;${line.toFixed(2)}</td>
-      <td class="py-1 text-right"><button type="button" onclick="posCart.splice(${i},1);renderPosCart()" class="text-rose-600 font-bold cursor-pointer">&times;</button></td>
-    </tr>`;
+    return `<tr class="border-b"><td class="py-1"><input value="${r.name}" onchange="posCart[${i}].name=this.value" class="w-full px-1.5 py-1 border rounded"></td>
+      <td><input type="number" step="0.01" value="${r.qty}" onchange="posCart[${i}].qty=Number(this.value);renderPosCart()" class="w-14 px-1 py-1 border rounded"></td>
+      <td><input type="number" step="0.01" value="${r.price}" onchange="posCart[${i}].price=Number(this.value);renderPosCart()" class="w-20 px-1 py-1 border rounded"></td>
+      <td><input type="number" step="0.01" value="${rate}" onchange="posCart[${i}].gst_rate=Number(this.value);renderPosCart()" class="w-14 px-1 py-1 border rounded"></td>
+      <td class="text-right font-bold">&#8377;${line.toFixed(2)}</td>
+      <td class="text-right"><button type="button" onclick="posCart.splice(${i},1);renderPosCart()" class="text-rose-600 font-bold cursor-pointer">&times;</button></td></tr>`;
   }).join("");
   const upiDisc = (document.getElementById("posPayMode").value === "UPI" && document.getElementById("posUpiDisc").checked) ? gross * 0.01 : 0;
   document.getElementById("posGrandTotal").textContent = "₹" + Math.max(0, gross - upiDisc).toFixed(2);
 }
-
 async function submitPosBill(status) {
-  const res = await fetch("/api/v1/finances/erp/pos/bills/", {
-    method: "POST", headers: apiHeaders(),
-    body: JSON.stringify({
-      status,
-      items: posCart.filter(x => x.name && x.qty > 0),
-      customer_name: document.getElementById("posCustName").value,
-      customer_phone: document.getElementById("posCustPhone").value,
-      customer_gstin: document.getElementById("posCustGstin").value,
-      payment_mode: document.getElementById("posPayMode").value,
-      apply_upi_discount: document.getElementById("posUpiDisc").checked,
-    })
-  });
-  const data = await res.json();
-  if (data.ok) {
-    loadPosBills();
-    if (status === "POSTED" && data.print_url) window.open(data.print_url, "_blank");
-  } else alert(data.error || "Error saving bill");
+  const res = await fetch("/api/v1/finances/erp/pos/bills/", {method: "POST", headers: hdrs(), body: JSON.stringify({status, items: posCart.filter(x => x.name && x.qty > 0), customer_name: document.getElementById("posCustName").value, customer_phone: document.getElementById("posCustPhone").value, customer_gstin: document.getElementById("posCustGstin").value, payment_mode: document.getElementById("posPayMode").value, apply_upi_discount: document.getElementById("posUpiDisc").checked})});
+  const d = await res.json();
+  if (d.ok) { loadPosBills(); if (status === "POSTED" && d.print_url) window.open(d.print_url, "_blank"); } else alert(d.error || "Error");
+}
+async function loadPosBills() {
+  const d = await (await fetch("/api/v1/finances/erp/pos/bills/")).json();
+  document.getElementById("posBillsList").innerHTML = (d.bills || []).map(b => `<div class="p-2 rounded-xl border flex justify-between"><div><b>${b.bill_number}</b> &middot; ${b.customer_name}<div class="text-slate-500">${b.created_at} &middot; ${b.payment_mode}</div></div><div class="text-right"><div class="font-black text-indigo-700">&#8377;${b.grand_total.toFixed(2)}</div><a href="/api/v1/finances/erp/pos/${b.id}/print/" target="_blank" class="underline text-indigo-600">Print 80mm</a></div></div>`).join("") || "<p class='text-slate-400'>No bills yet.</p>";
 }
 
-async function loadPosBills() {
-  const res = await fetch("/api/v1/finances/erp/pos/bills/");
-  const d = await res.json();
-  document.getElementById("posBillsList").innerHTML = (d.bills || []).map(b => `
-    <div class="p-2.5 rounded-xl border border-slate-200 flex items-center justify-between">
-      <div>
-        <div class="font-bold">${b.bill_number} &middot; ${b.customer_name}</div>
-        <div class="text-slate-500">${b.created_at} &middot; ${b.payment_mode} &middot; ${b.status}</div>
-      </div>
-      <div class="text-right">
-        <div class="font-black text-indigo-700">&#8377;${b.grand_total.toFixed(2)}</div>
-        <a href="/api/v1/finances/erp/pos/${b.id}/print/" target="_blank" class="text-[11px] text-indigo-600 font-bold underline">Print 80mm</a>
-      </div>
-    </div>`).join("") || "<p class='text-slate-400'>No bills yet.</p>";
+async function loadParties() {
+  const d = await (await fetch("/api/v1/finances/erp/parties/")).json();
+  cachedParties = d.parties || [];
+  const opts = '<option value="">-- Select Unified Party --</option>' + cachedParties.map(p => `<option value="${p.id}">${p.name} (${p.party_role})</option>`).join("");
+  ["sdParty", "dcParty", "pdParty", "payParty"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = opts; });
+  const pl = document.getElementById("partiesList");
+  if (pl) pl.innerHTML = cachedParties.map(p => `<div class="p-2.5 rounded-xl border flex flex-wrap justify-between items-center gap-2"><div><b>${p.name}</b> <span class="px-1.5 py-0.5 bg-slate-100 rounded">${p.party_role}</span> ${p.is_msme ? '<span class="px-1.5 py-0.5 bg-amber-100 text-amber-800 rounded font-bold">MSME</span>' : ''}<div class="text-slate-500">${p.gstin || 'Unregistered'} &middot; Rec: &#8377;${p.receivable} | Pay: &#8377;${p.payable}</div></div>${(p.receivable > 0 && p.payable > 0) ? `<button type="button" onclick="netParty(${p.id}, ${Math.min(p.receivable, p.payable)})" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-bold cursor-pointer">1-Click Netting &#8377;${Math.min(p.receivable, p.payable)}</button>` : ''}</div>`).join("") || "<p class='text-slate-400'>No parties yet.</p>";
+}
+async function saveParty() {
+  await fetch("/api/v1/finances/erp/parties/", {method: "POST", headers: hdrs(), body: JSON.stringify({name: document.getElementById("pName").value, party_role: document.getElementById("pRole").value, phone: document.getElementById("pPhone").value, gstin: document.getElementById("pGstin").value, place_of_supply: document.getElementById("pPos").value, tds_section: document.getElementById("pTdsSec").value, tds_rate: document.getElementById("pTdsRate").value, is_msme: document.getElementById("pMsme").checked, udyam_number: document.getElementById("pUdyam").value})});
+  loadParties();
+}
+async function netParty(party_id, amount) {
+  await fetch("/api/v1/finances/erp/parties/", {method: "POST", headers: hdrs(), body: JSON.stringify({action: "netting", party_id, amount})});
+  loadParties();
+}
+
+async function loadSalesDocs() {
+  const d = await (await fetch("/api/v1/finances/erp/sales-docs/")).json();
+  document.getElementById("salesDocsList").innerHTML = (d.docs || []).map(x => `<div class="p-2.5 rounded-xl border flex flex-wrap justify-between items-center gap-2"><div><b>${x.doc_number}</b> (${x.doc_type}) &middot; ${x.party_name}<div class="text-slate-500">${x.doc_date} &middot; Bal: &#8377;${x.balance} &middot; ${x.status}</div></div><div class="flex gap-1.5 items-center"><span class="font-black">&#8377;${x.grand_total}</span><a href="${x.print_url}" target="_blank" class="px-2 py-1 rounded border font-bold">PDF/Print</a>${x.doc_type === 'QUOTE' ? `<button type="button" onclick="convertSalesDoc(${x.id}, 'INVOICE')" class="px-2 py-1 rounded bg-indigo-600 text-white font-bold cursor-pointer">Convert Invoice</button>` : ''}</div></div>`).join("") || "<p class='text-slate-400'>No sales documents yet.</p>";
+}
+async function saveSalesDoc() {
+  const r = await (await fetch("/api/v1/finances/erp/sales-docs/", {method: "POST", headers: hdrs(), body: JSON.stringify({doc_type: document.getElementById("sdType").value, party_id: document.getElementById("sdParty").value || null, items: [{name: document.getElementById("sdItemName").value, hsn: document.getElementById("sdHsn").value, qty: document.getElementById("sdQty").value, rate: document.getElementById("sdRate").value, gst_rate: document.getElementById("sdGst").value}]})})).json();
+  if (!r.ok) alert(r.error || "Error"); else loadSalesDocs();
+}
+async function convertSalesDoc(id, target_type) {
+  await fetch("/api/v1/finances/erp/sales-docs/", {method: "POST", headers: hdrs(), body: JSON.stringify({action: "convert", id, target_type})});
+  loadSalesDocs();
+}
+
+async function loadDcs() {
+  const d = await (await fetch("/api/v1/finances/erp/challans/")).json();
+  document.getElementById("dcList").innerHTML = (d.challans || []).map(c => `<div class="p-2.5 rounded-xl border flex flex-wrap justify-between items-center gap-2"><label class="flex items-center gap-2"><input type="checkbox" class="dc-chk" value="${c.id}"><span><b>${c.dc_number}</b> (${c.dc_direction} &middot; ${c.dc_type}) &middot; ${c.party_name}<div class="text-slate-500">${c.dc_date} &middot; Val: &#8377;${c.total_value} &middot; ${c.status}</div></span></label><div class="flex gap-1.5">${c.status === 'OPEN' ? `<button type="button" onclick="markDcReturned(${c.id})" class="px-2 py-1 rounded bg-slate-800 text-white font-bold cursor-pointer">Mark Returned</button>` : ''}</div></div>`).join("") || "<p class='text-slate-400'>No challans yet.</p>";
+}
+async function saveDc() {
+  await fetch("/api/v1/finances/erp/challans/", {method: "POST", headers: hdrs(), body: JSON.stringify({dc_direction: document.getElementById("dcDir").value, dc_type: document.getElementById("dcType").value, party_id: document.getElementById("dcParty").value || null, vehicle_no: document.getElementById("dcVeh").value, transporter: document.getElementById("dcTrans").value, items: [{name: document.getElementById("dcItemName").value, qty: document.getElementById("dcQty").value, rate: document.getElementById("dcRate").value}]})});
+  loadDcs();
+}
+async function markDcReturned(id) {
+  await fetch("/api/v1/finances/erp/challans/", {method: "POST", headers: hdrs(), body: JSON.stringify({action: "mark_returned", id})});
+  loadDcs();
+}
+async function convertSelectedDcs() {
+  const ids = Array.from(document.querySelectorAll(".dc-chk:checked")).map(x => Number(x.value));
+  const r = await (await fetch("/api/v1/finances/erp/challans/", {method: "POST", headers: hdrs(), body: JSON.stringify({action: "convert_to_invoice", challan_ids: ids})})).json();
+  if (!r.ok) alert(r.error || "Select DCs"); else { loadDcs(); alert("Created " + r.doc_number); }
+}
+
+async function loadPurchaseDocs() {
+  const d = await (await fetch("/api/v1/finances/erp/purchase-docs/")).json();
+  document.getElementById("purchaseDocsList").innerHTML = (d.docs || []).map(x => `<div class="p-2.5 rounded-xl border flex flex-wrap justify-between items-center gap-2"><div><b>${x.doc_number}</b> (${x.doc_type}) &middot; ${x.party_name} ${x.msme_overdue ? '<span class="px-1.5 py-0.5 bg-rose-100 text-rose-700 rounded font-bold">MSME 45d+</span>' : ''}<div class="text-slate-500">${x.doc_date} &middot; 2B: <b>${x.gstr2b_status}</b> &middot; TDS: &#8377;${x.tds_amount} &middot; ${x.status}</div></div><div class="flex gap-1.5 items-center"><span class="font-black">&#8377;${x.grand_total}</span>${x.doc_type === 'PO' && x.status === 'OPEN' ? `<button type="button" onclick="poToBill(${x.id})" class="px-2 py-1 rounded bg-indigo-600 text-white font-bold cursor-pointer">Convert Bill</button>` : ''}</div></div>`).join("") || "<p class='text-slate-400'>No purchase docs yet.</p>";
+}
+async function savePurchaseDoc() {
+  const tdsVal = document.getElementById("pdTds").value;
+  const r = await (await fetch("/api/v1/finances/erp/purchase-docs/", {method: "POST", headers: hdrs(), body: JSON.stringify({doc_type: document.getElementById("pdType").value, party_id: document.getElementById("pdParty").value || null, doc_number: document.getElementById("pdNo").value, tds_rate: tdsVal === "" ? null : Number(tdsVal), items: [{name: document.getElementById("pdItemName").value, qty: document.getElementById("pdQty").value, rate: document.getElementById("pdRate").value, gst_rate: document.getElementById("pdGst").value}]})})).json();
+  if (!r.ok) alert(r.error || "Error"); else loadPurchaseDocs();
+}
+async function poToBill(id) {
+  await fetch("/api/v1/finances/erp/purchase-docs/", {method: "POST", headers: hdrs(), body: JSON.stringify({action: "convert_po_to_bill", id})});
+  loadPurchaseDocs();
+}
+async function runGstr2b() {
+  try {
+    const rows = JSON.parse(document.getElementById("gstr2bJson").value || "[]");
+    const r = await (await fetch("/api/v1/finances/erp/purchase-docs/", {method: "POST", headers: hdrs(), body: JSON.stringify({action: "gstr2b_reconcile", gstr2b_rows: rows})})).json();
+    alert(`Matched: ${r.matched}, Mismatch: ${r.mismatch}`);
+    loadPurchaseDocs();
+  } catch (e) { alert("Invalid JSON array"); }
 }
 
 async function loadItems() {
   const q = (document.getElementById("posItemSearch")?.value || "").trim();
-  const res = await fetch("/api/v1/finances/erp/items/?q=" + encodeURIComponent(q));
-  const d = await res.json();
+  const d = await (await fetch("/api/v1/finances/erp/items/?q=" + encodeURIComponent(q))).json();
   cachedItems = d.items || [];
-  document.getElementById("posQuickItems").innerHTML = cachedItems.slice(0, 8).map(it =>
-    `<button type="button" onclick='addItemToCart(${JSON.stringify(it)})' class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 text-xs font-bold border border-indigo-200 cursor-pointer">+ ${it.name} (&#8377;${it.sale_price})</button>`
-  ).join("");
+  document.getElementById("posQuickItems").innerHTML = cachedItems.slice(0, 8).map(it => `<button type="button" onclick='addItemToCart(${JSON.stringify(it)})' class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 font-bold border border-indigo-200 cursor-pointer">+ ${it.name} (&#8377;${it.sale_price})</button>`).join("");
   const tbl = document.getElementById("itemsTable");
   if (tbl) tbl.innerHTML = cachedItems.map(it => `<div class="p-2 rounded-lg border flex justify-between"><span><b>${it.name}</b> (${it.sku || "No SKU"})</span><span>&#8377;${it.sale_price} &middot; Stock: ${it.stock_qty}</span></div>`).join("");
-  const opts = cachedItems.map(it => `<option value="${it.id}">${it.name} (Stock: ${it.stock_qty})</option>`).join("");
+  const opts = cachedItems.map(it => `<option value="${it.id}">${it.name} (${it.stock_qty})</option>`).join("");
   ["bomFin", "bomRaw", "prodFin"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = opts; });
 }
-
 async function saveItem() {
-  await fetch("/api/v1/finances/erp/items/", {
-    method: "POST", headers: apiHeaders(),
-    body: JSON.stringify({
-      name: document.getElementById("itName").value, sku: document.getElementById("itSku").value,
-      hsn_sac: document.getElementById("itHsn").value, sale_price: document.getElementById("itSale").value || 0,
-      purchase_price: document.getElementById("itPurch").value || 0, gst_rate: document.getElementById("itGst").value || 5,
-      stock_qty: document.getElementById("itStock").value || 0,
-    })
-  });
+  await fetch("/api/v1/finances/erp/items/", {method: "POST", headers: hdrs(), body: JSON.stringify({name: document.getElementById("itName").value, sku: document.getElementById("itSku").value, hsn_sac: document.getElementById("itHsn").value, sale_price: document.getElementById("itSale").value || 0, purchase_price: document.getElementById("itPurch").value || 0, gst_rate: document.getElementById("itGst").value || 5, stock_qty: document.getElementById("itStock").value || 0})});
   loadItems();
 }
 async function loadBom() {
-  const res = await fetch("/api/v1/finances/erp/bom/"); const d = await res.json();
+  const d = await (await fetch("/api/v1/finances/erp/bom/")).json();
   document.getElementById("bomTable").innerHTML = (d.boms || []).map(b => `<div class="p-2 rounded-lg border flex justify-between"><span>${b.finished_name} &larr; ${b.qty_required}x ${b.raw_name}</span><span>Est: &#8377;${b.est_cost}</span></div>`).join("");
 }
 async function saveBom() {
-  await fetch("/api/v1/finances/erp/bom/", {method: "POST", headers: apiHeaders(), body: JSON.stringify({finished_item_id: document.getElementById("bomFin").value, raw_item_id: document.getElementById("bomRaw").value, qty_required: document.getElementById("bomQty").value})});
+  await fetch("/api/v1/finances/erp/bom/", {method: "POST", headers: hdrs(), body: JSON.stringify({finished_item_id: document.getElementById("bomFin").value, raw_item_id: document.getElementById("bomRaw").value, qty_required: document.getElementById("bomQty").value})});
   loadBom();
 }
 async function produceBom() {
-  const res = await fetch("/api/v1/finances/erp/bom/", {method: "POST", headers: apiHeaders(), body: JSON.stringify({action: "produce", finished_item_id: document.getElementById("prodFin").value, qty: document.getElementById("prodQty").value})});
-  const d = await res.json();
-  if (!d.ok) alert(d.error || "Production failed");
-  loadItems(); loadBom();
+  const d = await (await fetch("/api/v1/finances/erp/bom/", {method: "POST", headers: hdrs(), body: JSON.stringify({action: "produce", finished_item_id: document.getElementById("prodFin").value, qty: document.getElementById("prodQty").value})})).json();
+  if (!d.ok) alert(d.error || "Failed"); loadItems(); loadBom();
 }
-async function loadKhata() {
-  const res = await fetch("/api/v1/finances/erp/khata/"); const d = await res.json();
-  document.getElementById("khataEntries").innerHTML = (d.entries || []).map(e => `<div class="p-2 rounded-lg border flex justify-between"><span><b>${e.party_name}</b> (${e.entry_type})</span><span>&#8377;${e.amount.toFixed(2)}</span></div>`).join("");
-  document.getElementById("khataBalances").innerHTML = (d.balances || []).map(b => `<div class="p-2 rounded-lg border flex justify-between"><span><b>${b.party_name}</b> (${b.party_type})</span><span class="font-bold">&#8377;${b.balance.toFixed(2)}</span></div>`).join("");
+
+async function loadPayments() {
+  const d = await (await fetch("/api/v1/finances/erp/payments/")).json();
+  document.getElementById("paymentsList").innerHTML = (d.payments || []).map(r => `<div class="p-1.5 rounded border flex justify-between"><span><b>${r.party_name}</b> (${r.payment_direction})</span><span>&#8377;${r.amount}</span></div>`).join("");
 }
-async function saveKhata() {
-  await fetch("/api/v1/finances/erp/khata/", {method: "POST", headers: apiHeaders(), body: JSON.stringify({party_name: document.getElementById("khParty").value, party_phone: document.getElementById("khPhone").value, party_type: document.getElementById("khPType").value, entry_type: document.getElementById("khEType").value, amount: document.getElementById("khAmt").value, notes: document.getElementById("khNotes").value})});
-  loadKhata();
-}
-async function loadPurchases() {
-  const res = await fetch("/api/v1/finances/erp/purchases/"); const d = await res.json();
-  document.getElementById("purchaseList").innerHTML = (d.purchases || []).map(p => `<div class="p-2 rounded-lg border flex justify-between"><span><b>${p.vendor_name}</b> (${p.bill_number})</span><span>Total: &#8377;${p.total_amount.toFixed(2)} (ITC: ${p.itc_eligible ? "Yes" : "No"})</span></div>`).join("");
-}
-async function savePurchase() {
-  await fetch("/api/v1/finances/erp/purchases/", {method: "POST", headers: apiHeaders(), body: JSON.stringify({vendor_name: document.getElementById("purVendor").value, vendor_gstin: document.getElementById("purGstin").value, bill_number: document.getElementById("purBillNo").value, taxable_amount: document.getElementById("purTaxable").value, gst_rate: document.getElementById("purGst").value})});
-  loadPurchases();
+async function savePayment() {
+  await fetch("/api/v1/finances/erp/payments/", {method: "POST", headers: hdrs(), body: JSON.stringify({payment_direction: document.getElementById("payDir").value, party_id: document.getElementById("payParty").value || null, amount: document.getElementById("payAmt").value})});
+  loadPayments();
 }
 async function loadBank() {
-  const res = await fetch("/api/v1/finances/erp/bank-rec/"); const d = await res.json();
-  document.getElementById("bankLines").innerHTML = (d.lines || []).map(l => `<div class="p-2 rounded-lg border flex justify-between"><span>${l.description}</span><span>Cr: &#8377;${l.credit_amount} &middot; <b>${l.match_status}</b> ${l.matched_bill}</span></div>`).join("");
+  const d = await (await fetch("/api/v1/finances/erp/bank-rec/")).json();
+  document.getElementById("bankLines").innerHTML = (d.lines || []).map(l => `<div class="p-1.5 rounded border flex justify-between"><span>${l.description}</span><span>Cr: &#8377;${l.credit_amount} &middot; <b>${l.match_status}</b></span></div>`).join("");
 }
 async function uploadBankCsv() {
-  await fetch("/api/v1/finances/erp/bank-rec/", {method: "POST", headers: apiHeaders(), body: JSON.stringify({csv_text: document.getElementById("bankCsv").value})});
+  await fetch("/api/v1/finances/erp/bank-rec/", {method: "POST", headers: hdrs(), body: JSON.stringify({csv_text: document.getElementById("bankCsv").value})});
   loadBank();
 }
+async function loadKhata() {
+  const d = await (await fetch("/api/v1/finances/erp/khata/")).json();
+  document.getElementById("khataBalances").innerHTML = (d.balances || []).map(b => `<div class="p-1.5 rounded border flex justify-between"><span><b>${b.party_name}</b></span><span>&#8377;${b.balance.toFixed(2)}</span></div>`).join("");
+}
+async function saveKhata() {
+  await fetch("/api/v1/finances/erp/khata/", {method: "POST", headers: hdrs(), body: JSON.stringify({party_name: document.getElementById("khParty").value, entry_type: document.getElementById("khEType").value, amount: document.getElementById("khAmt").value})});
+  loadKhata();
+}
 async function loadRecurring() {
-  const res = await fetch("/api/v1/finances/erp/recurring/"); const d = await res.json();
-  document.getElementById("recurringList").innerHTML = (d.rules || []).map(r => `<div class="p-2 rounded-lg border flex justify-between"><span><b>${r.customer_name}</b> (${r.frequency})</span><span>&#8377;${r.amount.toFixed(2)}</span></div>`).join("");
+  const d = await (await fetch("/api/v1/finances/erp/recurring/")).json();
+  document.getElementById("recurringList").innerHTML = (d.rules || []).map(r => `<div class="p-1.5 rounded border flex justify-between"><span><b>${r.customer_name}</b> (${r.frequency})</span><span>&#8377;${r.amount.toFixed(2)}</span></div>`).join("");
 }
 async function saveRecurring() {
-  await fetch("/api/v1/finances/erp/recurring/", {method: "POST", headers: apiHeaders(), body: JSON.stringify({customer_name: document.getElementById("recCust").value, frequency: document.getElementById("recFreq").value, amount: document.getElementById("recAmt").value})});
+  await fetch("/api/v1/finances/erp/recurring/", {method: "POST", headers: hdrs(), body: JSON.stringify({customer_name: document.getElementById("recCust").value, amount: document.getElementById("recAmt").value})});
   loadRecurring();
 }
+
+async function loadReports() {
+  const d = await (await fetch("/api/v1/finances/erp/reports/")).json();
+  document.getElementById("reportsBox").textContent = JSON.stringify(d, null, 2);
+}
 async function loadGst() {
-  const res = await fetch("/api/v1/finances/erp/gst/summary/"); const d = await res.json();
+  const d = await (await fetch("/api/v1/finances/erp/gst/summary/")).json();
   document.getElementById("gstJsonBox").textContent = JSON.stringify(d, null, 2);
 }
+async function saveLock() {
+  await fetch("/api/v1/finances/erp/locks/", {method: "POST", headers: hdrs(), body: JSON.stringify({module_name: document.getElementById("lkMod").value, lock_date: document.getElementById("lkDate").value})});
+  alert("Transactions locked!");
+}
 async function saveBizProfile() {
-  const res = await fetch("/api/v1/finances/erp/profile/", {method: "POST", headers: apiHeaders(), body: JSON.stringify({business_name: document.getElementById("bizName").value, gstin: document.getElementById("bizGstin").value, state_code: document.getElementById("bizState").value, tax_regime: document.getElementById("bizRegime").value, annual_turnover_inr: document.getElementById("bizTurnover").value, upi_id: document.getElementById("bizUpi").value})});
-  if ((await res.json()).ok) location.reload();
+  const r = await (await fetch("/api/v1/finances/erp/profile/", {method: "POST", headers: hdrs(), body: JSON.stringify({business_name: document.getElementById("bizName").value, gstin: document.getElementById("bizGstin").value, state_code: document.getElementById("bizState").value, tax_regime: document.getElementById("bizRegime").value, annual_turnover_inr: document.getElementById("bizTurnover").value, upi_id: document.getElementById("bizUpi").value})})).json();
+  if (r.ok) location.reload();
 }
 
 renderPosCart();

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ doc.doc_number }} - {{ doc.get_doc_type_display }}</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 800px; margin: 20px auto; color: #111; font-size: 13px; }
+  .hdr { display: flex; justify-content: space-between; border-bottom: 2px solid #1e293b; padding-bottom: 12px; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+  th { background: #f1f5f9; }
+  .right { text-align: right; }
+  @media print { .no-print { display: none; } }
+</style>
+</head>
+<body>
+  <div class="hdr">
+    <div>
+      <h2 style="margin:0;">{{ profile.business_name }}</h2>
+      {% if profile.gstin %}<div>GSTIN: {{ profile.gstin }}</div>{% endif %}
+      <div>State Code: {{ profile.state_code }}</div>
+    </div>
+    <div class="right">
+      <h2 style="margin:0;color:#4338ca;">{{ doc.get_doc_type_display|upper }}</h2>
+      <div><b>No:</b> {{ doc.doc_number }}</div>
+      <div><b>Date:</b> {{ doc.doc_date }}</div>
+      <div><b>Status:</b> {{ doc.status }}</div>
+    </div>
+  </div>
+  <div><b>Bill To:</b> {{ doc.party_name }} {% if doc.party_gstin %}(GSTIN: {{ doc.party_gstin }}){% endif %}</div>
+  <table>
+    <thead><tr><th>Item</th><th>HSN</th><th class="right">Qty</th><th class="right">Rate</th><th class="right">GST%</th><th class="right">Total</th></tr></thead>
+    <tbody>
+      {% for it in doc.items_json %}
+      <tr>
+        <td>{{ it.name }}</td><td>{{ it.hsn }}</td>
+        <td class="right">{{ it.qty }}</td><td class="right">{{ it.rate|floatformat:2 }}</td>
+        <td class="right">{{ it.gst_rate }}%</td><td class="right">{{ it.total|floatformat:2 }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="right" style="margin-top:16px;">
+    <div>Subtotal: Rs. {{ doc.subtotal|floatformat:2 }}</div>
+    {% if doc.cgst_total %}<div>CGST: Rs. {{ doc.cgst_total|floatformat:2 }}</div>{% endif %}
+    {% if doc.sgst_total %}<div>SGST: Rs. {{ doc.sgst_total|floatformat:2 }}</div>{% endif %}
+    {% if doc.igst_total %}<div>IGST: Rs. {{ doc.igst_total|floatformat:2 }}</div>{% endif %}
+    <h3 style="margin:6px 0;">Grand Total: Rs. {{ doc.grand_total|floatformat:2 }}</h3>
+  </div>
+  <div class="no-print" style="margin-top:20px;"><button onclick="window.print()">Print / Save PDF</button></div>
+</body>
+</html>
