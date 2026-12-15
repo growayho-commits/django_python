@@ -371,7 +371,97 @@ def run_advanced_copilot(user, query: str, role: str = "auto", create_ticket: bo
     }
 
 
+
 _orig_run_advanced_copilot = run_advanced_copilot
+
+
+def _answer_brovex_howto(query: str, role: str) -> dict | None:
+    ql = (query or "").lower()
+    dash_url = {
+        "seller": "/api/v1/users/sellers/dashboard/",
+        "merchant": "/api/v1/users/merchants/dashboard/",
+        "executive": "/api/v1/users/executives/dashboard/",
+        "superuser": "/api/v1/systems/portal/command-center/",
+    }.get(role, "/api/v1/users/superusers/guest-home/")
+
+    if any(k in ql for k in ["quote", "quotation", "estimate", "proforma", "rfq"]):
+        return {
+            "reply": (
+                "You can add a Quote / Estimate in two places depending on your need:\n"
+                "1. Product / GST Quotes: Open Brovex ERP -> Sales Documents -> select Type 'Quote / Estimate', choose your Party & Items, and click Save & Print.\n"
+                "2. Service Quotes / RFQs: Open Service Workspace to send or manage service quotations.\n"
+                "Tip: You can also type 'create quote for <Party Name> <Amount>' right here to generate a draft quote immediately."
+            ),
+            "actions": [
+                {"label": "Open Brovex ERP (Add Quote)", "url": "/api/v1/finances/portal/erp/"},
+                {"label": "Service Workspace", "url": "/api/v1/professional_network/portal/workspace/"},
+            ],
+        }
+
+    if any(k in ql for k in ["invoice", "bill", "pos", "challan", "dc", "bom", "job work", "gst", "gstr", "khata", "erp"]):
+        return {
+            "reply": (
+                "All billing, POS, Delivery Challans (DC), BOM / Job Work, Khata, and GST Reports are inside Brovex ERP:\n"
+                "• Open Brovex ERP -> choose Sales Documents (Invoice/Quote), POS Quick Bill, Delivery Challans, Manufacturing BOM, or GST Reports."
+            ),
+            "actions": [
+                {"label": "Open Brovex ERP", "url": "/api/v1/finances/portal/erp/"},
+            ],
+        }
+
+    if any(k in ql for k in ["product", "catalog", "catalogue", "item", "listing", "stock"]):
+        return {
+            "reply": (
+                "To add or manage products:\n"
+                "• Open your Dashboard -> go to Catalogs / Add Product to publish items with price, GST/HSN, and photos.\n"
+                "• To browse live listings, open Marketplace Catalogs."
+            ),
+            "actions": [
+                {"label": "Go to Dashboard", "url": dash_url},
+                {"label": "Marketplace Catalogs", "url": "/api/v1/catalogs/core_catalogs/marketplace/"},
+            ],
+        }
+
+    if any(k in ql for k in ["member", "staff", "team", "employee", "user"]):
+        return {
+            "reply": (
+                "You can add and manage Members directly from your Dashboard (Members section) — no separate ERP member entry is needed."
+            ),
+            "actions": [
+                {"label": "Open Dashboard", "url": dash_url},
+            ],
+        }
+
+    if any(k in ql for k in ["service", "provider", "plumber", "cad", "consult"]):
+        return {
+            "reply": (
+                "To browse services or request a quote, open the Service Catalogue. To manage your own service listings and quotes, open Service Workspace."
+            ),
+            "actions": [
+                {"label": "Service Catalogue", "url": "/api/v1/professional_network/portal/"},
+                {"label": "Service Workspace", "url": "/api/v1/professional_network/portal/workspace/"},
+            ],
+        }
+
+    if any(k in ql for k in ["ticket", "support", "complaint", "helpdesk"]):
+        return {
+            "reply": (
+                "You can view existing tickets in My Tickets, or tell me your issue and say 'create ticket' to log one with this chat attached."
+            ),
+            "actions": [
+                {"label": "View My Tickets", "url": "/api/v1/customer_supports/helpdesk_tickets/ticket-list/"},
+            ],
+        }
+
+    if any(k in ql for k in ["login", "register", "sign in", "account"]):
+        return {
+            "reply": "You can sign in or create a new Brovex account on the Login / Register page.",
+            "actions": [
+                {"label": "Login / Register", "url": "/api/v1/users/superusers/login/"},
+            ],
+        }
+
+    return None
 
 
 def _pick_positive_followup(query: str, reply: str) -> str:
@@ -383,13 +473,13 @@ def _pick_positive_followup(query: str, reply: str) -> str:
     if any(k in ql for k in ["invoice", "bill", "challan", "quote", "estimate", "doc", "ரசீது", "பில்"]):
         pool = (
             [
-                "இதன் print view-ஐ திறக்கட்டுமா, அல்லது வேறு invoice/challan உருவாக்கட்டுமா?",
-                "இதனுடன் வேறு பொருட்களோ payment விவரமோ சேர்க்க வேண்டுமா?",
+                "இதன் print view-ஐ திறக்கட்டுமா, அல்லது வேறு invoice/quote உருவாக்கட்டுமா?",
+                "இதோடு தொடர்புடைய வேறு document அல்லது payment விவரம் பார்க்க வேண்டுமா?",
             ]
             if has_tamil
             else [
-                "Would you like me to open the print view, or help create another document?",
-                "Should we record a payment against this or work on another invoice next?",
+                "Would you like me to create a draft quote/invoice for you here, or help with another step?",
+                "Should we check anything else related to billing or quotes next?",
             ]
         )
     elif any(k in ql for k in ["gst", "itc", "tax", "gstr", "msme", "வரி"]):
@@ -425,19 +515,7 @@ def _pick_positive_followup(query: str, reply: str) -> str:
             if has_tamil
             else [
                 "Would you like me to log this as a Helpdesk ticket or check an existing ticket status?",
-                "Is there any other detail you'd like me to add or troubleshoot with you?",
-            ]
-        )
-    elif any(k in ql for k in ["order", "sale", "revenue", "briefing", "payment", "ஆர்டர்", "விற்பனை"]):
-        pool = (
-            [
-                "இன்றைய pending orders அல்லது வரவேண்டிய பாக்கி (receivables) விவரம் பார்க்க வேண்டுமா?",
-                "சமீபத்திய விற்பனை நிலவரத்தை இன்னும் விரிவாகப் பார்க்கலாமா?",
-            ]
-            if has_tamil
-            else [
-                "Would you like to check today's pending orders or review party-wise receivables?",
-                "Shall we dive deeper into recent sales trends or payouts next?",
+                "Is there any other detail you'd like me to help troubleshoot?",
             ]
         )
     else:
@@ -446,20 +524,18 @@ def _pick_positive_followup(query: str, reply: str) -> str:
                 "அடுத்து வேறு என்ன விவரம் பார்க்கலாம் அல்லது உதவி செய்யட்டும்?",
                 "இதோடு தொடர்புடைய வேறு ஏதாவது தகவலோ வேலையோ செய்ய வேண்டுமா?",
                 "வேறு ஏதாவது சந்தேகம் அல்லது உதவி தேவையா? தயங்காமல் கேளுங்கள்!",
-                "அடுத்த கட்டமாக என்ன செய்யலாம்—வேற ஏதாவது பார்க்க வேண்டுமா?",
             ]
             if has_tamil
             else [
                 "What would you like to check or tackle next?",
                 "Would you like me to pull up any related details or help with something else?",
                 "Happy to help with the next step—what else can I look up for you?",
-                "Is there anything else you'd like to explore or get done?",
             ]
         )
     return random.choice(pool)
 
 
-def run_advanced_copilot(user=None, query: str = "", role: str = "", current_page: str = "", create_ticket: bool = False, transcript: str = ""):
+def run_advanced_copilot(user=None, query: str = "", role: str = "auto", current_page: str = "", create_ticket: bool = False, transcript: str = ""):
     res = _orig_run_advanced_copilot(
         user=user,
         query=query,
@@ -469,6 +545,18 @@ def run_advanced_copilot(user=None, query: str = "", role: str = "", current_pag
         transcript=transcript,
     )
     if isinstance(res, dict):
+        resolved_role = res.get("role") or detect_user_role(user)
+        reply = (res.get("reply") or "").strip()
+
+        if reply.startswith("Welcome (") or "Autonomous Brovex AI Copilot" in reply:
+            howto = _answer_brovex_howto(query, resolved_role)
+            if howto:
+                res["reply"] = howto["reply"]
+                res["actions"] = howto["actions"]
+            else:
+                res["reply"] = "Could you share a bit more detail on what you're looking for (for example: Quotes, Invoices, Products, Services, Orders, or Support Tickets)?"
+                res["actions"] = []
+
         res["next_questions"] = []
         res["actions"] = [
             a for a in (res.get("actions") or [])
