@@ -495,5 +495,66 @@
 })();
 </script>
 
+
+<!-- BROVEX CLEAN MESSAGES, NEAT ENTRY CSS & DEPARTMENT SHIFT -->
+<style>
+  form .form-control, form .form-select, form input:not([type=checkbox]):not([type=radio]):not([type=hidden]), form select, form textarea {
+    border-radius: 8px; padding: 8px 12px; border: 1px solid #cbd5e1;
+  }
+  .brovex-msg-stack { max-width: 1140px; margin: 10px auto 0; padding: 0 12px; }
+  .brovex-msg-item { background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; padding: 10px 14px; border-radius: 8px; margin-bottom: 8px; font-size: 13px; display:flex; justify-content:space-between; align-items:center; }
+  .brovex-msg-item.error, .brovex-msg-item.danger { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+</style>
+{% if messages %}
+<div class="brovex-msg-stack">
+  {% for message in messages %}
+  <div class="brovex-msg-item {{ message.tags }}">
+    <span>{{ message }}</span>
+    <button type="button" onclick="this.parentElement.remove()" style="border:none;background:none;font-weight:700;cursor:pointer;">&times;</button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+<div style="position:fixed;bottom:16px;right:16px;z-index:9999;">
+  <button type="button" onclick="document.getElementById('brovex-shift-box').style.display='block'" style="background:#0f172a;color:#fff;border:1px solid #334155;padding:8px 14px;border-radius:999px;font-size:12px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,.2);cursor:pointer;">Shift Dept Request</button>
+</div>
+<div id="brovex-shift-box" style="display:none;position:fixed;bottom:58px;right:16px;width:320px;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:14px;z-index:10000;box-shadow:0 10px 25px rgba(0,0,0,.2);font-size:13px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+    <strong>Route / Shift Request</strong>
+    <button type="button" onclick="document.getElementById('brovex-shift-box').style.display='none'" style="border:none;background:none;font-size:16px;cursor:pointer;">&times;</button>
+  </div>
+  <input id="bs-subj" placeholder="Request Subject" style="width:100%;margin-bottom:8px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;">
+  <select id="bs-dept" style="width:100%;margin-bottom:8px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;">
+    <option value="FINANCE">Finance & Accounts / ERP</option>
+    <option value="LOGISTICS">Logistics & Shipments</option>
+    <option value="CATALOGS">Catalogs & Inventory</option>
+    <option value="SELLERS">Sellers Operations</option>
+    <option value="MERCHANTS">Merchants & B2B</option>
+    <option value="EXECUTIVES">Field Executives</option>
+    <option value="SUPPORT">Customer Support</option>
+    <option value="PRO_NETWORK">Professional Network</option>
+    <option value="SUPERUSER">Superuser / Command</option>
+  </select>
+  <input id="bs-note" placeholder="Short Note (necessary only)" style="width:100%;margin-bottom:8px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;">
+  <button type="button" onclick="submitBrovexDeptShift()" style="width:100%;background:#2563eb;color:#fff;border:none;padding:8px;border-radius:6px;font-weight:600;cursor:pointer;">Send / Shift to Dept</button>
+  <div id="bs-status" style="margin-top:6px;font-size:12px;color:#059669;"></div>
+</div>
+<script>
+async function submitBrovexDeptShift() {
+  const m = document.cookie.match(/csrftoken=([^;]+)/);
+  const r = await fetch("/api/v1/customer_supports/helpdesk_tickets/shift-request/", {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-CSRFToken": m ? m[1] : ""},
+    body: JSON.stringify({
+      subject: document.getElementById("bs-subj").value,
+      department: document.getElementById("bs-dept").value,
+      shift_note: document.getElementById("bs-note").value
+    })
+  });
+  const d = await r.json();
+  document.getElementById("bs-status").innerText = d.ok ? d.message : "Failed";
+}
+</script>
+
 </body>
 </html>
