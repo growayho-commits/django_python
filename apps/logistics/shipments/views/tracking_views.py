@@ -3,7 +3,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
 @require_http_methods(["GET"])
-def track_shipment_view(request, shipment_id):
+def track_shipment_view(request, shipment_id=None):
     """
     இயந்திரப் பொருள்கள் மற்றும் உதிரிபாகங்கள் அனுப்புதலைக் (Shipment Tracking) கண்காணிக்கும் வியூ.
     """

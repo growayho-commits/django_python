@@ -8,7 +8,7 @@ class ProfessionalProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProfessionalProfile
         fields = "__all__"
-        read_only_fields = "__all__"
+        read_only_fields = ("id",)
 
 
 class ServiceRequestSerializer(serializers.ModelSerializer):
@@ -18,4 +18,4 @@ class ServiceRequestSerializer(serializers.ModelSerializer):
     class Meta:
         model = ServiceRequest
         fields = "__all__"
-        read_only_fields = "__all__"
+        read_only_fields = ("id",)

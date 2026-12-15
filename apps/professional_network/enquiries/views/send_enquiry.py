@@ -5,7 +5,7 @@ from apps.professional_network.profiles.models.skill_profile import Professional
 
 
 @login_required
-def send_enquiry_view(request, profile_id):
+def send_enquiry_view(request, profile_id=None):
     profile = get_object_or_404(ProfessionalProfile, id=profile_id)
     if request.method == 'POST':
         EnquiryService.create_enquiry(request.user, profile, request.POST.get('message'))

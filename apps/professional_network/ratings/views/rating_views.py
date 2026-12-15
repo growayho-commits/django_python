@@ -5,7 +5,7 @@ from apps.professional_network.ratings.services.rating_services import SkillRati
 
 
 @login_required
-def create_rating_view(request, enquiry_id):
+def create_rating_view(request, enquiry_id=None):
     enquiry = get_object_or_404(SkillEnquiry, id=enquiry_id, sender=request.user)
     if request.method == 'POST':
         SkillRatingService.create_rating(
