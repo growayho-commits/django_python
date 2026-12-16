@@ -47,6 +47,12 @@ def service_workspace_view(request):
                     prof.save(update_fields=["image_url"])
                 for gf in request.FILES.getlist("gallery_files"):
                     ProfessionalMedia.objects.create(profile=prof, media_type="image", file=gf, caption=prof.skill_title[:200])
+                img_url = request.POST.get("image_url", "").strip()
+                if img_url:
+                    prof.image_url = img_url[:500]
+                    prof.save(update_fields=["image_url"])
+                for gf in request.FILES.getlist("gallery_files"):
+                    ProfessionalMedia.objects.create(profile=prof, media_type="image", file=gf, caption=prof.skill_title[:200])
                 messages.success(request, f"Service '{prof.skill_title}' saved ({prof.get_approval_status_display()}).")
 
         elif action == "edit_service":
@@ -66,6 +72,10 @@ def service_workspace_view(request):
                 prof.delivery_locations = [x.strip() for x in raw_locs.split(",") if x.strip()]
                 if request.POST.get("description", "").strip():
                     prof.description = request.POST.get("description", "").strip()
+                if request.POST.get("image_url", "").strip():
+                    prof.image_url = request.POST.get("image_url", "").strip()[:500]
+                for gf in request.FILES.getlist("gallery_files"):
+                    ProfessionalMedia.objects.create(profile=prof, media_type="image", file=gf, caption=prof.skill_title[:200])
                 if request.POST.get("image_url", "").strip():
                     prof.image_url = request.POST.get("image_url", "").strip()[:500]
                 for gf in request.FILES.getlist("gallery_files"):
