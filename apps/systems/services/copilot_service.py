@@ -672,7 +672,7 @@ def run_advanced_copilot(user=None, query: str = "", role: str = "auto", current
         resolved_role = res.get("role") or detect_user_role(user)
         reply = (res.get("reply") or "").strip()
 
-        if reply.startswith("Welcome (") or "Autonomous Brovex AI Copilot" in reply:
+        if reply.startswith("Welcome (") or "Autonomous Brovex AI Copilot" in reply or (reply.startswith("Live Brovex sections matching") and not res.get("actions")):
             from apps.systems.services.support_ai_engine import (
                 call_openweight_llm,
                 get_live_user_context,
