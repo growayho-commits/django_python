@@ -329,7 +329,8 @@ def run_advanced_copilot(user, query: str, role: str = "auto", create_ticket: bo
     for w in words:
         cat_hits.extend(list(CoreCat.objects.filter(approval_status="approved", name__icontains=w).values("id", "name", "base_price")[:3]))
         svc_hits.extend(list(Prof.objects.filter(skill_title__icontains=w).values("id", "skill_title", "starting_fee")[:3]))
-    if cat_hits or svc_hits:
+    is_howto_q = any(k in (query or "").lower() for k in ("how ", "where ", "what ", "why ", "can i ", "add member", "register", "upgrade", "help"))
+    if (cat_hits or svc_hits) and not is_howto_q:
         parts = []
         if cat_hits:
             parts.append("Catalogs: " + ", ".join(f"{c['name']} (₹{c['base_price']})" for c in cat_hits[:3]))
