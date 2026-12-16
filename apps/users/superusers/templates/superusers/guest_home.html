@@ -93,11 +93,11 @@
     <form method="GET" action="{% url 'users:guest_home' %}" class="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
         <div class="lg:col-span-4 relative">
             <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-            <input type="text" name="q" value="{{ filters.q }}" placeholder="Search catalogues, brands, HSN, SKU..."
+            <input type="text" name="q" oninput="liveGuestFilter(this.value)" value="{{ filters.q }}" placeholder="Search catalogues, brands, HSN, SKU..."
                    class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
         </div>
         <div class="lg:col-span-2">
-            <select name="category" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
+            <select name="category" onchange="this.form.submit()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
                 <option value="">All Categories</option>
                 {% for cat_obj in categories %}
                 <option value="{{ cat_obj.pk }}" {% if filters.category == cat_obj.pk|stringformat:"s" %}selected{% endif %}>{{ cat_obj.name }}</option>
@@ -105,7 +105,7 @@
             </select>
         </div>
         <div class="lg:col-span-2">
-            <select name="channel" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
+            <select name="channel" onchange="this.form.submit()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
                 <option value="all" {% if filters.channel == "all" %}selected{% endif %}>All (B2C + B2B)</option>
                 <option value="b2c" {% if filters.channel == "b2c" %}selected{% endif %}>Retail (B2C)</option>
                 <option value="b2b" {% if filters.channel == "b2b" %}selected{% endif %}>Wholesale (B2B)</option>
@@ -116,7 +116,7 @@
                    class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
         </div>
         <div class="lg:col-span-2 flex gap-2">
-            <select name="sort" class="flex-1 px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+            <select name="sort" onchange="this.form.submit()" class="flex-1 px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
                 <option value="newest" {% if filters.sort == "newest" %}selected{% endif %}>Newest</option>
                 <option value="price_low" {% if filters.sort == "price_low" %}selected{% endif %}>Price: Low-High</option>
                 <option value="price_high" {% if filters.sort == "price_high" %}selected{% endif %}>Price: High-Low</option>
@@ -337,3 +337,13 @@ document.addEventListener("DOMContentLoaded", function() {
 </div>
 {% endblock %}
 
+
+<script>
+function liveGuestFilter(val) {
+    const q = (val || "").trim().toLowerCase();
+    document.querySelectorAll('#catalogues-grid > div, #services-grid > div').forEach(card => {
+        const txt = (card.textContent || "").toLowerCase();
+        card.style.display = (!q || txt.includes(q)) ? "" : "none";
+    });
+}
+</script>

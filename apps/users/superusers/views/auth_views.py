@@ -60,7 +60,15 @@ def guest_home_view(request):
         from apps.catalogs.categories.models.category_profile import CategoryProfile
         from apps.catalogs.core_catalogs.services.delivery_coverage_service import CatalogueDeliveryCoverageService
 
-        categories = list(CategoryProfile.objects.filter(is_active=True).order_by('name')[:14])
+        populated_cat_ids = (
+            SuperuserPortalSelector.get_guest_catalogues("")
+            .exclude(category_id__isnull=True)
+            .values_list("category_id", flat=True)
+            .distinct()
+        )
+        categories = list(
+            CategoryProfile.objects.filter(is_active=True, id__in=populated_cat_ids).order_by("name")[:20]
+        ) or list(CategoryProfile.objects.filter(is_active=True).order_by("name")[:14])
         qs = SuperuserPortalSelector.get_guest_catalogues(q).prefetch_related('medias', 'pricing_tiers')
         if cat_id.isdigit():
             qs = qs.filter(category_id=int(cat_id))
