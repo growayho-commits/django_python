@@ -270,6 +270,17 @@ def erp_sales_docs_api(request):
 
 
 @login_required
+@login_required
+def erp_challan_print_view(request, pk):
+    dc = get_object_or_404(ERPDeliveryChallan, owner=request.user, pk=pk)
+    profile = get_or_create_business_profile(request.user)
+    hide_price = request.GET.get("hide_price") == "1"
+    qr_payload = f"BROVEX-DC|{dc.dc_number}|{dc.party_name}|{dc.dc_date}|VAL:{dc.total_value}"
+    return render(request, "finances/erp_challan_print.html", {
+        "dc": dc, "profile": profile, "hide_price": hide_price, "qr_payload": qr_payload,
+    })
+
+
 def erp_sales_doc_print_view(request, pk):
     doc = get_object_or_404(ERPSalesDocument, owner=request.user, pk=pk)
     profile = get_or_create_business_profile(request.user)

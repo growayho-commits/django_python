@@ -2,6 +2,7 @@ from django.urls import include, path
 
 from apps.finances.views.accounting_views import accounting_portal_view
 from apps.finances.views.erp_zoho_core_views import (
+    erp_challan_print_view,
     erp_challans_api,
     erp_locks_api,
     erp_parties_api,
@@ -64,6 +65,7 @@ urlpatterns = [
     path("erp/sales-docs/", erp_sales_docs_api, name="erp_sales_docs_api"),
     path("erp/sales-docs/<int:pk>/print/", erp_sales_doc_print_view, name="erp_sales_doc_print"),
     path("erp/challans/", erp_challans_api, name="erp_challans_api"),
+    path("erp/challans/<int:pk>/print/", erp_challan_print_view, name="erp_challan_print"),
     path("erp/purchase-docs/", erp_purchase_docs_api, name="erp_purchase_docs_api"),
     path("erp/payments/", erp_payments_api, name="erp_payments_api"),
     path("erp/locks/", erp_locks_api, name="erp_locks_api"),

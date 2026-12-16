@@ -101,7 +101,7 @@
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                 {% for dc in challans %}
                 <tr>
-                    <td class="py-3 px-3 font-mono font-bold">{{ dc.dc_number }}</td>
+                    <td class="py-3 px-3 font-mono font-bold">{{ dc.dc_number }} <a href="{% url 'finances:erp_challan_print' dc.pk %}" target="_blank" class="ml-1 px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 text-[10px] rounded">Print</a></td>
                     <td class="py-3 px-3">{{ dc.get_dc_type_display }}</td>
                     <td class="py-3 px-3">{{ dc.party_name }}</td>
                     <td class="py-3 px-3 font-bold">&#8377;{{ dc.total_value }}</td>

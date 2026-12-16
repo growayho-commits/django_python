@@ -72,11 +72,17 @@ def gst_invoices_view(request):
         owner=request.user, doc_type__in=["INVOICE", "BILL_OF_SUPPLY", "RETAINER", "CREDIT_NOTE"]
     )[:100]
     open_dcs = ERPDeliveryChallan.objects.filter(owner=request.user, status__in=["OPEN", "PARTIAL"])[:50]
+    pos_bills = []
+    for m in apps.get_app_config("taxes").get_models():
+        if "pos" in m.__name__.lower() and hasattr(m, "bill_number"):
+            pos_bills = list(m.objects.filter(owner=request.user).order_by("-id")[:50])
+            break
     return render(request, "finances/gst_invoices.html", {
         "invoices": invoices,
         "orders": orders,
         "erp_invoices": erp_invoices,
         "open_dcs": open_dcs,
+        "pos_bills": pos_bills,
     })
 
 

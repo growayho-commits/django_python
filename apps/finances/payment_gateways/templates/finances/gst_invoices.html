@@ -105,6 +105,42 @@
         </table>
     </div>
 
+
+    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-x-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-lg font-bold">POS Counter Bills &amp; Thermal Receipts ({{ pos_bills|length }})</h3>
+            <a href="{% url 'finances:erp_workspace' %}" class="px-3 py-1 bg-amber-500 text-slate-950 text-xs font-extrabold rounded-lg">Open POS Counter</a>
+        </div>
+        <table class="w-full text-left text-xs border-collapse">
+            <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-700 uppercase text-slate-500">
+                    <th class="py-2 px-3">Bill #</th>
+                    <th class="py-2 px-3">Title</th>
+                    <th class="py-2 px-3">Customer</th>
+                    <th class="py-2 px-3">Pay Mode</th>
+                    <th class="py-2 px-3">Grand Total</th>
+                    <th class="py-2 px-3">80mm Receipt</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                {% for b in pos_bills %}
+                <tr>
+                    <td class="py-3 px-3 font-mono font-bold">{{ b.bill_number }}</td>
+                    <td class="py-3 px-3">{{ b.bill_title }}</td>
+                    <td class="py-3 px-3">{{ b.customer_name }}</td>
+                    <td class="py-3 px-3">{{ b.payment_mode }}</td>
+                    <td class="py-3 px-3 font-bold text-emerald-600">&#8377;{{ b.grand_total }}</td>
+                    <td class="py-3 px-3">
+                        <a href="{% url 'finances:erp_pos_receipt_print' b.pk %}" target="_blank" class="px-3 py-1 bg-slate-900 text-amber-400 font-bold rounded-lg">80mm Print</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="py-4 text-center text-slate-400">No POS bills generated yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
     <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-x-auto">
         <h3 class="text-lg font-bold mb-3">Marketplace GST Tax Invoices ({{ invoices|length }})</h3>
         <table class="w-full text-left text-xs border-collapse">
