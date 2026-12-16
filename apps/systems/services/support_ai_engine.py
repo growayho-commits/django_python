@@ -101,18 +101,14 @@ def call_openweight_llm(query: str, role: str, faq_snippets: list, live_ctx: dic
 
     sys_prompt = (
         "You are Brovex Support AI (https://brovex.in). Reply concisely and warmly in the user's language "
-        "(Tamil, Tanglish, or English). Use ONLY the grounded FAQ snippets and Live User Context below; never invent order numbers or prices.
-"
-        f"User Role: {role}
-"
-        f"FAQ Context: {json.dumps(faq_snippets, ensure_ascii=False)}
-"
+        "(Tamil, Tanglish, or English). Use ONLY the grounded FAQ snippets and Live User Context below; never invent order numbers or prices.\n"
+        f"User Role: {role}\n"
+        f"FAQ Context: {json.dumps(faq_snippets, ensure_ascii=False)}\n"
         f"Live User DB Context: {json.dumps(live_ctx, ensure_ascii=False)}"
     )
     messages = [{"role": "system", "content": sys_prompt}]
     if transcript:
-        messages.append({"role": "user", "content": f"Recent chat:
-{transcript}"})
+        messages.append({"role": "user", "content": f"Recent chat:\n{transcript}"})
     messages.append({"role": "user", "content": query})
 
     try:
