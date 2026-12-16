@@ -247,6 +247,22 @@ async function runBarcodeLookup() {
             </div>
             {% endif %}
 
+            
+        <div id="billSnapCard" class="p-3.5 rounded-xl bg-amber-50/70 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 text-xs space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <strong class="text-amber-900 dark:text-amber-300">Purchase Bill Snap (Auto-Create POS Items + Stock + Purchase Bill)</strong>
+                    <p class="text-[11px] text-slate-500">Upload supplier bill photo/PDF or paste lines (e.g. <code>Ponni Rice 10kg x 5 @ 580</code>).</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <input type="file" id="billSnapFile" accept="image/*,.pdf" class="text-[11px]">
+                    <input type="text" id="billSnapText" placeholder="Or paste line: Item x Qty @ Price" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <button type="button" onclick="previewBillSnap()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer">Snap &amp; Extract</button>
+                </div>
+            </div>
+            <div id="billSnapPreview" class="hidden p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-amber-200 space-y-2"></div>
+        </div>
+
             <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-emerald-50/70 dark:bg-slate-800 border border-emerald-200 dark:border-slate-700 text-xs">
                 <div class="flex flex-wrap items-center gap-3">
                     <div>
@@ -1349,3 +1365,50 @@ window.togglePosOnlyForm = function(isPosOnly) {
 </script>
 
 {% endblock %}
+
+<script>
+window._lastBillExtracted = null;
+async function previewBillSnap() {
+    const fd = new FormData();
+    const f = document.getElementById("billSnapFile")?.files?.[0];
+    const t = (document.getElementById("billSnapText")?.value || "").trim();
+    if (f) fd.append("bill_file", f);
+    if (t) fd.append("bill_text", t);
+    const box = document.getElementById("billSnapPreview");
+    box.classList.remove("hidden");
+    box.innerHTML = '<span class="text-amber-700 font-bold">Extracting supplier bill...</span>';
+    const res = await fetch("{% url 'catalogs:core_catalogs:purchase_bill_snap_api' %}", {
+        method: "POST",
+        headers: {"X-CSRFToken": "{{ csrf_token }}"},
+        body: fd
+    });
+    const d = await res.json();
+    if (!d.ok) { box.innerHTML = `<span class="text-rose-600 font-bold">${d.error || "Failed"}</span>`; return; }
+    window._lastBillExtracted = d.preview;
+    const itemsHtml = (d.preview.items || []).map(i => `<li>${i.name} &times; ${i.qty} @ &#8377;${i.unit_price}</li>`).join("");
+    box.innerHTML = `
+        <div class="flex flex-wrap justify-between items-center gap-2">
+            <div><strong>${d.preview.vendor_name}</strong> (${d.preview.bill_number}) &middot; Total &#8377;${d.preview.total_amount}</div>
+            <button type="button" onclick="confirmBillSnap()" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">Confirm &amp; Create POS Items + Stock</button>
+        </div>
+        <ul class="list-disc pl-5 text-[11px] text-slate-600">${itemsHtml || '<li>No items detected</li>'}</ul>
+    `;
+}
+async function confirmBillSnap() {
+    if (!window._lastBillExtracted) return;
+    const fd = new FormData();
+    fd.append("confirm_create", "1");
+    fd.append("listing_mode", "pos_only");
+    fd.append("extracted_json", JSON.stringify(window._lastBillExtracted));
+    const res = await fetch("{% url 'catalogs:core_catalogs:purchase_bill_snap_api' %}", {
+        method: "POST",
+        headers: {"X-CSRFToken": "{{ csrf_token }}"},
+        body: fd
+    });
+    const d = await res.json();
+    if (d.ok) {
+        alert(`Bill ${d.bill_number} saved! Created: ${d.created_items.length}, Stock Updated: ${d.updated_items.length}`);
+        location.reload();
+    }
+}
+</script>

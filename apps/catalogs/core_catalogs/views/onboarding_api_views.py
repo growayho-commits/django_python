@@ -50,3 +50,34 @@ def sync_external_catalogue_view(request, pk):
     except Exception as exc:
         messages.error(request, f"Sync failed: {exc}")
     return redirect("catalogs:core_catalogs:catalogue_workspace")
+
+
+
+@login_required
+@require_POST
+def purchase_bill_snap_api(request):
+    from apps.catalogs.core_catalogs.services.purchase_bill_snap_service import (
+        create_catalogues_stock_and_bill,
+        extract_purchase_bill_with_ai,
+    )
+
+    if request.POST.get("confirm_create") == "1":
+        raw_payload = request.POST.get("extracted_json", "{}")
+        try:
+            extracted = json.loads(raw_payload)
+        except Exception:
+            return JsonResponse({"ok": False, "error": "Invalid extracted payload"}, status=400)
+        listing_mode = request.POST.get("listing_mode", "pos_only").strip() or "pos_only"
+        res = create_catalogues_stock_and_bill(request.user, extracted, listing_mode=listing_mode)
+        return JsonResponse(res)
+
+    uploaded = request.FILES.get("bill_file")
+    text_hint = request.POST.get("bill_text", "").strip()
+    if not uploaded and not text_hint:
+        return JsonResponse({"ok": False, "error": "Upload a bill photo/PDF or enter bill items text."}, status=400)
+
+    fbytes = uploaded.read() if uploaded else None
+    mime = getattr(uploaded, "content_type", "image/jpeg") if uploaded else "text/plain"
+    fname = uploaded.name if uploaded else ""
+    preview = extract_purchase_bill_with_ai(file_bytes=fbytes, mime_type=mime, filename=fname, text_hint=text_hint)
+    return JsonResponse({"ok": True, "preview": preview})
