@@ -288,6 +288,7 @@ def erp_challans_api(request):
                     "dc_number": c.dc_number, "party_name": c.party_name,
                     "dc_date": c.dc_date.isoformat(), "total_value": float(c.total_value),
                     "vehicle_no": c.vehicle_no, "status": c.status,
+                    "items_json": c.items_json or [],
                 }
                 for c in qs
             ]
@@ -299,27 +300,76 @@ def erp_challans_api(request):
 
     d = _j(request)
     profile = get_or_create_business_profile(request.user)
-    if d.get("action") == "mark_returned":
+    action = d.get("action")
+
+    if action == "mark_returned":
         dc = get_object_or_404(ERPDeliveryChallan, owner=request.user, pk=d.get("id"))
+        return_qtys = d.get("return_qtys") or {}
         if dc.status != "RETURNED":
-            for ln in dc.items_json:
-                if ln.get("item_id"):
+            all_settled = True
+            updated_lines = []
+            for idx, ln in enumerate(dc.items_json or []):
+                qty = Decimal(str(ln.get("qty") or 0))
+                ret_prev = Decimal(str(ln.get("returned_qty") or 0))
+                inv_prev = Decimal(str(ln.get("invoiced_qty") or 0))
+                pending = max(Decimal("0"), qty - ret_prev - inv_prev)
+                req_ret = Decimal(str(return_qtys.get(str(idx), pending))) if return_qtys else pending
+                actual_ret = min(pending, max(Decimal("0"), req_ret))
+                if actual_ret > 0 and ln.get("item_id"):
                     it = ERPItem.objects.filter(owner=request.user, pk=ln["item_id"], is_service=False).first()
                     if it and dc.dc_direction == "OUTWARD":
-                        it.stock_qty += Decimal(str(ln.get("qty") or 0))
+                        it.stock_qty += actual_ret
                         it.save(update_fields=["stock_qty"])
-            dc.status = "RETURNED"
-            dc.save(update_fields=["status"])
+                new_ret = ret_prev + actual_ret
+                if (qty - new_ret - inv_prev) > 0:
+                    all_settled = False
+                ln["returned_qty"] = float(new_ret)
+                updated_lines.append(ln)
+            dc.items_json = updated_lines
+            dc.status = "RETURNED" if all_settled else "PARTIAL"
+            dc.save(update_fields=["items_json", "status"])
         return JsonResponse({"ok": True, "status": dc.status})
 
-    if d.get("action") == "convert_to_invoice":
+    if action in ("convert_to_quote", "convert_to_sales_order"):
+        dc = get_object_or_404(ERPDeliveryChallan, owner=request.user, pk=d.get("id"))
+        target_type = "QUOTE" if action == "convert_to_quote" else "SALES_ORDER"
+        pos = dc.party.place_of_supply if dc.party else profile.state_code
+        lines, sub, cgst, sgst, igst = _compute_lines(dc.items_json or [], profile, pos)
+        seq = ERPSalesDocument.objects.filter(owner=request.user, doc_type=target_type).count() + 1
+        prefix = "QT" if target_type == "QUOTE" else "SO"
+        doc = ERPSalesDocument.objects.create(
+            owner=request.user, doc_type=target_type, doc_number=f"{prefix}-U{request.user.id}-{seq:04d}",
+            party=dc.party, party_name=dc.party_name,
+            party_gstin=dc.party.gstin if dc.party else "",
+            place_of_supply=pos, items_json=lines, subtotal=sub,
+            cgst_total=cgst, sgst_total=sgst, igst_total=igst,
+            grand_total=sub + cgst + sgst + igst, status="APPROVED",
+            notes=f"Converted from Sample/Test DC: {dc.dc_number}",
+        )
+        dc.status = f"CONVERTED_TO_{target_type}"
+        dc.converted_invoice = doc
+        dc.save(update_fields=["status", "converted_invoice"])
+        return JsonResponse({"ok": True, "doc_id": doc.id, "doc_number": doc.doc_number, "doc_type": target_type})
+
+    if action == "convert_to_invoice":
         ids = d.get("challan_ids") or ([d.get("id")] if d.get("id") else [])
         dcs = list(ERPDeliveryChallan.objects.filter(owner=request.user, pk__in=ids))
         if not dcs:
             return JsonResponse({"error": "Select at least one Delivery Challan"}, status=400)
         all_items = []
         for dc in dcs:
-            all_items.extend(dc.items_json or [])
+            for ln in (dc.items_json or []):
+                qty = Decimal(str(ln.get("qty") or 0))
+                ret_prev = Decimal(str(ln.get("returned_qty") or 0))
+                inv_prev = Decimal(str(ln.get("invoiced_qty") or 0))
+                billable = max(Decimal("0"), qty - ret_prev - inv_prev)
+                if billable > 0:
+                    ln_copy = dict(ln)
+                    ln_copy["qty"] = float(billable)
+                    all_items.append(ln_copy)
+                    ln["invoiced_qty"] = float(inv_prev + billable)
+        if not all_items:
+            return JsonResponse({"error": "No pending billable quantity on selected DC(s)"}, status=400)
         first = dcs[0]
         pos = first.party.place_of_supply if first.party else profile.state_code
         lines, sub, cgst, sgst, igst = _compute_lines(all_items, profile, pos)
@@ -333,17 +383,17 @@ def erp_challans_api(request):
             place_of_supply=pos, items_json=lines, subtotal=sub,
             cgst_total=cgst, sgst_total=sgst, igst_total=igst,
             grand_total=sub + cgst + sgst + igst, status="SENT",
-            notes=f"Consolidated from DCs: {', '.join(x.dc_number for x in dcs)}",
+            notes=f"Consolidated from DCs (1x stock): {', '.join(x.dc_number for x in dcs)}",
         )
         for dc in dcs:
             dc.status = "CONVERTED_TO_INVOICE"
             dc.converted_invoice = inv
-            dc.save(update_fields=["status", "converted_invoice"])
+            dc.save(update_fields=["items_json", "status", "converted_invoice"])
         return JsonResponse({"ok": True, "invoice_id": inv.id, "doc_number": inv.doc_number})
 
     party = ERPParty.objects.filter(owner=request.user, pk=d.get("party_id")).first() if d.get("party_id") else None
     direction = (d.get("dc_direction") or "OUTWARD").upper()
-    dc_type = (d.get("dc_type") or "JOB_WORK_RETURNABLE").upper()
+    dc_type = (d.get("dc_type") or "SAMPLE_TEST_RETURNABLE").upper()
     items = d.get("items") or []
     total_val = Decimal("0.00")
     clean_items = []
@@ -360,10 +410,14 @@ def erp_challans_api(request):
                 else:
                     it.stock_qty += qty
                 it.save(update_fields=["stock_qty"])
-        clean_items.append({"item_id": item_id, "name": (row.get("name") or "Item")[:160], "qty": float(qty), "rate": float(rate), "gst_rate": float(row.get("gst_rate") or 5)})
+        clean_items.append({
+            "item_id": item_id, "name": (row.get("name") or "Item")[:160],
+            "qty": float(qty), "invoiced_qty": 0.0, "returned_qty": 0.0,
+            "rate": float(rate), "gst_rate": float(row.get("gst_rate") or 5),
+        })
 
     seq = ERPDeliveryChallan.objects.filter(owner=request.user).count() + 1
-    prefix = "DC-IN" if direction == "INWARD" else "DC-OUT"
+    prefix = "DC-IN" if direction == "INWARD" else ("DC-SMP" if dc_type == "SAMPLE_TEST_RETURNABLE" else "DC-OUT")
     dc = ERPDeliveryChallan.objects.create(
         owner=request.user, dc_direction=direction, dc_type=dc_type,
         dc_number=f"{prefix}-U{request.user.id}-{seq:04d}",
@@ -374,7 +428,6 @@ def erp_challans_api(request):
         notes=(d.get("notes") or "").strip(),
     )
     return JsonResponse({"ok": True, "id": dc.id, "dc_number": dc.dc_number})
-
 
 @login_required
 @require_http_methods(["GET", "POST", "DELETE"])

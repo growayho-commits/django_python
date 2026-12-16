@@ -1,20 +1,21 @@
 {% extends "base.html" %}
 
-{% block title %}Logistics &amp; Live Tracking | Brovex{% endblock %}
+{% block title %}Unified Logistics &amp; Delivery Challans | Brovex{% endblock %}
 
 {% block body_content %}
 <div class="max-w-7xl mx-auto w-full px-4 md:px-8 py-8 space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
         <div>
             <div class="flex items-center gap-2.5 flex-wrap">
-                <h2 class="text-2xl font-extrabold">Logistics &amp; Live Tracking</h2>
+                <h2 class="text-2xl font-extrabold">Unified Logistics, Dispatch &amp; Delivery Challans</h2>
                 {% if not courier_live_enabled %}
                 <span class="px-2.5 py-0.5 text-[10px] font-extrabold uppercase rounded-full bg-amber-100 text-amber-800">Courier Demo Simulator Active</span>
                 {% endif %}
             </div>
-            <p class="text-sm text-slate-500 dark:text-slate-400">Dispatch orders, generate 1-click Demo AWBs, and advance delivery to trigger Escrow release.</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400">NimbusPost AWB, Sample/Test DC (Before Quote), Job Work DC, Branch Transfer &amp; Live Tracking.</p>
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
+            <a href="{% url 'finances:gst_invoices' %}" class="px-4 py-2 bg-emerald-50 text-emerald-700 font-bold text-xs rounded-xl">Billing &amp; Invoices</a>
             <a href="{% url 'logistics:warehouse_transfers_portal' %}" class="px-4 py-2 bg-indigo-50 text-indigo-700 font-bold text-xs rounded-xl">Warehouse Transfers</a>
             <a href="{% url 'logistics:logistics_returns_portal' %}" class="px-4 py-2 bg-rose-50 text-rose-700 font-bold text-xs rounded-xl">Return Pickups</a>
         </div>
@@ -53,6 +54,80 @@
     </div>
 
     {% if can_manage %}
+    <!-- Unified Delivery Challan Creator (Sample/Test Before Quote, Job Work, Approval, Branch Transfer) -->
+    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-indigo-200 dark:border-indigo-800/60 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg font-extrabold"><i class="fa-solid fa-file-invoice text-indigo-500 mr-1.5"></i>Create Delivery Challan (Sample / Job Work / Approval / Transfer)</h3>
+            <span class="text-[11px] font-bold text-indigo-600">CGST Rule 55 &middot; 1x Stock Guardrail</span>
+        </div>
+        <form method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_dc">
+            <select name="dc_type" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                {% for val, label in dc_types %}
+                <option value="{{ val }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+            <input type="text" name="party_name" required placeholder="Customer / Job Worker / Branch Name" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            {% if erp_items %}
+            <select name="item_id" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                <option value="">-- Custom Item Below --</option>
+                {% for it in erp_items %}
+                <option value="{{ it.pk }}">{{ it.name }} (Stock: {{ it.stock_qty }})</option>
+                {% endfor %}
+            </select>
+            {% endif %}
+            <input type="text" name="item_name" placeholder="Item / Sample Description" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <input type="number" step="0.01" min="0.01" name="qty" value="1" placeholder="Qty" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <input type="number" step="0.01" min="0" name="rate" value="0" placeholder="Approx Rate (&#8377;)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <input type="text" name="vehicle_no" placeholder="Vehicle / Courier AWB (optional)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold rounded-xl cursor-pointer">Issue Delivery Challan</button>
+        </form>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-x-auto">
+        <h3 class="text-lg font-bold mb-3">Delivery Challans ({{ challans|length }})</h3>
+        <table class="w-full text-left text-xs border-collapse">
+            <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-700 uppercase text-slate-500">
+                    <th class="py-2 px-3">DC #</th>
+                    <th class="py-2 px-3">Purpose</th>
+                    <th class="py-2 px-3">Party</th>
+                    <th class="py-2 px-3">Value</th>
+                    <th class="py-2 px-3">Status</th>
+                    <th class="py-2 px-3">1-Click Convert / Return</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                {% for dc in challans %}
+                <tr>
+                    <td class="py-3 px-3 font-mono font-bold">{{ dc.dc_number }}</td>
+                    <td class="py-3 px-3">{{ dc.get_dc_type_display }}</td>
+                    <td class="py-3 px-3">{{ dc.party_name }}</td>
+                    <td class="py-3 px-3 font-bold">&#8377;{{ dc.total_value }}</td>
+                    <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 dark:bg-slate-800">{{ dc.status }}</span></td>
+                    <td class="py-3 px-3">
+                        {% if dc.status == 'OPEN' or dc.status == 'PARTIAL' %}
+                        <div class="flex flex-wrap gap-1.5">
+                            <form method="POST" class="m-0">{% csrf_token %}<input type="hidden" name="dc_id" value="{{ dc.pk }}"><button type="submit" name="action" value="dc_to_quote" class="px-2 py-1 bg-sky-600 text-white font-bold rounded-lg cursor-pointer">&rarr; Quote</button></form>
+                            <form method="POST" class="m-0">{% csrf_token %}<input type="hidden" name="dc_id" value="{{ dc.pk }}"><button type="submit" name="action" value="dc_to_so" class="px-2 py-1 bg-indigo-600 text-white font-bold rounded-lg cursor-pointer">&rarr; Sales Order</button></form>
+                            <form method="POST" class="m-0">{% csrf_token %}<input type="hidden" name="dc_id" value="{{ dc.pk }}"><button type="submit" name="action" value="dc_to_invoice" class="px-2 py-1 bg-emerald-600 text-white font-bold rounded-lg cursor-pointer">&rarr; Invoice</button></form>
+                            <form method="POST" class="m-0">{% csrf_token %}<input type="hidden" name="dc_id" value="{{ dc.pk }}"><button type="submit" name="action" value="dc_return" class="px-2 py-1 bg-amber-500 text-slate-950 font-bold rounded-lg cursor-pointer">Return Stock</button></form>
+                        </div>
+                        {% elif dc.converted_invoice %}
+                        <a href="{% url 'finances:erp_sales_doc_print' dc.converted_invoice.pk %}" target="_blank" class="px-2.5 py-1 bg-indigo-50 text-indigo-700 font-bold rounded-lg">View {{ dc.converted_invoice.doc_number }}</a>
+                        {% else %}
+                        <span class="text-slate-400">Settled</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="py-4 text-center text-slate-400">No Delivery Challans issued yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="bg-gradient-to-br from-amber-50 to-white dark:from-slate-900 dark:to-slate-900 p-6 rounded-2xl shadow-sm border border-amber-200 dark:border-amber-800/60">
             <h3 class="text-base font-extrabold mb-1"><i class="fa-solid fa-truck-fast text-amber-500 mr-1.5"></i>1-Click Demo AWB Dispatch</h3>

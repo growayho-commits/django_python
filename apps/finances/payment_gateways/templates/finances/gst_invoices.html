@@ -1,15 +1,19 @@
 {% extends "base.html" %}
 
-{% block title %}In-House GST Tax Invoices | Brovex{% endblock %}
+{% block title %}Unified Billing &amp; GST Invoices | Brovex{% endblock %}
 
 {% block body_content %}
 <div class="max-w-7xl mx-auto w-full px-4 md:px-8 py-8 space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
         <div>
-            <h2 class="text-2xl font-extrabold">In-House GST Tax Invoices (3-Type)</h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400">Merchant &rarr; Seller (B2B), Seller &rarr; Buyer (B2C), and Platform Commission GST Invoices.</p>
+            <h2 class="text-2xl font-extrabold">Unified Billing &amp; Invoices</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Marketplace GST Invoices, ERP Tax Invoices, Bills of Supply, POS Receipts &amp; DC Consolidation.</p>
         </div>
-        <a href="{% url 'finances:escrow_dashboard' %}" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-xs font-bold rounded-xl">Back to Finances</a>
+        <div class="flex flex-wrap gap-2">
+            <a href="{% url 'finances:erp_workspace' %}" class="px-4 py-2 bg-indigo-50 text-indigo-700 font-bold text-xs rounded-xl">ERP Billing / POS</a>
+            <a href="{% url 'logistics:logistics_dashboard' %}" class="px-4 py-2 bg-amber-50 text-amber-800 font-bold text-xs rounded-xl">Delivery Challans</a>
+            <a href="{% url 'finances:escrow_dashboard' %}" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-xs font-bold rounded-xl">Finances</a>
+        </div>
     </div>
 
     {% if messages %}
@@ -22,9 +26,10 @@
 
     {% if orders %}
     <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-        <h3 class="text-lg font-bold mb-3">Generate GST Invoice for Order</h3>
+        <h3 class="text-lg font-bold mb-3">Generate GST Invoice for Marketplace Order</h3>
         <form method="POST" class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm items-center">
             {% csrf_token %}
+            <input type="hidden" name="action" value="generate_order_gst">
             <select name="order_id" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
                 {% for ord in orders %}
                 <option value="{{ ord.pk }}">{{ ord.order_number }} (&#8377;{{ ord.total_amount }})</option>
@@ -39,8 +44,69 @@
     </div>
     {% endif %}
 
+    {% if open_dcs %}
+    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-indigo-200 dark:border-indigo-800/60">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-lg font-bold">Consolidate Open Delivery Challans &rarr; Tax Invoice</h3>
+            <span class="text-xs text-slate-500">1x Stock Deduction Guardrail Active</span>
+        </div>
+        <form method="POST" class="space-y-3">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="consolidate_dcs_to_invoice">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {% for dc in open_dcs %}
+                <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-xs cursor-pointer">
+                    <input type="checkbox" name="dc_ids" value="{{ dc.pk }}">
+                    <div>
+                        <p class="font-mono font-bold">{{ dc.dc_number }} &middot; {{ dc.party_name }}</p>
+                        <p class="text-slate-500">{{ dc.get_dc_type_display }} &middot; &#8377;{{ dc.total_value }}</p>
+                    </div>
+                </label>
+                {% endfor %}
+            </div>
+            <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-xl cursor-pointer">Consolidate Selected DCs &rarr; Tax Invoice</button>
+        </form>
+    </div>
+    {% endif %}
+
     <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-x-auto">
-        <h3 class="text-lg font-bold mb-3">Issued Invoices ({{ invoices|length }})</h3>
+        <h3 class="text-lg font-bold mb-3">ERP Invoices, Bills of Supply &amp; Credit Notes ({{ erp_invoices|length }})</h3>
+        <table class="w-full text-left text-xs border-collapse">
+            <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-700 uppercase text-slate-500">
+                    <th class="py-2 px-3">Doc #</th>
+                    <th class="py-2 px-3">Type</th>
+                    <th class="py-2 px-3">Party</th>
+                    <th class="py-2 px-3">Date</th>
+                    <th class="py-2 px-3">GST Total</th>
+                    <th class="py-2 px-3">Grand Total</th>
+                    <th class="py-2 px-3">Status</th>
+                    <th class="py-2 px-3">Print</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                {% for doc in erp_invoices %}
+                <tr>
+                    <td class="py-3 px-3 font-mono font-bold">{{ doc.doc_number }}</td>
+                    <td class="py-3 px-3 font-semibold">{{ doc.get_doc_type_display }}</td>
+                    <td class="py-3 px-3">{{ doc.party_name }}</td>
+                    <td class="py-3 px-3">{{ doc.doc_date }}</td>
+                    <td class="py-3 px-3">&#8377;{{ doc.cgst_total|add:doc.sgst_total|add:doc.igst_total }}</td>
+                    <td class="py-3 px-3 font-bold text-emerald-600">&#8377;{{ doc.grand_total }}</td>
+                    <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800">{{ doc.status }}</span></td>
+                    <td class="py-3 px-3">
+                        <a href="{% url 'finances:erp_sales_doc_print' doc.pk %}" target="_blank" class="px-3 py-1 bg-indigo-600 text-white font-bold rounded-lg">Print</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="py-4 text-center text-slate-400">No ERP invoices or bills of supply yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-x-auto">
+        <h3 class="text-lg font-bold mb-3">Marketplace GST Tax Invoices ({{ invoices|length }})</h3>
         <table class="w-full text-left text-xs border-collapse">
             <thead>
                 <tr class="border-b border-slate-200 dark:border-slate-700 uppercase text-slate-500">
@@ -67,7 +133,7 @@
                     </td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="7" class="py-4 text-center text-slate-400">No GST invoices generated yet.</td></tr>
+                <tr><td colspan="7" class="py-4 text-center text-slate-400">No marketplace GST invoices generated yet.</td></tr>
                 {% endfor %}
             </tbody>
         </table>

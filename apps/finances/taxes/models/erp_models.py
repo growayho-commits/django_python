@@ -286,6 +286,7 @@ class ERPDeliveryChallan(models.Model):
     DIRECTIONS = [("OUTWARD", "Outward DC"), ("INWARD", "Inward DC")]
     TYPES = [
         ("JOB_WORK_RETURNABLE", "Job Work (Returnable)"),
+        ("SAMPLE_TEST_RETURNABLE", "Sample / Test (Before Quote)"),
         ("APPROVAL_RETURNABLE", "Goods on Approval (Returnable)"),
         ("NON_RETURNABLE", "Non-Returnable Dispatch"),
         ("BRANCH_TRANSFER", "Branch / Warehouse Transfer"),
