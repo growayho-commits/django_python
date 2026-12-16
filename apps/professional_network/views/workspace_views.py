@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.common.services.approval_workflow_service import ApprovalWorkflowService
-from apps.professional_network.profiles.models.skill_profile import ProfessionalProfile, SERVICE_SCOPE_CHOICES
+from apps.professional_network.profiles.models.skill_profile import ProfessionalMedia, ProfessionalProfile, SERVICE_SCOPE_CHOICES
 from apps.professional_network.selectors.portal_selectors import ServicePortalSelector
 from apps.professional_network.services.portal_services import ServicePortalService
 from apps.professional_network.profiles.models.availability import ProviderAvailability
@@ -41,6 +41,12 @@ def service_workspace_view(request):
                     request.user.is_superuser,
                     initial_status=init_status,
                 )
+                img_url = request.POST.get("image_url", "").strip()
+                if img_url:
+                    prof.image_url = img_url[:500]
+                    prof.save(update_fields=["image_url"])
+                for gf in request.FILES.getlist("gallery_files"):
+                    ProfessionalMedia.objects.create(profile=prof, media_type="image", file=gf, caption=prof.skill_title[:200])
                 messages.success(request, f"Service '{prof.skill_title}' saved ({prof.get_approval_status_display()}).")
 
         elif action == "edit_service":
@@ -60,6 +66,10 @@ def service_workspace_view(request):
                 prof.delivery_locations = [x.strip() for x in raw_locs.split(",") if x.strip()]
                 if request.POST.get("description", "").strip():
                     prof.description = request.POST.get("description", "").strip()
+                if request.POST.get("image_url", "").strip():
+                    prof.image_url = request.POST.get("image_url", "").strip()[:500]
+                for gf in request.FILES.getlist("gallery_files"):
+                    ProfessionalMedia.objects.create(profile=prof, media_type="image", file=gf, caption=prof.skill_title[:200])
                 prof.approval_status = "approved" if request.user.is_superuser else "pending"
                 prof.save()
                 messages.success(request, f"Service '{prof.skill_title}' updated ({prof.get_approval_status_display()}).")

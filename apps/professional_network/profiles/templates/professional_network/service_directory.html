@@ -80,14 +80,18 @@
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 flex flex-col justify-between gap-3 hover:shadow-md transition">
             <div>
                 {% with g=prov.galleries.first %}
-                {% if g and g.file %}
-                <div class="h-40 -mx-4 -mt-4 mb-3 overflow-hidden rounded-t-2xl bg-slate-100 dark:bg-slate-800 relative">
+                <div class="h-40 -mx-4 -mt-4 mb-3 overflow-hidden rounded-t-2xl bg-gradient-to-br from-indigo-500/15 via-sky-500/10 to-amber-500/15 dark:bg-slate-800 relative flex items-center justify-center">
+                    {% if g and g.file %}
                     <img src="{{ g.file.url }}" alt="{{ prov.skill_title }}" class="w-full h-full object-cover">
+                    {% elif prov.image_url %}
+                    <img src="{{ prov.image_url }}" alt="{{ prov.skill_title }}" class="w-full h-full object-cover">
+                    {% else %}
+                    <i class="fa-solid fa-screwdriver-wrench text-3xl text-indigo-500/70"></i>
+                    {% endif %}
                     {% if prov.is_verified %}
                     <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black shadow"><i class="fa-solid fa-shield-check mr-0.5"></i>TrustSEAL</span>
                     {% endif %}
                 </div>
-                {% endif %}
                 {% endwith %}
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                     <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-50 text-indigo-700">{{ prov.service_category.name|default:"Professional Service" }}</span>{% if prov.is_brand_authorized %} <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800"><i class="fa-solid fa-award mr-0.5"></i>Brand Authorized</span>{% endif %}
