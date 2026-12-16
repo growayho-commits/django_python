@@ -126,6 +126,7 @@
       <div class="grid grid-cols-2 gap-2">
         <select id="dcDir" class="px-2.5 py-1.5 rounded-lg border font-bold"><option value="OUTWARD">Outward DC</option><option value="INWARD">Inward DC</option></select>
         <select id="dcType" class="px-2.5 py-1.5 rounded-lg border">
+          <option value="SAMPLE_TEST_RETURNABLE">Sample / Test (Before Quote)</option>
           <option value="JOB_WORK_RETURNABLE">Job Work (Returnable)</option>
           <option value="APPROVAL_RETURNABLE">Approval / Sample (Returnable)</option>
           <option value="NON_RETURNABLE">Non-Returnable Dispatch</option>
@@ -375,11 +376,15 @@ async function convertSalesDoc(id, target_type) {
 
 async function loadDcs() {
   const d = await (await fetch("/api/v1/finances/erp/challans/")).json();
-  document.getElementById("dcList").innerHTML = (d.challans || []).map(c => `<div class="p-2.5 rounded-xl border flex flex-wrap justify-between items-center gap-2"><label class="flex items-center gap-2"><input type="checkbox" class="dc-chk" value="${c.id}"><span><b>${c.dc_number}</b> (${c.dc_direction} &middot; ${c.dc_type}) &middot; ${c.party_name}<div class="text-slate-500">${c.dc_date} &middot; Val: &#8377;${c.total_value} &middot; ${c.status}</div></span></label><div class="flex gap-1.5">${c.status === 'OPEN' ? `<button type="button" onclick="markDcReturned(${c.id})" class="px-2 py-1 rounded bg-slate-800 text-white font-bold cursor-pointer">Mark Returned</button>` : ''}</div></div>`).join("") || "<p class='text-slate-400'>No challans yet.</p>";
+  document.getElementById("dcList").innerHTML = (d.challans || []).map(c => `<div class="p-2.5 rounded-xl border flex flex-wrap justify-between items-center gap-2"><label class="flex items-center gap-2"><input type="checkbox" class="dc-chk" value="${c.id}"><span><b>${c.dc_number}</b> (${c.dc_direction} &middot; ${c.dc_type}) &middot; ${c.party_name}<div class="text-slate-500">${c.dc_date} &middot; Val: &#8377;${c.total_value} &middot; ${c.status}</div></span></label><div class="flex flex-wrap gap-1.5"><a href="/api/v1/finances/erp/challans/${c.id}/print/" target="_blank" class="px-2 py-1 rounded bg-slate-100 text-slate-800 font-bold">Print</a>${(c.status === 'OPEN' || c.status === 'PARTIAL') ? `<button type="button" onclick="convertDc(${c.id}, 'convert_to_quote')" class="px-2 py-1 rounded bg-sky-600 text-white font-bold cursor-pointer">&rarr; Quote</button><button type="button" onclick="convertDc(${c.id}, 'convert_to_sales_order')" class="px-2 py-1 rounded bg-indigo-600 text-white font-bold cursor-pointer">&rarr; SO</button><button type="button" onclick="markDcReturned(${c.id})" class="px-2 py-1 rounded bg-slate-800 text-white font-bold cursor-pointer">Return</button>` : ''}</div></div>`).join("") || "<p class='text-slate-400'>No challans yet.</p>";
 }
 async function saveDc() {
   await fetch("/api/v1/finances/erp/challans/", {method: "POST", headers: hdrs(), body: JSON.stringify({dc_direction: document.getElementById("dcDir").value, dc_type: document.getElementById("dcType").value, party_id: document.getElementById("dcParty").value || null, vehicle_no: document.getElementById("dcVeh").value, transporter: document.getElementById("dcTrans").value, items: [{name: document.getElementById("dcItemName").value, qty: document.getElementById("dcQty").value, rate: document.getElementById("dcRate").value}]})});
   loadDcs();
+}
+async function convertDc(id, action) {
+  const r = await (await fetch("/api/v1/finances/erp/challans/", {method: "POST", headers: hdrs(), body: JSON.stringify({action, id})})).json();
+  if (!r.ok) alert(r.error || "Conversion failed"); else { loadDcs(); if (typeof loadSalesDocs === "function") loadSalesDocs(); alert("Created " + r.doc_number); }
 }
 async function markDcReturned(id) {
   await fetch("/api/v1/finances/erp/challans/", {method: "POST", headers: hdrs(), body: JSON.stringify({action: "mark_returned", id})});
