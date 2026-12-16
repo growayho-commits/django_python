@@ -57,3 +57,13 @@ def loyalty_wallet_view(request):
         "transactions": transactions,
         "is_admin": is_admin,
     })
+
+
+
+@login_required
+def executive_incentives_api(request):
+    from django.http import JsonResponse
+    from apps.finances.commissions.services.executive_incentive_service import ExecutiveIncentiveService
+
+    summary = ExecutiveIncentiveService.get_wallet_summary(request.user)
+    return JsonResponse({"ok": True, **summary})

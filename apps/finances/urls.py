@@ -1,3 +1,4 @@
+from apps.finances.views.payout_wallet_views import executive_incentives_api
 from django.urls import include, path
 
 from apps.finances.views.accounting_views import accounting_portal_view
@@ -45,6 +46,7 @@ urlpatterns = [
     path('portal/escrow/', escrow_dashboard_view, name='escrow_dashboard'),
     path('portal/bank-accounts/', bank_accounts_portal_view, name='bank_portal'),
     path('portal/payouts/', payouts_portal_view, name='payout_portal'),
+    path('portal/executive-incentives/', executive_incentives_api, name='executive_incentives_api'),
     path('portal/wallet/', loyalty_wallet_view, name='loyalty_wallet'),
     path('portal/gst-invoices/', gst_invoices_view, name='gst_invoices'),
     path('portal/gst-invoices/<int:pk>/print/', gst_invoice_print_view, name='gst_invoice_print'),
