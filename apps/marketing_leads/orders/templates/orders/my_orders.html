@@ -9,7 +9,7 @@
             <h2 class="text-2xl font-extrabold">Orders &amp; Sales Orders</h2>
             <p class="text-sm text-slate-500 dark:text-slate-400">Track your purchases and manage incoming supplier orders.</p>
         </div>
-        <a href="{% url 'catalogs:core_catalogs:catalogue_marketplace' %}" class="px-4 py-2 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold text-xs rounded-xl">Marketplace</a>
+        <div class="flex flex-wrap gap-2"><a href="{% url 'marketing_leads:carts:my_cart' %}" class="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 text-xs font-bold rounded-xl">Cart &amp; Quotes</a><a href="{% url 'logistics:logistics_dashboard' %}" class="px-3.5 py-2 bg-indigo-50 text-indigo-700 text-xs font-bold rounded-xl">Logistics &amp; DCs</a><a href="{% url 'finances:gst_invoices' %}" class="px-3.5 py-2 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-xl">Billing</a><a href="{% url 'catalogs:core_catalogs:catalogue_marketplace' %}" class="px-4 py-2 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold text-xs rounded-xl">Marketplace</a></div>
     </div>
 
     <!-- My Purchases -->
@@ -97,7 +97,7 @@
                     <td class="py-3 px-3 text-xs text-slate-500">{{ so.doc_date|date:"d M Y" }}</td>
                     <td class="py-3 px-3 font-bold text-emerald-600">&#8377;{{ so.grand_total }}</td>
                     <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-emerald-50 text-emerald-700">{{ so.status }}</span></td>
-                    <td class="py-3 px-3"><a href="/api/v1/finances/erp/sales-docs/{{ so.id }}/print/" class="text-xs font-bold text-indigo-600 hover:underline">Print / View</a></td>
+                    <td class="py-3 px-3 flex flex-wrap gap-2"><a href="/api/v1/finances/erp/sales-docs/{{ so.id }}/print/" target="_blank" class="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-xs font-bold rounded-lg">Print</a><a href="{% url 'logistics:logistics_dashboard' %}" class="px-2.5 py-1 bg-indigo-50 text-indigo-700 text-xs font-bold rounded-lg">Dispatch / DC</a></td>
                 </tr>
                 {% endfor %}
             </tbody>

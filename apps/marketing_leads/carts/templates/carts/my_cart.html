@@ -9,7 +9,7 @@
             <h2 class="text-2xl font-extrabold text-slate-900 dark:text-slate-100">Cart &amp; ERP Quotes</h2>
             <p class="text-sm text-slate-500 dark:text-slate-400">Marketplace cart items and ERP Quotes/Estimates in one unified view.</p>
         </div>
-        <a href="{% url 'catalogs:core_catalogs:catalogue_marketplace' %}" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl">Continue Shopping</a>
+        <div class="flex flex-wrap gap-2"><a href="{% url 'logistics:logistics_dashboard' %}" class="px-3.5 py-2 bg-indigo-50 text-indigo-700 font-bold text-xs rounded-xl">Sample DCs</a><a href="{% url 'catalogs:core_catalogs:catalogue_marketplace' %}" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl">Continue Shopping</a></div>
     </div>
 
     {% if messages %}
@@ -122,7 +122,7 @@
                     <td class="py-3 px-3 font-bold text-emerald-600">&#8377;{{ q.grand_total }}</td>
                     <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-amber-50 text-amber-700">{{ q.status }}</span></td>
                     <td class="py-3 px-3 flex flex-wrap items-center gap-2">
-                        <a href="/api/v1/finances/erp/sales-docs/{{ q.id }}/print/" class="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-xs font-bold rounded-lg">Print</a>
+                        <a href="/api/v1/finances/erp/sales-docs/{{ q.id }}/print/" target="_blank" class="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-xs font-bold rounded-lg">Print</a>
                         {% if q.status != "CONVERTED" %}
                         <form method="POST" class="m-0">
                             {% csrf_token %}
@@ -137,7 +137,7 @@
             </tbody>
         </table>
         {% else %}
-        <p class="text-sm text-slate-500">No ERP quotes yet. You can create one in Brovex ERP or via Support chat.</p>
+        <p class="text-sm text-slate-500">No ERP quotes yet.</p>
         {% endif %}
     </div>
 </div>
