@@ -20,6 +20,62 @@
     </div>
     {% endif %}
 
+
+    {% if request.user.is_superuser or request.user.executive_profile %}
+    <div id="exec-incentive-wallet" class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h3 class="text-lg font-bold">Executive 3-Gate Incentive Wallet</h3>
+                <p id="exec-cap-meta" class="text-xs text-slate-500">Loading capacity &amp; Phase 1 rules...</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="exec-merchant-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Merchant Ops: Paused (Phase 1)</span>
+                {% if request.user.is_superuser %}
+                <button type="button" id="exec-settle-btn" onclick="settleExecIncentives()" class="hidden px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">Settle Eligible</button>
+                {% endif %}
+            </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+            <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40"><div class="text-[11px] text-slate-500 font-semibold">Pending Window</div><div id="exec-pending" class="text-base font-extrabold text-amber-700">&#8377;0</div></div>
+            <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40"><div class="text-[11px] text-slate-500 font-semibold">Eligible</div><div id="exec-eligible" class="text-base font-extrabold text-emerald-700">&#8377;0</div></div>
+            <div class="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40"><div class="text-[11px] text-slate-500 font-semibold">Paid</div><div id="exec-paid" class="text-base font-extrabold text-blue-700">&#8377;0</div></div>
+            <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40"><div class="text-[11px] text-slate-500 font-semibold">Clawed Back</div><div id="exec-clawed" class="text-base font-extrabold text-rose-700">&#8377;0</div></div>
+        </div>
+        <div id="exec-entries-list" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs"></div>
+    </div>
+    <script>
+    (function(){
+        const apiUrl = "{% url 'finances:executive_incentives_api' %}";
+        function renderWallet(d){
+            if(!d || !d.ok) return;
+            const c = d.capacity || {};
+            document.getElementById("exec-cap-meta").textContent = `Seller Capacity: ${c.current_sellers || 0} / ${c.max_cap || 40} (Ideal: ${c.ideal_cap || 25})`;
+            const mb = document.getElementById("exec-merchant-badge");
+            if(c.merchant_ops_enabled){ mb.textContent = "Merchant Ops: Active"; mb.className = "px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800"; }
+            document.getElementById("exec-pending").innerHTML = "&#8377;" + (d.pending_window || 0).toFixed(2);
+            document.getElementById("exec-eligible").innerHTML = "&#8377;" + (d.eligible || 0).toFixed(2);
+            document.getElementById("exec-paid").innerHTML = "&#8377;" + (d.paid || 0).toFixed(2);
+            document.getElementById("exec-clawed").innerHTML = "&#8377;" + (d.clawed_back || 0).toFixed(2);
+            const sb = document.getElementById("exec-settle-btn");
+            if(sb){ sb.classList.toggle("hidden", !(d.eligible > 0)); }
+            const list = document.getElementById("exec-entries-list");
+            const entries = d.entries || [];
+            list.innerHTML = entries.length ? entries.slice(0, 10).map(e =>
+                `<div class="py-2 flex justify-between items-center"><div><p class="font-bold">${e.gate_type} &middot; ${e.source_ref}</p><p class="text-slate-400">${e.status} &middot; Unlock: ${e.eligible_after}</p></div><strong>&#8377;${e.amount.toFixed(2)}</strong></div>`
+            ).join("") : '<p class="py-2 text-slate-400">No executive gate entries yet.</p>';
+        }
+        window.settleExecIncentives = function(){
+            fetch(apiUrl, {
+                method: "POST",
+                headers: {"Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token }}"},
+                body: JSON.stringify({action: "settle"})
+            }).then(r => r.json()).then(renderWallet);
+        };
+        fetch(apiUrl).then(r => r.json()).then(renderWallet).catch(()=>{});
+    })();
+    </script>
+    {% endif %}
+
     <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
         <h3 class="text-lg font-bold mb-3">Request Withdrawal / Payout</h3>
         <form method="POST" class="flex flex-wrap gap-3 text-sm">

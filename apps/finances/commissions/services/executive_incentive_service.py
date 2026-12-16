@@ -106,3 +106,18 @@ class ExecutiveIncentiveService:
                 for e in qs[:50]
             ],
         }
+
+
+    @classmethod
+    def settle_eligible_incentives(cls, executive_user, settlement_ref: str = "") -> dict:
+        cls.unlock_eligible_incentives()
+        qs = ExecutiveIncentiveLedger.objects.filter(executive=executive_user, status="ELIGIBLE")
+        total = qs.aggregate(t=Sum("amount"))["t"] or Decimal("0.00")
+        count = qs.count()
+        if count:
+            note_suffix = f" | Settled {settlement_ref}" if settlement_ref else " | Settled"
+            for item in qs:
+                item.status = "PAID"
+                item.notes = (item.notes + note_suffix)[:255]
+                item.save(update_fields=["status", "notes", "updated_at"])
+        return {"settled_count": count, "settled_amount": float(total)}

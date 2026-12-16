@@ -62,8 +62,33 @@ def loyalty_wallet_view(request):
 
 @login_required
 def executive_incentives_api(request):
+    import json
+    from django.contrib.auth import get_user_model
     from django.http import JsonResponse
     from apps.finances.commissions.services.executive_incentive_service import ExecutiveIncentiveService
 
-    summary = ExecutiveIncentiveService.get_wallet_summary(request.user)
+    target_user = request.user
+    if request.method == "POST":
+        if not request.user.is_superuser:
+            return JsonResponse({"ok": False, "error": "Superuser required to settle incentives"}, status=403)
+        try:
+            payload = json.loads(request.body.decode("utf-8") or "{}")
+        except Exception:
+            payload = request.POST.dict()
+        action = payload.get("action")
+        exec_id = payload.get("executive_id")
+        if exec_id:
+            target_user = get_user_model().objects.filter(pk=exec_id).first() or request.user
+        if action == "settle":
+            settled = ExecutiveIncentiveService.settle_eligible_incentives(
+                target_user, settlement_ref=str(payload.get("settlement_ref", ""))
+            )
+            summary = ExecutiveIncentiveService.get_wallet_summary(target_user)
+            return JsonResponse({"ok": True, "settled": settled, **summary})
+        return JsonResponse({"ok": False, "error": "Unsupported action"}, status=400)
+
+    exec_id = request.GET.get("executive_id")
+    if exec_id and request.user.is_superuser:
+        target_user = get_user_model().objects.filter(pk=exec_id).first() or request.user
+    summary = ExecutiveIncentiveService.get_wallet_summary(target_user)
     return JsonResponse({"ok": True, **summary})

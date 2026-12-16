@@ -4,6 +4,7 @@ from apps.users.members.models import MemberProfile
 from apps.users.sellers.models import SellerProfile
 from apps.users.merchants.models import MerchantProfile
 from apps.users.executives.models import ExecutiveProfile
+from apps.finances.commissions.services.executive_incentive_service import ExecutiveIncentiveService
 
 
 def get_user_current_role(user):
@@ -44,6 +45,18 @@ class RoleUpgradeRequestService:
                 new_role = role_req.requested_role
                 MemberProfile.objects.filter(user=target_user).update(is_active_member=(new_role == 'member'))
                 ExecutiveProfile.objects.filter(user=target_user).update(is_active_agent=(new_role == 'executive'))
+                referrer = getattr(target_user, 'referred_by', None)
+                if new_role == 'seller' and referrer and ExecutiveProfile.objects.filter(user=referrer, is_active_agent=True).exists():
+                    cap = ExecutiveIncentiveService.check_executive_seller_capacity(referrer)
+                    if not cap.get('can_assign', True):
+                        raise ValueError(
+                            f"Executive seller capacity limit reached ({cap['current_sellers']}/{cap['max_cap']})."
+                        )
+                if new_role == 'executive' and getattr(role_req, 'department', '') == 'merchant':
+                    rule = ExecutiveIncentiveService.get_active_rule()
+                    if not rule.merchant_ops_enabled:
+                        raise ValueError("Merchant operations are paused for Phase 1 (first 3 months).")
+
                 if new_role == 'seller':
                     prof, _ = SellerProfile.objects.get_or_create(user=target_user)
                     if role_req.business_name:
@@ -53,6 +66,14 @@ class RoleUpgradeRequestService:
                     if role_req.ways_of_working:
                         prof.ways_of_working = role_req.ways_of_working
                     prof.save()
+                    if referrer and ExecutiveProfile.objects.filter(user=referrer, is_active_agent=True).exists():
+                        ExecutiveIncentiveService.record_gate_incentive(
+                            executive=referrer,
+                            seller=target_user,
+                            gate_type='GATE_1_ONBOARDING',
+                            source_ref=f'SELLER_ONBOARD_{target_user.id}',
+                            notes=f'Seller approved: {role_req.business_name or target_user.email}',
+                        )
                 elif new_role == 'merchant':
                     prof, _ = MerchantProfile.objects.get_or_create(user=target_user)
                     if role_req.business_name:
