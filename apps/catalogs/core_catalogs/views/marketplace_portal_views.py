@@ -150,6 +150,23 @@ def catalogue_marketplace_view(request):
     })
 
 
+def _normalize_key_features(raw):
+    import json, re
+    if not raw:
+        return []
+    if isinstance(raw, (list, tuple)):
+        return [str(x).strip() for x in raw if str(x).strip()]
+    s = str(raw).strip()
+    if s.startswith("["):
+        try:
+            arr = json.loads(s)
+            if isinstance(arr, list):
+                return [str(x).strip() for x in arr if str(x).strip()]
+        except Exception:
+            pass
+    parts = [p.strip(" •-*\t") for p in re.split(r"[\r\n]+|\s*[•|]\s*", s) if p.strip(" •-*\t")]
+    return parts
+
 def catalogue_detail_view(request, pk):
     catalogue = get_object_or_404(CoreCatalogProfile, pk=pk)
     is_auth = request.user.is_authenticated

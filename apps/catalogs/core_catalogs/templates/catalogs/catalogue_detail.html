@@ -132,7 +132,13 @@
                         {% if catalogue.mrp_price > catalogue.base_price %}
                         <span class="text-sm text-slate-400 line-through">&#8377;{{ catalogue.mrp_price }}</span>
                         {% endif %}
-                        <span class="px-2 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-900">GST {{ catalogue.gst_percentage }}%</span>
+                        {% if discount_pct > 0 %}
+                        <span class="px-2 py-0.5 rounded-md text-xs font-black bg-emerald-100 text-emerald-800">{{ discount_pct }}% OFF</span>
+                        {% endif %}
+                        <span class="px-2 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-900">Incl. GST {{ catalogue.gst_percentage }}%</span>
+                        {% if savings_amount > 0 %}
+                        <span class="w-full text-[11px] font-bold text-emerald-700 dark:text-emerald-400">You save &#8377;{{ savings_amount }} on MRP</span>
+                        {% endif %}
                     </div>
                     <p class="text-xs font-semibold {% if catalogue.transport_included %}text-emerald-600 dark:text-emerald-400{% else %}text-amber-600{% endif %}">
                         <i class="fa-solid fa-truck-fast mr-1"></i> {{ catalogue.delivery_charge_label }} &middot; {{ catalogue.get_delivery_scope_display }}
@@ -140,11 +146,11 @@
                 </div>
 
                 <!-- World #1 Key Features / Highlights -->
-                {% if catalogue.key_features %}
+                {% if key_features_list %}
                 <div class="bg-amber-50/50 dark:bg-slate-800/40 p-3.5 rounded-2xl border border-amber-200/70 dark:border-slate-700 space-y-1.5">
                     <p class="text-xs font-extrabold text-slate-800 dark:text-amber-300"><i class="fa-solid fa-sparkles text-amber-500 mr-1"></i> Key Features &amp; Highlights</p>
                     <ul class="space-y-1 text-xs text-slate-700 dark:text-slate-300">
-                        {% for feat in catalogue.key_features %}
+                        {% for feat in key_features_list %}
                         <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-emerald-500 mt-0.5 shrink-0"></i><span>{{ feat }}</span></li>
                         {% endfor %}
                     </ul>
