@@ -672,17 +672,42 @@ def run_advanced_copilot(user=None, query: str = "", role: str = "auto", current
         reply = (res.get("reply") or "").strip()
 
         if reply.startswith("Welcome (") or "Autonomous Brovex AI Copilot" in reply:
+            from apps.systems.services.support_ai_engine import (
+                call_openweight_llm,
+                get_live_user_context,
+                register_faq_autosync_signals,
+                search_faq_rag,
+            )
+            register_faq_autosync_signals()
             howto = _answer_brovex_howto(query, resolved_role)
-            gem_reply = _call_gemini_support(query, resolved_role, current_page=current_page, transcript=transcript)
-            if gem_reply:
-                res["reply"] = gem_reply
+            faq_direct, faq_snippets = search_faq_rag(query)
+            live_ctx = get_live_user_context(user)
+            if faq_direct:
+                res["reply"] = faq_direct
                 res["actions"] = howto["actions"] if howto else []
-            elif howto:
-                res["reply"] = howto["reply"]
-                res["actions"] = howto["actions"]
+                res["ai_source"] = "faq_cache_zero_cost"
             else:
-                res["reply"] = "Could you share a bit more detail on what you're looking for (for example: Quotes, Invoices, Products, Services, Orders, or Support Tickets)?"
-                res["actions"] = []
+                ow_reply = call_openweight_llm(query, resolved_role, faq_snippets, live_ctx, transcript=transcript)
+                if ow_reply:
+                    res["reply"] = ow_reply
+                    res["actions"] = howto["actions"] if howto else []
+                    res["ai_source"] = "openweight_serverless"
+                else:
+                    enriched_q = query
+                    if live_ctx or faq_snippets:
+                        enriched_q = f"{query}\n[Grounded Context: FAQ={faq_snippets[:2]}, UserDB={live_ctx}]"
+                    gem_reply = _call_gemini_support(enriched_q, resolved_role, current_page=current_page, transcript=transcript)
+                    if gem_reply:
+                        res["reply"] = gem_reply
+                        res["actions"] = howto["actions"] if howto else []
+                        res["ai_source"] = "gemini_fallback"
+                    elif howto:
+                        res["reply"] = howto["reply"]
+                        res["actions"] = howto["actions"]
+                        res["ai_source"] = "howto_deterministic"
+                    else:
+                        res["reply"] = "Could you share a bit more detail on what you're looking for (for example: Quotes, Invoices, Products, Services, Orders, or Support Tickets)?"
+                        res["actions"] = []
 
         res["next_questions"] = []
         res["actions"] = [
