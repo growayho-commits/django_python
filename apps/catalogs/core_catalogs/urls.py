@@ -1,5 +1,5 @@
 from .views.marketplace_portal_views import marketplace_autocomplete_api
-from .views.onboarding_api_views import purchase_bill_snap_api
+from .views.onboarding_api_views import purchase_bill_snap_api, voice_catalogue_entry_api
 from django.urls import path
 from .views.core_catalog_views import CoreCatalogListCreateAPIView
 from .views.catalogue_portal_views import (
@@ -38,6 +38,7 @@ urlpatterns = [
     path('barcode-lookup/', barcode_lookup_api, name='barcode_lookup_api'),
     path('external-import/', external_url_import_api, name='external_url_import_api'),
     path('purchase-bill-snap/', purchase_bill_snap_api, name='purchase_bill_snap_api'),
+    path('voice-entry/', voice_catalogue_entry_api, name='voice_catalogue_entry_api'),
     path('sync/<int:pk>/', sync_external_catalogue_view, name='sync_external_catalogue'),
     path('approve/<int:pk>/', approve_catalogue_view, name='approve_catalogue'),
     path('marketplace/', catalogue_marketplace_view, name='catalogue_marketplace'),

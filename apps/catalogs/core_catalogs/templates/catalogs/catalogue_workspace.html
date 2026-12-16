@@ -248,6 +248,20 @@ async function runBarcodeLookup() {
             {% endif %}
 
             
+        
+        <div id="voiceEntryCard" class="p-3.5 rounded-xl bg-sky-50/70 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-xs flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <strong class="text-sky-900 dark:text-sky-300">Voice / Chat AI Entry (Tamil &amp; English)</strong>
+                <p class="text-[11px] text-slate-500">Speak or type e.g. <code>Ponni Rice 10kg price 650 GST 5% stock 20</code></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+                <input type="text" id="voiceCmdInput" placeholder="Speak or type item command..." class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 w-60">
+                <button type="button" onclick="startVoiceMic()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white font-bold cursor-pointer">Mic</button>
+                <button type="button" onclick="runVoiceEntry(false)" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold cursor-pointer">Auto-Fill</button>
+                <button type="button" onclick="runVoiceEntry(true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">Instant POS Save</button>
+            </div>
+        </div>
+
         <div id="billSnapCard" class="p-3.5 rounded-xl bg-amber-50/70 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 text-xs space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -1409,6 +1423,46 @@ async function confirmBillSnap() {
     if (d.ok) {
         alert(`Bill ${d.bill_number} saved! Created: ${d.created_items.length}, Stock Updated: ${d.updated_items.length}`);
         location.reload();
+    }
+}
+</script>
+
+<script>
+function startVoiceMic() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { alert("Speech recognition not supported in this browser; please type your command."); return; }
+    const rec = new SR();
+    rec.lang = "en-IN";
+    rec.onresult = (e) => {
+        const txt = e.results[0][0].transcript;
+        document.getElementById("voiceCmdInput").value = txt;
+        runVoiceEntry(false);
+    };
+    rec.start();
+}
+async function runVoiceEntry(autoCreate) {
+    const cmd = (document.getElementById("voiceCmdInput")?.value || "").trim();
+    if (!cmd) return;
+    const res = await fetch("{% url 'catalogs:core_catalogs:voice_catalogue_entry_api' %}", {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token }}"},
+        body: JSON.stringify({command_text: cmd, auto_create: autoCreate ? 1 : 0})
+    });
+    const d = await res.json();
+    if (autoCreate && d.ok) { alert(`POS Item '${d.name}' created & auto-approved!`); location.reload(); return; }
+    if (!d.ok) { alert(d.error || "Could not parse command"); return; }
+    const f = d.fields || {};
+    const setVal = (sel, val) => { const el = document.querySelector(sel); if (el && val !== undefined && val !== "") el.value = val; };
+    setVal('input[name="name"]', f.name);
+    setVal('input[name="brand"]', f.brand);
+    setVal('input[name="base_price"]', f.base_price);
+    setVal('input[name="mrp_price"]', f.mrp_price);
+    setVal('input[name="gst_percentage"]', f.gst_percentage);
+    setVal('input[name="initial_stock"]', f.initial_stock);
+    setVal('input[name="hsn_code"]', f.hsn_code);
+    if (f.listing_mode) {
+        const lm = document.getElementById("listingModeSelect");
+        if (lm) { lm.value = f.listing_mode; if (window.togglePosOnlyForm) togglePosOnlyForm(f.listing_mode === "pos_only"); }
     }
 }
 </script>

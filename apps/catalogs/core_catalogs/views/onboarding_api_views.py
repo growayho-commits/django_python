@@ -81,3 +81,39 @@ def purchase_bill_snap_api(request):
     fname = uploaded.name if uploaded else ""
     preview = extract_purchase_bill_with_ai(file_bytes=fbytes, mime_type=mime, filename=fname, text_hint=text_hint)
     return JsonResponse({"ok": True, "preview": preview})
+
+
+
+@login_required
+@require_POST
+def voice_catalogue_entry_api(request):
+    from apps.catalogs.core_catalogs.services.voice_catalogue_service import (
+        create_pos_item_from_voice,
+        parse_voice_catalogue_command,
+    )
+
+    cmd = (request.POST.get("command_text") or "").strip()
+    if not cmd:
+        try:
+            body = json.loads(request.body.decode("utf-8") or "{}")
+            cmd = (body.get("command_text") or "").strip()
+            auto_create = str(body.get("auto_create", "0")) == "1"
+        except Exception:
+            auto_create = False
+    else:
+        auto_create = request.POST.get("auto_create") == "1"
+
+    if not cmd:
+        return JsonResponse({"ok": False, "error": "Voice or text command is required."}, status=400)
+
+    parsed = parse_voice_catalogue_command(cmd)
+    if auto_create:
+        if parsed.get("listing_mode") != "pos_only":
+            return JsonResponse({
+                "ok": False,
+                "error": "Online Marketplace items require all mandatory fields & approval. Use Auto-Fill instead.",
+                "fields": parsed,
+            }, status=400)
+        created = create_pos_item_from_voice(request.user, parsed)
+        return JsonResponse({**created, "fields": parsed})
+    return JsonResponse({"ok": True, "fields": parsed})
