@@ -58,7 +58,7 @@ def my_cart_view(request):
             quote_id = request.POST.get("quote_id")
             qdoc = get_object_or_404(
                 SalesDoc,
-                Q(owner=request.user) | Q(party_email=request.user.email),
+                Q(owner=request.user) | Q(party__email=request.user.email),
                 pk=quote_id,
                 doc_type="QUOTE",
             )
@@ -69,7 +69,6 @@ def my_cart_view(request):
                 party=qdoc.party,
                 party_name=qdoc.party_name,
                 party_gstin=qdoc.party_gstin,
-                party_email=qdoc.party_email,
                 doc_date=timezone.localdate(),
                 items_json=qdoc.items_json,
                 subtotal=qdoc.subtotal,
@@ -89,7 +88,7 @@ def my_cart_view(request):
     summary = CartCheckoutService.build_cart_summary(request)
     erp_quotes = list(
         SalesDoc.objects.filter(doc_type="QUOTE")
-        .filter(Q(owner=request.user) | Q(party_email=request.user.email))
+        .filter(Q(owner=request.user) | Q(party__email=request.user.email))
         .order_by("-doc_date", "-id")[:25]
     )
     return render(request, "carts/my_cart.html", {

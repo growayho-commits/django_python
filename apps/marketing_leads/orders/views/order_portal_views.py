@@ -30,7 +30,7 @@ def my_orders_view(request):
     SalesDoc = apps.get_model("taxes", "ERPSalesDocument")
     erp_sales_orders = list(
         SalesDoc.objects.filter(doc_type="SALES_ORDER")
-        .filter(Q(owner=request.user) | Q(party_email=request.user.email))
+        .filter(Q(owner=request.user) | Q(party__email=request.user.email))
         .order_by("-doc_date", "-id")[:30]
     )
     return render(request, "orders/my_orders.html", {
