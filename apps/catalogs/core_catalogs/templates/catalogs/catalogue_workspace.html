@@ -951,11 +951,27 @@ window.togglePosOnlyForm = function(isPosOnly) {
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 window.togglePosOnlyForm = function(isPosOnly) {
-    document.querySelectorAll('.pos-hide-when-pos-only').forEach(el => el.classList.toggle('hidden', isPosOnly));
+    document.querySelectorAll('.pos-hide-when-pos-only').forEach(el => {
+        el.classList.toggle('hidden', isPosOnly);
+        el.querySelectorAll('input, select, textarea').forEach(inp => {
+            if (isPosOnly) {
+                if (inp.hasAttribute('required')) { inp.dataset.wasRequired = '1'; inp.removeAttribute('required'); }
+            } else if (inp.dataset.wasRequired === '1') {
+                inp.setAttribute('required', 'required');
+            }
+        });
+    });
+    ['brand', 'hsn_code', 'mrp_price', 'description', 'weight_grams'].forEach(name => {
+        const fld = document.querySelector(`[name="${name}"]`);
+        if (fld) {
+            if (isPosOnly) fld.removeAttribute('required');
+            else fld.setAttribute('required', 'required');
+        }
+    });
     const draftBtn = document.getElementById('saveDraftBtn');
     const subBtn = document.getElementById('mainSubmitBtn');
     if (draftBtn) draftBtn.classList.toggle('hidden', isPosOnly);
-    if (subBtn) subBtn.textContent = isPosOnly ? 'Save POS Item (Instant Approved)' : 'Submit for Approval';
+    if (subBtn) subBtn.textContent = isPosOnly ? 'Save POS Item (Instant Approved)' : 'Submit for Online Marketplace Approval';
 };
 
 (function() {

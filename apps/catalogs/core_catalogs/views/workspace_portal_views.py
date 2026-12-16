@@ -40,6 +40,26 @@ def _can_manage_commissions(user):
     return False
 
 
+def _missing_marketplace_fields(catalogue, files=None, media_urls_text=""):
+    missing = []
+    if not (getattr(catalogue, "brand", "") or "").strip():
+        missing.append("Brand")
+    if not getattr(catalogue, "category_id", None):
+        missing.append("Category")
+    if not (getattr(catalogue, "hsn_code", "") or "").strip():
+        missing.append("HSN Code")
+    if not getattr(catalogue, "mrp_price", None) or catalogue.mrp_price <= 0:
+        missing.append("MRP Price")
+    if not ((getattr(catalogue, "description", "") or "").strip() or getattr(catalogue, "key_features", None)):
+        missing.append("Description / Key Features")
+    if not getattr(catalogue, "weight_grams", None) or catalogue.weight_grams <= 0:
+        missing.append("Weight (grams)")
+    has_existing_media = bool(getattr(catalogue, "pk", None) and catalogue.media_files.exists())
+    has_new_media = bool(files) or bool((media_urls_text or "").strip())
+    if not (has_existing_media or has_new_media):
+        missing.append("At least 1 Product Photo / Media URL")
+    return missing
+
 @login_required
 def catalogue_workspace_view(request):
     current_role = (get_user_current_role(request.user) or "member").lower()
@@ -151,22 +171,39 @@ def catalogue_workspace_view(request):
                 catalogue.gst_percentage = request.POST.get("gst_percentage")
             if request.POST.get("weight_grams"):
                 catalogue.weight_grams = max(1, int(request.POST.get("weight_grams") or 500))
+            media_files_list = request.FILES.getlist("media_files")
+            media_urls_text = request.POST.get("media_urls_text", "")
+            missing_mkt = []
             if catalogue.listing_mode == "pos_only":
                 catalogue.approval_status = "approved"
+            elif request.POST.get("submit_mode") == "draft":
+                catalogue.approval_status = "draft"
             else:
-                catalogue.approval_status = "approved" if request.user.is_superuser else "pending"
+                missing_mkt = _missing_marketplace_fields(catalogue, files=media_files_list, media_urls_text=media_urls_text)
+                if missing_mkt:
+                    catalogue.approval_status = "draft"
+                else:
+                    catalogue.approval_status = "approved" if request.user.is_superuser else "pending"
             catalogue.save()
             CataloguePortalService.save_inline_catalogue_extras(
                 catalogue=catalogue,
                 request_user=request.user,
-                files=request.FILES.getlist("media_files"),
-                media_urls_text=request.POST.get("media_urls_text", ""),
+                files=media_files_list,
+                media_urls_text=media_urls_text,
                 spec_groups=request.POST.getlist("spec_group[]"),
                 spec_keys=request.POST.getlist("spec_key[]"),
                 spec_values=request.POST.getlist("spec_value[]"),
                 initial_stock=request.POST.get("initial_stock", 0),
             )
-            messages.success(request, f"Catalogue '{catalogue.name}' saved successfully.")
+            if missing_mkt:
+                messages.warning(
+                    request,
+                    f"Saved '{catalogue.name}' as Draft. For Online Marketplace approval, please complete: {', '.join(missing_mkt)}."
+                )
+            elif catalogue.listing_mode == "pos_only":
+                messages.success(request, f"POS Item '{catalogue.name}' saved & auto-approved for instant billing.")
+            else:
+                messages.success(request, f"Catalogue '{catalogue.name}' submitted ({catalogue.get_approval_status_display()}).")
             return redirect("catalogs:core_catalogs:catalogue_workspace")
     else:
         form = CoreCatalogForm()
@@ -254,9 +291,24 @@ def manage_catalogue_details_view(request, pk):
             catalogue.lead_time_days = max(1, int(request.POST.get("lead_time_days") or catalogue.lead_time_days or 2))
             catalogue.transport_included = bool(request.POST.get("transport_included"))
             catalogue.description = request.POST.get("description", "").strip()
-            catalogue.approval_status = "approved" if request.user.is_superuser else "pending"
+            new_mode = request.POST.get("listing_mode", "").strip()
+            if new_mode in {"both", "pos_only", "website_only"}:
+                catalogue.listing_mode = new_mode
+            if catalogue.listing_mode == "pos_only":
+                catalogue.approval_status = "approved"
+            else:
+                missing_edit = _missing_marketplace_fields(catalogue)
+                if missing_edit:
+                    catalogue.approval_status = "draft"
+                    messages.warning(
+                        request,
+                        f"Updated as Draft. Online Marketplace requires: {', '.join(missing_edit)}."
+                    )
+                else:
+                    catalogue.approval_status = "approved" if request.user.is_superuser else "pending"
             catalogue.save()
-            messages.success(request, f"Catalogue '{catalogue.name}' updated ({catalogue.get_approval_status_display()}).")
+            if catalogue.listing_mode == "pos_only" or catalogue.approval_status != "draft":
+                messages.success(request, f"Catalogue '{catalogue.name}' updated ({catalogue.get_approval_status_display()}).")
         elif action == "save_inventory":
             inventory.stock_quantity = max(0, int(request.POST.get("stock_quantity") or 0))
             inventory.reserved_quantity = max(0, int(request.POST.get("reserved_quantity") or 0))
