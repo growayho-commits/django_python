@@ -26,7 +26,7 @@ def member_navigation_context(request):
                 {"title": "B2B RFQ Quotes", "url": "/api/v1/marketing_leads/customer_leads/portal/"},
                 {"title": "Checkout", "url": "/api/v1/marketing_leads/checkout_flows/portal/"},
                 {"title": "Coupons & Discounts", "url": "/api/v1/marketing_leads/coupons_discounts/portal/"},
-                {"title": "My Cart", "url": "/api/v1/marketing_leads/carts/my-cart/"},
+                {"title": "My Cart & Quotes", "url": "/api/v1/marketing_leads/carts/my-cart/"},
                 {"title": "Notifications Inbox", "url": "/api/v1/marketing_leads/push_notifications/portal/"},
             ], key=lambda x: x["title"]),
         },
@@ -38,8 +38,7 @@ def member_navigation_context(request):
             "color": "indigo",
             "sub_apps": sorted([
                 {"title": "Browse Catalogues", "url": "/api/v1/catalogs/core_catalogs/marketplace/"},
-                {"title": "Member Catalogs", "url": "/api/v1/users/members/catalogs/"},
-                {"title": "My Wishlist", "url": "/api/v1/catalogs/core_catalogs/wishlist/"},
+                                {"title": "My Wishlist", "url": "/api/v1/catalogs/core_catalogs/wishlist/"},
             ], key=lambda x: x["title"]),
         },
         {
@@ -59,9 +58,8 @@ def member_navigation_context(request):
             "icon": "fa-truck-fast",
             "color": "purple",
             "sub_apps": sorted([
-                {"title": "Marketplace Orders", "url": "/api/v1/marketing_leads/orders/my-orders/"},
-                {"title": "My Orders", "url": "/api/v1/marketing_leads/orders/my-orders/"},
-                {"title": "Shipments & Tracking", "url": "/api/v1/logistics/portal/"},
+                                {"title": "My Orders & Sales Orders", "url": "/api/v1/marketing_leads/orders/my-orders/"},
+                {"title": "Logistics & Delivery Challans", "url": "/api/v1/logistics/portal/"},
             ], key=lambda x: x["title"]),
         },
         {
@@ -98,7 +96,7 @@ def member_navigation_context(request):
             "color": "emerald",
             "sub_apps": sorted([
                 {"title": "Bank Accounts", "url": "/api/v1/finances/portal/bank-accounts/"},
-                {"title": "In-House GST Invoices", "url": "/api/v1/finances/portal/gst-invoices/"},
+                {"title": "Billing & GST Invoices", "url": "/api/v1/finances/portal/gst-invoices/"},
                 {"title": "Referral & Loyalty Wallet", "url": "/api/v1/finances/portal/wallet/"},
             ], key=lambda x: x["title"]),
         },

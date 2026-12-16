@@ -37,8 +37,7 @@ def seller_navigation_context(request):
             "icon": "fa-headset",
             "color": "sky",
             "sub_apps": sorted([
-                {"title": "Seller Support", "url": "/api/v1/users/sellers/support/"},
-                {"title": "Support & Resolution Center", "url": "/api/v1/customer_supports/portal/"},
+                                {"title": "Support & Resolution Center", "url": "/api/v1/customer_supports/portal/"},
             ], key=lambda x: x["title"]),
         },
         {
@@ -50,10 +49,9 @@ def seller_navigation_context(request):
             "sub_apps": sorted([
                 {"title": "Bank Accounts", "url": "/api/v1/finances/portal/bank-accounts/"},
                 {"title": "Commissions & Payouts", "url": "/api/v1/finances/portal/payouts/"},
-                {"title": "In-House GST Invoices", "url": "/api/v1/finances/portal/gst-invoices/"},
+                {"title": "Billing & GST Invoices", "url": "/api/v1/finances/portal/gst-invoices/"},
                 {"title": "Referral & Loyalty Wallet", "url": "/api/v1/finances/portal/wallet/"},
-                {"title": "Seller Payouts", "url": "/api/v1/users/sellers/payouts/"},
-            ], key=lambda x: x["title"]),
+                            ], key=lambda x: x["title"]),
         },
         {
             "id": "subInventory",
@@ -64,7 +62,7 @@ def seller_navigation_context(request):
             "sub_apps": sorted([
                 {"title": "Inventory & Stock", "url": "/api/v1/users/sellers/inventory/"},
                 {"title": "Return Pickups", "url": "/api/v1/logistics/portal/returns/"},
-                {"title": "Shipments & Live Tracking", "url": "/api/v1/logistics/portal/"},
+                {"title": "Logistics & Delivery Challans", "url": "/api/v1/logistics/portal/"},
                 {"title": "Warehouse Transfers", "url": "/api/v1/logistics/portal/transfers/"},
             ], key=lambda x: x["title"]),
         },
@@ -79,7 +77,7 @@ def seller_navigation_context(request):
                 {"title": "Browse & Buy Catalogues", "url": "/api/v1/catalogs/core_catalogs/marketplace/"},
                 {"title": "Catalogue Wishlist", "url": "/api/v1/catalogs/core_catalogs/wishlist/"},
                 {"title": "Coupons & Discounts", "url": "/api/v1/marketing_leads/coupons_discounts/portal/"},
-                {"title": "My Cart", "url": "/api/v1/marketing_leads/carts/my-cart/"},
+                {"title": "My Cart & Quotes", "url": "/api/v1/marketing_leads/carts/my-cart/"},
                 {"title": "Notifications Inbox", "url": "/api/v1/marketing_leads/push_notifications/portal/"},
             ], key=lambda x: x["title"]),
         },
@@ -90,9 +88,8 @@ def seller_navigation_context(request):
             "icon": "fa-cart-shopping",
             "color": "blue",
             "sub_apps": sorted([
-                {"title": "Orders & Fulfillment", "url": "/api/v1/marketing_leads/orders/my-orders/"},
-                {"title": "Seller Orders", "url": "/api/v1/users/sellers/orders/"},
-                {"title": "Seller Overview", "url": "/api/v1/users/sellers/overview/"},
+                {"title": "Orders & Sales Orders", "url": "/api/v1/marketing_leads/orders/my-orders/"},
+                                {"title": "Seller Overview", "url": "/api/v1/users/sellers/overview/"},
             ], key=lambda x: x["title"]),
         },
         {

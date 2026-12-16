@@ -25,8 +25,7 @@ def merchants_navigation_context(request):
                 {"title": "Catalogue Wishlist", "url": "/api/v1/catalogs/core_catalogs/wishlist/"},
                 {"title": "Catalogue Workspace (Manage)", "url": "/api/v1/catalogs/core_catalogs/workspace/"},
                 {"title": "Categories", "url": "/api/v1/catalogs/core_catalogs/categories/"},
-                {"title": "Merchant Catalogs", "url": "/api/v1/users/merchants/catalogs/"},
-            ], key=lambda x: x["title"]),
+                            ], key=lambda x: x["title"]),
         },
         {
             "id": "subFinances",
@@ -38,9 +37,8 @@ def merchants_navigation_context(request):
                 {"title": "Bank Accounts", "url": "/api/v1/finances/portal/bank-accounts/"},
                 {"title": "Commissions & Payouts", "url": "/api/v1/finances/portal/payouts/"},
                 {"title": "Escrow & Settlements", "url": "/api/v1/finances/portal/escrow/"},
-                {"title": "In-House GST Invoices", "url": "/api/v1/finances/portal/gst-invoices/"},
-                {"title": "Merchant Finances", "url": "/api/v1/users/merchants/finances/"},
-            ], key=lambda x: x["title"]),
+                {"title": "Billing & GST Invoices", "url": "/api/v1/finances/portal/gst-invoices/"},
+                            ], key=lambda x: x["title"]),
         },
         {
             "id": "subLogistics",
@@ -49,9 +47,8 @@ def merchants_navigation_context(request):
             "icon": "fa-truck-fast",
             "color": "purple",
             "sub_apps": sorted([
-                {"title": "Merchant Logistics", "url": "/api/v1/users/merchants/logistics/"},
-                {"title": "Return Pickups", "url": "/api/v1/logistics/portal/returns/"},
-                {"title": "Shipments & Live Tracking", "url": "/api/v1/logistics/portal/"},
+                                {"title": "Return Pickups", "url": "/api/v1/logistics/portal/returns/"},
+                {"title": "Logistics & Delivery Challans", "url": "/api/v1/logistics/portal/"},
                 {"title": "Warehouse Transfers", "url": "/api/v1/logistics/portal/transfers/"},
             ], key=lambda x: x["title"]),
         },
@@ -63,9 +60,8 @@ def merchants_navigation_context(request):
             "color": "amber",
             "sub_apps": sorted([
                 {"title": "B2B RFQ & Customer Leads", "url": "/api/v1/marketing_leads/customer_leads/portal/"},
-                {"title": "Merchant Orders", "url": "/api/v1/users/merchants/orders/"},
-                {"title": "Merchant Overview", "url": "/api/v1/users/merchants/overview/"},
-                {"title": "Orders & Fulfillment", "url": "/api/v1/marketing_leads/orders/my-orders/"},
+                                {"title": "Merchant Overview", "url": "/api/v1/users/merchants/overview/"},
+                {"title": "Orders & Sales Orders", "url": "/api/v1/marketing_leads/orders/my-orders/"},
             ], key=lambda x: x["title"]),
         },
         {
