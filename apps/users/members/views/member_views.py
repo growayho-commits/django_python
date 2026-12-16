@@ -114,7 +114,7 @@ def toggle_wishlist_view(request, product_id):
 
 @login_required
 def member_orders_view(request):
-    return render(request, 'members/orders.html')
+    return redirect('marketing_leads:orders:my_orders')
 
 
 @login_required
@@ -129,4 +129,4 @@ def member_requests_view(request):
 
 @login_required
 def member_services_view(request):
-    return render(request, 'members/services.html')
+    return redirect('/api/v1/professional_network/portal/')

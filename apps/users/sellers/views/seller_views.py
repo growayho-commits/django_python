@@ -77,17 +77,17 @@ def inventory_view(request):
 
 @login_required
 def orders_view(request):
-    return render(request, 'sellers/orders.html', {'active_tab': 'orders'})
+    return redirect('marketing_leads:orders:my_orders')
 
 
 @login_required
 def payouts_view(request):
-    return render(request, 'sellers/payouts.html', {'active_tab': 'payouts'})
+    return redirect('/api/v1/finances/portal/payouts/')
 
 
 @login_required
 def support_view(request):
-    return render(request, 'sellers/support.html', {'active_tab': 'support'})
+    return redirect('/api/v1/customer_supports/portal/')
 
 
 @login_required
