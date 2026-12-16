@@ -121,3 +121,41 @@ class ExecutiveIncentiveService:
                 item.notes = (item.notes + note_suffix)[:255]
                 item.save(update_fields=["status", "notes", "updated_at"])
         return {"settled_count": count, "settled_amount": float(total)}
+
+
+    @classmethod
+    def process_order_delivered(cls, order) -> int:
+        ExecutiveProfile = apps.get_model("executives", "ExecutiveProfile")
+        created_count = 0
+        seen_sellers = set()
+        for item in order.items.select_related("catalogue__owner").all():
+            seller = getattr(getattr(item, "catalogue", None), "owner", None)
+            if not seller or seller.id in seen_sellers:
+                continue
+            seen_sellers.add(seller.id)
+            referrer = getattr(seller, "referred_by", None)
+            if referrer and ExecutiveProfile.objects.filter(user=referrer, is_active_agent=True).exists():
+                _, created = cls.record_gate_incentive(
+                    executive=referrer,
+                    seller=seller,
+                    gate_type="GATE_2_FIRST_ORDER",
+                    source_ref=f"SELLER_FIRST_ORDER_{seller.id}",
+                    notes=f"First delivered order {order.order_number}",
+                )
+                if created:
+                    created_count += 1
+        return created_count
+
+    @classmethod
+    def clawback_order_incentives(cls, order, reason: str = "Order Cancelled / RTO") -> int:
+        total = cls.clawback_by_source(f"ORDER_{order.order_number}", reason=reason)
+        for item in order.items.select_related("catalogue__owner").all():
+            seller = getattr(getattr(item, "catalogue", None), "owner", None)
+            if seller:
+                total += ExecutiveIncentiveLedger.objects.filter(
+                    seller=seller,
+                    gate_type="GATE_2_FIRST_ORDER",
+                    notes__icontains=str(order.order_number),
+                    status__in=["PENDING_WINDOW", "ELIGIBLE"],
+                ).update(status="CLAWED_BACK", notes=reason[:255])
+        return total

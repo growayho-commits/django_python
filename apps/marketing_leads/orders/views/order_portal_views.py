@@ -59,9 +59,14 @@ def order_detail_view(request, pk):
         if new_status in valid_statuses:
             if new_status == "delivered":
                 LogisticsPortalService.mark_order_delivered(order.order_number)
+                from apps.finances.commissions.services.executive_incentive_service import ExecutiveIncentiveService
+                ExecutiveIncentiveService.process_order_delivered(order)
             else:
                 order.status = new_status
                 order.save(update_fields=["status"])
+                if new_status == "cancelled":
+                    from apps.finances.commissions.services.executive_incentive_service import ExecutiveIncentiveService
+                    ExecutiveIncentiveService.clawback_order_incentives(order, reason=f"Order {order.order_number} cancelled")
             messages.success(request, f"Order {order.order_number} status updated to {order.get_status_display()}.")
         return redirect("marketing_leads:orders:order_detail", pk=order.pk)
 
