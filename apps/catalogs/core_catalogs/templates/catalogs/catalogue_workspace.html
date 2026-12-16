@@ -1,6 +1,35 @@
 {% extends "base.html" %}
 
 {% block title %}Catalogue Workspace | Brovex
+
+<script>
+async function runBarcodeLookup() {
+    const inp = document.getElementById("barcodeGtinInput");
+    const badge = document.getElementById("barcodeLookupStatus");
+    const code = (inp && inp.value || "").trim();
+    if (!code) return;
+    badge.classList.remove("hidden");
+    badge.textContent = "Checking...";
+    const nameEl = document.querySelector('input[name="name"]');
+    const hint = nameEl ? nameEl.value.trim() : "";
+    try {
+        const res = await fetch(`/api/v1/catalogs/core_catalogs/barcode-lookup/?code=${encodeURIComponent(code)}&hint=${encodeURIComponent(hint)}`);
+        const d = await res.json();
+        const p = d.product || {};
+        if (p.name && nameEl && !nameEl.value.trim()) nameEl.value = p.name;
+        const brandEl = document.querySelector('input[name="brand"]');
+        if (p.brand && brandEl && !brandEl.value.trim()) brandEl.value = p.brand;
+        const hsnEl = document.querySelector('input[name="hsn_sac_code"]');
+        if (p.hsn_sac_code && hsnEl && !hsnEl.value.trim()) hsnEl.value = p.hsn_sac_code;
+        const descEl = document.querySelector('textarea[name="description"]');
+        if (p.description && descEl && !descEl.value.trim()) descEl.value = p.description;
+        const country = d.gs1_info && d.gs1_info.country ? ` (${d.gs1_info.country})` : "";
+        badge.textContent = `${d.source}${country}${d.needs_seller_confirmation ? " · Confirm MRP/GST/Stock" : ""}`;
+    } catch (e) {
+        badge.textContent = "Lookup failed";
+    }
+}
+</script>
 {% endblock %}
 
 {% block body_content %}
@@ -230,7 +259,7 @@
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Barcode / GTIN (EAN-13 / UPC)</label>
-                        <input type="text" name="barcode_gtin" id="barcodeGtinInput" placeholder="Scan or type barcode" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono">
+                        <div class="flex flex-wrap items-center gap-1.5"><input type="text" name="barcode_gtin" id="barcodeGtinInput" placeholder="Scan or type barcode" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"><button type="button" onclick="runBarcodeLookup()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">Lookup</button><span id="barcodeLookupStatus" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800"></span></div>
                     </div>
                 </div>
                 <button type="button" onclick="document.getElementById('listingModeSelect').value='pos_only'; togglePosOnlyForm(true);" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer">

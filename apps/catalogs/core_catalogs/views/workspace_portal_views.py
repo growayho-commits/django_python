@@ -309,3 +309,15 @@ def manage_catalogue_details_view(request, pk):
         "medias": catalogue.medias.all().order_by("display_order", "-is_primary"),
         "specifications": catalogue.specifications.all().order_by("display_order", "spec_group"),
     })
+
+
+
+@login_required
+def barcode_lookup_api(request):
+    from django.http import JsonResponse
+    from apps.catalogs.core_catalogs.services.barcode_lookup_service import BarcodeLookupService
+
+    code = (request.GET.get("code") or request.POST.get("code") or "").strip()
+    hint = (request.GET.get("hint") or request.POST.get("hint") or "").strip()
+    res = BarcodeLookupService.lookup(code, user=request.user, hint=hint)
+    return JsonResponse(res, status=200 if res.get("ok") else 400)

@@ -1,5 +1,6 @@
 from .workspace_portal_views import (
     _can_manage_commissions,
+    barcode_lookup_api,
     catalogue_workspace_view,
     manage_catalogue_details_view,
 )
