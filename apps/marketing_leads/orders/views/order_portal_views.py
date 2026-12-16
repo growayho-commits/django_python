@@ -1,4 +1,5 @@
 from apps.marketing_leads.orders.selectors.portal_selectors import OrderPortalSelector
+from django.apps import apps
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
@@ -26,10 +27,17 @@ def my_orders_view(request):
     elif current_role in {"seller", "merchant", "executive"}:
         incoming_orders = OrderPortalSelector.get_incoming_orders(request.user, False)
 
+    SalesDoc = apps.get_model("taxes", "ERPSalesDocument")
+    erp_sales_orders = list(
+        SalesDoc.objects.filter(doc_type="SALES_ORDER")
+        .filter(Q(owner=request.user) | Q(party_email=request.user.email))
+        .order_by("-doc_date", "-id")[:30]
+    )
     return render(request, "orders/my_orders.html", {
         "current_role": current_role,
         "my_orders": my_orders,
         "incoming_orders": incoming_orders,
+        "erp_sales_orders": erp_sales_orders,
     })
 
 

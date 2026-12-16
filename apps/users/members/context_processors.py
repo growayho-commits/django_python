@@ -60,7 +60,7 @@ def member_navigation_context(request):
             "color": "purple",
             "sub_apps": sorted([
                 {"title": "Marketplace Orders", "url": "/api/v1/marketing_leads/orders/my-orders/"},
-                {"title": "My Orders", "url": "/api/v1/users/members/orders/"},
+                {"title": "My Orders", "url": "/api/v1/marketing_leads/orders/my-orders/"},
                 {"title": "Shipments & Tracking", "url": "/api/v1/logistics/portal/"},
             ], key=lambda x: x["title"]),
         },
