@@ -73,3 +73,7 @@ SUPERUSER_EMAIL = os.environ.get("SUPERUSER_EMAIL", "growayho@gmail.com")
 for _h in ("brovex.in", "www.brovex.in", "gronexo.duckdns.org"):
     if _h not in ALLOWED_HOSTS:
         ALLOWED_HOSTS.append(_h)
+
+# HTTPS / Cookie Security Hardening
+SECURE_HSTS_SECONDS = 31536000
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
