@@ -3,6 +3,56 @@
 {% block title %}Catalogue Workspace | Brovex{% endblock %}
 
 {% block body_content %}
+
+<style id="catalogWorkspaceReadableCSS">
+  /* Readable typography upgrade for Add & Manage Catalogues */
+  main, .catalog-workspace, form, table { font-size: 14.5px; }
+  label { font-size: 13.5px !important; line-height: 1.4 !important; font-weight: 600; }
+  input[type="text"],
+  input[type="number"],
+  input[type="date"],
+  input[type="url"],
+  input[type="search"],
+  select,
+  textarea {
+    font-size: 14.5px !important;
+    line-height: 1.45 !important;
+    min-height: 38px;
+  }
+  button, a.btn { font-size: 13.5px !important; }
+  table th { font-size: 13px !important; }
+  table td { font-size: 13.5px !important; }
+  /* Upgrade ultra-small Tailwind sizes cleanly */
+  .text-\[10px\] { font-size: 12px !important; }
+  .text-\[11px\] { font-size: 13px !important; }
+  .text-xs { font-size: 13px !important; }
+  .text-sm { font-size: 14.5px !important; }
+  #posActionLine {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+  }
+  #posActionLine label {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    font-size: 14px !important;
+    padding: 6px 12px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    cursor: pointer;
+  }
+  #posActionLine input[type="checkbox"] {
+    width: 18px !important;
+    height: 18px !important;
+    cursor: pointer;
+  }
+</style>
+
 <script>
 async function runBarcodeLookup() {
     const inp = document.getElementById("barcodeGtinInput");
