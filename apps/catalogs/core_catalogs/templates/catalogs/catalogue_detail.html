@@ -123,6 +123,7 @@
                     <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-bold text-slate-600 dark:text-slate-300">HSN: {{ catalogue.hsn_sac_code|default:"-" }}</span>
                     <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold"><i class="fa-solid fa-box-open mr-1"></i> {{ inventories.0.stock_quantity|default:100 }} in stock</span>
                     <button type="button" onclick="navigator.share ? navigator.share({title: document.title, url: location.href}) : (navigator.clipboard.writeText(location.href), alert('Link copied!'))" class="px-2.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold cursor-pointer"><i class="fa-solid fa-share-nodes mr-1"></i> Share</button>
+                    <button type="button" onclick="window.open('https://wa.me/?text=' + encodeURIComponent('{{ catalogue.name|escapejs }} - Rs. {{ breakdown.final_total }} on Brovex\n' + location.href), '_blank')" class="px-2.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"><i class="fa-brands fa-whatsapp mr-1"></i> WhatsApp</button>
                 </div>
 
                 <!-- Price Breakdown -->
@@ -143,6 +144,10 @@
                     <p class="text-xs font-semibold {% if catalogue.transport_included %}text-emerald-600 dark:text-emerald-400{% else %}text-amber-600{% endif %}">
                         <i class="fa-solid fa-truck-fast mr-1"></i> {{ catalogue.delivery_charge_label }} &middot; {{ catalogue.get_delivery_scope_display }}
                     </p>
+                    <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"><i class="fa-solid fa-bolt"></i> Extra 1% OFF on UPI Prepaid</span>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300"><i class="fa-solid fa-shield-halved"></i> Verified Quality</span>
+                    </div>
                 </div>
 
                 <!-- World #1 Key Features / Highlights -->
