@@ -35,7 +35,8 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-sm font-extrabold">POS Billing Counter</h2>
         <div class="flex gap-2">
-          <input id="posItemSearch" type="text" placeholder="Search item / SKU..." oninput="loadItems()" class="px-3 py-1.5 text-xs rounded-lg border border-slate-300">
+          <input id="posItemSearch" type="text" placeholder="Search item / SKU or Scan Member QR..." oninput="onUnifiedPosInput(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault(); onUnifiedPosInput(this.value, true);}" class="px-3 py-1.5 text-xs rounded-lg border border-slate-300">
+          <span id="posAttachedMemberBadge" class="hidden px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold"></span>
           <button type="button" onclick="addBlankPosRow()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer">+ Row</button>
         </div>
       </div>
@@ -685,6 +686,43 @@ async function submitDocSender() {
     st.className = "p-2 rounded-lg text-[11px] font-bold bg-rose-100 text-rose-800";
     st.textContent = "Network error — please retry.";
   }
+}
+</script>
+
+
+<script>
+let _posAttachedMember = null;
+async function onUnifiedPosInput(val, isEnter) {
+  const raw = (val || "").trim();
+  const isUrlMember = /\/m\/[A-Za-z0-9\-]+/.test(raw);
+  const norm = raw.replace(/[\s\-]/g, "").toUpperCase();
+  const isIdLike = /^[A-Z]{2}[0-9A-HJKMNP-TV-Z]{8}$/.test(norm);
+  if (isUrlMember || isIdLike) {
+    try {
+      const res = await fetch(`/api/v1/users/members/api/pos-lookup/?q=${encodeURIComponent(raw)}`);
+      const d = await res.json();
+      const badge = document.getElementById("posAttachedMemberBadge");
+      if (d.ok && badge) {
+        _posAttachedMember = d;
+        badge.innerHTML = `<i class="fa-solid fa-id-card mr-1"></i> ${d.name} (${d.member_id}) <button type="button" onclick="clearPosMember()" class="ml-1 font-black cursor-pointer">&times;</button>`;
+        badge.classList.remove("hidden");
+        const inp = document.getElementById("posItemSearch");
+        if (inp) inp.value = "";
+        return;
+      } else if (isEnter && badge) {
+        badge.textContent = d.error || "Member not found";
+        badge.className = "px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold";
+        badge.classList.remove("hidden");
+        return;
+      }
+    } catch (e) {}
+  }
+  if (typeof loadItems === "function") loadItems();
+}
+function clearPosMember() {
+  _posAttachedMember = null;
+  const badge = document.getElementById("posAttachedMemberBadge");
+  if (badge) { badge.classList.add("hidden"); badge.textContent = ""; }
 }
 </script>
 
