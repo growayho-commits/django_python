@@ -113,11 +113,16 @@ async function runBarcodeLookup() {
                 </div>
 
                 <!-- + Popover Menu -->
-                <div id="smartPlusMenu" class="hidden absolute left-0 top-12 z-30 w-60 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 text-xs font-bold space-y-0.5">
-                    <button type="button" onclick="toggleSmartPlusMenu(); document.getElementById('aiPhotoInput').click();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"><i class="fa-solid fa-camera text-indigo-600 w-4"></i> Upload Photo (AI Fill)</button>
-                    <button type="button" onclick="toggleSmartPlusMenu(); document.getElementById('onboardClonePanel').classList.toggle('hidden');" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"><i class="fa-solid fa-copy text-emerald-600 w-4"></i> Map Existing Catalogue</button>
-                    <button type="button" onclick="toggleSmartPlusMenu(); focusSmartMode('url');" class="w-full text-left px-3 py-2 rounded-xl hover:bg-sky-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"><i class="fa-solid fa-link text-sky-600 w-4"></i> Import from Website URL</button>
-                    <button type="button" onclick="toggleSmartPlusMenu(); focusSmartMode('barcode');" class="w-full text-left px-3 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"><i class="fa-solid fa-barcode text-amber-600 w-4"></i> Scan / Enter Barcode</button>
+                <div id="smartPlusMenu" class="hidden absolute left-0 top-12 z-30 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 text-xs font-bold space-y-0.5">
+                    <button type="button" onclick="toggleSmartPlusMenu(); document.getElementById('aiPhotoInput').click();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"><i class="fa-solid fa-camera text-indigo-600 w-4"></i> 1. Upload Photo (AI Fill)</button>
+                    <button type="button" onclick="toggleSmartPlusMenu(); focusSmartMode('barcode');" class="w-full text-left px-3 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"><i class="fa-solid fa-barcode text-amber-600 w-4"></i> 2. Barcode / GTIN Lookup</button>
+                    <button type="button" onclick="toggleSmartPlusMenu(); startSmartVoiceMic();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-rose-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"><i class="fa-solid fa-microphone text-rose-600 w-4"></i> 3. Voice / Chat Entry</button>
+                    <button type="button" onclick="toggleSmartPlusMenu(); focusSmartMode('url');" class="w-full text-left px-3 py-2 rounded-xl hover:bg-sky-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"><i class="fa-solid fa-link text-sky-600 w-4"></i> 4. Website URL Import</button>
+                    <button type="button" onclick="toggleSmartPlusMenu(); document.getElementById('onboardClonePanel').classList.toggle('hidden');" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"><i class="fa-solid fa-copy text-emerald-600 w-4"></i> 5. Map Existing Catalogue</button>
+                    <button type="button" onclick="toggleSmartPlusMenu(); document.querySelector('input[name=name]')?.focus();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"><i class="fa-solid fa-keyboard text-slate-600 w-4"></i> 6. Manual Quick Entry</button>
+                    <div class="border-t border-slate-100 dark:border-slate-800 my-1"></div>
+                    <a href="/api/v1/finances/portal/erp/" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 text-slate-600 dark:text-slate-300"><i class="fa-solid fa-file-invoice text-slate-500 w-4"></i> 7. Purchase Bill Snap (ERP &rarr;)</a>
+                    <a href="/api/v1/catalogs/core_catalogs/categories/" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 text-slate-600 dark:text-slate-300"><i class="fa-solid fa-file-excel text-emerald-600 w-4"></i> 8. Bulk CSV / Categories &rarr;</a>
                 </div>
 
                 <!-- Tiny status row (only visible when active) -->
@@ -1141,7 +1146,6 @@ window.togglePosOnlyForm = function(isPosOnly) {
 })();
 </script>
 
-{% endblock %}
 
 <script>
 window._lastBillExtracted = null;
@@ -1316,3 +1320,5 @@ window.smartAddSubmit = function() {
     if (window.runVoiceEntry) window.runVoiceEntry(false);
 };
 </script>
+
+{% endblock %}
