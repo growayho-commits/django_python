@@ -138,13 +138,7 @@ async function runBarcodeLookup() {
             <!-- Single Unified Sell Online Toggle -->
             <input type="hidden" name="listing_mode" id="listingModeSelect" value="pos_only">
             <input type="hidden" name="edit_catalogue_id" id="editCatalogueIdInput" value="">
-            <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-emerald-50/70 dark:bg-slate-800 border border-emerald-200 dark:border-slate-700 text-xs cursor-pointer select-none">
-                <input type="checkbox" id="sellOnlineToggle" onchange="onSellOnlineToggle(this.checked)" class="mt-0.5 w-4 h-4 accent-indigo-600 rounded">
-                <div>
-                    <span class="font-extrabold text-slate-900 dark:text-white block">Sell Online on Brovex Marketplace</span>
-                    <span id="listingModeHint" class="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold">Unchecked = Minimal entry (Auto-Approved). Tick to expand all mandatory online details for approval.</span>
-                </div>
-            </label>
+            
 
 
             <!-- Core Department Store / Retail POS Fields (2-Line Priority Grid · Instant Auto-Approved) -->
@@ -432,7 +426,13 @@ async function runBarcodeLookup() {
             <div class="flex flex-wrap gap-2">
                 <button type="button" id="cancelEditBtn" onclick="cancelInlineEdit()" class="hidden px-4 py-2.5 bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 font-bold text-sm rounded-xl cursor-pointer">Cancel Edit</button>
                 <button type="submit" id="saveDraftBtn" name="submit_mode" value="draft" class="px-5 py-2.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 font-bold text-sm rounded-xl transition cursor-pointer">Save as Draft</button>
-                <button type="submit" id="mainSubmitBtn" name="submit_mode" value="submit" class="px-6 py-2.5 bg-slate-900 dark:bg-amber-500 hover:bg-black dark:hover:bg-amber-400 text-amber-400 dark:text-slate-950 font-bold text-sm rounded-xl transition cursor-pointer">Submit for Approval</button>
+                <div class="flex flex-wrap items-center justify-between gap-2 w-full sm:w-auto flex-1"><div class="flex items-center"><label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-emerald-50/70 dark:bg-slate-800 border border-emerald-200 dark:border-slate-700 text-xs cursor-pointer select-none">
+                <input type="checkbox" id="sellOnlineToggle" onchange="onSellOnlineToggle(this.checked)" class="mt-0.5 w-4 h-4 accent-indigo-600 rounded">
+                <div>
+                    <span class="font-extrabold text-slate-900 dark:text-white block">Sell Online on Brovex Marketplace</span>
+                    <span id="listingModeHint" class="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold">Unchecked = Minimal entry (Auto-Approved). Tick to expand all mandatory online details for approval.</span>
+                </div>
+            </label></div><div class="flex items-center gap-2 ml-auto"><button type="submit" id="mainSubmitBtn" name="submit_mode" value="submit" class="px-6 py-2.5 bg-slate-900 dark:bg-amber-500 hover:bg-black dark:hover:bg-amber-400 text-amber-400 dark:text-slate-950 font-bold text-sm rounded-xl transition cursor-pointer">Submit for Approval</button></div></div>
             </div>
         </form>
     </div>
