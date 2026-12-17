@@ -193,22 +193,31 @@ async function runBarcodeLookup() {
 
             <!-- Online Marketplace Mandatory Fields (Compact 2-Line Priority Grid · Shown Only When "Sell Online" is Ticked) -->
             <div class="pos-hide-when-pos-only hidden space-y-2.5 text-sm">
-                <!-- Line 3: Mandatory Marketplace Details (4+3+3+2 = 12) -->
+                <!-- Line 3: Mandatory Marketplace Details (3+3+2+2+2 = 12) -->
                 <div class="grid grid-cols-2 sm:grid-cols-12 gap-2">
-                    <div class="col-span-2 sm:col-span-4">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">9. Brand Name *</label>
-                        <input type="text" name="brand_name" value="{{ form.brand_name.value|default:'' }}" placeholder="e.g. Britannia, Samsung" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
+                    <div class="col-span-2 sm:col-span-3">
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">9. Category *</label>
+                        <select name="category" id="categorySelect" class="w-full px-2 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
+                            <option value="">-- Select Category --</option>
+                            {% for cat in form.category.field.queryset %}
+                            <option value="{{ cat.pk }}" {% if form.category.value|stringformat:"s" == cat.pk|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
                     </div>
-                    <div class="col-span-1 sm:col-span-3">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">10. Weight (grams) *</label>
-                        <input type="number" name="weight_grams" value="{{ form.weight_grams.value|default:'500' }}" placeholder="500" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-                    </div>
-                    <div class="col-span-1 sm:col-span-3">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">11. Unit</label>
-                        <input type="text" name="unit" value="{{ form.unit.value|default:'Unit' }}" placeholder="Unit / Pack / Kg" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
+                    <div class="col-span-2 sm:col-span-3">
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">10. Brand Name *</label>
+                        <input type="text" name="brand_name" value="{{ form.brand_name.value|default:'' }}" placeholder="e.g. Britannia" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
                     </div>
                     <div class="col-span-1 sm:col-span-2">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">12. Min Order Qty</label>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">11. Weight (g) *</label>
+                        <input type="number" name="weight_grams" value="{{ form.weight_grams.value|default:'500' }}" placeholder="500" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
+                    </div>
+                    <div class="col-span-1 sm:col-span-2">
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">12. Unit</label>
+                        <input type="text" name="unit" value="{{ form.unit.value|default:'Unit' }}" placeholder="Unit / Kg" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
+                    </div>
+                    <div class="col-span-1 sm:col-span-2">
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">13. Min Qty</label>
                         <input type="number" name="min_order_quantity" value="{{ form.min_order_quantity.value|default:'1' }}" min="1" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
                     </div>
                 </div>
@@ -216,15 +225,15 @@ async function runBarcodeLookup() {
                 <!-- Line 4: Media & Description (4+4+4 = 12) -->
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-slate-50/70 dark:bg-slate-800/40 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
                     <div class="sm:col-span-4">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">13. Photos / 360&deg; Angles</label>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">14. Photos / 360&deg; Angles</label>
                         <input type="file" name="media_files" multiple accept="image/*" class="w-full text-[11px] file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-800 file:text-amber-400 cursor-pointer">
                     </div>
                     <div class="sm:col-span-4">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">14. Image / 360&deg; URLs (1/line)</label>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">15. Image / 360&deg; URLs (1/line)</label>
                         <textarea name="media_urls_text" id="mediaUrlsInput" rows="1" placeholder="https://..." class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"></textarea>
                     </div>
                     <div class="sm:col-span-4">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">15. Description</label>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">16. Description</label>
                         <textarea name="description" rows="1" placeholder="Short product specs &amp; highlights" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">{{ form.description.value|default:'' }}</textarea>
                     </div>
                 </div>
@@ -1416,6 +1425,8 @@ function syncHsnRequirement(isOnline) {
     const hsnEl = document.querySelector('input[name="hsn_sac_code"]');
     if (!hsnEl) return;
     hsnEl.required = !!isOnline;
+    const catEl = document.getElementById('categorySelect');
+    if (catEl) catEl.required = !!isOnline;
     const lbl = hsnEl.closest('div')?.querySelector('label');
     if (lbl) {
         lbl.textContent = isOnline ? '7. HSN / SAC * (Mandatory)' : '7. HSN / SAC (Optional)';
