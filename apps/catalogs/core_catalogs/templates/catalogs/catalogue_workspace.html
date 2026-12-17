@@ -6,94 +6,130 @@
 {% block body_content %}
 
 <style id="catalogWorkspaceReadableCSS">
-  /* Royal Letter Palette — Background untouched */
-  h1 {
-    font-size: 27px !important;
-    font-weight: 800 !important;
-    color: #312e81 !important; /* Royal Indigo */
-    letter-spacing: -0.015em;
-  }
-  h2 {
-    font-size: 21px !important;
-    font-weight: 800 !important;
-    color: #312e81 !important;
-  }
-  h3 {
-    font-size: 18px !important;
-    font-weight: 800 !important;
-    color: #1e3a8a !important; /* Royal Navy */
-  }
+  /* ===== Royal Indigo & Navy Typography (Form + Headings) ===== */
+  h1 { font-size: 27px !important; font-weight: 800 !important; color: #312e81 !important; letter-spacing: -0.015em; }
+  h2 { font-size: 21px !important; font-weight: 800 !important; color: #312e81 !important; }
+  h3 { font-size: 18px !important; font-weight: 800 !important; color: #1e3a8a !important; }
 
-  /* Owner: and 1 to 19 field labels */
-  label,
-  form label,
-  .font-extrabold {
+  label, form label, .font-extrabold {
     font-size: 14.5px !important;
     font-weight: 800 !important;
-    color: #1e3a8a !important; /* Royal Navy */
+    color: #1e3a8a !important;
     line-height: 1.4 !important;
   }
-
-  /* Inputs, selects & table body — crisp Deep Slate Blue */
-  input[type="text"],
-  input[type="number"],
-  input[type="date"],
-  input[type="url"],
-  input[type="search"],
-  select,
-  textarea {
+  input[type="text"], input[type="number"], input[type="date"],
+  input[type="url"], input[type="search"], select, textarea {
     font-size: 15px !important;
     font-weight: 600 !important;
     color: #1e293b !important;
     min-height: 40px;
   }
-  input::placeholder,
-  textarea::placeholder {
-    color: #64748b !important;
-    font-weight: 500 !important;
-  }
-
-  table th {
-    font-size: 14px !important;
-    font-weight: 800 !important;
-    color: #3730a3 !important; /* Royal Indigo */
-    letter-spacing: 0.02em;
-  }
-  table td {
-    font-size: 14px !important;
-    font-weight: 600 !important;
-    color: #334155 !important; /* Refined Slate Blue */
-  }
-  table td a {
-    color: #4338ca !important; /* Royal Link Indigo */
-    font-weight: 700 !important;
-  }
-  table td a:hover {
-    color: #312e81 !important;
-  }
-
-  /* Subtle size floor for small helper text & badges */
+  input::placeholder, textarea::placeholder { color: #64748b !important; font-weight: 500 !important; }
   .text-\[10px\] { font-size: 12.5px !important; font-weight: 700 !important; }
   .text-\[11px\] { font-size: 13px !important; font-weight: 600 !important; }
   .text-xs { font-size: 13.5px !important; font-weight: 600 !important; }
   .text-sm { font-size: 15px !important; font-weight: 600 !important; }
-  button, a.btn { font-size: 14px !important; font-weight: 700 !important; }
+  button, a.btn { font-size: 13.5px !important; font-weight: 700 !important; }
 
-  /* Dark mode matching royal tones */
+  /* ===== Registered Catalogues Table — Royal Light Mode ===== */
+  table {
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    width: 100%;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid #c7d2fe !important;
+    box-shadow: 0 4px 16px rgba(49, 46, 129, 0.06);
+  }
+  table thead th {
+    background: linear-gradient(90deg, #eef2ff 0%, #f5f3ff 100%) !important;
+    color: #312e81 !important;
+    font-size: 13.5px !important;
+    font-weight: 800 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 13px 14px !important;
+    border-bottom: 2px solid #6366f1 !important;
+    white-space: nowrap;
+  }
+  table tbody tr {
+    background: #ffffff;
+    transition: background-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  table tbody tr:nth-child(even) {
+    background: #f8faff;
+  }
+  table tbody tr:hover {
+    background: #eef2ff !important;
+    box-shadow: inset 3px 0 0 #4f46e5;
+  }
+  table tbody td {
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    color: #334155 !important;
+    padding: 13px 14px !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    vertical-align: middle !important;
+  }
+  table tbody tr:last-child td { border-bottom: none !important; }
+  table tbody td p.font-bold,
+  table tbody td .font-bold {
+    color: #1e1b4b !important;
+    font-weight: 700 !important;
+  }
+  table tbody td a,
+  table tbody td button {
+    border-radius: 8px !important;
+    transition: transform 0.12s ease, opacity 0.12s ease, box-shadow 0.12s ease;
+  }
+  table tbody td a:hover,
+  table tbody td button:hover {
+    transform: translateY(-1px);
+  }
+  table tbody td .font-mono {
+    color: #475569 !important;
+    font-size: 12.5px !important;
+  }
+
+  /* ===== Royal Dark Mode ===== */
   .dark h1, .dark h2 { color: #e0e7ff !important; }
   .dark h3, .dark label, .dark form label, .dark .font-extrabold { color: #c7d2fe !important; }
-  .dark table th { color: #a5b4fc !important; }
-  .dark table td { color: #e2e8f0 !important; }
-  .dark input[type="text"],
-  .dark input[type="number"],
-  .dark input[type="date"],
-  .dark input[type="url"],
-  .dark input[type="search"],
-  .dark select,
-  .dark textarea { color: #f1f5f9 !important; }
-  .dark table td a { color: #a5b4fc !important; }
+  .dark input[type="text"], .dark input[type="number"], .dark input[type="date"],
+  .dark input[type="url"], .dark input[type="search"], .dark select, .dark textarea {
+    color: #f1f5f9 !important;
+  }
+  .dark table {
+    border-color: #3730a3 !important;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+  }
+  .dark table thead th {
+    background: linear-gradient(90deg, #1e1b4b 0%, #172554 100%) !important;
+    color: #c7d2fe !important;
+    border-bottom: 2px solid #818cf8 !important;
+  }
+  .dark table tbody tr {
+    background: #0f172a;
+  }
+  .dark table tbody tr:nth-child(even) {
+    background: #131c31;
+  }
+  .dark table tbody tr:hover {
+    background: #1e1b4b !important;
+    box-shadow: inset 3px 0 0 #fbbf24;
+  }
+  .dark table tbody td {
+    color: #e2e8f0 !important;
+    border-bottom: 1px solid #1e293b !important;
+  }
+  .dark table tbody td p.font-bold,
+  .dark table tbody td .font-bold {
+    color: #f8fafc !important;
+  }
+  .dark table tbody td .font-mono {
+    color: #a5b4fc !important;
+  }
 
-  /* Action line: Save POS Item (left) + Sell Online tick (right) */
+  /* ===== Action Line: Save POS Item (Left) + Sell Online Tick (Right) ===== */
   #posActionLine {
     display: flex !important;
     flex-wrap: wrap !important;
@@ -107,7 +143,7 @@
     gap: 8px !important;
     visibility: visible !important;
     opacity: 1 !important;
-    font-size: 14.5px !important;
+    font-size: 14px !important;
     font-weight: 800 !important;
     padding: 7px 14px;
     border-radius: 10px;
@@ -115,6 +151,11 @@
     background: #eef2ff;
     color: #312e81 !important;
     cursor: pointer;
+  }
+  .dark #posActionLine label {
+    background: #1e1b4b;
+    border-color: #818cf8;
+    color: #e0e7ff !important;
   }
   #posActionLine input[type="checkbox"] {
     width: 19px !important;
