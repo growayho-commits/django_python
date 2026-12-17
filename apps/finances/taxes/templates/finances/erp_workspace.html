@@ -170,6 +170,17 @@
       </div>
       <button type="button" onclick="savePurchaseDoc()" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">Save Purchase Doc</button>
       <div class="pt-3 border-t space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-indigo-700 dark:text-indigo-300"><i class="fa-solid fa-camera mr-1"></i> Purchase Bill Snap (AI Auto-Read)</span>
+          <span id="erpBillSnapStatus" class="text-[11px] font-semibold text-slate-500"></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="erpBillSnapInput" type="file" accept="image/*" class="flex-1 text-[11px] file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-900 file:text-amber-400 cursor-pointer">
+          <button type="button" onclick="runErpBillSnap()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] shrink-0 cursor-pointer">Scan Bill</button>
+        </div>
+        <div id="erpBillSnapResult" class="hidden p-2 rounded-lg bg-emerald-50 dark:bg-slate-800 border border-emerald-200 dark:border-slate-700 text-[11px] space-y-1"></div>
+      </div>
+      <div class="pt-3 border-t space-y-1.5">
         <div class="font-bold">GSTR-2B ITC Reconciliation (JSON)</div>
         <textarea id="gstr2bJson" rows="2" placeholder='[{"ctin":"33ABCDE1234F1Z5","inum":"BILL-01","val":1180}]' class="w-full p-2 border rounded-lg font-mono"></textarea>
         <button type="button" onclick="runGstr2b()" class="px-3 py-1 rounded-lg bg-slate-900 text-white font-bold cursor-pointer">Match GSTR-2B</button>
@@ -499,6 +510,45 @@ renderPosCart();
 loadItems();
 loadPosBills();
 </script>
+
+<script>
+async function runErpBillSnap() {
+  const inp = document.getElementById("erpBillSnapInput");
+  const st = document.getElementById("erpBillSnapStatus");
+  const box = document.getElementById("erpBillSnapResult");
+  if (!inp || !inp.files || !inp.files[0]) {
+    if (st) st.textContent = "Select a bill photo first";
+    return;
+  }
+  if (st) st.textContent = "Scanning...";
+  const fd = new FormData();
+  fd.append("bill_image", inp.files[0]);
+  fd.append("image", inp.files[0]);
+  try {
+    const res = await fetch("/api/v1/catalogs/core_catalogs/purchase-bill-snap/", {
+      method: "POST",
+      headers: { "X-CSRFToken": "{{ csrf_token }}" },
+      body: fd
+    });
+    const d = await res.json();
+    if (!d.ok && !d.items) {
+      if (st) st.textContent = d.error || "Could not read bill";
+      return;
+    }
+    const items = d.items || [];
+    if (st) st.textContent = `Found ${items.length} item(s)`;
+    if (box) {
+      box.innerHTML = items.length
+        ? items.map(it => `<div class="flex justify-between gap-2 border-b border-emerald-100 dark:border-slate-700 py-0.5"><span class="font-bold truncate">${it.name || it.item_name || "Item"}</span><span class="shrink-0">Qty ${it.qty || it.quantity || 1} &middot; &#8377;${it.rate || it.price || 0}</span></div>`).join("")
+        : `<div>Bill processed. Review totals above before saving.</div>`;
+      box.classList.remove("hidden");
+    }
+  } catch (e) {
+    if (st) st.textContent = "Network error while scanning";
+  }
+}
+</script>
+
 {% endblock %}
 
 <!-- PART 1E: ACCOUNTANT, PROJECTS, PRICE LISTS, VAULT & WORKFLOWS -->
