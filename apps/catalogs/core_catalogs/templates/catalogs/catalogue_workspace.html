@@ -38,13 +38,8 @@ async function runBarcodeLookup() {
         <div>
             <h2 class="text-xl font-extrabold text-slate-900 dark:text-slate-100">Add &amp; Manage Catalogues</h2>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="const s=document.getElementById('listingModeSelect'); if(s){s.value='pos_only'; if(window.togglePosOnlyForm) togglePosOnlyForm(true); s.scrollIntoView({behavior:'smooth', block:'center'});}" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition cursor-pointer">
-                + Add POS Item (Instant)
-            </button>
-            <button type="button" onclick="const s=document.getElementById('listingModeSelect'); if(s){s.value='both'; if(window.togglePosOnlyForm) togglePosOnlyForm(false); s.scrollIntoView({behavior:'smooth', block:'center'});}" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition cursor-pointer">
-                + Add Online Catalogue
-            </button>
+        <div class="flex items-center gap-2">
+            <a href="/api/v1/finances/portal/gst-invoices/" class="px-3.5 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold text-xs rounded-xl transition">POS &amp; Sales Bills &rarr;</a>
         </div>
     </div>
 
@@ -184,31 +179,19 @@ async function runBarcodeLookup() {
         </div>
 
             <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-emerald-50/70 dark:bg-slate-800 border border-emerald-200 dark:border-slate-700 text-xs">
-                <div class="flex flex-wrap items-center gap-3">
+                <input type="hidden" name="listing_mode" id="listingModeSelect" value="pos_only">
+                <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                    <input type="checkbox" id="sellOnlineToggle" onchange="onSellOnlineToggle(this.checked)" class="mt-0.5 w-4 h-4 accent-indigo-600 rounded">
                     <div>
-                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Listing Mode</label>
-                        <select name="listing_mode" id="listingModeSelect" onchange="togglePosOnlyForm(this.value === 'pos_only')" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold">
-                            <option value="both">Website + POS (Default)</option>
-                            <option value="pos_only">POS Only (Store Private &middot; Instant Approved)</option>
-                            <option value="website_only">Website Only</option>
-                        </select>
+                        <span class="font-extrabold text-slate-900 dark:text-white block">Sell Online on Brovex Marketplace</span>
+                        <span id="listingModeHint" class="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold">Unchecked = POS Only (Minimal fields &middot; Instant Auto-Approved). Tick to expand all online details.</span>
                     </div>
-                    <div>
-                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Barcode / GTIN (EAN-13 / UPC)</label>
-                        <div class="flex flex-wrap items-center gap-1.5"><input type="text" name="barcode_gtin" id="barcodeGtinInput" placeholder="Scan or type barcode" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"><button type="button" onclick="runBarcodeLookup()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">Lookup</button><span id="barcodeLookupStatus" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800"></span></div>
-                    </div>
+                </label>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <input type="text" name="barcode_gtin" id="barcodeGtinInput" placeholder="Barcode / GTIN (optional)" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono">
+                    <button type="button" onclick="runBarcodeLookup()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">Lookup</button>
+                    <span id="barcodeLookupStatus" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800"></span>
                 </div>
-                <button type="button" onclick="document.getElementById('listingModeSelect').value='pos_only'; togglePosOnlyForm(true);" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer">
-                    <i class="fa-solid fa-bolt mr-1"></i> POS Only Fast Entry
-                </button>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-emerald-50/70 dark:bg-slate-800 border border-emerald-200 dark:border-slate-700 text-xs">
-                <div class="flex flex-wrap items-center gap-3">
-                    <div><label class="block font-bold mb-1">Listing Mode</label><select name="listing_mode" id="listingModeSelect" onchange="togglePosOnlyForm(this.value === 'pos_only')" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold"><option value="both">Website + POS</option><option value="pos_only">POS Only (Private)</option><option value="website_only">Website Only</option></select></div>
-                    <div><label class="block font-bold mb-1">Barcode / GTIN</label><input type="text" name="barcode_gtin" id="barcodeGtinInput" placeholder="Scan or type barcode" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"></div>
-                </div>
-                <button type="button" onclick="document.getElementById('listingModeSelect').value='pos_only'; togglePosOnlyForm(true);" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-extrabold cursor-pointer"><i class="fa-solid fa-bolt mr-1"></i> POS Only Fast Entry</button>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                 <div>
@@ -1369,4 +1352,24 @@ async function runVoiceEntry(autoCreate) {
         if (lm) { lm.value = f.listing_mode; if (window.togglePosOnlyForm) togglePosOnlyForm(f.listing_mode === "pos_only"); }
     }
 }
+</script>
+
+<script>
+window.onSellOnlineToggle = function(isOnline) {
+    const modeInput = document.getElementById('listingModeSelect');
+    const hint = document.getElementById('listingModeHint');
+    if (modeInput) modeInput.value = isOnline ? 'both' : 'pos_only';
+    if (hint) {
+        hint.textContent = isOnline
+            ? 'Online Marketplace enabled — fill all required details below to submit for approval.'
+            : 'Unchecked = POS Only (Minimal fields · Instant Auto-Approved). Tick to expand all online details.';
+        hint.className = isOnline
+            ? 'text-[11px] text-indigo-700 dark:text-indigo-400 font-semibold'
+            : 'text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold';
+    }
+    if (window.togglePosOnlyForm) window.togglePosOnlyForm(!isOnline);
+};
+document.addEventListener('DOMContentLoaded', function() {
+    if (window.onSellOnlineToggle) window.onSellOnlineToggle(false);
+});
 </script>
