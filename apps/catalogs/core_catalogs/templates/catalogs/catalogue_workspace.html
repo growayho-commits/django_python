@@ -112,6 +112,20 @@
   .adv-menu button:hover { background: #eef2ff !important; color: #312e81 !important; }
   .dark .adv-menu button { color: #e2e8f0 !important; }
   .dark .adv-menu button:hover { background: #1e1b4b !important; color: #fbbf24 !important; }
+
+  /* Match Owner: heading color with 1-19 headings */
+  span:has(+ select[name*="owner"]),
+  label[for*="owner"],
+  .owner-heading-match {
+    font-size: 14.5px !important;
+    font-weight: 800 !important;
+    color: #1e3a8a !important;
+  }
+  .dark span:has(+ select[name*="owner"]),
+  .dark label[for*="owner"],
+  .dark .owner-heading-match {
+    color: #c7d2fe !important;
+  }
 </style>
 
 <style id="catalogWorkspaceReadableCSS">
