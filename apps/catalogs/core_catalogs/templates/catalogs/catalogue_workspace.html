@@ -88,6 +88,21 @@ async function runBarcodeLookup() {
             <input type="hidden" id="extImportUrlInput" value="">
             <input type="hidden" id="voiceCmdInput" value="">
 
+            {% if can_commission %}
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <label class="font-bold text-slate-600 dark:text-slate-300 shrink-0"><i class="fa-solid fa-user-tie mr-1"></i>Owner:</label>
+                <select name="owner_id" class="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+                    <option value="">Own ({{ request.user.email }})</option>
+                    {% if merchant_owners %}
+                    <optgroup label="Merchants">{% for m in merchant_owners %}<option value="{{ m.user_id }}">{{ m.label }}</option>{% endfor %}</optgroup>
+                    {% endif %}
+                    {% if seller_owners %}
+                    <optgroup label="Sellers">{% for s in seller_owners %}<option value="{{ s.user_id }}">{{ s.label }}</option>{% endfor %}</optgroup>
+                    {% endif %}
+                </select>
+            </div>
+            {% endif %}
+
             <!-- Gemini-Style Single Pill Smart Entry Bar (+ | Input | Mic | Up-Arrow) -->
             <div class="relative">
                 <div class="flex items-center gap-1.5 px-2 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 shadow-inner focus-within:ring-2 focus-within:ring-indigo-500/40">
@@ -112,21 +127,6 @@ async function runBarcodeLookup() {
                     <span id="barcodeLookupStatus" class="hidden px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800"></span>
                 </div>
             </div>
-
-            {% if can_commission %}
-            <div class="flex flex-wrap items-center gap-2 text-xs">
-                <label class="font-bold text-slate-600 dark:text-slate-300 shrink-0"><i class="fa-solid fa-user-tie mr-1"></i>Owner:</label>
-                <select name="owner_id" class="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
-                    <option value="">Own ({{ request.user.email }})</option>
-                    {% if merchant_owners %}
-                    <optgroup label="Merchants">{% for m in merchant_owners %}<option value="{{ m.user_id }}">{{ m.label }}</option>{% endfor %}</optgroup>
-                    {% endif %}
-                    {% if seller_owners %}
-                    <optgroup label="Sellers">{% for s in seller_owners %}<option value="{{ s.user_id }}">{{ s.label }}</option>{% endfor %}</optgroup>
-                    {% endif %}
-                </select>
-            </div>
-            {% endif %}
 
             <!-- Single Unified Sell Online Toggle -->
             <input type="hidden" name="listing_mode" id="listingModeSelect" value="pos_only">
