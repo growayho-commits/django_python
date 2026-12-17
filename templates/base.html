@@ -133,12 +133,33 @@
 
 <style id="stickyTopHeaderCSS">
   html, body { overflow-x: clip !important; }
-  body > header, body > nav, header.sticky, nav.sticky {
+  body > header, body > nav, header.sticky, nav.sticky, #siteTopBar {
     position: sticky !important;
     top: 0 !important;
     z-index: 900 !important;
-    backdrop-filter: blur(8px);
+    backdrop-filter: blur(10px);
   }
+  #globalTopbarTitle {
+    display: inline-flex;
+    align-items: center;
+    font-size: 16px;
+    font-weight: 800;
+    color: #312e81;
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+    padding: 3px 12px;
+    border-radius: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 46vw;
+  }
+  .dark #globalTopbarTitle {
+    color: #e0e7ff;
+    background: #1e1b4b;
+    border-color: #4338ca;
+  }
+  #globalTopbarTitle:empty { display: none; }
 </style>
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col justify-between transition-colors duration-200">
