@@ -184,8 +184,8 @@ async function runBarcodeLookup() {
                     <input type="text" name="brand_name" value="{{ form.brand_name.value|default:'' }}" placeholder="e.g. Britannia, Samsung" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
                 </div>
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-xs mb-1">HSN / SAC Code *</label>
-                    <input type="text" name="hsn_sac_code" value="{{ form.hsn_sac_code.value|default:'' }}" placeholder="e.g. 1905" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-xs mb-1">HSN / SAC Code (Optional for POS)</label>
+                    <input id="hsnSacInput" type="text" name="hsn_sac_code" value="{{ form.hsn_sac_code.value|default:'' }}" placeholder="e.g. 1905" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 text-xs mb-1">Weight (grams) *</label>
@@ -1390,6 +1390,32 @@ window.smartAddSubmit = function() {
     if (badge) { badge.classList.remove("hidden"); badge.textContent = "Auto-filling from text..."; }
     if (window.runVoiceEntry) window.runVoiceEntry(false);
 };
+
+document.addEventListener("DOMContentLoaded", function () {
+    const cb = document.getElementById("sellOnlineToggle");
+    if (typeof syncHsnRequirement === "function") syncHsnRequirement(!!(cb && cb.checked));
+});
+</script>
+
+
+<script>
+function syncHsnRequirement(isOnline) {
+    const hsnEl = document.querySelector('input[name="hsn_sac_code"]');
+    if (!hsnEl) return;
+    hsnEl.required = !!isOnline;
+    const lbl = hsnEl.closest('div')?.querySelector('label');
+    if (lbl) {
+        lbl.textContent = isOnline ? 'HSN / SAC Code * (Mandatory for Marketplace)' : 'HSN / SAC Code (Optional for POS)';
+    }
+}
+document.addEventListener("DOMContentLoaded", function () {
+    const cb = document.getElementById("sellOnlineToggle");
+    if (!cb) return;
+    syncHsnRequirement(cb.checked);
+    cb.addEventListener("change", function () {
+        syncHsnRequirement(cb.checked);
+    });
+});
 </script>
 
 {% endblock %}

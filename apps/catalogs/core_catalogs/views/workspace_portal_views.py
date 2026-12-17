@@ -46,7 +46,7 @@ def _missing_marketplace_fields(catalogue, files=None, media_urls_text=""):
         missing.append("Brand")
     if not getattr(catalogue, "category_id", None):
         missing.append("Category")
-    if not (getattr(catalogue, "hsn_code", "") or "").strip():
+    if not ((getattr(catalogue, "hsn_sac_code", "") or getattr(catalogue, "hsn_code", "") or "").strip()):
         missing.append("HSN Code")
     if not getattr(catalogue, "mrp_price", None) or catalogue.mrp_price <= 0:
         missing.append("MRP Price")
