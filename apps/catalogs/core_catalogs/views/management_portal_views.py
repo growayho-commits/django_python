@@ -148,10 +148,22 @@ def approve_catalogue_view(request, pk):
             catalogue.save(update_fields=["approval_status", "updated_at"])
             if new_status == "approved":
                 cfg = CataloguePortalService.get_or_create_pricing_extra(catalogue)
-                if not cfg.superuser_commission_value and not cfg.executive_commission_value and not cfg.seller_commission_value:
+                override_comm = (request.POST.get("superuser_commission_value") or "").strip()
+                if override_comm != "":
+                    try:
+                        cfg.configured_by = request.user
+                        cfg.superuser_commission_mode = "percentage"
+                        cfg.superuser_commission_value = max(0.0, float(override_comm))
+                        cfg.save(update_fields=["configured_by", "superuser_commission_mode", "superuser_commission_value"])
+                    except Exception:
+                        pass
+                elif not cfg.superuser_commission_value and not cfg.executive_commission_value and not cfg.seller_commission_value:
                     cfg.configured_by = request.user
                     cfg.superuser_commission_mode = "percentage"
                     cfg.superuser_commission_value = 5.00
                     cfg.save(update_fields=["configured_by", "superuser_commission_mode", "superuser_commission_value"])
+                if "transport_included" in request.POST:
+                    catalogue.transport_included = request.POST.get("transport_included") in {"1", "true", "on", "yes"}
+                    catalogue.save(update_fields=["transport_included", "updated_at"])
             messages.success(request, f"Catalogue '{catalogue.name}' marked as {new_status.upper()}.")
     return redirect("catalogs:core_catalogs:catalogue_workspace")

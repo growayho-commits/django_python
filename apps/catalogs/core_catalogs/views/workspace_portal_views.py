@@ -176,6 +176,13 @@ def catalogue_workspace_view(request):
             else:
                 catalogue.barcode_gtin = request.POST.get("barcode_gtin", catalogue.barcode_gtin).strip()
             catalogue.listing_mode = request.POST.get("listing_mode", catalogue.listing_mode) or "both"
+            t_mode = request.POST.get("transport_mode", "").strip()
+            if t_mode == "brovex_nimbuspost_extra":
+                catalogue.transport_included = False
+            elif t_mode in {"seller_free", "customer_pickup", "brovex_nimbuspost_free"}:
+                catalogue.transport_included = True
+            if catalogue.listing_mode != "pos_only" and catalogue.mrp_price and catalogue.base_price and catalogue.base_price > catalogue.mrp_price:
+                messages.warning(request, "Selling Price exceeds MRP — please adjust before online approval.")
             catalogue.requires_installation_service = bool(request.POST.get("requires_installation_service"))
             if request.POST.get("gst_percentage") not in (None, ""):
                 catalogue.gst_percentage = request.POST.get("gst_percentage")

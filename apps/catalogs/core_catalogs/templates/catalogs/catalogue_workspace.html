@@ -112,10 +112,10 @@ async function runBarcodeLookup() {
                 </div>
 
                 <!-- Live Existing Catalogue Suggestions Dropdown -->
-                <div id="smartSuggestBox" class="hidden absolute left-0 right-0 top-13 z-40 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden max-h-64 overflow-y-auto text-xs"></div>
+                <div id="smartSuggestBox" class="hidden absolute left-0 right-0 top-14 z-50 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden max-h-64 overflow-y-auto text-xs"></div>
 
                 <!-- + Popover Menu -->
-                <div id="smartPlusMenu" class="hidden absolute left-0 top-12 z-30 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 text-xs font-bold space-y-0.5">
+                <div id="smartPlusMenu" class="hidden absolute left-0 top-14 z-50 w-[min(18rem,calc(100vw-2.5rem))] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 text-xs font-bold space-y-0.5">
                     <button type="button" onclick="toggleSmartPlusMenu(); document.getElementById('aiPhotoInput').click();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"><i class="fa-solid fa-camera text-indigo-600 w-4"></i> 1. Upload Photo (AI Fill)</button>
                     <button type="button" onclick="toggleSmartPlusMenu(); focusSmartMode('barcode');" class="w-full text-left px-3 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"><i class="fa-solid fa-barcode text-amber-600 w-4"></i> 2. Barcode / GTIN Lookup</button>
                     <button type="button" onclick="toggleSmartPlusMenu(); startSmartVoiceMic();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-rose-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"><i class="fa-solid fa-microphone text-rose-600 w-4"></i> 3. Voice / Chat Entry</button>
@@ -235,6 +235,52 @@ async function runBarcodeLookup() {
                     <div class="sm:col-span-4">
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">16. Description</label>
                         <textarea name="description" rows="1" placeholder="Short product specs &amp; highlights" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">{{ form.description.value|default:'' }}</textarea>
+                    </div>
+                </div>
+
+                <!-- Line 6: 3 Transport Modes + Live Open Payout Preview (Seller Only — Never Shown to Customer) -->
+                <div class="p-3 rounded-xl bg-indigo-50/60 dark:bg-slate-800/70 border border-indigo-200 dark:border-slate-700 space-y-2.5 text-xs">
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                        <div class="sm:col-span-5">
+                            <label class="block font-bold text-slate-800 dark:text-indigo-300 text-[11px] mb-0.5">19. Transport Mode *</label>
+                            <select name="transport_mode" id="transportModeSelect" onchange="recalcSellerPayout()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
+                                <option value="seller_free">1. Seller Free Delivery (Own Vehicle / Risk)</option>
+                                <option value="customer_pickup">2. Customer Self-Pickup (Store Collection)</option>
+                                <option value="brovex_nimbuspost_free" selected>3a. Brovex NimbusPost (Free Delivery — Seller Pays)</option>
+                                <option value="brovex_nimbuspost_extra">3b. Brovex NimbusPost (+ Delivery Extra at Checkout)</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-4">
+                            <label class="block font-bold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5">Preview Payment Mode</label>
+                            <select id="previewPayMode" onchange="recalcSellerPayout()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+                                <option value="upi">Dynamic UPI QR (0% Gateway Fee)</option>
+                                <option value="razorpay">Razorpay Card / NB (~2% Gateway Fee)</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer py-1.5">
+                                <input type="checkbox" id="previewWithoutGst" onchange="recalcSellerPayout()" class="w-3.5 h-3.5 accent-amber-600 rounded">
+                                <span class="font-semibold text-slate-700 dark:text-slate-300 text-[11px]">Without-GST Seller</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="sellerPayoutPreviewBox" class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-1 text-[11px]">
+                        <div class="flex flex-wrap items-center justify-between gap-2 font-bold text-slate-800 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-1">
+                            <span>Online Price (POS Price Hidden): <span id="pvOnlinePrice" class="text-indigo-700 dark:text-indigo-300">&#8377;0.00</span></span>
+                            <span id="pvMrpWarn" class="hidden text-rose-600 font-extrabold">Warning: Online Price exceeds MRP!</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-slate-600 dark:text-slate-300 pt-0.5">
+                            <div>Brovex Fee (5%): <strong id="pvComm" class="text-slate-900 dark:text-white">-&#8377;0.00</strong></div>
+                            <div>Gateway Fee: <strong id="pvGw" class="text-slate-900 dark:text-white">-&#8377;0.00</strong></div>
+                            <div>NimbusPost Est.: <strong id="pvShip" class="text-slate-900 dark:text-white">-&#8377;0.00</strong></div>
+                            <div>GST on Fees (18%): <strong id="pvFeeGst" class="text-slate-900 dark:text-white">-&#8377;0.00</strong> <span id="pvGstNote" class="text-[10px] text-emerald-600">(ITC)</span></div>
+                            <div>TCS/TDS: <strong id="pvTcs" class="text-slate-900 dark:text-white">-&#8377;0.00</strong></div>
+                        </div>
+                        <div class="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800 text-xs font-extrabold">
+                            <span class="text-slate-700 dark:text-slate-200">Estimated Net Seller Payout (T+7 Safe Window):</span>
+                            <span id="pvNetPayout" class="text-emerald-700 dark:text-emerald-400 text-sm">&#8377;0.00</span>
+                        </div>
                     </div>
                 </div>
 
@@ -1675,6 +1721,67 @@ function addVariantRow() {
         if (!box.contains(e.target) && e.target !== sInp) box.classList.add("hidden");
     });
 })();
+</script>
+
+
+<script>
+function estNimbusPostFee(weightGrams) {
+    const w = Math.max(50, Number(weightGrams || 500));
+    if (w <= 500) return 45;
+    if (w <= 1000) return 65;
+    if (w <= 2000) return 95;
+    return 95 + Math.ceil((w - 2000) / 1000) * 30;
+}
+
+function recalcSellerPayout() {
+    const price = Math.max(0, Number(document.querySelector('input[name="base_price"]')?.value || 0));
+    const mrp = Math.max(0, Number(document.querySelector('input[name="mrp_price"]')?.value || 0));
+    const weight = Number(document.querySelector('input[name="weight_grams"]')?.value || 500);
+    const tMode = document.getElementById("transportModeSelect")?.value || "brovex_nimbuspost_free";
+    const payMode = document.getElementById("previewPayMode")?.value || "upi";
+    const noGst = !!document.getElementById("previewWithoutGst")?.checked;
+
+    const comm = price * 0.05; // Default 5% Brovex commission (Superuser can override at approval)
+    const gw = payMode === "razorpay" ? price * 0.02 : 0;
+    const ship = (tMode === "brovex_nimbuspost_free") ? estNimbusPostFee(weight) : 0;
+    const feeGst = (comm + gw + ship) * 0.18;
+    const tcsTds = noGst ? (price * 0.001) : (price * 0.006); // TCS 0.5% = 0 for Without-GST
+    const net = Math.max(0, price - comm - gw - ship - feeGst - tcsTds);
+
+    const fmt = v => "\u20B9" + v.toFixed(2);
+    const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setT("pvOnlinePrice", fmt(price));
+    setT("pvComm", "-" + fmt(comm));
+    setT("pvGw", "-" + fmt(gw));
+    setT("pvShip", tMode === "brovex_nimbuspost_extra" ? "Cust. Pays" : "-" + fmt(ship));
+    setT("pvFeeGst", "-" + fmt(feeGst));
+    setT("pvTcs", "-" + fmt(tcsTds));
+    setT("pvNetPayout", fmt(net));
+
+    const gstNote = document.getElementById("pvGstNote");
+    if (gstNote) {
+        gstNote.textContent = noGst ? "(Non-claimable)" : "(ITC Claimable)";
+        gstNote.className = noGst ? "text-[10px] text-amber-600 font-bold" : "text-[10px] text-emerald-600 font-bold";
+    }
+    const warn = document.getElementById("pvMrpWarn");
+    if (warn) {
+        warn.classList.toggle("hidden", !(mrp > 0 && price > mrp));
+    }
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    ['input[name="base_price"]', 'input[name="mrp_price"]', 'input[name="weight_grams"]'].forEach(sel => {
+        const el = document.querySelector(sel);
+        if (el) el.addEventListener("input", recalcSellerPayout);
+    });
+    const cb = document.getElementById("sellOnlineToggle");
+    const syncScopeReq = () => {
+        const ds = document.getElementById("deliveryScopeSelect");
+        if (ds) ds.required = !!(cb && cb.checked);
+    };
+    if (cb) { cb.addEventListener("change", syncScopeReq); syncScopeReq(); }
+    recalcSellerPayout();
+});
 </script>
 
 {% endblock %}
