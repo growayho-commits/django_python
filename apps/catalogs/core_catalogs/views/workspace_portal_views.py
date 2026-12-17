@@ -14,6 +14,9 @@ from apps.catalogs.bundles_kits.models.bundle_kit_profile import BundleKitProfil
 from apps.catalogs.categories.models.category_profile import CategoryProfile
 from apps.catalogs.core_catalogs.forms.core_catalog_forms import CoreCatalogForm
 from apps.catalogs.core_catalogs.models.core_catalog_models import CoreCatalogProfile
+import uuid
+from decimal import Decimal
+from apps.catalogs.variants.models.variant_profile import CatalogVariantProfile
 from apps.catalogs.core_catalogs.selectors.catalogue_portal_selectors import CataloguePortalSelector
 from apps.catalogs.core_catalogs.selectors.core_catalog_selectors import CoreCatalogSelector
 from apps.systems.services.catalogue_ai_intelligence import compute_listing_health_score
@@ -202,6 +205,33 @@ def catalogue_workspace_view(request):
                 spec_values=request.POST.getlist("spec_value[]"),
                 initial_stock=request.POST.get("initial_stock", 0),
             )
+            # Save optional inline Variants (Size / Color / Pack)
+            v_names = request.POST.getlist("variant_name[]")
+            v_adjs = request.POST.getlist("variant_price_adj[]")
+            v_stocks = request.POST.getlist("variant_stock[]")
+            for idx, vn in enumerate(v_names):
+                vn = (vn or "").strip()
+                if not vn:
+                    continue
+                try:
+                    adj = Decimal(str(v_adjs[idx] if idx < len(v_adjs) and v_adjs[idx] else "0"))
+                except Exception:
+                    adj = Decimal("0.00")
+                try:
+                    st = max(0, int(v_stocks[idx] if idx < len(v_stocks) and v_stocks[idx] else 0))
+                except Exception:
+                    st = 0
+                if not CatalogVariantProfile.objects.filter(catalogue=catalogue, variant_name__iexact=vn).exists():
+                    base_sku = (catalogue.sku or f"CAT{catalogue.pk}").strip()[:70]
+                    v_sku = f"{base_sku}-V{idx+1}-{uuid.uuid4().hex[:4].upper()}"
+                    CatalogVariantProfile.objects.create(
+                        catalogue=catalogue,
+                        variant_name=vn[:150],
+                        sku=v_sku,
+                        price_adjustment=adj,
+                        stock_quantity=st,
+                        is_active=True,
+                    )
             if missing_mkt:
                 messages.warning(
                     request,
