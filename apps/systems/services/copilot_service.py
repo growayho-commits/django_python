@@ -417,6 +417,27 @@ def _answer_brovex_howto(query: str, role: str) -> dict | None:
             "actions": [],
         }
 
+    if any(k in ql for k in ["add seller", "create seller", "new seller", "seller onboard", "become seller", "register seller", "seller add", "role upgrade", "upgrade role", "add merchant", "add executive", "செல்லர்"]):
+        return {
+            "reply": (
+                "புதிய Seller சேர்க்க / Role Upgrade செய்ய:\n"
+                "1. Executive / Superuser: Dashboard -> Manage Roles (/api/v1/users/superusers/manage-roles/) திறந்து Pending Request-ஐ Approve செய்யலாம் (40 Sellers/Executive வரம்பு).\n"
+                "2. Member / Guest: Profile அல்லது Dashboard-இல் 'Upgrade Role -> Seller' request submit செய்து shop & pincode details அளிக்கவும்.\n"
+                "3. Approval ஆனதும் Sellers Profile (/api/v1/users/sellers/profile/) மற்றும் Add Catalogue Workspace உடனே open ஆகும்."
+                if has_tamil
+                else (
+                    "To add a Seller or request a Role Upgrade:\n"
+                    "1. Superuser / Executive: Go to Manage Roles (/api/v1/users/superusers/manage-roles/) to review and approve Seller requests (subject to the 40-Seller/Executive cap).\n"
+                    "2. Member / Guest: Submit a Role Upgrade request from your Dashboard with your shop details and pickup pincode.\n"
+                    "3. Once approved, Seller Profile (/api/v1/users/sellers/profile/) and Add Catalogue Workspace unlock automatically."
+                )
+            ),
+            "actions": [
+                {"label": "Manage Roles", "url": "/api/v1/users/superusers/manage-roles/"},
+                {"label": "Seller Profile", "url": "/api/v1/users/sellers/profile/"},
+            ],
+        }
+
     if any(k in ql for k in ["quote", "quotation", "estimate", "proforma", "rfq", "கொட்டேஷன்"]):
         return {
             "reply": (
