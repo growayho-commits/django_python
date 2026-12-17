@@ -160,7 +160,7 @@
                             <a href="{{ user_dashboard_url|default:'/' }}" class="flex items-center space-x-3 px-3 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-amber-600 dark:hover:text-amber-400 rounded-xl">
                                 <i class="fa-solid fa-gauge-high text-indigo-600 dark:text-indigo-400 w-5"></i>
                                 <span>Dashboard Overview</span>
-                            </a>
+                            </a> <span id="globalTopbarTitle" class="px-2.5 py-0.5 rounded-lg">{% block topbar_title %}{% endblock %}</span> 
 
                             {% for module in enterprise_modules %}
                             <div class="has-submenu" data-module-id="{{ module.id }}">
@@ -585,5 +585,28 @@
 {% endif %}
 
 {% include "partials/help_desk_widget.html" %}
+
+<script id="autoTopbarTitleJS">
+(function() {
+  const titleEl = document.getElementById("globalTopbarTitle");
+  if (!titleEl) return;
+  const path = window.location.pathname || "";
+  // Skip landing / public product detail pages where large heading belongs in body
+  if (path.includes("guest-home") || /\/marketplace\/\d+\/?$/.test(path)) return;
+  if (titleEl.textContent.trim().length > 0) return;
+
+  const container = document.querySelector("main") || document.body;
+  const headings = container.querySelectorAll("h1, h2");
+  for (const h of headings) {
+    if (h.closest("header, nav, footer, [role='dialog'], .hidden, [id*='Modal'], [id*='modal']")) continue;
+    if (h.hasAttribute("data-keep-heading")) continue;
+    const txt = (h.textContent || "").trim();
+    if (!txt || txt.length > 60) continue;
+    titleEl.textContent = txt;
+    h.style.display = "none";
+    break;
+  }
+})();
+</script>
 </body>
 </html>
