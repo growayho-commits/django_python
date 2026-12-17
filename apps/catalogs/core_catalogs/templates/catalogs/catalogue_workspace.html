@@ -1209,27 +1209,41 @@ function startVoiceMic() {
 }
 async function runVoiceEntry(autoCreate) {
     const cmd = (document.getElementById("voiceCmdInput")?.value || "").trim();
+    const badge = document.getElementById("aiStatusBadge");
     if (!cmd) return;
-    const res = await fetch("{% url 'catalogs:core_catalogs:voice_catalogue_entry_api' %}", {
-        method: "POST",
-        headers: {"Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token }}"},
-        body: JSON.stringify({command_text: cmd, auto_create: autoCreate ? 1 : 0})
-    });
-    const d = await res.json();
-    if (autoCreate && d.ok) { alert(`POS Item '${d.name}' created & auto-approved!`); location.reload(); return; }
-    if (!d.ok) { alert(d.error || "Could not parse command"); return; }
-    const f = d.fields || {};
-    const setVal = (sel, val) => { const el = document.querySelector(sel); if (el && val !== undefined && val !== "") el.value = val; };
-    setVal('input[name="name"]', f.name);
-    setVal('input[name="brand"]', f.brand);
-    setVal('input[name="base_price"]', f.base_price);
-    setVal('input[name="mrp_price"]', f.mrp_price);
-    setVal('input[name="gst_percentage"]', f.gst_percentage);
-    setVal('input[name="initial_stock"]', f.initial_stock);
-    setVal('input[name="hsn_code"]', f.hsn_code);
-    if (f.listing_mode) {
-        const lm = document.getElementById("listingModeSelect");
-        if (lm) { lm.value = f.listing_mode; if (window.togglePosOnlyForm) togglePosOnlyForm(f.listing_mode === "pos_only"); }
+    if (badge) { badge.classList.remove("hidden"); badge.textContent = "Auto-filling from text..."; }
+    try {
+        const res = await fetch("{% url 'catalogs:core_catalogs:voice_catalogue_entry_api' %}", {
+            method: "POST",
+            headers: {"Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token }}"},
+            body: JSON.stringify({command_text: cmd, auto_create: autoCreate ? 1 : 0})
+        });
+        const d = await res.json();
+        if (autoCreate && d.ok) { alert(`POS Item '${d.name}' created & auto-approved!`); location.reload(); return; }
+        if (!d.ok) {
+            if (badge) badge.textContent = d.error || "Could not parse input";
+            return;
+        }
+        const f = d.fields || {};
+        const setVal = (sel, val) => { const el = document.querySelector(sel); if (el && val !== undefined && val !== "" && val !== null) el.value = val; };
+        setVal('input[name="name"]', f.name);
+        setVal('input[name="brand"]', f.brand);
+        setVal('input[name="brand_name"]', f.brand);
+        setVal('input[name="base_price"]', f.base_price);
+        setVal('input[name="mrp_price"]', f.mrp_price);
+        setVal('input[name="gst_percentage"]', f.gst_percentage);
+        setVal('input[name="initial_stock"]', f.initial_stock);
+        setVal('input[name="hsn_code"]', f.hsn_code);
+        setVal('input[name="hsn_sac_code"]', f.hsn_code);
+        if (f.listing_mode) {
+            const isOnline = f.listing_mode !== "pos_only";
+            const cb = document.getElementById("sellOnlineToggle");
+            if (cb) cb.checked = isOnline;
+            if (window.onSellOnlineToggle) window.onSellOnlineToggle(isOnline);
+        }
+        if (badge) badge.textContent = f.name ? `Auto-filled: ${f.name}` : "Done! Please review fields below.";
+    } catch (e) {
+        if (badge) badge.textContent = "Auto-fill failed. Please try again.";
     }
 }
 </script>
