@@ -391,53 +391,53 @@ async function runBarcodeLookup() {
                 </button>
             </div>
         </div>
-        <div id="wsListView" class="space-y-4">
+        <div id="wsListView" class="space-y-3">
         {% if catalogues %}
-            <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-emerald-50/70 dark:bg-slate-800/80 border border-emerald-200 dark:border-slate-700">
-                <div class="flex flex-1 min-w-[220px] items-center gap-2">
-                    <input type="text" id="lvPosSearchInput" placeholder="Scan Barcode or Name/SKU + Enter..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
-                    <button type="button" onclick="toggleLvQrScanner()" class="px-3 py-2 rounded-xl bg-slate-900 text-amber-400 text-xs font-bold cursor-pointer">QR Scan</button>
-                </div>
-                <div class="flex items-center gap-2 text-xs">
-                    <span id="lvOfflineBadge" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold">Online</span>
-                    <button type="button" id="lvSyncOfflineBtn" onclick="syncOfflinePosQueue()" class="hidden px-3 py-1 rounded-lg bg-amber-500 text-slate-950 font-extrabold cursor-pointer">Sync (<span id="lvOfflineCount">0</span>)</button>
-                    <button type="button" onclick="clearLvPosQty()" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold cursor-pointer">Clear Qty</button>
-                </div>
-            </div>
-            <div id="lvQrReaderWrap" class="hidden max-w-sm mx-auto p-3 rounded-xl bg-white dark:bg-slate-900 border"><div id="lvQrReader" class="w-full"></div><button type="button" onclick="stopLvQrScanner()" class="mt-2 w-full py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold cursor-pointer">Stop Camera</button></div>
-            <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-sm" id="lvPosTable">
+            <input type="text" id="catListSearchInput" oninput="filterOwnCatalogues(this.value)" placeholder="Search your catalogues by name, SKU, or barcode..." class="w-full sm:w-96 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
+            <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-sm">
                 <thead><tr class="border-b border-slate-200 dark:border-slate-700 text-slate-500 text-xs uppercase">
-                    <th class="py-2 px-3">Catalogue &amp; Barcode/SKU</th><th class="py-2 px-3">Price &amp; GST</th><th class="py-2 px-3">POS Qty</th><th class="py-2 px-3">Line Total</th><th class="py-2 px-3">Manage</th>
+                    <th class="py-2.5 px-3">Catalogue &amp; Barcode/SKU</th>
+                    <th class="py-2.5 px-3">Price &amp; GST</th>
+                    <th class="py-2.5 px-3">Stock</th>
+                    <th class="py-2.5 px-3">Mode / Status</th>
+                    <th class="py-2.5 px-3">Manage</th>
                 </tr></thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">{% for cat in catalogues %}
-                    <tr class="lv-pos-row hover:bg-slate-50 dark:hover:bg-slate-800/50 transition" id="lvRow-{{ cat.pk }}" data-cat-id="{{ cat.pk }}" data-name="{{ cat.name|lower }}" data-sku="{{ cat.sku|default:''|lower }}" data-barcode="{{ cat.barcode_gtin|default:''|lower }}" data-price="{{ cat.base_price|default:0 }}" data-gst="{{ cat.gst_percentage|default:0 }}">
-                        <td class="py-2 px-3"><span class="font-bold">{{ cat.name }}</span>{% if cat.listing_mode == 'pos_only' %} <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-100 text-emerald-800">POS Only</span>{% endif %}<p class="text-[11px] text-slate-500 font-mono">{{ cat.sku }}{% if cat.barcode_gtin %} &middot; {{ cat.barcode_gtin }}{% endif %} &middot; Stock: {{ cat.inventory.stock_quantity|default:0 }}</p></td>
-                        <td class="py-2 px-3 text-xs"><span class="font-bold">&#8377;{{ cat.base_price }}</span><span class="block text-[11px] text-slate-500">GST {{ cat.gst_percentage|default:0 }}%</span></td>
-                        <td class="py-2 px-3"><div class="inline-flex items-center gap-1"><button type="button" onclick="stepLvQty({{ cat.pk }}, -1)" class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 font-bold text-xs cursor-pointer">-</button><input type="number" min="0" value="0" id="lvQty-{{ cat.pk }}" oninput="recalcLvPos()" class="lv-qty-input w-14 text-center py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold"><button type="button" onclick="stepLvQty({{ cat.pk }}, 1)" class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold text-xs cursor-pointer">+</button></div></td>
-                        <td class="py-2 px-3 font-extrabold text-emerald-700 dark:text-emerald-400 text-xs">&#8377;<span id="lvLine-{{ cat.pk }}">0.00</span></td>
-                        <td class="py-2 px-3 text-xs"><div class="flex flex-wrap gap-1"><a href="{% url 'catalogs:core_catalogs:manage_catalogue_details' cat.pk %}" class="px-2 py-1 bg-slate-800 text-amber-400 font-bold rounded-lg">Edit/Stock</a><a href="{% url 'catalogs:core_catalogs:configure_catalogue_pricing' cat.pk %}" class="px-2 py-1 bg-indigo-600 text-white font-bold rounded-lg">Pricing</a><button type="button" onclick="toggleCatThread('{{ cat.pk }}')" class="px-2 py-1 bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold rounded-lg cursor-pointer">Thread ({{ cat.thread_messages|length }})</button></div></td>
+                    <tr class="own-cat-row hover:bg-slate-50 dark:hover:bg-slate-800/50 transition" data-search="{{ cat.name|lower }} {{ cat.sku|default:''|lower }} {{ cat.barcode_gtin|default:''|lower }}">
+                        <td class="py-2.5 px-3">
+                            <span class="font-bold">{{ cat.name }}</span>
+                            <p class="text-[11px] text-slate-500 font-mono">{{ cat.sku }}{% if cat.barcode_gtin %} &middot; {{ cat.barcode_gtin }}{% endif %}</p>
+                        </td>
+                        <td class="py-2.5 px-3 text-xs">
+                            <span class="font-bold">&#8377;{{ cat.base_price }}</span>
+                            <span class="block text-[11px] text-slate-500">GST {{ cat.gst_percentage|default:0 }}%</span>
+                        </td>
+                        <td class="py-2.5 px-3 text-xs font-bold">{{ cat.inventory.stock_quantity|default:0 }}</td>
+                        <td class="py-2.5 px-3 text-[11px]">
+                            {% if cat.listing_mode == 'pos_only' %}<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">POS Only</span>{% elif cat.listing_mode == 'website_only' %}<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold">Online</span>{% else %}<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold">POS + Online</span>{% endif %}
+                            <span class="block mt-1 font-semibold {% if cat.approval_status == 'approved' %}text-emerald-600{% elif cat.approval_status == 'pending' %}text-amber-600{% else %}text-slate-500{% endif %}">{{ cat.get_approval_status_display }}</span>
+                        </td>
+                        <td class="py-2.5 px-3 text-xs"><div class="flex flex-wrap gap-1.5">
+                            <a href="{% url 'catalogs:core_catalogs:manage_catalogue_details' cat.pk %}" class="px-2.5 py-1 bg-slate-800 text-amber-400 font-bold rounded-lg">Edit/Stock</a>
+                            <a href="{% url 'catalogs:core_catalogs:configure_catalogue_pricing' cat.pk %}" class="px-2.5 py-1 bg-indigo-600 text-white font-bold rounded-lg">Pricing</a>
+                            <button type="button" onclick="toggleCatThread('{{ cat.pk }}')" class="px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold rounded-lg cursor-pointer">Thread ({{ cat.thread_messages|length }})</button>
+                        </div></td>
                     </tr>
                     <tr id="catThreadRow-{{ cat.pk }}" class="hidden bg-slate-50/80 dark:bg-slate-950/50"><td colspan="5" class="p-4"><div class="max-w-3xl">{% include "partials/approval_thread_box.html" with item=cat status_val=cat.approval_status reply_action="catalogue_thread_reply" is_reviewer=can_commission %}</div></td></tr>
                     {% endfor %}</tbody></table></div>
-            <form method="POST" id="lvPosCheckoutForm" onsubmit="return handleLvPosSubmit(event)" class="p-4 rounded-2xl bg-slate-900 text-white space-y-3 text-xs">
-                {% csrf_token %}<input type="hidden" name="action" value="create_pos_bill"><input type="hidden" name="pos_items_json" id="lvPosItemsJson" value="[]"><input type="hidden" name="apply_upi_discount" id="lvApplyUpiDiscInput" value="0">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
-                    <div><label class="block text-[11px] text-slate-300 mb-1">Walk-in / Assigned Member</label><select name="member_user_id" id="lvMemberSelect" onchange="onLvMemberChange(this)" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white"><option value="">Walk-in / Cash</option>{% for m in assigned_members %}<option value="{{ m.user_id }}" data-name="{{ m.name }}" data-phone="{{ m.phone }}">{{ m.name }}{% if m.phone %} ({{ m.phone }}){% endif %}</option>{% endfor %}</select></div>
-                    <div><label class="block text-[11px] text-slate-300 mb-1">Customer Name</label><input type="text" name="customer_name" id="lvCustomerName" placeholder="Walk-in Customer" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white"></div>
-                    <div><label class="block text-[11px] text-slate-300 mb-1">WhatsApp / Phone</label><input type="text" name="customer_phone" id="lvCustomerPhone" placeholder="Phone number" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white"></div>
-                    <div><label class="block text-[11px] text-slate-300 mb-1">Payment Mode</label><select name="payment_mode" id="lvPaymentMode" onchange="recalcLvPos()" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white font-bold"><option value="cash">Cash</option><option value="upi">UPI QR (1% Discount)</option><option value="card">Card</option><option value="credit_khata">Credit / Khata</option><option value="split">Split</option></select></div>
-                    <div><label class="block text-[11px] text-slate-300 mb-1">Discount (&#8377;)</label><input type="number" step="0.01" name="discount_amount" id="lvManualDiscount" value="0" oninput="recalcLvPos()" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white"></div>
-                </div>
-                <div id="lvUpiQrBox" class="hidden p-3 rounded-xl bg-slate-800 border border-emerald-500/50 flex flex-wrap items-center justify-between gap-3">
-                    <div class="space-y-1.5"><p class="font-extrabold text-emerald-400">Dynamic UPI QR (1% Instant Cash Discount)</p><input type="text" name="seller_upi_id" id="lvSellerUpiInput" value="{{ seller_upi_id }}" placeholder="UPI ID (e.g. shop@okaxis)" oninput="renderLvUpiQr()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs w-52"> <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" id="lvUpiDiscCheck" checked onchange="recalcLvPos()"> 1% UPI Disc</label></div>
-                    <div id="lvUpiQrCanvas" class="bg-white p-2 rounded-xl"></div>
-                </div>
-                <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800">
-                    <div class="flex flex-wrap gap-3 font-bold"><span>Items: <span id="lvTotalItems" class="text-amber-400">0</span></span><span>Sub: &#8377;<span id="lvSubTotal">0.00</span></span><span>UPI Disc: -&#8377;<span id="lvUpiDiscAmt">0.00</span></span><span>Tax: &#8377;<span id="lvTaxAmt">0.00</span></span><span class="text-base text-emerald-400 font-black">Total: &#8377;<span id="lvGrandTotal">0.00</span></span></div>
-                    <div class="flex gap-2"><input type="number" step="0.01" name="paid_amount" id="lvPaidAmount" placeholder="Paid (blank=full)" class="w-32 px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white"><button type="submit" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black cursor-pointer">Complete Bill &amp; Sync Stock</button></div>
-                </div>
-            </form>
+        {% else %}
+            <p class="text-sm text-slate-500 py-4 text-center">No catalogues added yet. Use the form above to add your first catalogue.</p>
+        {% endif %}
         </div>
+        <script>
+        function filterOwnCatalogues(val) {
+            const q = (val || '').trim().toLowerCase();
+            document.querySelectorAll('.own-cat-row').forEach(row => {
+                const hay = (row.dataset.search || '').toLowerCase();
+                row.style.display = (!q || hay.includes(q)) ? '' : 'none';
+            });
+        }
+        </script>
         <div id="wsGridView" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {% for cat in catalogues %}
             <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 flex flex-col justify-between gap-3">
@@ -459,9 +459,7 @@ async function runBarcodeLookup() {
             </div>
             {% endfor %}
         </div>
-        {% else %}
-        <p class="text-sm text-slate-500">No catalogues created yet.</p>
-        {% endif %}
+
     </div>
 </div>
 <script>
