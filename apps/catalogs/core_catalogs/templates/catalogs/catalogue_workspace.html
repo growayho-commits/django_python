@@ -195,17 +195,49 @@ async function runBarcodeLookup() {
                 </div>
             </div>
 
-            <!-- Online Marketplace Mandatory Fields (Compact 2-Line Priority Grid · Shown Only When "Sell Online" is Ticked) -->
-            <div class="pos-hide-when-pos-only hidden space-y-2.5 text-sm">
-                <!-- Line 3: Mandatory Marketplace Details (3+3+2+2+2 = 12) -->
-                <div class="grid grid-cols-2 sm:grid-cols-12 gap-2">
-                    <div class="col-span-2 sm:col-span-3">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">9. Category *</label>
+            <!-- Optional POS / Mandatory Marketplace Row: Category -->
+            <div id="posCategoryRow" class="grid grid-cols-1 sm:grid-cols-12 gap-2 text-sm">
+                
+                    <div class="col-span-2 sm:col-span-5">
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">Category (Optional for POS)</label>
                         <div class="relative">
                             <input type="hidden" name="category" id="categorySelect" value="{{ form.category.value|default:'' }}">
                             <input type="text" id="categorySearchInput" autocomplete="off" placeholder="Search 5,600+ categories..." class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
                             <div id="categorySuggestBox" class="hidden absolute left-0 right-0 top-9 z-40 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-lg max-h-48 overflow-y-auto text-xs"></div>
                         </div>
+                <div class="col-span-1 sm:col-span-7 flex items-end">
+                    <span class="text-[11px] text-slate-500 dark:text-slate-400 pb-1.5">Category is <strong>optional for POS</strong> and <strong>mandatory (*) for Online Marketplace</strong>.</span>
+                </div>
+            </div>
+
+            <div id="posVariantsAccordionWrap" class="text-xs">
+<!-- Optional Accordion 3: Variants (Size / Color / Pack) -->
+                <details class="bg-amber-50/60 dark:bg-slate-800/50 px-3 py-2 rounded-xl border border-amber-200 dark:border-slate-700">
+                    <summary class="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-amber-300 cursor-pointer select-none">
+                        <span><i class="fa-solid fa-layer-group text-amber-500 mr-1"></i> Variants — Size / Color / Pack (Optional)</span>
+                        <span class="text-[11px] font-semibold text-slate-500">Expand &darr;</span>
+                    </summary>
+                    <div class="mt-2.5 space-y-2">
+                        <div class="flex items-center justify-between text-[11px] text-slate-500">
+                            <span>Add options like <strong>100g / 200g / 500g</strong> or <strong>S / M / L / XL</strong></span>
+                            <button type="button" onclick="addVariantRow()" class="px-2.5 py-1 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 text-[11px] font-bold rounded-lg cursor-pointer">+ Add Variant</button>
+                        </div>
+                        <div id="variantsContainer" class="space-y-1.5">
+                            <div class="grid grid-cols-3 gap-2">
+                                <input type="text" name="variant_name[]" placeholder="e.g. 500g Pack / Size L" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+                                <input type="number" step="0.01" name="variant_price_adj[]" placeholder="+/- Price (0)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+                                <input type="number" min="0" name="variant_stock[]" placeholder="Stock (e.g. 20)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+                            </div>
+                        </div>
+                    </div>
+                </details>
+
+                </div>
+
+            <!-- Online Marketplace Mandatory Fields (Compact 2-Line Priority Grid · Shown Only When "Sell Online" is Ticked) -->
+            <div class="pos-hide-when-pos-only hidden space-y-2.5 text-sm">
+                <!-- Line 3: Mandatory Marketplace Details (3+3+2+2+2 = 12) -->
+                <div class="grid grid-cols-2 sm:grid-cols-12 gap-2">
                     </div>
                     <div class="col-span-2 sm:col-span-3">
                         <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">10. Brand Name *</label>
@@ -307,12 +339,30 @@ async function runBarcodeLookup() {
                     </div>
                 </div>
 
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <button type="button" id="mktPreviewBtn" onclick="toggleMktCustomerPreview()" class="px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 dark:bg-sky-900/40 text-sky-900 dark:text-sky-200 text-xs font-bold cursor-pointer">
+                        <i class="fa-solid fa-eye mr-1"></i> Preview Customer View
+                    </button>
+                    <span class="text-[11px] text-slate-500">Customer sees Online Price only — POS price &amp; fees stay private.</span>
+                </div>
+                <div id="mktCustomerPreviewCard" class="hidden p-3 rounded-2xl bg-white dark:bg-slate-900 border-2 border-indigo-200 dark:border-indigo-700 shadow-sm max-w-sm space-y-1.5 text-xs">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-600">Live Marketplace Preview (What Customer Sees)</div>
+                    <div id="mcpBrand" class="text-[11px] font-bold text-slate-500">Brand</div>
+                    <div id="mcpName" class="text-sm font-black text-slate-900 dark:text-white">Product Name</div>
+                    <div class="flex flex-wrap items-baseline gap-2">
+                        <span id="mcpPrice" class="text-lg font-black text-emerald-700 dark:text-emerald-400">&#8377;0.00</span>
+                        <span id="mcpMrp" class="text-xs text-slate-400 line-through"></span>
+                        <span id="mcpOff" class="hidden px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-black"></span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 pt-0.5 text-[10px] font-bold">
+                        <span id="mcpDelivery" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Free Delivery</span>
+                        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Extra 1% OFF on UPI</span>
+                        <span id="mcpScope" class="px-2 py-0.5 rounded bg-sky-100 text-sky-800">All Over India</span>
+                    </div>
+                </div>
+
                 <!-- Line 5: Compact Inline Flags -->
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 text-xs">
-                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                        <input type="checkbox" name="transport_included" checked class="w-3.5 h-3.5 text-amber-600 rounded">
-                        <span class="font-semibold text-slate-700 dark:text-slate-300">Transport Included</span>
-                    </label>
                     <label class="inline-flex items-center gap-1.5 cursor-pointer">
                         <input type="checkbox" name="is_active" checked class="w-3.5 h-3.5 text-emerald-600 rounded">
                         <span class="font-semibold text-slate-700 dark:text-slate-300">Active Catalogue</span>
@@ -338,27 +388,6 @@ async function runBarcodeLookup() {
                                 <input type="text" name="spec_group[]" placeholder="Group (e.g. General)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
                                 <input type="text" name="spec_key[]" placeholder="Attribute (e.g. Material)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
                                 <input type="text" name="spec_value[]" placeholder="Value (e.g. 100% Cotton)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
-                            </div>
-                        </div>
-                    </div>
-                </details>
-
-                <!-- Optional Accordion 3: Variants (Size / Color / Pack) -->
-                <details class="bg-amber-50/60 dark:bg-slate-800/50 px-3 py-2 rounded-xl border border-amber-200 dark:border-slate-700">
-                    <summary class="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-amber-300 cursor-pointer select-none">
-                        <span><i class="fa-solid fa-layer-group text-amber-500 mr-1"></i> Variants — Size / Color / Pack (Optional)</span>
-                        <span class="text-[11px] font-semibold text-slate-500">Expand &darr;</span>
-                    </summary>
-                    <div class="mt-2.5 space-y-2">
-                        <div class="flex items-center justify-between text-[11px] text-slate-500">
-                            <span>Add options like <strong>100g / 200g / 500g</strong> or <strong>S / M / L / XL</strong></span>
-                            <button type="button" onclick="addVariantRow()" class="px-2.5 py-1 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 text-[11px] font-bold rounded-lg cursor-pointer">+ Add Variant</button>
-                        </div>
-                        <div id="variantsContainer" class="space-y-1.5">
-                            <div class="grid grid-cols-3 gap-2">
-                                <input type="text" name="variant_name[]" placeholder="e.g. 500g Pack / Size L" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
-                                <input type="number" step="0.01" name="variant_price_adj[]" placeholder="+/- Price (0)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
-                                <input type="number" min="0" name="variant_stock[]" placeholder="Stock (e.g. 20)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
                             </div>
                         </div>
                     </div>
@@ -476,6 +505,8 @@ async function runBarcodeLookup() {
                                 data-barcode="{{ cat.barcode_gtin|default:''|escapejs }}"
                                 data-hsn="{{ cat.hsn_sac_code|default:''|escapejs }}"
                                 data-cat="{{ cat.category_id|default:'' }}"
+                                data-cat-name="{{ cat.category.name|default:''|escapejs }}"
+                                data-transport="{{ cat.transport_included|yesno:'brovex_nimbuspost_free,brovex_nimbuspost_extra' }}"
                                 data-brand="{{ cat.brand_name|default:''|escapejs }}"
                                 data-weight="{{ cat.weight_grams|default:'500' }}"
                                 data-unit="{{ cat.unit|default:'Unit'|escapejs }}"
@@ -487,6 +518,17 @@ async function runBarcodeLookup() {
                                 class="px-2 py-1 rounded-lg bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-300 font-bold cursor-pointer">Quick Edit</button>
                             <a href="{% url 'catalogs:core_catalogs:manage_catalogue_details' cat.pk %}" class="px-2.5 py-1 bg-slate-800 text-amber-400 font-bold rounded-lg">Edit/Stock</a>
                             <a href="{% url 'catalogs:core_catalogs:configure_catalogue_pricing' cat.pk %}" class="px-2.5 py-1 bg-indigo-600 text-white font-bold rounded-lg">Pricing</a>
+                            <!-- marketplace_detail_btn_added -->
+                            <a href="/api/v1/catalogs/core_catalogs/marketplace/{{ cat.pk }}/" target="_blank" title="Preview Customer Detail Page" class="px-2 py-1 rounded-lg bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300 font-bold">View</a>
+                            {% if can_commission and cat.approval_status != 'approved' %}
+                            <form method="POST" action="{% url 'catalogs:core_catalogs:approve_catalogue' cat.pk %}" class="inline-flex items-center gap-1 m-0">
+                                {% csrf_token %}
+                                <input type="hidden" name="approval_status" value="approved">
+                                <input type="number" step="0.1" min="0" max="50" name="superuser_commission_value" value="{{ cat.commission_pricing.superuser_commission_value|default:'5' }}" title="Commission %" class="w-12 px-1 py-0.5 rounded border border-slate-300 text-[10px]">
+                                <button type="submit" class="px-2 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px] cursor-pointer">Approve</button>
+                            </form>
+                            {% endif %}
+                            
                             <button type="button" onclick="toggleCatThread('{{ cat.pk }}')" class="px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold rounded-lg cursor-pointer">Thread ({{ cat.thread_messages|length }})</button>
                         </div></td>
                     </tr>
@@ -1870,6 +1912,70 @@ function closeWsBarcodeScanner() {
     }
     if (modal) modal.classList.add("hidden");
 }
+</script>
+
+
+<script>
+function toggleMktCustomerPreview() {
+    const card = document.getElementById("mktCustomerPreviewCard");
+    if (!card) return;
+    card.classList.toggle("hidden");
+    if (!card.classList.contains("hidden")) updateMktCustomerPreview();
+}
+function updateMktCustomerPreview() {
+    const name = document.querySelector('input[name="name"]')?.value?.trim() || "Product Name";
+    const brand = document.querySelector('input[name="brand_name"]')?.value?.trim() || "Verified Brand";
+    const price = Number(document.querySelector('input[name="base_price"]')?.value || 0);
+    const mrp = Number(document.querySelector('input[name="mrp_price"]')?.value || 0);
+    const tSel = document.getElementById("transportModeSelect");
+    const tVal = tSel?.value || "seller_free";
+    const scopeSel = document.getElementById("deliveryScopeSelect");
+    const scopeTxt = scopeSel ? scopeSel.options[scopeSel.selectedIndex]?.text.split("(")[0].trim() : "All Over India";
+
+    const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setT("mcpName", name);
+    setT("mcpBrand", brand);
+    setT("mcpPrice", "\u20B9" + price.toFixed(2));
+    setT("mcpScope", scopeTxt);
+    setT("mcpDelivery", tVal === "customer_pickup" ? "Store Pickup" : (tVal === "brovex_nimbuspost_extra" ? "+ Delivery Extra" : "Free Delivery"));
+    const mrpEl = document.getElementById("mcpMrp");
+    const offEl = document.getElementById("mcpOff");
+    if (mrp > price && price > 0) {
+        if (mrpEl) mrpEl.textContent = "\u20B9" + mrp.toFixed(2);
+        if (offEl) { offEl.textContent = Math.round(((mrp - price) / mrp) * 100) + "% OFF"; offEl.classList.remove("hidden"); }
+    } else {
+        if (mrpEl) mrpEl.textContent = "";
+        if (offEl) offEl.classList.add("hidden");
+    }
+}
+const _origLoadEdit = window.loadCatalogueForEdit;
+if (typeof _origLoadEdit === "function") {
+    window.loadCatalogueForEdit = function (btn) {
+        _origLoadEdit(btn);
+        const d = btn.dataset || {};
+        const cInp = document.getElementById("categorySearchInput");
+        if (cInp) cInp.value = d.catName || "";
+        const tSel = document.getElementById("transportModeSelect");
+        if (tSel && d.transport) tSel.value = d.transport;
+        if (typeof recalcSellerPayout === "function") recalcSellerPayout();
+        updateMktCustomerPreview();
+    };
+}
+document.addEventListener("DOMContentLoaded", function () {
+    const cb = document.getElementById("sellOnlineToggle");
+    const syncCatLabel = () => {
+        const isOn = !!(cb && cb.checked);
+        const catEl = document.getElementById("categorySelect");
+        if (catEl) catEl.required = isOn;
+        const lbl = document.getElementById("posCategoryRow")?.querySelector("label");
+        if (lbl) lbl.textContent = isOn ? "Category * (Mandatory for Marketplace)" : "Category (Optional for POS)";
+    };
+    if (cb) { cb.addEventListener("change", syncCatLabel); syncCatLabel(); }
+    ['input[name="name"]', 'input[name="brand_name"]', 'input[name="base_price"]', 'input[name="mrp_price"]'].forEach(sel => {
+        const el = document.querySelector(sel);
+        if (el) el.addEventListener("input", updateMktCustomerPreview);
+    });
+});
 </script>
 
 {% endblock %}
