@@ -148,7 +148,37 @@ def catalogue_workspace_view(request):
             if not (can_commission or request.user.is_superuser):
                 qs_edit = qs_edit.filter(owner=request.user)
             edit_instance = qs_edit.first()
-        form = CoreCatalogForm(request.POST, instance=edit_instance)
+        post_data = request.POST.copy()
+        _defaults = {
+            "delivery_scope": "all_india",
+            "trade_channel": "both",
+            "approval_status": "approved" if (post_data.get("listing_mode") or "pos_only") == "pos_only" else "pending",
+            "length_cm": "10",
+            "width_cm": "10",
+            "height_cm": "10",
+            "master_carton_qty": "1",
+            "subscription_discount_pct": "0.00",
+        }
+        for _fname, _dval in _defaults.items():
+            if not (post_data.get(_fname) or "").strip():
+                try:
+                    _fld = CoreCatalogProfile._meta.get_field(_fname)
+                    _choices = [c[0] for c in (_fld.choices or [])]
+                    if _choices and _dval not in _choices:
+                        _dval = _choices[0]
+                    elif getattr(_fld, "default", None) not in (None, ""):
+                        _dval = str(_fld.default) if not callable(_fld.default) else _dval
+                except Exception:
+                    pass
+                post_data[_fname] = str(_dval)
+        if not (post_data.get("dietary_type") or "").strip():
+            try:
+                _df = CoreCatalogProfile._meta.get_field("dietary_type")
+                _dchoices = [c[0] for c in (_df.choices or [])]
+                post_data["dietary_type"] = str(_dchoices[0] if _dchoices else "na")
+            except Exception:
+                post_data["dietary_type"] = "na"
+        form = CoreCatalogForm(post_data, instance=edit_instance)
         if form.is_valid():
             catalogue = form.save(commit=False)
             CataloguePortalService.assign_catalogue_owner_and_channel(
