@@ -549,6 +549,145 @@ async function runErpBillSnap() {
 }
 </script>
 
+
+<!-- Zoho-Style Unified Document Sender Modal -->
+<div id="docSenderModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-3">
+  <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 p-4 space-y-3 text-xs">
+    <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+      <div>
+        <h3 class="text-sm font-black text-slate-900 dark:text-white">Send Document</h3>
+        <p id="dsDocSubtitle" class="text-[11px] text-slate-500">Quotation / Sales Order / Challan / Invoice / Statement</p>
+      </div>
+      <button type="button" onclick="closeDocSenderModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
+    </div>
+
+    <div class="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl font-bold">
+      <button type="button" id="dsTabWa" onclick="switchDsChannel('WHATSAPP')" class="py-1.5 rounded-lg bg-emerald-600 text-white cursor-pointer">WhatsApp</button>
+      <button type="button" id="dsTabEm" onclick="switchDsChannel('EMAIL')" class="py-1.5 rounded-lg text-slate-700 dark:text-slate-300 cursor-pointer">Email</button>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2">
+      <select id="dsDocType" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold">
+        <option value="INVOICE">Invoice</option>
+        <option value="QUOTATION">Quotation</option>
+        <option value="SALES_ORDER">Sales Order</option>
+        <option value="DELIVERY_CHALLAN">Delivery Challan</option>
+        <option value="STATEMENT">Statement</option>
+      </select>
+      <input id="dsDocNo" type="text" placeholder="Doc No (e.g. INV-104)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+    </div>
+    <div class="grid grid-cols-2 gap-2">
+      <input id="dsPartyName" type="text" placeholder="Customer / Party Name" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+      <input id="dsAmount" type="text" placeholder="Amount (e.g. Rs. 1,180)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+    </div>
+    <input id="dsRecipient" type="text" placeholder="WhatsApp Number or Email" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+    <input id="dsPdfUrl" type="hidden" value="">
+
+    <!-- WhatsApp Minimal Mode: strictly PDF OR Link -->
+    <div id="dsWaPanel" class="p-2.5 rounded-xl bg-emerald-50 dark:bg-slate-800 border border-emerald-200 dark:border-slate-700 space-y-1.5">
+      <div class="font-bold text-emerald-900 dark:text-emerald-300">WhatsApp Mode (No extra message text)</div>
+      <div class="flex items-center gap-4">
+        <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
+          <input type="radio" name="dsWaMode" value="LINK" checked> Link Only (Secure Token)
+        </label>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
+          <input type="radio" name="dsWaMode" value="PDF"> PDF Only
+        </label>
+      </div>
+    </div>
+
+    <!-- Email Letter Template Mode -->
+    <div id="dsEmailPanel" class="hidden space-y-1.5">
+      <input id="dsEmailSubject" type="text" placeholder="Email Subject (optional override)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+      <textarea id="dsEmailBody" rows="3" placeholder="Optional letter message (leave blank for default template)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+      <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer">
+        <input id="dsSaveDefault" type="checkbox" class="rounded"> Save as default template for this document type
+      </label>
+    </div>
+
+    <div id="dsStatusMsg" class="hidden p-2 rounded-lg text-[11px] font-bold"></div>
+    <div class="flex items-center justify-end gap-2 pt-1">
+      <button type="button" onclick="closeDocSenderModal()" class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 font-bold cursor-pointer">Close</button>
+      <button type="button" id="dsSendBtn" onclick="submitDocSender()" class="px-4 py-1.5 rounded-lg bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold cursor-pointer">Send Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- Floating 1-Click Send Doc Button inside ERP -->
+<button type="button" onclick="openDocSenderModal()" title="Send Quote / Invoice / Challan / Statement"
+  class="fixed bottom-16 right-4 z-40 px-3.5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-lg flex items-center gap-1.5 cursor-pointer">
+  <i class="fa-solid fa-paper-plane"></i> Send Doc
+</button>
+
+<script>
+let _dsChannel = "WHATSAPP";
+function openDocSenderModal(opts) {
+  opts = opts || {};
+  if (opts.doc_type) document.getElementById("dsDocType").value = opts.doc_type;
+  if (opts.doc_number) document.getElementById("dsDocNo").value = opts.doc_number;
+  if (opts.party_name) document.getElementById("dsPartyName").value = opts.party_name;
+  if (opts.amount_display) document.getElementById("dsAmount").value = opts.amount_display;
+  if (opts.pdf_print_url) document.getElementById("dsPdfUrl").value = opts.pdf_print_url;
+  document.getElementById("dsStatusMsg").classList.add("hidden");
+  document.getElementById("docSenderModal").classList.remove("hidden");
+  fetch("/api/v1/finances/erp/docs/share-logs/").then(r => r.json()).then(d => {
+    if (d.last_whatsapp_mode) {
+      const rdo = document.querySelector(`input[name="dsWaMode"][value="${d.last_whatsapp_mode}"]`);
+      if (rdo) rdo.checked = true;
+    }
+  }).catch(() => {});
+}
+function closeDocSenderModal() {
+  document.getElementById("docSenderModal").classList.add("hidden");
+}
+function switchDsChannel(ch) {
+  _dsChannel = ch;
+  document.getElementById("dsWaPanel").classList.toggle("hidden", ch !== "WHATSAPP");
+  document.getElementById("dsEmailPanel").classList.toggle("hidden", ch !== "EMAIL");
+  document.getElementById("dsTabWa").className = ch === "WHATSAPP" ? "py-1.5 rounded-lg bg-emerald-600 text-white cursor-pointer" : "py-1.5 rounded-lg text-slate-700 dark:text-slate-300 cursor-pointer";
+  document.getElementById("dsTabEm").className = ch === "EMAIL" ? "py-1.5 rounded-lg bg-indigo-600 text-white cursor-pointer" : "py-1.5 rounded-lg text-slate-700 dark:text-slate-300 cursor-pointer";
+}
+async function submitDocSender() {
+  const st = document.getElementById("dsStatusMsg");
+  const mode = document.querySelector('input[name="dsWaMode"]:checked')?.value || "LINK";
+  const payload = {
+    channel: _dsChannel,
+    share_mode: mode,
+    doc_type: document.getElementById("dsDocType").value,
+    doc_number: document.getElementById("dsDocNo").value,
+    party_name: document.getElementById("dsPartyName").value,
+    amount_display: document.getElementById("dsAmount").value,
+    recipient: document.getElementById("dsRecipient").value,
+    pdf_print_url: document.getElementById("dsPdfUrl").value,
+    subject: document.getElementById("dsEmailSubject").value,
+    body_text: document.getElementById("dsEmailBody").value,
+    save_as_default: !!document.getElementById("dsSaveDefault").checked,
+  };
+  st.className = "p-2 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700";
+  st.textContent = "Sending...";
+  st.classList.remove("hidden");
+  try {
+    const res = await fetch("/api/v1/finances/erp/docs/send/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token }}" },
+      body: JSON.stringify(payload)
+    });
+    const d = await res.json();
+    if (!d.ok) {
+      st.className = "p-2 rounded-lg text-[11px] font-bold bg-rose-100 text-rose-800";
+      st.textContent = d.error || "Failed to send — please retry.";
+      return;
+    }
+    st.className = "p-2 rounded-lg text-[11px] font-bold bg-emerald-100 text-emerald-800";
+    st.innerHTML = `${d.message} &#10003; ` + (d.share_url ? `<button type="button" onclick="navigator.clipboard.writeText('${d.share_url}')" class="underline ml-2 cursor-pointer">Copy Link</button>` : "");
+    if (_dsChannel === "WHATSAPP" && d.wa_url) window.open(d.wa_url, "_blank");
+  } catch (e) {
+    st.className = "p-2 rounded-lg text-[11px] font-bold bg-rose-100 text-rose-800";
+    st.textContent = "Network error — please retry.";
+  }
+}
+</script>
+
 {% endblock %}
 
 <!-- PART 1E: ACCOUNTANT, PROJECTS, PRICE LISTS, VAULT & WORKFLOWS -->

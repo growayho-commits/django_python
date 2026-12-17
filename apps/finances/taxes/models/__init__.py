@@ -28,3 +28,4 @@ from .erp_models import ERPProject
 from .erp_models import ERPTimesheet
 from .erp_models import ERPDocumentVault
 from .erp_models import ERPWorkflowRule
+from .document_sender_models import SenderEmailProfile, CustomerContactPerson, DocumentEmailTemplate, DocumentShareLog
