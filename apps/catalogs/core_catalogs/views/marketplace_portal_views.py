@@ -246,7 +246,7 @@ def marketplace_autocomplete_api(request):
     for t, grp in ((1, c1), (2, c2), (3, c3)):
         for c in grp[:3]:
             o = c["catalogue"]
-            out.append({"kind": "Catalogue", "title": o.name, "sub": o.brand_name or "Catalogue", "tier": t, "url": f"/api/v1/catalogs/core_catalogs/marketplace/{o.id}/"})
+            out.append({"kind": "Catalogue", "id": o.id, "title": o.name, "sub": o.brand_name or "Catalogue", "tier": t, "url": f"/api/v1/catalogs/core_catalogs/marketplace/{o.id}/"})
     for t, grp in ((1, s1), (2, s2), (3, s3)):
         for c in grp[:3]:
             o = c["service"]
