@@ -31,32 +31,20 @@ async function runBarcodeLookup() {
     }
 }
 </script>
-<div class="max-w-7xl mx-auto w-full px-4 md:px-8 py-8 space-y-8">
+<div class="max-w-7xl mx-auto w-full px-4 md:px-8 py-5 space-y-5">
 
-    <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
+    <!-- Compact Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white dark:bg-slate-900 px-5 py-3.5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
         <div>
-            <h2 class="text-2xl font-extrabold text-slate-900 dark:text-slate-100">Catalogue Workspace</h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Manage unique catalogues, base pricing, transport rules, and geographic delivery coverage.
-            </p>
+            <h2 class="text-xl font-extrabold text-slate-900 dark:text-slate-100">Add &amp; Manage Catalogues</h2>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-            <a href="{% url 'catalogs:core_catalogs:manage_categories' %}" class="px-3.5 py-2 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 font-bold text-xs rounded-xl transition">
-                Categories
-            </a>
-            <a href="{% url 'catalogs:core_catalogs:manage_bundles' %}" class="px-3.5 py-2 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 font-bold text-xs rounded-xl transition">
-                Bundles &amp; Kits
-            </a>
-            <a href="{% url 'catalogs:core_catalogs:my_wishlist' %}" class="px-3.5 py-2 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 text-rose-700 dark:text-rose-300 font-bold text-xs rounded-xl transition">
-                My Wishlist
-            </a>
-            <a href="{% url 'catalogs:core_catalogs:catalogue_marketplace' %}" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-xl transition">
-                Browse Marketplace
-            </a>
-            <a href="{% url 'users:role_dashboard_redirect' %}" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl transition">
-                Back to Dashboard
-            </a>
+            <button type="button" onclick="const s=document.getElementById('listingModeSelect'); if(s){s.value='pos_only'; if(window.togglePosOnlyForm) togglePosOnlyForm(true); s.scrollIntoView({behavior:'smooth', block:'center'});}" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition cursor-pointer">
+                + Add POS Item (Instant)
+            </button>
+            <button type="button" onclick="const s=document.getElementById('listingModeSelect'); if(s){s.value='both'; if(window.togglePosOnlyForm) togglePosOnlyForm(false); s.scrollIntoView({behavior:'smooth', block:'center'});}" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition cursor-pointer">
+                + Add Online Catalogue
+            </button>
         </div>
     </div>
 
