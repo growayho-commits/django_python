@@ -138,7 +138,14 @@ def catalogue_workspace_view(request):
             messages.success(request, f"Mapped '{cloned.name}' ({cloned.sku}) to your workspace!")
             return redirect("catalogs:core_catalogs:catalogue_workspace")
 
-        form = CoreCatalogForm(request.POST)
+        edit_cat_id = (request.POST.get("edit_catalogue_id") or "").strip()
+        edit_instance = None
+        if edit_cat_id.isdigit():
+            qs_edit = CoreCatalogProfile.objects.filter(pk=int(edit_cat_id))
+            if not (can_commission or request.user.is_superuser):
+                qs_edit = qs_edit.filter(owner=request.user)
+            edit_instance = qs_edit.first()
+        form = CoreCatalogForm(request.POST, instance=edit_instance)
         if form.is_valid():
             catalogue = form.save(commit=False)
             CataloguePortalService.assign_catalogue_owner_and_channel(

@@ -137,6 +137,7 @@ async function runBarcodeLookup() {
 
             <!-- Single Unified Sell Online Toggle -->
             <input type="hidden" name="listing_mode" id="listingModeSelect" value="pos_only">
+            <input type="hidden" name="edit_catalogue_id" id="editCatalogueIdInput" value="">
             <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-emerald-50/70 dark:bg-slate-800 border border-emerald-200 dark:border-slate-700 text-xs cursor-pointer select-none">
                 <input type="checkbox" id="sellOnlineToggle" onchange="onSellOnlineToggle(this.checked)" class="mt-0.5 w-4 h-4 accent-indigo-600 rounded">
                 <div>
@@ -314,6 +315,7 @@ async function runBarcodeLookup() {
             </div>
 
             <div class="flex flex-wrap gap-2">
+                <button type="button" id="cancelEditBtn" onclick="cancelInlineEdit()" class="hidden px-4 py-2.5 bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 font-bold text-sm rounded-xl cursor-pointer">Cancel Edit</button>
                 <button type="submit" id="saveDraftBtn" name="submit_mode" value="draft" class="px-5 py-2.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 font-bold text-sm rounded-xl transition cursor-pointer">Save as Draft</button>
                 <button type="submit" id="mainSubmitBtn" name="submit_mode" value="submit" class="px-6 py-2.5 bg-slate-900 dark:bg-amber-500 hover:bg-black dark:hover:bg-amber-400 text-amber-400 dark:text-slate-950 font-bold text-sm rounded-xl transition cursor-pointer">Submit for Approval</button>
             </div>
@@ -361,6 +363,25 @@ async function runBarcodeLookup() {
                             <span class="block mt-1 font-semibold {% if cat.approval_status == 'approved' %}text-emerald-600{% elif cat.approval_status == 'pending' %}text-amber-600{% else %}text-slate-500{% endif %}">{{ cat.get_approval_status_display }}</span>
                         </td>
                         <td class="py-2.5 px-3 text-xs"><div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="loadCatalogueForEdit(this)"
+                                data-id="{{ cat.pk }}"
+                                data-name="{{ cat.name|escapejs }}"
+                                data-price="{{ cat.base_price }}"
+                                data-mrp="{{ cat.mrp_price|default:'' }}"
+                                data-gst="{{ cat.gst_percentage|default:'5.00' }}"
+                                data-stock="{{ cat.inventory.stock_quantity|default:0 }}"
+                                data-barcode="{{ cat.barcode_gtin|default:''|escapejs }}"
+                                data-hsn="{{ cat.hsn_sac_code|default:''|escapejs }}"
+                                data-cat="{{ cat.category_id|default:'' }}"
+                                data-brand="{{ cat.brand_name|default:''|escapejs }}"
+                                data-weight="{{ cat.weight_grams|default:'500' }}"
+                                data-unit="{{ cat.unit|default:'Unit'|escapejs }}"
+                                data-moq="{{ cat.min_order_quantity|default:'1' }}"
+                                data-desc="{{ cat.description|default:''|escapejs }}"
+                                data-scope="{{ cat.delivery_scope|default:'all_india' }}"
+                                data-locs="{{ cat.delivery_locations|join:', '|escapejs }}"
+                                data-mode="{{ cat.listing_mode|default:'pos_only' }}"
+                                class="px-2 py-1 rounded-lg bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-300 font-bold cursor-pointer">Quick Edit</button>
                             <a href="{% url 'catalogs:core_catalogs:manage_catalogue_details' cat.pk %}" class="px-2.5 py-1 bg-slate-800 text-amber-400 font-bold rounded-lg">Edit/Stock</a>
                             <a href="{% url 'catalogs:core_catalogs:configure_catalogue_pricing' cat.pk %}" class="px-2.5 py-1 bg-indigo-600 text-white font-bold rounded-lg">Pricing</a>
                             <button type="button" onclick="toggleCatThread('{{ cat.pk }}')" class="px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold rounded-lg cursor-pointer">Thread ({{ cat.thread_messages|length }})</button>
@@ -1518,6 +1539,69 @@ document.addEventListener("DOMContentLoaded", function () {
         if (e.key === "Escape") box.classList.add("hidden");
     });
 })();
+</script>
+
+
+<script>
+function toggleDeliveryLocField() {
+    const sel = document.getElementById("deliveryScopeSelect");
+    const wrap = document.getElementById("deliveryLocationsWrap");
+    if (!sel || !wrap) return;
+    const hide = sel.value === "all_india";
+    wrap.style.opacity = hide ? "0.45" : "1";
+    const inp = document.getElementById("deliveryLocationsInput");
+    if (inp) inp.placeholder = hide ? "Not needed for All Over India" : "e.g. 641001, 641002 or Coimbatore";
+}
+
+function loadCatalogueForEdit(btn) {
+    const d = btn.dataset;
+    const setV = (sel, val) => { const el = document.querySelector(sel); if (el) el.value = val ?? ""; };
+    setV('#editCatalogueIdInput', d.id);
+    setV('input[name="name"]', d.name);
+    setV('input[name="base_price"]', d.price);
+    setV('input[name="mrp_price"]', d.mrp);
+    setV('select[name="gst_percentage"]', d.gst);
+    setV('input[name="initial_stock"]', d.stock);
+    setV('input[name="barcode_gtin"]', d.barcode);
+    setV('input[name="hsn_sac_code"]', d.hsn);
+    setV('select[name="category"]', d.cat);
+    setV('input[name="brand_name"]', d.brand);
+    setV('input[name="weight_grams"]', d.weight);
+    setV('input[name="unit"]', d.unit);
+    setV('input[name="min_order_quantity"]', d.moq);
+    setV('textarea[name="description"]', d.desc);
+    setV('select[name="delivery_scope"]', d.scope || "all_india");
+    setV('input[name="delivery_locations_text"]', d.locs);
+    toggleDeliveryLocField();
+
+    const isOnline = (d.mode && d.mode !== "pos_only");
+    const cb = document.getElementById("sellOnlineToggle");
+    if (cb) {
+        cb.checked = isOnline;
+        cb.dispatchEvent(new Event("change"));
+    }
+    const subBtn = document.getElementById("mainSubmitBtn");
+    if (subBtn) subBtn.textContent = "Update Catalogue";
+    const cancelBtn = document.getElementById("cancelEditBtn");
+    if (cancelBtn) cancelBtn.classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function cancelInlineEdit() {
+    const idInp = document.getElementById("editCatalogueIdInput");
+    if (idInp) idInp.value = "";
+    const form = idInp ? idInp.closest("form") : null;
+    if (form) form.reset();
+    const cb = document.getElementById("sellOnlineToggle");
+    if (cb) { cb.checked = false; cb.dispatchEvent(new Event("change")); }
+    toggleDeliveryLocField();
+    const subBtn = document.getElementById("mainSubmitBtn");
+    if (subBtn) subBtn.textContent = "Save POS Item (Instant Approved)";
+    const cancelBtn = document.getElementById("cancelEditBtn");
+    if (cancelBtn) cancelBtn.classList.add("hidden");
+}
+
+document.addEventListener("DOMContentLoaded", toggleDeliveryLocField);
 </script>
 
 {% endblock %}

@@ -1,3 +1,4 @@
+from pathlib import Path
 import uuid
 from django.contrib.auth import get_user_model
 from django.core.files.storage import default_storage
@@ -35,9 +36,33 @@ class CatalogueWorkspaceService:
     @staticmethod
     def save_inline_catalogue_extras(catalogue, request_user, files, media_urls_text, spec_groups, spec_keys, spec_values, initial_stock):
         try:
-            order_idx = 0
+            MAX_PHOTOS = 8
+            MAX_BYTES = 2 * 1024 * 1024  # 2 MB
+            ALLOWED_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
+            existing_count = catalogue.media_files.count() if getattr(catalogue, "pk", None) else 0
+            order_idx = existing_count
             for fobj in files:
-                saved_rel = default_storage.save(f"catalogues/media/{uuid.uuid4().hex[:8]}_{fobj.name}", fobj)
+                if order_idx >= MAX_PHOTOS:
+                    break
+                ext = Path(fobj.name or "").suffix.lower()
+                if ext not in ALLOWED_EXTS or (getattr(fobj, "size", 0) or 0) > MAX_BYTES:
+                    continue
+                upload_obj = fobj
+                out_name = f"{uuid.uuid4().hex[:8]}_{Path(fobj.name).stem}.webp"
+                try:
+                    from io import BytesIO
+                    from PIL import Image
+                    from django.core.files.base import ContentFile
+                    img = Image.open(fobj)
+                    if img.mode in ("RGBA", "P"):
+                        img = img.convert("RGB")
+                    img.thumbnail((1200, 1200), Image.Resampling.LANCZOS)
+                    buf = BytesIO()
+                    img.save(buf, format="WEBP", quality=80, optimize=True)
+                    upload_obj = ContentFile(buf.getvalue(), name=out_name)
+                except Exception:
+                    out_name = f"{uuid.uuid4().hex[:8]}_{fobj.name}"
+                saved_rel = default_storage.save(f"catalogues/media/{out_name}", upload_obj)
                 CatalogMediaProfile.objects.create(
                     catalogue=catalogue,
                     media_type="image",
