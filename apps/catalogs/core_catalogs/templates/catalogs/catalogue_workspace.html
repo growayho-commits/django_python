@@ -146,23 +146,24 @@ async function runBarcodeLookup() {
             </label>
 
 
-            <!-- Core Department Store / Retail POS Fields (Always Visible · Instant Auto-Approved) -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-sm">
-                <div class="col-span-2 sm:col-span-2">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">Item / Product Name *</label>
-                    <input type="text" name="name" required value="{{ form.name.value|default:'' }}" placeholder="e.g. Britannia Good Day 200g" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
+            <!-- Core Department Store / Retail POS Fields (2-Line Priority Grid · Instant Auto-Approved) -->
+            <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 text-sm">
+                <!-- Line 1: Core Entry & Pricing (5+2+2+3 = 12) -->
+                <div class="col-span-2 sm:col-span-5">
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">1. Item / Product Name *</label>
+                    <input type="text" name="name" required value="{{ form.name.value|default:'' }}" placeholder="e.g. Britannia Good Day 200g" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
                 </div>
-                <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">MRP (&#8377;)</label>
-                    <input type="number" step="0.01" name="mrp_price" value="{{ form.mrp_price.value|default:'' }}" placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
+                <div class="col-span-1 sm:col-span-2">
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">2. Selling Price (&#8377;) *</label>
+                    <input type="number" step="0.01" name="base_price" required value="{{ form.base_price.value|default:'' }}" placeholder="0.00" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
                 </div>
-                <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">Selling Price (&#8377;) *</label>
-                    <input type="number" step="0.01" name="base_price" required value="{{ form.base_price.value|default:'' }}" placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
+                <div class="col-span-1 sm:col-span-2">
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">3. MRP (&#8377;)</label>
+                    <input type="number" step="0.01" name="mrp_price" value="{{ form.mrp_price.value|default:'' }}" placeholder="0.00" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
                 </div>
-                <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">GST (%)</label>
-                    <select name="gst_percentage" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
+                <div class="col-span-1 sm:col-span-3">
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">4. GST (%)</label>
+                    <select name="gst_percentage" class="w-full px-2 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
                         <option value="0.00">0% (Exempt)</option>
                         <option value="5.00" selected>5% GST</option>
                         <option value="12.00">12% GST</option>
@@ -170,21 +171,25 @@ async function runBarcodeLookup() {
                         <option value="28.00">28% GST</option>
                     </select>
                 </div>
-                <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">Barcode / SKU</label>
-                    <input type="text" name="barcode_gtin" id="barcodeGtinInput" value="" placeholder="Scan or auto" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-xs">
-                </div>
-                <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">Expiry (Optional)</label>
-                    <input type="date" name="expiry_date" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
-                </div>
-            
 
-                <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-xs mb-1">HSN / SAC Code (Optional)</label>
-                    <input id="hsnSacInput" type="text" name="hsn_sac_code" value="{{ form.hsn_sac_code.value|default:'' }}" placeholder="e.g. 1905" class="w-full px-3 py-2 rounded-xl text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                <!-- Line 2: Stock, Barcode & Compliance (2+4+3+3 = 12) -->
+                <div class="col-span-1 sm:col-span-2">
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">5. Initial Stock</label>
+                    <input type="number" name="initial_stock" value="100" min="0" placeholder="100" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
                 </div>
-</div>
+                <div class="col-span-1 sm:col-span-4">
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">6. Barcode / SKU</label>
+                    <input type="text" name="barcode_gtin" id="barcodeGtinInput" value="" placeholder="Scan or auto" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-xs">
+                </div>
+                <div class="col-span-1 sm:col-span-3">
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">7. HSN / SAC (Optional)</label>
+                    <input id="hsnSacInput" type="text" name="hsn_sac_code" value="{{ form.hsn_sac_code.value|default:'' }}" placeholder="e.g. 1905" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
+                </div>
+                <div class="col-span-1 sm:col-span-3">
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">8. Expiry (Optional)</label>
+                    <input type="date" name="expiry_date" class="w-full px-2 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+                </div>
+            </div>
 
             <!-- Online Marketplace Mandatory Fields (Shown Only When "Sell Online" is Ticked) -->
             <div class="pos-hide-when-pos-only hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
@@ -222,11 +227,6 @@ async function runBarcodeLookup() {
                     <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Image / 360&deg; URLs (One per line)</label>
                     <textarea name="media_urls_text" id="mediaUrlsInput" rows="2" placeholder="https://... (auto-filled when AI photo uploaded)"
                               class="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"></textarea>
-                </div>
-                <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Initial Stock Quantity</label>
-                    <input type="number" name="initial_stock" value="100" min="0"
-                           class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
                 </div>
             </div>
 
@@ -1410,7 +1410,7 @@ function syncHsnRequirement(isOnline) {
     hsnEl.required = !!isOnline;
     const lbl = hsnEl.closest('div')?.querySelector('label');
     if (lbl) {
-        lbl.textContent = isOnline ? 'HSN / SAC Code * (Mandatory for Marketplace)' : 'HSN / SAC Code (Optional for POS)';
+        lbl.textContent = isOnline ? '7. HSN / SAC * (Mandatory)' : '7. HSN / SAC (Optional)';
     }
 }
 document.addEventListener("DOMContentLoaded", function () {
