@@ -4,6 +4,115 @@
 {% block topbar_title %}Add &amp; Manage Catalogues{% endblock %}
 
 {% block body_content %}
+<style id="advCatTableCSS">
+  /* Advanced Royal Selection Action Bar */
+  #advBulkBar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 16px;
+    margin-bottom: 10px;
+    border-radius: 14px;
+    background: linear-gradient(90deg, #312e81 0%, #4338ca 100%);
+    color: #ffffff;
+    box-shadow: 0 8px 20px rgba(49, 46, 129, 0.22);
+    position: sticky;
+    top: 64px;
+    z-index: 40;
+  }
+  #advBulkBar.is-open { display: flex !important; }
+  #advBulkBar .adv-bar-btn {
+    padding: 5px 12px;
+    border-radius: 8px;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    background: rgba(255,255,255,0.16);
+    color: #ffffff !important;
+    border: 1px solid rgba(255,255,255,0.32);
+    cursor: pointer;
+    transition: background 0.14s ease, transform 0.12s ease;
+  }
+  #advBulkBar .adv-bar-btn:hover { background: rgba(255,255,255,0.28); transform: translateY(-1px); }
+  #advBulkBar .adv-bar-btn.adv-gold {
+    background: #fbbf24;
+    color: #0f172a !important;
+    border-color: #f59e0b;
+  }
+  #advBulkBar .adv-bar-btn.adv-gold:hover { background: #fcd34d; }
+
+  /* Row Checkbox Column */
+  .adv-chk-cell { width: 42px; text-align: center !important; padding-left: 10px !important; padding-right: 6px !important; }
+  .adv-chk-cell input[type="checkbox"] { width: 17px; height: 17px; accent-color: #4f46e5; cursor: pointer; }
+  tr.adv-row-selected { background: #e0e7ff !important; box-shadow: inset 4px 0 0 #4f46e5; }
+  .dark tr.adv-row-selected { background: #1e1b4b !important; box-shadow: inset 4px 0 0 #fbbf24; }
+
+  /* Compact Row Actions: Edit + ⋮ Popover */
+  .adv-src-actions { display: none !important; }
+  .adv-act-wrap { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+  .adv-btn-edit, .adv-btn-more {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    padding: 5px 12px !important;
+    border-radius: 8px !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+    border: 1px solid #312e81 !important;
+    background: #312e81 !important;
+    color: #ffffff !important;
+    margin: 0 !important;
+  }
+  .adv-btn-more {
+    padding: 5px 10px !important;
+    background: #eef2ff !important;
+    color: #312e81 !important;
+    border-color: #c7d2fe !important;
+    font-size: 15px !important;
+    line-height: 1 !important;
+  }
+  .adv-btn-edit:hover { background: #4338ca !important; border-color: #4338ca !important; }
+  .adv-btn-more:hover { background: #c7d2fe !important; }
+  .dark .adv-btn-edit { background: #4f46e5 !important; border-color: #818cf8 !important; color: #ffffff !important; }
+  .dark .adv-btn-more { background: #1e1b4b !important; border-color: #4f46e5 !important; color: #e0e7ff !important; }
+
+  /* Popover menu */
+  .adv-menu {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 5px);
+    min-width: 160px;
+    background: #ffffff;
+    border: 1px solid #c7d2fe;
+    border-radius: 12px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+    padding: 5px;
+    z-index: 60;
+  }
+  .dark .adv-menu { background: #0f172a; border-color: #4338ca; box-shadow: 0 12px 30px rgba(0,0,0,0.5); }
+  .adv-menu.is-open { display: block !important; }
+  .adv-menu button {
+    display: flex !important;
+    width: 100% !important;
+    justify-content: flex-start !important;
+    padding: 7px 11px !important;
+    border-radius: 8px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    background: transparent !important;
+    border: none !important;
+    color: #1e293b !important;
+    cursor: pointer !important;
+    margin: 1px 0 !important;
+  }
+  .adv-menu button:hover { background: #eef2ff !important; color: #312e81 !important; }
+  .dark .adv-menu button { color: #e2e8f0 !important; }
+  .dark .adv-menu button:hover { background: #1e1b4b !important; color: #fbbf24 !important; }
+</style>
 
 <style id="catalogWorkspaceReadableCSS">
   /* Royal Headings & Form Labels */
@@ -2065,4 +2174,220 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 
+
+<script id="advCatTableJS">
+(function() {
+  function initAdvCatalogTable() {
+    const tables = document.querySelectorAll("table");
+    let target = null;
+    for (const t of tables) {
+      if ((t.textContent || "").includes("Catalogue & Barcode")) { target = t; break; }
+    }
+    if (!target || target.dataset.advReady === "1") return;
+    target.dataset.advReady = "1";
+
+    const theadRow = target.querySelector("thead tr");
+    const tbody = target.querySelector("tbody");
+    if (!theadRow || !tbody) return;
+
+    // 1. Create sticky Royal Action Bar right above table
+    const bar = document.createElement("div");
+    bar.id = "advBulkBar";
+    bar.innerHTML =
+      '<div style="display:flex;align-items:center;gap:10px;font-weight:800;font-size:14px;">' +
+        '<span id="advSelCount">0 selected</span>' +
+      '</div>' +
+      '<div id="advBarBtns" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;"></div>';
+    target.parentNode.insertBefore(bar, target);
+
+    // 2. Add Select-All checkbox column to thead
+    const thChk = document.createElement("th");
+    thChk.className = "adv-chk-cell";
+    const selectAll = document.createElement("input");
+    selectAll.type = "checkbox";
+    selectAll.title = "Select all visible catalogues";
+    thChk.appendChild(selectAll);
+    theadRow.insertBefore(thChk, theadRow.firstChild);
+
+    // Helper: close all open menus
+    function closeAllMenus() {
+      document.querySelectorAll(".adv-menu.is-open").forEach(m => m.classList.remove("is-open"));
+    }
+
+    // Helper: trigger real source action element by label match
+    function findAction(srcCell, labelPrefix) {
+      const els = srcCell.querySelectorAll("a, button");
+      for (const el of els) {
+        const txt = (el.textContent || "").trim().toLowerCase();
+        if (txt.startsWith(labelPrefix.toLowerCase())) return el;
+      }
+      return null;
+    }
+
+    const rows = Array.from(tbody.querySelectorAll("tr")).filter(r => r.querySelectorAll("td").length >= 4);
+
+    // 3. Transform each row
+    rows.forEach((tr) => {
+      const chkTd = document.createElement("td");
+      chkTd.className = "adv-chk-cell";
+      const chk = document.createElement("input");
+      chk.type = "checkbox";
+      chk.className = "adv-row-chk";
+      chk.addEventListener("change", () => {
+        tr.classList.toggle("adv-row-selected", chk.checked);
+        refreshBar();
+      });
+      chkTd.appendChild(chk);
+      tr.insertBefore(chkTd, tr.firstChild);
+
+      const tds = tr.querySelectorAll("td");
+      const actTd = tds[tds.length - 1];
+      const srcWrap = document.createElement("div");
+      srcWrap.className = "adv-src-actions";
+      while (actTd.firstChild) srcWrap.appendChild(actTd.firstChild);
+      actTd.appendChild(srcWrap);
+
+      const allActions = Array.from(srcWrap.querySelectorAll("a, button")).filter(el => (el.textContent || "").trim());
+      const quickEditEl = findAction(srcWrap, "Quick Edit") || allActions[0];
+
+      const ui = document.createElement("div");
+      ui.className = "adv-act-wrap";
+
+      // Primary button: Edit
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "adv-btn-edit";
+      editBtn.textContent = "Edit";
+      editBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeAllMenus();
+        if (quickEditEl) quickEditEl.click();
+      });
+      ui.appendChild(editBtn);
+
+      // More menu button: ⋮
+      const moreBtn = document.createElement("button");
+      moreBtn.type = "button";
+      moreBtn.className = "adv-btn-more";
+      moreBtn.title = "More actions";
+      moreBtn.innerHTML = "&#8942;";
+
+      const menu = document.createElement("div");
+      menu.className = "adv-menu";
+      allActions.forEach((orig) => {
+        const lbl = (orig.textContent || "").trim();
+        if (orig === quickEditEl) return;
+        const mi = document.createElement("button");
+        mi.type = "button";
+        mi.textContent = lbl;
+        mi.addEventListener("click", (e) => {
+          e.stopPropagation();
+          closeAllMenus();
+          orig.click();
+        });
+        menu.appendChild(mi);
+      });
+
+      moreBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const wasOpen = menu.classList.contains("is-open");
+        closeAllMenus();
+        if (!wasOpen) menu.classList.add("is-open");
+      });
+
+      ui.appendChild(moreBtn);
+      ui.appendChild(menu);
+      actTd.appendChild(ui);
+    });
+
+    // 4. Refresh sticky Action Bar based on selected checkboxes
+    function refreshBar() {
+      const selected = rows.filter(r => {
+        const c = r.querySelector(".adv-row-chk");
+        return c && c.checked;
+      });
+      const countEl = document.getElementById("advSelCount");
+      const btnsEl = document.getElementById("advBarBtns");
+      if (!selected.length) {
+        bar.classList.remove("is-open");
+        selectAll.checked = false;
+        return;
+      }
+      bar.classList.add("is-open");
+      countEl.textContent = selected.length + (selected.length === 1 ? " catalogue selected" : " catalogues selected");
+      btnsEl.innerHTML = "";
+
+      if (selected.length === 1) {
+        const src = selected[0].querySelector(".adv-src-actions");
+        if (src) {
+          Array.from(src.querySelectorAll("a, button")).forEach((orig, idx) => {
+            const lbl = (orig.textContent || "").trim();
+            if (!lbl) return;
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "adv-bar-btn" + (idx === 0 ? " adv-gold" : "");
+            b.textContent = lbl;
+            b.addEventListener("click", () => orig.click());
+            btnsEl.appendChild(b);
+          });
+        }
+      }
+
+      // Export selected rows to CSV
+      const expBtn = document.createElement("button");
+      expBtn.type = "button";
+      expBtn.className = "adv-bar-btn adv-gold";
+      expBtn.textContent = "Export CSV";
+      expBtn.addEventListener("click", () => {
+        const lines = [["Catalogue", "Price & GST", "Stock", "Mode / Status"].join(",")];
+        selected.forEach(r => {
+          const cells = r.querySelectorAll("td");
+          const vals = [1, 2, 3, 4].map(i => '"' + ((cells[i] && cells[i].innerText) || "").replace(/\s+/g, " ").replace(/"/g, '""').trim() + '"');
+          lines.push(vals.join(","));
+        });
+        const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "brovex_catalogues_selected.csv";
+        a.click();
+      });
+      btnsEl.appendChild(expBtn);
+
+      // Clear selection
+      const clrBtn = document.createElement("button");
+      clrBtn.type = "button";
+      clrBtn.className = "adv-bar-btn";
+      clrBtn.textContent = "Clear";
+      clrBtn.addEventListener("click", () => {
+        rows.forEach(r => {
+          const c = r.querySelector(".adv-row-chk");
+          if (c) c.checked = false;
+          r.classList.remove("adv-row-selected");
+        });
+        refreshBar();
+      });
+      btnsEl.appendChild(clrBtn);
+    }
+
+    selectAll.addEventListener("change", () => {
+      rows.forEach(r => {
+        if (r.offsetParent === null) return; // visible rows only
+        const c = r.querySelector(".adv-row-chk");
+        if (c) c.checked = selectAll.checked;
+        r.classList.toggle("adv-row-selected", selectAll.checked);
+      });
+      refreshBar();
+    });
+
+    document.addEventListener("click", closeAllMenus);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAllMenus(); });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initAdvCatalogTable);
+  } else {
+    initAdvCatalogTable();
+  }
+})();
+</script>
 {% endblock %}
