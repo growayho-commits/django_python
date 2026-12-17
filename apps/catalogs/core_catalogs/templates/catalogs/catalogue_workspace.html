@@ -5,12 +5,26 @@
 {% block body_content %}
 
 <style id="catalogWorkspaceReadableCSS">
-  /* Bold, crisp & bigger typography for Add & Manage Catalogues */
-  main, form, table, p, span, a, div { font-weight: 600; }
-  h1 { font-size: 26px !important; font-weight: 800 !important; line-height: 1.25 !important; letter-spacing: -0.01em; }
+  /* Extra-bold headings for Owner: and fields 1 to 19 */
+  h1 { font-size: 26px !important; font-weight: 800 !important; line-height: 1.25 !important; }
   h2 { font-size: 21px !important; font-weight: 800 !important; line-height: 1.3 !important; }
-  h3 { font-size: 17.5px !important; font-weight: 800 !important; line-height: 1.35 !important; }
-  label { font-size: 14px !important; font-weight: 700 !important; line-height: 1.4 !important; }
+  h3 { font-size: 18px !important; font-weight: 800 !important; line-height: 1.35 !important; }
+
+  label,
+  .font-extrabold,
+  form label {
+    font-size: 14.5px !important;
+    font-weight: 800 !important;
+    color: #0f172a;
+    line-height: 1.4 !important;
+  }
+  .dark label,
+  .dark .font-extrabold,
+  .dark form label {
+    color: #f8fafc !important;
+  }
+
+  /* Bigger, readable inputs, buttons & table text */
   input[type="text"],
   input[type="number"],
   input[type="date"],
@@ -20,17 +34,17 @@
   textarea {
     font-size: 15px !important;
     font-weight: 600 !important;
-    line-height: 1.45 !important;
     min-height: 40px;
   }
   button, a.btn { font-size: 14px !important; font-weight: 700 !important; }
   table th { font-size: 14px !important; font-weight: 800 !important; }
   table td { font-size: 14px !important; font-weight: 600 !important; }
   .text-\[10px\] { font-size: 12.5px !important; font-weight: 700 !important; }
-  .text-\[11px\] { font-size: 13px !important; font-weight: 600 !important; }
+  .text-\[11px\] { font-size: 13px !important; font-weight: 700 !important; }
   .text-xs { font-size: 13.5px !important; font-weight: 600 !important; }
   .text-sm { font-size: 15px !important; font-weight: 600 !important; }
 
+  /* Always keep Action Line & Sell Online tick clearly visible */
   #posActionLine {
     display: flex !important;
     flex-wrap: wrap !important;
@@ -48,9 +62,9 @@
     font-weight: 800 !important;
     padding: 7px 14px;
     border-radius: 10px;
-    border: 2px solid #6366f1;
+    border: 2px solid #4f46e5;
     background: #eef2ff;
-    color: #312e81;
+    color: #312e81 !important;
     cursor: pointer;
   }
   #posActionLine input[type="checkbox"] {
@@ -202,19 +216,19 @@ async function runBarcodeLookup() {
             <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 text-sm">
                 <!-- Line 1: Core Entry & Pricing (5+2+2+3 = 12) -->
                 <div class="col-span-2 sm:col-span-5">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">1. Item / Product Name *</label>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">1. Item / Product Name *</label>
                     <input type="text" name="name" required value="{{ form.name.value|default:'' }}" placeholder="e.g. Britannia Good Day 200g" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
                 </div>
                 <div class="col-span-1 sm:col-span-2">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">2. Selling Price (&#8377;) *</label>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">2. Selling Price (&#8377;) *</label>
                     <input type="number" step="0.01" name="base_price" required value="{{ form.base_price.value|default:'' }}" placeholder="0.00" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
                 </div>
                 <div class="col-span-1 sm:col-span-2">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">3. MRP (&#8377;)</label>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">3. MRP (&#8377;)</label>
                     <input type="number" step="0.01" name="mrp_price" value="{{ form.mrp_price.value|default:'' }}" placeholder="0.00" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
                 </div>
                 <div class="col-span-1 sm:col-span-3">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">4. GST (%)</label>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">4. GST (%)</label>
                     <select name="gst_percentage" class="w-full px-2 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
                         <option value="0.00">0% (Exempt)</option>
                         <option value="5.00" selected>5% GST</option>
@@ -226,22 +240,22 @@ async function runBarcodeLookup() {
 
                 <!-- Line 2: Stock, Barcode & Compliance (2+4+3+3 = 12) -->
                 <div class="col-span-1 sm:col-span-2">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">5. Initial Stock</label>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">5. Initial Stock</label>
                     <input type="number" name="initial_stock" value="100" min="0" placeholder="100" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
                 </div>
                 <div class="col-span-1 sm:col-span-4">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">6. Barcode / SKU</label>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">6. Barcode / SKU</label>
                     <div class="flex items-center gap-1">
                         <input type="text" name="barcode_gtin" id="barcodeGtinInput" value="" placeholder="Scan or auto" onkeydown="if(event.key==='Enter'){event.preventDefault(); if(window.runBarcodeLookup) runBarcodeLookup();}" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-xs">
                         <button type="button" onclick="openWsBarcodeScanner()" title="Scan Barcode / QR with Camera" class="px-2.5 py-1.5 rounded-xl bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 text-xs shrink-0 hover:opacity-90 cursor-pointer"><i class="fa-solid fa-camera"></i></button>
                     </div>
                 </div>
                 <div class="col-span-1 sm:col-span-3">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">7. HSN / SAC (Optional)</label>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">7. HSN / SAC (Optional)</label>
                     <input id="hsnSacInput" type="text" name="hsn_sac_code" value="{{ form.hsn_sac_code.value|default:'' }}" placeholder="e.g. 1905" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
                 </div>
                 <div class="col-span-1 sm:col-span-3">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">8. Expiry (Optional)</label>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">8. Expiry (Optional)</label>
                     <input type="date" name="expiry_date" class="w-full px-2 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
                 </div>
             </div>
@@ -249,7 +263,7 @@ async function runBarcodeLookup() {
             <!-- Always-Visible POS-Optional / Marketplace-Mandatory Category Row -->
             <div id="posCategoryRow" class="grid grid-cols-1 sm:grid-cols-12 gap-2 text-sm">
                 <div class="sm:col-span-5">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">9. Category (Optional for POS)</label>
+                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">9. Category (Optional for POS)</label>
                     <div class="relative">
                         <input type="hidden" name="category" id="categorySelect" value="{{ form.category.value|default:'' }}">
                         <input type="text" id="categorySearchInput" autocomplete="off" placeholder="Search 5,600+ categories..." class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
@@ -278,19 +292,19 @@ async function runBarcodeLookup() {
                 <!-- Line 3: Mandatory Marketplace Details (4+3+3+2 = 12) -->
                 <div class="grid grid-cols-2 sm:grid-cols-12 gap-2">
                     <div class="col-span-2 sm:col-span-4">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">10. Brand Name *</label>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">10. Brand Name *</label>
                         <input type="text" name="brand_name" value="{{ form.brand_name.value|default:'' }}" placeholder="e.g. Britannia" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
                     </div>
                     <div class="col-span-1 sm:col-span-3">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">11. Weight (g) *</label>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">11. Weight (g) *</label>
                         <input type="number" name="weight_grams" value="{{ form.weight_grams.value|default:'500' }}" placeholder="500" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
                     </div>
                     <div class="col-span-1 sm:col-span-3">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">12. Unit</label>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">12. Unit</label>
                         <input type="text" name="unit" value="{{ form.unit.value|default:'Unit' }}" placeholder="Unit / Kg" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
                     </div>
                     <div class="col-span-1 sm:col-span-2">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">13. Min Qty</label>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">13. Min Qty</label>
                         <input type="number" name="min_order_quantity" value="{{ form.min_order_quantity.value|default:'1' }}" min="1" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
                     </div>
                 </div>
@@ -298,15 +312,15 @@ async function runBarcodeLookup() {
                 <!-- Line 4: Media & Description (4+4+4 = 12) -->
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-slate-50/70 dark:bg-slate-800/40 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
                     <div class="sm:col-span-4">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">14. Photos / 360&deg; Angles</label>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">14. Photos / 360&deg; Angles</label>
                         <input type="file" name="media_files" multiple accept="image/*" class="w-full text-[11px] file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-800 file:text-amber-400 cursor-pointer">
                     </div>
                     <div class="sm:col-span-4">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">15. Image / 360&deg; URLs (1/line)</label>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">15. Image / 360&deg; URLs (1/line)</label>
                         <textarea name="media_urls_text" id="mediaUrlsInput" rows="1" placeholder="https://..." class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"></textarea>
                     </div>
                     <div class="sm:col-span-4">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">16. Description</label>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">16. Description</label>
                         <textarea name="description" rows="1" placeholder="Short product specs &amp; highlights" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">{{ form.description.value|default:'' }}</textarea>
                     </div>
                 </div>
@@ -314,7 +328,7 @@ async function runBarcodeLookup() {
                 <!-- Line 5: Delivery Geo-Scope (Mandatory for Marketplace) -->
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
                     <div class="sm:col-span-5">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">17. Delivery Scope (Area) *</label>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">17. Delivery Scope (Area) *</label>
                         <select name="delivery_scope" id="deliveryScopeSelect" onchange="toggleDeliveryLocField()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
                             <option value="all_india">All Over India (Mobiles, Apparel, etc.)</option>
                             <option value="pincode">Specific Pincode(s) (Milk, Fresh Food)</option>
@@ -326,7 +340,7 @@ async function runBarcodeLookup() {
                         </select>
                     </div>
                     <div class="sm:col-span-7" id="deliveryLocationsWrap">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">18. Covered Pincodes / Districts / States (comma separated)</label>
+                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">18. Covered Pincodes / Districts / States (comma separated)</label>
                         <input type="text" name="delivery_locations_text" id="deliveryLocationsInput" placeholder="e.g. 641001, 641002 or Coimbatore" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
                     </div>
                 </div>
@@ -335,7 +349,7 @@ async function runBarcodeLookup() {
                 <div class="p-3 rounded-xl bg-indigo-50/60 dark:bg-slate-800/70 border border-indigo-200 dark:border-slate-700 space-y-2.5 text-xs">
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
                         <div class="sm:col-span-5">
-                            <label class="block font-bold text-slate-800 dark:text-indigo-300 text-[11px] mb-0.5">19. Transport Mode *</label>
+                            <label class="block font-bold text-slate-800 dark:text-indigo-300 text-[11px] mb-0.5 font-extrabold">19. Transport Mode *</label>
                             <select name="transport_mode" id="transportModeSelect" onchange="recalcSellerPayout()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
                                 <option value="seller_free">1. Seller Free Delivery (Own Vehicle / Risk)</option>
                                 <option value="customer_pickup">2. Customer Self-Pickup (Store Collection)</option>
