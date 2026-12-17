@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verify Member | Brovex</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-sm bg-white rounded-2xl shadow-xl border border-slate-200 p-6 space-y-4 text-center">
+    {% if invalid %}
+    <div class="text-rose-600 font-black text-lg">Invalid Member ID</div>
+    <p class="text-xs text-slate-500 font-mono">{{ raw_id }}</p>
+    <p class="text-xs text-slate-600">Checksum verification failed. Please check the ID and try again.</p>
+    {% else %}
+    <div class="text-xs font-black uppercase tracking-widest text-indigo-600">Brovex Live Verification</div>
+    <div class="text-xl font-black text-slate-900">{{ display_name }}</div>
+    <div class="font-mono text-lg font-extrabold text-slate-800">{{ card.display_id }}</div>
+    <span class="inline-block px-3 py-1 rounded-full text-xs font-black {% if card.status == 'ACTIVE' %}bg-emerald-100 text-emerald-800{% else %}bg-rose-100 text-rose-800{% endif %}">
+      Status: {{ card.status }}
+    </span>
+    <p class="text-xs text-slate-500">Member Since {{ card.member_since_year }}</p>
+    <div class="flex flex-wrap justify-center gap-1.5 pt-1">
+      {% for r in role_badges %}
+      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ r.color }}">{{ r.label }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</body>
+</html>
