@@ -11,7 +11,7 @@ from apps.users.superusers.services.portal_services import SuperuserPortalServic
 def common_auth_portal_view(request, default_panel: str = "login"):
     """Combined Login & Register portal: Left/Right on Desktop, Top/Bottom on Mobile."""
     if request.user.is_authenticated:
-        return redirect("users:role_dashboard_redirect")
+        return redirect("/api/v1/catalogs/core_catalogs/marketplace/")
 
     ref_code = request.GET.get("ref", "").strip()
     active_panel = default_panel
@@ -31,7 +31,7 @@ def common_auth_portal_view(request, default_panel: str = "login"):
                 SuperuserPortalService.get_or_create_member_and_link_referrer(user, referrer)
                 login(request, user)
                 request.session.set_expiry(0)
-                return redirect("users:role_dashboard_redirect")
+                return redirect("/api/v1/catalogs/core_catalogs/marketplace/")
         else:
             login_form = GuestLoginForm(request.POST)
             if login_form.is_valid():
@@ -42,7 +42,7 @@ def common_auth_portal_view(request, default_panel: str = "login"):
                     login(request, user)
                     request.session.set_expiry(0)
                     next_url = request.GET.get("next") or request.POST.get("next")
-                    return redirect(next_url or "users:role_dashboard_redirect")
+                    return redirect(next_url or "/api/v1/catalogs/core_catalogs/marketplace/")
                 login_form.add_error(None, "Invalid email or password")
 
     return render(request, "common/auth_portal.html", {
