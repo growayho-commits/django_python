@@ -266,3 +266,34 @@
     setTimeout(init, 200);
   }
 })();
+
+/* Gemini-style Smart Entry Bar Toggle: empty -> Mic | typing -> Up-Arrow */
+(function brxGeminiBarToggle() {
+  function bind() {
+    const inp = document.getElementById("smartAddInput");
+    const sub = document.getElementById("smartSubmitBtn");
+    if (!inp || !sub || inp.dataset.brxGemBound === "1") return;
+    inp.dataset.brxGemBound = "1";
+    const mic = sub.previousElementSibling;
+    function sync() {
+      const hasText = (inp.value || "").trim().length > 0;
+      sub.style.display = hasText ? "flex" : "none";
+      if (mic && mic.tagName === "BUTTON") {
+        mic.style.display = hasText ? "none" : "flex";
+      }
+    }
+    inp.addEventListener("input", sync);
+    inp.addEventListener("change", sync);
+    inp.addEventListener("keyup", sync);
+    inp.form && inp.form.addEventListener("reset", function () { setTimeout(sync, 20); });
+    const origClear = sub.onclick;
+    sub.addEventListener("click", function () { setTimeout(sync, 120); });
+    sync();
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bind);
+  } else {
+    bind();
+  }
+  setTimeout(bind, 300);
+})();
