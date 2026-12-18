@@ -521,3 +521,99 @@ def worldwide_search_api(request):
             break
 
     return JsonResponse({"ok": True, "results": results})
+
+
+@login_required
+def worldwide_bulk_import_api(request):
+    """Bulk-import selected verified GS1 products from Worldwide Search into user workspace."""
+    import json
+    import re as _re
+    import uuid as _uuid
+    from django.http import JsonResponse
+    from apps.catalogs.core_catalogs.services.barcode_lookup_service import validate_gs1_gtin
+    from apps.catalogs.catalog_medias.models.catalog_media_profile import CatalogMediaProfile
+
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "POST required"}, status=405)
+
+    try:
+        payload = json.loads(request.body.decode("utf-8") or "{}")
+    except Exception:
+        return JsonResponse({"ok": False, "error": "Invalid JSON"}, status=400)
+
+    items = payload.get("items") or []
+    if not isinstance(items, list) or not items:
+        return JsonResponse({"ok": False, "error": "No items selected."}, status=400)
+
+    created = 0
+    skipped_dup = 0
+    skipped_invalid = 0
+    is_super = bool(getattr(request.user, "is_superuser", False))
+
+    for it in items[:40]:
+        code = str(it.get("barcode_gtin") or "").strip()
+        name = str(it.get("name") or "").strip()[:180]
+        if not code or not name or not validate_gs1_gtin(code).get("is_gs1"):
+            skipped_invalid += 1
+            continue
+        if CoreCatalogProfile.objects.filter(owner=request.user, barcode_gtin__iexact=code).exists():
+            skipped_dup += 1
+            continue
+
+        # Parse approximate weight in grams from quantity string (e.g. "200 g", "1 kg", "500 ml")
+        weight_g = 500
+        qty_raw = str(it.get("quantity") or "")
+        m = _re.search(r"([0-9]+(?:\.[0-9]+)?)\s*(kg|g|gm|ml|l)\b", qty_raw, _re.I)
+        if m:
+            try:
+                val = float(m.group(1))
+                unit_k = m.group(2).lower()
+                if unit_k in ("kg", "l"):
+                    val *= 1000.0
+                if val > 0:
+                    weight_g = max(1, int(round(val)))
+            except Exception:
+                pass
+
+        # Ensure unique name if another record already has exact name
+        safe_name = name
+        if CoreCatalogProfile.objects.filter(name__iexact=safe_name).exists():
+            safe_name = f"{name[:160]} ({code[-4:]})"
+
+        cat = CoreCatalogProfile.objects.create(
+            owner=request.user,
+            name=safe_name,
+            sku=f"WW-{_uuid.uuid4().hex[:8].upper()}",
+            barcode_gtin=code,
+            brand_name=str(it.get("brand") or "").strip()[:100],
+            description=str(it.get("description") or "").strip()[:500],
+            base_price=Decimal("0.00"),
+            mrp_price=Decimal("0.00"),
+            gst_percentage=Decimal("5.00"),
+            unit="unit",
+            weight_grams=weight_g,
+            length_cm=Decimal("10.00"),
+            width_cm=Decimal("10.00"),
+            height_cm=Decimal("10.00"),
+            min_order_quantity=1,
+            delivery_scope="all_india",
+            trade_channel="both",
+            listing_mode="pos_only",
+            approval_status="approved" if is_super else "draft",
+            is_active=True,
+        )
+        img_url = str(it.get("image_url") or it.get("thumb_url") or "").strip()
+        if img_url.startswith(("http://", "https://")):
+            try:
+                CatalogMediaProfile.objects.create(catalogue=cat, media_url=img_url, is_primary=True)
+            except Exception:
+                pass
+        created += 1
+
+    return JsonResponse({
+        "ok": True,
+        "created": created,
+        "skipped_dup": skipped_dup,
+        "skipped_invalid": skipped_invalid,
+        "message": f"Imported {created} GS1 product(s) · Skipped {skipped_dup} duplicate(s), {skipped_invalid} invalid.",
+    })

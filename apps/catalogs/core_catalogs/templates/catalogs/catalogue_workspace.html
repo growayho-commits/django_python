@@ -2641,25 +2641,31 @@ document.addEventListener("DOMContentLoaded", function() {
 })();
 </script>
 
+
 <script id="wwSearchJS">
 (function() {
+  function getCsrf() {
+    const m = document.cookie.match(/csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : (document.querySelector('input[name="csrfmiddlewaretoken"]')?.value || "");
+  }
+
   function openWwModal(initialQuery) {
     let modal = document.getElementById("wwSearchModal");
     if (!modal) {
       modal = document.createElement("div");
       modal.id = "wwSearchModal";
-      modal.style.cssText = "position:fixed;inset:0;z-index:1200;background:rgba(15,23,42,0.58);display:flex;align-items:flex-start;justify-content:center;padding:5vh 12px 16px;";
+      modal.style.cssText = "position:fixed;inset:0;z-index:1200;background:rgba(15,23,42,0.58);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px 16px;";
       modal.innerHTML =
-        '<div style="width:min(760px,96vw);max-height:86vh;display:flex;flex-direction:column;background:#fff;border-radius:18px;border:1px solid #c7d2fe;box-shadow:0 24px 60px rgba(15,23,42,0.3);overflow:hidden;">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:linear-gradient(90deg,#312e81,#4338ca);color:#fff;">' +
-            '<div style="font-weight:800;font-size:15.5px;">&#127760; Worldwide GS1 Product Search</div>' +
-            '<button type="button" id="wwCloseBtn" style="background:rgba(255,255,255,0.2);border:none;color:#fff;font-weight:800;font-size:14px;padding:4px 10px;border-radius:8px;cursor:pointer;">&times;</button>' +
+        '<div style="width:min(820px,96vw);max-height:88vh;display:flex;flex-direction:column;background:#fff;border-radius:18px;border:1px solid #c7d2fe;box-shadow:0 24px 60px rgba(15,23,42,0.32);overflow:hidden;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;padding:13px 18px;background:linear-gradient(90deg,#312e81,#4338ca);color:#fff;">' +
+            '<div style="font-weight:800;font-size:15.5px;">&#127760; Worldwide GS1 Product Search &amp; Bulk Import</div>' +
+            '<button type="button" id="wwCloseBtn" style="background:rgba(255,255,255,0.2);border:none;color:#fff;font-weight:800;font-size:16px;padding:2px 10px;border-radius:8px;cursor:pointer;">&times;</button>' +
           '</div>' +
-          '<div style="display:flex;gap:8px;padding:12px 16px;border-bottom:1px solid #e2e8f0;background:#f8faff;">' +
+          '<div style="display:flex;gap:8px;padding:11px 16px;border-bottom:1px solid #e2e8f0;background:#f8faff;">' +
             '<input id="wwQueryInp" type="text" placeholder="Search e.g. Britannia Good Day, Maggi, Tata Salt, Colgate..." style="flex:1;padding:8px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14.5px;font-weight:600;color:#0f172a;">' +
             '<button type="button" id="wwGoBtn" style="padding:8px 16px;border-radius:10px;border:none;background:#4338ca;color:#fff;font-weight:800;font-size:14px;cursor:pointer;">Search</button>' +
           '</div>' +
-          '<div id="wwResultsBox" style="padding:12px 16px;overflow-y:auto;flex:1;min-height:140px;font-size:13.5px;color:#334155;">Type a product name and click Search to find verified GS1 manufacturer barcode products.</div>' +
+          '<div id="wwResultsBox" style="padding:10px 16px;overflow-y:auto;flex:1;min-height:150px;font-size:13.5px;color:#334155;">Type a product name and click Search to find verified GS1 manufacturer barcode products.</div>' +
         '</div>';
       document.body.appendChild(modal);
       document.getElementById("wwCloseBtn").onclick = () => modal.remove();
@@ -2677,7 +2683,7 @@ document.addEventListener("DOMContentLoaded", function() {
     const q = (document.getElementById("wwQueryInp")?.value || "").trim();
     const box = document.getElementById("wwResultsBox");
     if (q.length < 2) { box.textContent = "Please enter at least 2 characters."; return; }
-    box.innerHTML = '<div style="padding:20px;text-align:center;font-weight:700;color:#4338ca;">Searching worldwide GS1 registry...</div>';
+    box.innerHTML = '<div style="padding:20px;text-align:center;font-weight:700;color:#4338ca;">Searching India &amp; Global GS1 registries...</div>';
     try {
       const resp = await fetch("/api/v1/catalogs/core_catalogs/worldwide-search/?q=" + encodeURIComponent(q));
       const data = await resp.json();
@@ -2686,30 +2692,118 @@ document.addEventListener("DOMContentLoaded", function() {
         box.innerHTML = '<div style="padding:20px;text-align:center;color:#64748b;">No verified GS1 barcode matches found. Try another keyword.</div>';
         return;
       }
+
+      const bar = document.createElement("div");
+      bar.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;position:sticky;top:0;background:#fff;padding:6px 0 8px 0;z-index:2;border-bottom:1px solid #e2e8f0;";
+      bar.innerHTML =
+        '<label style="display:inline-flex;align-items:center;gap:6px;font-weight:800;color:#312e81;font-size:13px;cursor:pointer;">' +
+          '<input id="wwSelectAll" type="checkbox" style="width:16px;height:16px;accent-color:#4338ca;"> Select All (' + list.length + ')' +
+        '</label>' +
+        '<div style="display:flex;align-items:center;gap:6px;">' +
+          '<input id="wwSubFilter" type="text" placeholder="Filter flavor / weight..." style="padding:4px 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;width:165px;">' +
+          '<button type="button" id="wwBulkImportBtn" disabled style="padding:5px 12px;border-radius:8px;border:none;background:#4338ca;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;opacity:0.5;">Import Selected (0)</button>' +
+        '</div>';
+
       box.innerHTML = "";
-      list.forEach(item => {
+      box.appendChild(bar);
+      const subList = document.createElement("div");
+      box.appendChild(subList);
+
+      const selectedMap = new Map();
+      function updateBulkBtn() {
+        const b = document.getElementById("wwBulkImportBtn");
+        if (!b) return;
+        b.textContent = "Import Selected (" + selectedMap.size + ")";
+        b.disabled = selectedMap.size === 0;
+        b.style.opacity = selectedMap.size === 0 ? "0.5" : "1";
+      }
+
+      list.forEach((item, idx) => {
         const row = document.createElement("div");
-        row.style.cssText = "display:flex;align-items:center;gap:12px;padding:10px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:8px;background:#fff;";
-        const img = item.thumb_url
-          ? '<img src="' + item.thumb_url + '" style="width:48px;height:48px;object-fit:contain;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;">'
-          : '<div style="width:48px;height:48px;border-radius:8px;background:#eef2ff;display:flex;align-items:center;justify-content:center;font-weight:800;color:#4338ca;">GS1</div>';
-        row.innerHTML =
-          img +
-          '<div style="flex:1;min-width:0;">' +
-            '<div style="font-weight:800;color:#1e1b4b;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (item.name || "") + '</div>' +
-            '<div style="font-size:12px;color:#475569;margin-top:2px;">' +
-              '<b>' + (item.brand || "Standard") + '</b>' + (item.quantity ? ' · ' + item.quantity : '') +
-              ' · <span style="font-family:monospace;color:#059669;font-weight:700;">' + item.barcode_gtin + '</span> (' + item.format + (item.country ? ' · ' + item.country : '') + ')' +
-            '</div>' +
+        row.style.cssText = "display:flex;align-items:center;gap:10px;padding:9px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:7px;background:#fff;";
+        const chk = document.createElement("input");
+        chk.type = "checkbox";
+        chk.className = "ww-item-chk";
+        chk.dataset.idx = String(idx);
+        chk.style.cssText = "width:17px;height:17px;accent-color:#4338ca;cursor:pointer;flex-shrink:0;";
+        chk.onchange = () => {
+          if (chk.checked) selectedMap.set(item.barcode_gtin, item);
+          else selectedMap.delete(item.barcode_gtin);
+          updateBulkBtn();
+        };
+        row.appendChild(chk);
+
+        const img = document.createElement("div");
+        img.innerHTML = item.thumb_url
+          ? '<img src="' + item.thumb_url + '" style="width:44px;height:44px;object-fit:contain;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;">'
+          : '<div style="width:44px;height:44px;border-radius:8px;background:#eef2ff;display:flex;align-items:center;justify-content:center;font-weight:800;color:#4338ca;font-size:11px;">GS1</div>';
+        row.appendChild(img);
+
+        const info = document.createElement("div");
+        info.style.cssText = "flex:1;min-width:0;";
+        info.innerHTML =
+          '<div style="font-weight:800;color:#1e1b4b;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (item.name || "") + '</div>' +
+          '<div style="font-size:12px;color:#475569;margin-top:2px;">' +
+            '<b>' + (item.brand || "Standard") + '</b>' + (item.quantity ? ' · ' + item.quantity : '') +
+            ' · <span style="font-family:monospace;color:#059669;font-weight:700;">' + item.barcode_gtin + '</span> (' + item.format + (item.country ? ' · ' + item.country : '') + ')' +
           '</div>';
+        row.appendChild(info);
+
         const useBtn = document.createElement("button");
         useBtn.type = "button";
         useBtn.textContent = "Use";
-        useBtn.style.cssText = "padding:6px 14px;border-radius:9px;border:none;background:#059669;color:#fff;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap;";
+        useBtn.style.cssText = "padding:5px 12px;border-radius:8px;border:none;background:#059669;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;white-space:nowrap;";
         useBtn.onclick = () => fillFormFromWw(item);
         row.appendChild(useBtn);
-        box.appendChild(row);
+        subList.appendChild(row);
       });
+
+      document.getElementById("wwSubFilter").oninput = function() {
+        const ft = this.value.trim().toLowerCase();
+        Array.from(subList.children).forEach(r => {
+          r.style.display = (!ft || r.innerText.toLowerCase().includes(ft)) ? "flex" : "none";
+        });
+      };
+
+      document.getElementById("wwSelectAll").onchange = function() {
+        const checked = this.checked;
+        Array.from(subList.children).forEach((r, i) => {
+          if (r.style.display === "none") return;
+          const c = r.querySelector(".ww-item-chk");
+          if (c) {
+            c.checked = checked;
+            const it = list[i];
+            if (checked) selectedMap.set(it.barcode_gtin, it);
+            else selectedMap.delete(it.barcode_gtin);
+          }
+        });
+        updateBulkBtn();
+      };
+
+      document.getElementById("wwBulkImportBtn").onclick = async function() {
+        const items = Array.from(selectedMap.values());
+        if (!items.length) return;
+        this.disabled = true;
+        this.textContent = "Importing...";
+        try {
+          const r = await fetch("/api/v1/catalogs/core_catalogs/worldwide-bulk-import/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrf() },
+            body: JSON.stringify({ items }),
+          });
+          const res = await r.json();
+          if (res.ok) {
+            alert(res.message || "Imported successfully!");
+            window.location.reload();
+          } else {
+            alert(res.error || "Import failed.");
+            updateBulkBtn();
+          }
+        } catch (err) {
+          alert("Network error during bulk import.");
+          updateBulkBtn();
+        }
+      };
     } catch (e) {
       box.innerHTML = '<div style="padding:20px;text-align:center;color:#e11d48;">Search failed. Please try again.</div>';
     }
@@ -2746,7 +2840,7 @@ document.addEventListener("DOMContentLoaded", function() {
     btn.id = "wwSearchTriggerBtn";
     btn.type = "button";
     btn.innerHTML = "&#127760; Worldwide";
-    btn.title = "Search worldwide verified GS1 barcode products";
+    btn.title = "Search & bulk-import worldwide verified GS1 barcode products";
     btn.style.cssText = "padding:6px 12px;border-radius:9999px;border:1px solid #6366f1;background:#eef2ff;color:#312e81;font-weight:800;font-size:12.5px;cursor:pointer;white-space:nowrap;flex-shrink:0;margin-left:6px;";
     btn.onclick = () => openWwModal(smartInp ? smartInp.value.trim() : "");
     anchor.appendChild(btn);
