@@ -23,6 +23,7 @@ from apps.systems.services.catalogue_ai_intelligence import compute_listing_heal
 from apps.catalogs.core_catalogs.services.ai_catalogue_analyzer import analyze_catalogue_input
 from apps.catalogs.core_catalogs.services.catalogue_onboarding_service import clone_existing_catalogue
 from apps.catalogs.core_catalogs.services.catalogue_portal_service import CataloguePortalService
+from apps.catalogs.core_catalogs.services.gs1_barcode import validate_gs1_gtin
 from apps.catalogs.core_catalogs.services.delivery_coverage_service import CatalogueDeliveryCoverageService
 from apps.catalogs.core_catalogs.services.india_locations import INDIA_STATE_DISTRICTS
 from apps.catalogs.core_catalogs.services.pricing_calculator_service import CataloguePricingCalculatorService
@@ -148,6 +149,13 @@ def catalogue_workspace_view(request):
             if not (can_commission or request.user.is_superuser):
                 qs_edit = qs_edit.filter(owner=request.user)
             edit_instance = qs_edit.first()
+        # GS1_STRICT_BARCODE_CHECK
+        raw_gtin = (request.POST.get("barcode_gtin") or "").strip()
+        if raw_gtin:
+            gs1_ok, gs1_code, gs1_msg = validate_gs1_gtin(raw_gtin)
+            if not gs1_ok:
+                messages.error(request, f"Barcode rejected: {gs1_msg}")
+                return redirect("catalogs:core_catalogs:catalogue_workspace")
         post_data = request.POST.copy()
         _defaults = {
             "delivery_scope": "all_india",
