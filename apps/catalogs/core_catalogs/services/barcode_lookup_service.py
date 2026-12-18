@@ -119,29 +119,62 @@ class BarcodeLookupService:
             return {"ok": False, "error": "Barcode or SKU is required."}
 
         CoreCatalogProfile = apps.get_model("core_catalogs", "CoreCatalogProfile")
-        cat = CoreCatalogProfile.objects.filter(
-            Q(barcode_gtin__iexact=code) | Q(sku__iexact=code)
-        ).select_related("category").first()
+        gs1_check = validate_gs1_gtin(code)
+        cat = None
+        match_source = "BROVEX_GLOBAL_CATALOGUE"
+        # 1. Exact own-workspace SKU/barcode match (private to owner)
+        if user and getattr(user, "is_authenticated", False):
+            cat = CoreCatalogProfile.objects.filter(
+                owner=user
+            ).filter(Q(barcode_gtin__iexact=code) | Q(sku__iexact=code)).select_related("category", "owner").first()
+            if cat:
+                match_source = "BROVEX_OWN_CATALOGUE"
+        # 2. Shared Brovex Master-cum-Own lookup (ONLY genuine barcode_gtin on APPROVED items)
+        if not cat and gs1_check["is_gs1"]:
+            # Priority 1: Approved Superuser product (Master cum Own)
+            cat = CoreCatalogProfile.objects.filter(
+                barcode_gtin__iexact=code,
+                approval_status="approved",
+                owner__is_superuser=True,
+            ).select_related("category", "owner").order_by("id").first()
+            if cat:
+                match_source = "BROVEX_SUPERUSER_MASTER"
+            else:
+                # Priority 2: Earliest Approved Seller/Merchant product with same GS1 barcode
+                cat = CoreCatalogProfile.objects.filter(
+                    barcode_gtin__iexact=code,
+                    approval_status="approved",
+                ).select_related("category", "owner").order_by("id").first()
+                if cat:
+                    match_source = "BROVEX_SHARED_STANDARD"
         if cat:
+            is_owner_or_super = bool(
+                user and getattr(user, "is_authenticated", False)
+                and (getattr(user, "is_superuser", False) or cat.owner_id == user.id)
+            )
+            prod = {
+                "id": cat.id,
+                "name": cat.name,
+                "sku": cat.sku if is_owner_or_super else "",
+                "barcode_gtin": cat.barcode_gtin or code,
+                "brand": getattr(cat, "brand", "") or getattr(cat, "brand_name", "") or "",
+                "hsn_sac_code": cat.hsn_sac_code or "",
+                "gst_percentage": float(getattr(cat, "gst_percentage", 0) or 0),
+                "mrp": float(getattr(cat, "mrp_price", 0) or getattr(cat, "mrp", 0) or 0),
+                "category_name": cat.category.name if cat.category else "",
+                "description": cat.description or "",
+            }
+            # Strict privacy: NEVER leak another seller's private Selling Price (base_price)
+            if is_owner_or_super:
+                prod["base_price"] = float(getattr(cat, "base_price", 0) or 0)
             return {
                 "ok": True,
                 "found": True,
-                "source": "BROVEX_GLOBAL_CATALOGUE",
-                "barcode_kind": "GS1_GTIN" if validate_gs1_gtin(code)["is_gs1"] else "INTERNAL_CUSTOM",
-                "needs_seller_confirmation": False,
-                "product": {
-                    "id": cat.id,
-                    "name": cat.name,
-                    "sku": cat.sku or "",
-                    "barcode_gtin": cat.barcode_gtin or code,
-                    "brand": getattr(cat, "brand", "") or "",
-                    "hsn_sac_code": cat.hsn_sac_code or "",
-                    "gst_percentage": float(getattr(cat, "gst_percentage", 0) or 0),
-                    "mrp": float(getattr(cat, "mrp", 0) or 0),
-                    "base_price": float(getattr(cat, "base_price", 0) or 0),
-                    "category_name": cat.category.name if cat.category else "",
-                    "description": cat.description or "",
-                },
+                "source": match_source,
+                "barcode_kind": "GS1_GTIN" if gs1_check["is_gs1"] else "INTERNAL_CUSTOM",
+                "gs1_info": gs1_check,
+                "needs_seller_confirmation": not is_owner_or_super,
+                "product": prod,
             }
 
         if user and getattr(user, "is_authenticated", False):
