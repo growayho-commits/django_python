@@ -82,7 +82,10 @@ def pwa_install_page_view(request):
 
 def pwa_service_worker_view(request):
     """Minimal PWA Service Worker."""
-    js = "self.addEventListener('install', () => self.skipWaiting());" + chr(10) + "self.addEventListener('fetch', () => {});"
+    from pathlib import Path
+    from django.conf import settings
+    sw_file = Path(settings.BASE_DIR) / "static" / "pwa" / "brovex_sw.js"
+    js = sw_file.read_text(encoding="utf-8") if sw_file.exists() else "self.addEventListener('install', () => self.skipWaiting());"
     resp = HttpResponse(js, content_type="application/javascript")
     resp["Service-Worker-Allowed"] = "/"
     return resp
