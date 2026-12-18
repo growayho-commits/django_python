@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Merge &amp; GS1 Auto-Fix Queue | Brovex{% endblock %}
+{% block topbar_title %}Merge &amp; GS1 Auto-Fix Queue{% endblock %}
+
+{% block body_content %}
+<div class="brx-fluid py-3 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3">
+    <div>
+      <div class="text-sm font-black text-indigo-900 dark:text-indigo-200">Superuser Catalogue Hygiene Queue</div>
+      <div class="text-xs text-slate-500">Google Contacts-style safe merge (child items become variants; never deleted) &amp; genuine GS1 detection.</div>
+    </div>
+    <div class="flex items-center gap-2 text-xs font-bold">
+      <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800">Merge Groups: {{ suggestions|length }}</span>
+      <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800">GS1 Found in SKU: {{ misplaced_gs1|length }}</span>
+      <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800">Invalid GS1: {{ invalid_gs1|length }}</span>
+      <a href="/api/v1/catalogs/core_catalogs/workspace/" class="px-3 py-1 rounded-lg bg-slate-900 text-white">&larr; Workspace</a>
+    </div>
+  </div>
+
+  {% csrf_token %}
+  <div id="hygMsg" class="hidden px-3 py-2 rounded-lg text-xs font-bold"></div>
+
+  <!-- Section 1: Suggested Variant Merges -->
+  <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 space-y-3">
+    <h2 class="text-sm font-black text-slate-900 dark:text-white">Suggested Product Merges (Convert to Variants)</h2>
+    {% if suggestions %}
+      {% for g in suggestions %}
+      <div class="border border-slate-200 dark:border-slate-700 rounded-xl p-3 space-y-2 bg-slate-50/70 dark:bg-slate-800/40">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 font-black mr-1.5">PARENT</span>
+            <strong class="text-slate-900 dark:text-white">{{ g.parent.name }}</strong>
+            {% if g.parent.brand_name %}<span class="text-slate-500 ml-1">({{ g.parent.brand_name }})</span>{% endif %}
+            <span class="font-mono text-slate-500 ml-2">SKU: {{ g.parent.sku }}</span>
+            {% if g.parent.barcode_gtin %}<span class="font-mono text-emerald-700 ml-2">GS1: {{ g.parent.barcode_gtin }}</span>{% endif %}
+          </div>
+          <span class="font-bold text-slate-600">&#8377;{{ g.parent.base_price }}</span>
+        </div>
+        <div class="space-y-1.5 pl-3 border-l-2 border-indigo-200 dark:border-indigo-700">
+          {% for ch in g.children %}
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs">
+            <div>
+              <strong class="text-slate-800 dark:text-slate-100">{{ ch.name }}</strong>
+              <span class="font-mono text-slate-500 ml-2">SKU: {{ ch.sku }}</span>
+              {% if ch.barcode_gtin %}<span class="font-mono text-emerald-700 ml-2">GS1: {{ ch.barcode_gtin }}</span>{% endif %}
+              <span class="text-slate-500 ml-2">&#8377;{{ ch.base_price }}</span>
+            </div>
+            <button type="button" onclick="hygMerge({{ g.parent.id }}, {{ ch.id }}, this)" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">
+              Merge as Variant
+            </button>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="text-xs text-slate-500 py-4 text-center">No duplicate/variant merge suggestions right now. Catalogue is clean!</div>
+    {% endif %}
+  </div>
+
+  <!-- Section 2: GS1 Barcodes Detected inside SKU -->
+  <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 space-y-2">
+    <h2 class="text-sm font-black text-slate-900 dark:text-white">Genuine GS1 Detected in SKU (1-Click Move to barcode_gtin)</h2>
+    {% if misplaced_gs1 %}
+      {% for item in misplaced_gs1 %}
+      <div class="flex flex-wrap items-center justify-between gap-2 border border-emerald-200 bg-emerald-50/50 rounded-lg px-3 py-2 text-xs">
+        <div>
+          <strong class="text-slate-900">{{ item.name }}</strong>
+          <span class="font-mono text-slate-600 ml-2">SKU: {{ item.sku }}</span>
+          <span class="font-mono text-emerald-800 font-bold ml-2">&rarr; {{ item.detected_gtin }} ({{ item.format_label }})</span>
+        </div>
+        <button type="button" onclick="hygFixGs1({{ item.id }}, this)" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">
+          Move to GS1 Field
+        </button>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="text-xs text-slate-500 py-3 text-center">No misplaced GS1 barcodes found inside SKU fields.</div>
+    {% endif %}
+  </div>
+
+  {% if invalid_gs1 %}
+  <div class="bg-white dark:bg-slate-900 border border-amber-200 rounded-xl p-3 space-y-2">
+    <h2 class="text-sm font-black text-amber-900">Invalid Non-Empty barcode_gtin (Review Manually)</h2>
+    {% for bad in invalid_gs1 %}
+    <div class="flex flex-wrap items-center justify-between gap-2 border border-amber-200 bg-amber-50/60 rounded-lg px-3 py-2 text-xs">
+      <div><strong>{{ bad.name }}</strong> <span class="font-mono text-red-700 ml-2">{{ bad.barcode_gtin }}</span></div>
+      <span class="text-amber-900 font-semibold">{{ bad.error }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function hygCsrf() {
+  const i = document.querySelector('input[name="csrfmiddlewaretoken"]');
+  return i ? i.value : "";
+}
+function hygBanner(text, ok) {
+  const b = document.getElementById("hygMsg");
+  b.className = "px-3 py-2 rounded-lg text-xs font-bold " + (ok ? "bg-emerald-100 text-emerald-900" : "bg-red-100 text-red-900");
+  b.textContent = text;
+}
+function hygMerge(parentId, childId, btn) {
+  btn.disabled = true; btn.textContent = "Merging...";
+  fetch("/api/v1/catalogs/core_catalogs/hygiene/merge/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": hygCsrf() },
+    body: JSON.stringify({ parent_id: parentId, child_id: childId }),
+  }).then(r => r.json()).then(d => {
+    hygBanner(d.message || d.error || "Done", !!d.ok);
+    if (d.ok) { btn.textContent = "Merged"; btn.className = "px-3 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold"; }
+    else { btn.disabled = false; btn.textContent = "Merge as Variant"; }
+  });
+}
+function hygFixGs1(catId, btn) {
+  btn.disabled = true; btn.textContent = "Updating...";
+  fetch("/api/v1/catalogs/core_catalogs/hygiene/fix-gs1/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": hygCsrf() },
+    body: JSON.stringify({ catalogue_id: catId }),
+  }).then(r => r.json()).then(d => {
+    hygBanner(d.message || d.error || "Done", !!d.ok);
+    if (d.ok) { btn.textContent = "Fixed"; btn.className = "px-3 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold"; }
+    else { btn.disabled = false; btn.textContent = "Move to GS1 Field"; }
+  });
+}
+</script>
+{% endblock %}
