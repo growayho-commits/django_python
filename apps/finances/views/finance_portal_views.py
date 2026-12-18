@@ -5,6 +5,7 @@ from apps.finances.views.payout_wallet_views import loyalty_wallet_view, payouts
 __all__ = [
     "escrow_dashboard_view",
     "bank_accounts_portal_view",
+    "executive_incentives_api",
     "payouts_portal_view",
     "loyalty_wallet_view",
     "gst_invoices_view",

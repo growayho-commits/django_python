@@ -46,6 +46,37 @@ def _clean_phone(raw: str) -> str:
     return digits
 
 
+def _parse_email_list(raw) -> list[str]:
+    if isinstance(raw, list):
+        candidates = raw
+    else:
+        candidates = re.split(r"[,;\s]+", str(raw or ""))
+    seen = set()
+    result = []
+    for item in candidates:
+        email = str(item or "").strip()
+        if email and "@" in email and "." in email.split("@")[-1]:
+            key = email.lower()
+            if key not in seen:
+                seen.add(key)
+                result.append(email)
+    return result
+
+
+def _safe_render(template_text: str, ctx: dict) -> str:
+    def _replace(match):
+        key = match.group(1)
+        return str(ctx.get(key, match.group(0)))
+    return re.sub(r"\{([a-zA-Z0-9_]+)\}", _replace, template_text or "")
+
+
+def _format_from_email(display_name: str, base_email: str) -> str:
+    clean_name = re.sub(r'[\r\n"<>]+', " ", (display_name or "").strip()).strip()
+    if "<" in base_email and ">" in base_email:
+        base_email = base_email.split("<", 1)[1].split(">", 1)[0].strip()
+    return f"{clean_name} <{base_email}>" if clean_name else base_email
+
+
 @login_required
 @require_POST
 def erp_send_document_api(request):
@@ -56,13 +87,17 @@ def erp_send_document_api(request):
 
     channel = (data.get("channel") or "WHATSAPP").upper()
     doc_type = (data.get("doc_type") or "INVOICE").upper()
-    doc_id = int(data.get("doc_id") or 0)
+    try:
+        doc_id = int(data.get("doc_id") or 0)
+    except (TypeError, ValueError):
+        doc_id = 0
+
     doc_number = (data.get("doc_number") or f"{doc_type}-{doc_id or 'NEW'}").strip()
     party_name = (data.get("party_name") or "Customer").strip()
     seller_name = (data.get("seller_name") or getattr(request.user, "username", "") or "Brovex Seller").strip()
     amount_display = str(data.get("amount_display") or "").strip()
     pdf_print_url = (data.get("pdf_print_url") or "").strip()
-    recipient = (data.get("recipient") or "").strip()
+    recipient_raw = (data.get("recipient") or "").strip()
 
     profile, _ = SenderEmailProfile.objects.get_or_create(
         owner=request.user,
@@ -90,7 +125,7 @@ def erp_send_document_api(request):
             seller_name=seller_name,
             channel="WHATSAPP",
             share_mode=share_mode,
-            recipients=recipient,
+            recipients=recipient_raw,
             amount_display=amount_display,
             pdf_print_url=pdf_print_url,
             status="SENT",
@@ -98,7 +133,7 @@ def erp_send_document_api(request):
         share_url = request.build_absolute_uri(f"/api/v1/finances/d/{log.share_token}/")
         pdf_abs = request.build_absolute_uri(pdf_print_url) if pdf_print_url.startswith("/") else (pdf_print_url or share_url)
         target_payload = pdf_abs if share_mode == "PDF" else share_url
-        phone = _clean_phone(recipient)
+        phone = _clean_phone(recipient_raw)
         wa_url = f"https://wa.me/{phone}?text={quote(target_payload)}" if phone else f"https://wa.me/?text={quote(target_payload)}"
         return JsonResponse({
             "ok": True,
@@ -112,24 +147,35 @@ def erp_send_document_api(request):
             "message": f"WhatsApp {share_mode} ready ({log.smart_pdf_filename})" if share_mode == "PDF" else "WhatsApp Link ready",
         })
 
-    # EMAIL: Letter template + Reply-To + secure view link
-    if not recipient or "@" not in recipient:
-        return JsonResponse({"ok": False, "error": "Please enter a valid recipient email address."}, status=400)
+    # EMAIL: Multi-recipient To/CC + Display Name + Reply-To + Safe Template Render
+    to_list = _parse_email_list(data.get("to") or recipient_raw)
+    if not to_list:
+        return JsonResponse({"ok": False, "error": "Please enter at least one valid recipient email address."}, status=400)
+
+    cc_list = _parse_email_list(data.get("cc") or "")
+    if profile.cc_owner_email and getattr(request.user, "email", ""):
+        owner_email = request.user.email.strip()
+        if owner_email.lower() not in {e.lower() for e in cc_list + to_list}:
+            cc_list.append(owner_email)
 
     tpl_obj = DocumentEmailTemplate.objects.filter(owner=request.user, doc_type=doc_type).first()
     def_subj, def_body = DEFAULT_TEMPLATES.get(doc_type, DEFAULT_TEMPLATES["INVOICE"])
-    subject = (data.get("subject") or (tpl_obj.subject if tpl_obj else def_subj)).format(
-        doc_number=doc_number, seller_name=seller_name, party_name=party_name
-    )
-    body = (data.get("body_text") or (tpl_obj.body_text if tpl_obj else def_body)).format(
-        doc_number=doc_number, seller_name=seller_name, party_name=party_name
-    )
+    ctx = {
+        "doc_number": doc_number,
+        "seller_name": seller_name,
+        "party_name": party_name,
+        "amount_display": amount_display,
+    }
+    raw_subject = data.get("subject") or (tpl_obj.subject if tpl_obj else def_subj)
+    raw_body = data.get("body_text") or (tpl_obj.body_text if tpl_obj else def_body)
+    subject = _safe_render(raw_subject, ctx)
+    body = _safe_render(raw_body, ctx)
 
     if data.get("save_as_default"):
         DocumentEmailTemplate.objects.update_or_create(
             owner=request.user,
             doc_type=doc_type,
-            defaults={"subject": data.get("subject") or def_subj, "body_text": data.get("body_text") or def_body},
+            defaults={"subject": raw_subject, "body_text": raw_body},
         )
 
     log = DocumentShareLog.objects.create(
@@ -142,19 +188,26 @@ def erp_send_document_api(request):
         seller_name=seller_name,
         channel="EMAIL",
         share_mode="EMAIL",
-        recipients=recipient,
+        recipients=", ".join(to_list),
         amount_display=amount_display,
         pdf_print_url=pdf_print_url,
         status="SENT",
     )
     share_url = request.build_absolute_uri(f"/api/v1/finances/d/{log.share_token}/")
     full_body = f"{body}\n\nView / Download PDF: {share_url}\n"
-    from_email = getattr(settings, "DEFAULT_FROM_EMAIL", None) or "docs@brovex.in"
+    base_from = getattr(settings, "DEFAULT_FROM_EMAIL", None) or "docs@brovex.in"
+    from_email = _format_from_email(profile.sender_display_name or seller_name, base_from)
     reply_to = [profile.reply_to_email] if profile.reply_to_email else None
-    cc_list = [request.user.email] if (profile.cc_owner_email and getattr(request.user, "email", "")) else None
 
     try:
-        msg = EmailMessage(subject=subject, body=full_body, from_email=from_email, to=[recipient], reply_to=reply_to, cc=cc_list)
+        msg = EmailMessage(
+            subject=subject,
+            body=full_body,
+            from_email=from_email,
+            to=to_list,
+            reply_to=reply_to,
+            cc=cc_list or None,
+        )
         msg.send(fail_silently=False)
         return JsonResponse({
             "ok": True,
@@ -162,7 +215,7 @@ def erp_send_document_api(request):
             "share_url": share_url,
             "filename": log.smart_pdf_filename,
             "status": "SENT",
-            "message": f"Sent to {recipient}",
+            "message": f"Sent to {', '.join(to_list)}",
         })
     except Exception as exc:
         log.status = "FAILED"
