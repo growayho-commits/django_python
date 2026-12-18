@@ -2668,8 +2668,8 @@ document.addEventListener("DOMContentLoaded", function() {
           '<div id="wwResultsBox" style="padding:10px 16px;overflow-y:auto;flex:1;min-height:150px;font-size:13.5px;color:#334155;">Type a product name and click Search to find verified GS1 manufacturer barcode products.</div>' +
         '</div>';
       document.body.appendChild(modal);
-      document.getElementById("wwCloseBtn").onclick = () => modal.remove();
-      modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+      document.getElementById("wwCloseBtn").onclick = () => { modal.remove(); if (window.__wwAddedAny) window.location.reload(); };
+      modal.onclick = (e) => { if (e.target === modal) { modal.remove(); if (window.__wwAddedAny) window.location.reload(); } };
       document.getElementById("wwGoBtn").onclick = runWwSearch;
       document.getElementById("wwQueryInp").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); runWwSearch(); } };
     }
@@ -2749,12 +2749,58 @@ document.addEventListener("DOMContentLoaded", function() {
           '</div>';
         row.appendChild(info);
 
+        const actWrap = document.createElement("div");
+        actWrap.style.cssText = "display:flex;align-items:center;gap:5px;flex-shrink:0;";
+
+        const infoLink = document.createElement("a");
+        infoLink.href = "https://in.openfoodfacts.org/product/" + encodeURIComponent(item.barcode_gtin);
+        infoLink.target = "_blank";
+        infoLink.rel = "noopener noreferrer";
+        infoLink.textContent = "Info ↗";
+        infoLink.title = "View full attributes, ingredients & nutrition";
+        infoLink.style.cssText = "padding:5px 9px;border-radius:8px;border:1px solid #c7d2fe;background:#eef2ff;color:#312e81;font-weight:800;font-size:12px;text-decoration:none;white-space:nowrap;";
+        actWrap.appendChild(infoLink);
+
+        const addBtn = document.createElement("button");
+        addBtn.type = "button";
+        addBtn.textContent = "+ Add";
+        addBtn.title = "1-click add directly to your catalogues";
+        addBtn.style.cssText = "padding:5px 11px;border-radius:8px;border:none;background:#4338ca;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;white-space:nowrap;";
+        addBtn.onclick = async () => {
+          addBtn.disabled = true;
+          addBtn.textContent = "...";
+          try {
+            const r = await fetch("/api/v1/catalogs/core_catalogs/worldwide-bulk-import/", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrf() },
+              body: JSON.stringify({ items: [item] }),
+            });
+            const res = await r.json();
+            if (res.ok) {
+              window.__wwAddedAny = true;
+              addBtn.textContent = res.created > 0 ? "✓ Added" : "✓ Exists";
+              addBtn.style.background = "#059669";
+            } else {
+              addBtn.disabled = false;
+              addBtn.textContent = "+ Add";
+              alert(res.error || "Could not add.");
+            }
+          } catch (e) {
+            addBtn.disabled = false;
+            addBtn.textContent = "+ Add";
+          }
+        };
+        actWrap.appendChild(addBtn);
+
         const useBtn = document.createElement("button");
         useBtn.type = "button";
         useBtn.textContent = "Use";
-        useBtn.style.cssText = "padding:5px 12px;border-radius:8px;border:none;background:#059669;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;white-space:nowrap;";
+        useBtn.title = "Fill into form to set price/stock now";
+        useBtn.style.cssText = "padding:5px 10px;border-radius:8px;border:1px solid #059669;background:#ecfdf5;color:#065f46;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;";
         useBtn.onclick = () => fillFormFromWw(item);
-        row.appendChild(useBtn);
+        actWrap.appendChild(useBtn);
+
+        row.appendChild(actWrap);
         subList.appendChild(row);
       });
 
