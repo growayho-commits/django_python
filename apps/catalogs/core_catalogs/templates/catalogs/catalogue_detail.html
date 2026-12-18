@@ -1,17 +1,10 @@
+{% load static %}
 {% extends "base.html" %}
 
 {% block title %}{{ catalogue.name }} | Brovex{% endblock %}
 
 {% block extra_css %}
-<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
-<style>
-    .stage-3d { perspective: 1200px; }
-    .viewer-card-3d { transition: transform 0.22s ease-out; transform-style: preserve-3d; }
-    #mainStageImg { transition: opacity 0.35s ease, transform 0.35s ease; }
-    .zoom-img { transition: transform 0.35s ease; }
-    .zoom-wrap:hover .zoom-img { transform: scale(1.12); }
-</style>
-{% endblock %}
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script><link rel="stylesheet" href="{% static 'css/catalogue_detail.css' %}?v=20261218.1">{% endblock %}
 
 {% block body_content %}
 <div class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-3 pb-20 md:pb-6 space-y-4">
@@ -413,7 +406,6 @@
         <i class="fa-solid fa-bolt mr-1"></i> Buy Now
     </button>
 </div>
-
 
 {% endblock %}
 
