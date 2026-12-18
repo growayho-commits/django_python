@@ -455,3 +455,69 @@ def barcode_lookup_api(request):
     hint = (request.GET.get("hint") or request.POST.get("hint") or "").strip()
     res = BarcodeLookupService.lookup(code, user=request.user, hint=hint)
     return JsonResponse(res, status=200 if res.get("ok") else 400)
+
+
+@login_required
+def worldwide_search_api(request):
+    """Search worldwide GS1 barcode products by name via Open Food Facts (India-first, zero API key)."""
+    import json
+    import urllib.parse
+    import urllib.request
+    from django.http import JsonResponse
+    from apps.catalogs.core_catalogs.services.barcode_lookup_service import validate_gs1_gtin
+
+    q = (request.GET.get("q") or "").strip()
+    if len(q) < 2:
+        return JsonResponse({"ok": True, "results": []})
+
+    params = urllib.parse.urlencode({
+        "search_terms": q,
+        "search_simple": 1,
+        "action": "process",
+        "json": 1,
+        "page_size": 12,
+        "fields": "code,product_name,brands,quantity,categories,image_front_small_url,image_front_url,generic_name,countries_tags",
+    })
+    urls = [
+        f"https://in.openfoodfacts.org/cgi/search.pl?{params}",
+        f"https://world.openfoodfacts.org/cgi/search.pl?{params}",
+    ]
+    results = []
+    seen = set()
+    for url in urls:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "BrovexMarketplace/1.0 (https://brovex.in)"})
+            with urllib.request.urlopen(req, timeout=6.0) as resp:
+                if resp.status != 200:
+                    continue
+                data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+        except Exception:
+            continue
+        for p in (data.get("products") or []):
+            code = str(p.get("code") or "").strip()
+            name = (p.get("product_name") or "").strip()
+            if not code or not name or code in seen:
+                continue
+            gs1 = validate_gs1_gtin(code)
+            if not gs1.get("is_gs1"):
+                continue  # Strict policy: genuine worldwide GS1 barcodes ONLY
+            seen.add(code)
+            qty_raw = (p.get("quantity") or "").strip()
+            brand = (p.get("brands") or "").split(",")[0].strip()[:80]
+            results.append({
+                "barcode_gtin": code,
+                "format": gs1.get("format", "GS1"),
+                "country": gs1.get("country", ""),
+                "name": name[:160],
+                "brand": brand,
+                "quantity": qty_raw,
+                "image_url": p.get("image_front_url") or p.get("image_front_small_url") or "",
+                "thumb_url": p.get("image_front_small_url") or p.get("image_front_url") or "",
+                "description": (p.get("generic_name") or "").strip()[:280],
+            })
+            if len(results) >= 12:
+                break
+        if len(results) >= 8:
+            break
+
+    return JsonResponse({"ok": True, "results": results})
