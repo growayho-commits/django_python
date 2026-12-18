@@ -3,7 +3,7 @@
 {% block title %}Catalogue Workspace | Brovex{% endblock %}
 {% block topbar_title %}Add &amp; Manage Catalogues{% endblock %}
 
-{% block body_content %}<link rel="stylesheet" href="{% static 'css/catalogue_workspace.css' %}?v=20261218.1"><script>
+{% block body_content %}<link rel="stylesheet" href="{% static 'css/catalogue_workspace.css' %}?v=20261218.2"><script>
 async function runBarcodeLookup() {
     const inp = document.getElementById("barcodeGtinInput");
     const badge = document.getElementById("barcodeLookupStatus");
@@ -109,6 +109,9 @@ async function runBarcodeLookup() {
 
                 <!-- + Popover Menu -->
                 <div id="smartPlusMenu" class="hidden absolute left-0 top-14 z-50 w-[min(18rem,calc(100vw-2.5rem))] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 text-xs font-bold space-y-0.5">
+                    <button type="button" id="brxPlusWorldwideBtn" onclick="toggleSmartPlusMenu(); document.getElementById('wwSearchTriggerBtn')?.click();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer text-indigo-800 dark:text-indigo-300"><i class="fa-solid fa-globe text-indigo-600 w-4"></i> Worldwide GS1 Search &amp; Import</button>
+                    <button type="button" id="brxPlusLibraryBtn" onclick="toggleSmartPlusMenu(); document.getElementById('brxSharedRefTriggerBtn')?.click();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer text-emerald-800 dark:text-emerald-300"><i class="fa-solid fa-book-open text-emerald-600 w-4"></i> Brovex Library (1-Click Clone)</button>
+                    <div class="border-t border-slate-100 dark:border-slate-800 my-1"></div>
                     <button type="button" onclick="toggleSmartPlusMenu(); document.getElementById('aiPhotoInput').click();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"><i class="fa-solid fa-camera text-indigo-600 w-4"></i> 1. Upload Photo (AI Fill)</button>
                     <button type="button" onclick="toggleSmartPlusMenu(); focusSmartMode('barcode');" class="w-full text-left px-3 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"><i class="fa-solid fa-barcode text-amber-600 w-4"></i> 2. Barcode / GTIN Lookup</button>
                     <button type="button" onclick="toggleSmartPlusMenu(); startSmartVoiceMic();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-rose-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"><i class="fa-solid fa-microphone text-rose-600 w-4"></i> 3. Voice / Chat Entry</button>

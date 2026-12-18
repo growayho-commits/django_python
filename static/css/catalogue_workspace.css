@@ -247,3 +247,6 @@
   }
   .dark #posActionLine label { background: #1e1b4b; border-color: #818cf8; color: #e0e7ff !important; }
   #posActionLine input[type="checkbox"] { width: 19px !important; height: 19px !important; cursor: pointer; }
+
+/* Move Worldwide & Brovex Library buttons cleanly into + menu */
+#wwSearchTriggerBtn, #brxSharedRefTriggerBtn { display: none !important; }
