@@ -279,7 +279,7 @@
       const hasText = (inp.value || "").trim().length > 0;
       sub.style.display = hasText ? "flex" : "none";
       if (mic && mic.tagName === "BUTTON") {
-        mic.style.display = hasText ? "none" : "flex";
+        mic.style.display = "flex";
       }
     }
     inp.addEventListener("input", sync);
