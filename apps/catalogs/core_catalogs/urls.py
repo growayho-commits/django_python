@@ -1,3 +1,4 @@
+from apps.catalogs.core_catalogs.views.shared_reference_views import shared_reference_search_api, shared_reference_clone_api
 from .views.marketplace_portal_views import marketplace_autocomplete_api
 from .views.onboarding_api_views import purchase_bill_snap_api, voice_catalogue_entry_api
 from django.urls import path
@@ -39,6 +40,8 @@ urlpatterns = [
     path('ai-analyze/', ai_analyze_catalogue_api, name='ai_analyze_catalogue_api'),
     path('barcode-lookup/', barcode_lookup_api, name='barcode_lookup_api'),
     path('worldwide-search/', worldwide_search_api, name='worldwide_search_api'),
+    path('shared-reference-search/', shared_reference_search_api, name='shared_reference_search_api'),
+    path('shared-reference-clone/', shared_reference_clone_api, name='shared_reference_clone_api'),
     path('worldwide-bulk-import/', worldwide_bulk_import_api, name='worldwide_bulk_import_api'),
     path('external-import/', external_url_import_api, name='external_url_import_api'),
     path('purchase-bill-snap/', purchase_bill_snap_api, name='purchase_bill_snap_api'),
