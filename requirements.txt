@@ -1,9 +1,9 @@
-asgiref==3.13.0
+asgiref==3.14.0
 asttokens==3.0.2
 colorama==0.4.6
 comm==0.2.3
 debugpy==1.8.21
-Django==6.1.2
+Django==6.1.4
 django-filter==26.2
 djangorestframework==3.18.3
 executing==2.2.1
@@ -26,9 +26,9 @@ Pygments==2.21.0
 python-dateutil==2.9.0.post0
 pyzmq==27.2.0
 six==1.17.0
-sqlparse==0.6.0
+sqlparse==0.6.1
 stack-data==0.6.3
-tornado==6.5.8
+tornado==6.6.2
 traitlets==5.16.1
 typing_extensions==4.16.0
 tzdata==2026.6
