@@ -132,7 +132,7 @@
     <div id="catalogueContainer" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
         {% for entry in catalogue_cards %}
         <div class="catalogue-card bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl shadow-sm hover:shadow-md border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col justify-between transition"
-             data-price="{{ entry.pricing.final_total|default:0 }}"
+             data-price="{{ entry.unit_price|default:entry.pricing.final_total|default:0 }}"
              data-moq="{{ entry.catalogue.min_order_quantity|default:1 }}">
 
             <!-- Media + Badges -->
@@ -192,7 +192,7 @@
                         <button type="button" onclick="toggleCompareItem(this)"
                                 data-id="{{ entry.catalogue.id }}"
                                 data-name="{{ entry.catalogue.name|escapejs }}"
-                                data-price="{{ entry.pricing.final_total }}"
+                                data-price="{{ entry.unit_price|default:entry.pricing.final_total }}"
                                 data-rating="{{ entry.avg_rating|default:'5.0' }}"
                                 data-moq="{{ entry.catalogue.min_order_quantity|default:1 }}"
                                 data-dispatch="{{ entry.catalogue.lead_time_days|default:2 }} Days"
@@ -208,12 +208,17 @@
                 <div class="border-t border-slate-100 dark:border-slate-800 pt-2 space-y-1.5">
                     <div class="flex flex-wrap items-baseline justify-between gap-1">
                         <div>
-                            <span class="text-sm sm:text-lg font-black text-slate-900 dark:text-emerald-400">&#8377;{{ entry.pricing.final_total }}</span>
-                            {% if entry.catalogue.mrp_price > entry.catalogue.base_price %}
-                            <span class="text-[10px] sm:text-xs text-slate-400 line-through ml-1">&#8377;{{ entry.catalogue.mrp_price }}</span>
-                            {% endif %}
-                            {% if entry.discount_pct > 0 %}
-                            <span class="ml-1 text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400">{{ entry.discount_pct }}% OFF</span>
+                            <div class="flex flex-wrap items-baseline gap-x-1">
+                                <span class="text-sm sm:text-lg font-black text-slate-900 dark:text-emerald-400">&#8377;{{ entry.unit_price|default:entry.pricing.final_total }}</span>
+                                {% if entry.show_mrp %}
+                                <span class="text-[10px] sm:text-xs text-slate-400 line-through">&#8377;{{ entry.catalogue.mrp_price }}</span>
+                                {% endif %}
+                                {% if entry.discount_pct > 0 %}
+                                <span class="text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400">{{ entry.discount_pct }}% OFF</span>
+                                {% endif %}
+                            </div>
+                            {% if entry.moq_qty > 1 %}
+                            <p class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">/ unit &middot; Min {{ entry.moq_qty }} = &#8377;{{ entry.moq_total }}</p>
                             {% endif %}
                         </div>
                     </div>

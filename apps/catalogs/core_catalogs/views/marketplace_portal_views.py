@@ -34,13 +34,33 @@ def _supplier_badge(owner):
 
 
 def _enrich_cards(cards):
+    from decimal import Decimal, ROUND_HALF_UP
     for c in cards:
         cat = c.get("catalogue")
         if cat:
             c["supplier_badge"] = _supplier_badge(cat.owner)
-            if cat.mrp_price and cat.base_price and cat.mrp_price > cat.base_price:
-                c["discount_pct"] = int(((cat.mrp_price - cat.base_price) / cat.mrp_price) * 100)
+            moq = max(1, int(cat.min_order_quantity or 1))
+            c["moq_qty"] = moq
+            pricing = c.get("pricing") or {}
+            raw_total = pricing.get("final_total")
+            if raw_total is not None:
+                try:
+                    total_dec = Decimal(str(raw_total))
+                    unit_dec = (total_dec / Decimal(moq)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                except Exception:
+                    total_dec = Decimal("0.00")
+                    unit_dec = Decimal(str(cat.base_price or "0.00"))
             else:
+                unit_dec = Decimal(str(cat.base_price or "0.00"))
+                total_dec = (unit_dec * Decimal(moq)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            c["unit_price"] = unit_dec
+            c["moq_total"] = total_dec.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            mrp_dec = Decimal(str(cat.mrp_price or "0.00"))
+            if mrp_dec > 0 and mrp_dec > unit_dec:
+                c["show_mrp"] = True
+                c["discount_pct"] = int(((mrp_dec - unit_dec) / mrp_dec) * 100)
+            else:
+                c["show_mrp"] = False
                 c["discount_pct"] = 0
     return cards
 
