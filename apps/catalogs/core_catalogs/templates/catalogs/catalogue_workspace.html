@@ -647,7 +647,81 @@ async function runBarcodeLookup() {
 
             <div class="flex flex-wrap gap-2">
                 <button type="button" id="cancelEditBtn" onclick="cancelInlineEdit()" class="hidden px-4 py-2.5 bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 font-bold text-sm rounded-xl cursor-pointer">Cancel Edit</button>
-                <button type="submit" id="saveDraftBtn" name="submit_mode" value="draft" class="px-5 py-2.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 font-bold text-sm rounded-xl transition cursor-pointer">Save as Draft</button>
+                
+<!-- 20-23: Indian E-Commerce Compliance & Volumetric Shipping (Amazon / Flipkart / Meesho Standard) -->
+<div id="compliance20_23Box" class="pos-hide-when-pos-only p-3.5 rounded-2xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/40 dark:bg-slate-800/70 space-y-2.5 mt-3">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div>
+            <label class="block text-xs font-extrabold mb-1">20. Package L &times; W &times; H (cm)</label>
+            <div class="grid grid-cols-3 gap-1">
+                <input type="number" step="0.1" min="0" name="length_cm" id="pkgLenCm" placeholder="L" oninput="calcVolWeight()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+                <input type="number" step="0.1" min="0" name="width_cm" id="pkgWidCm" placeholder="W" oninput="calcVolWeight()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+                <input type="number" step="0.1" min="0" name="height_cm" id="pkgHgtCm" placeholder="H" oninput="calcVolWeight()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+            </div>
+            <span id="volWeightBadge" class="inline-block mt-1 text-[11px] font-bold text-indigo-700 dark:text-indigo-300">Vol. Wt: 0.00 kg</span>
+        </div>
+        <div>
+            <label class="block text-xs font-extrabold mb-1">21. Country of Origin *</label>
+            <select name="country_of_origin" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+                <option value="India" selected>India</option>
+                <option value="China">China</option>
+                <option value="Vietnam">Vietnam</option>
+                <option value="Germany">Germany</option>
+                <option value="USA">USA</option>
+                <option value="Japan">Japan</option>
+                <option value="Other">Other</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs font-extrabold mb-1">22. Return Policy</label>
+            <select name="return_policy" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+                <option value="7_replace" selected>7 Days Replacement</option>
+                <option value="7_return">7 Days Easy Return</option>
+                <option value="15_warranty">15 Days Warranty Only</option>
+                <option value="non_returnable">Non-Returnable</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs font-extrabold mb-1">23. Dispatch Time (SLA)</label>
+            <select name="lead_time_days" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+                <option value="1">Same Day / 1 Day</option>
+                <option value="2" selected>1&ndash;2 Working Days</option>
+                <option value="4">3&ndash;5 Working Days</option>
+                <option value="7">Made to Order (7+ Days)</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<!-- Complete Royal Bottom Action Bar -->
+<div id="mktBottomActionBar" class="pos-hide-when-pos-only flex flex-wrap items-center justify-between gap-2.5 pt-3 mt-3 border-t-2 border-indigo-200 dark:border-indigo-800">
+    <div class="flex flex-wrap items-center gap-2">
+        <button type="submit" name="submit_mode" value="submit"
+                class="px-5 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-sm shadow-sm transition cursor-pointer">
+            Submit for Approval
+        </button>
+        <button type="submit" name="submit_mode" value="submit" onclick="sessionStorage.setItem('brovex_add_next','1');"
+                class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition cursor-pointer">
+            Save &amp; Add Next
+        </button>
+        <button type="submit" id="saveDraftBtn" name="submit_mode" value="draft" class="px-5 py-2.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 font-bold text-sm rounded-xl transition cursor-pointer">Save as Draft</button>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 ml-auto">
+        <button type="button" id="quickActiveStatusBtn" onclick="toggleQuickActiveStatus()"
+                class="px-3.5 py-2 rounded-xl border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-extrabold text-xs cursor-pointer transition">
+            Status: Active &#10003;
+        </button>
+        <button type="button" onclick="if (typeof openCustomerPreview==='function') openCustomerPreview(); else document.querySelector('[onclick*=Preview],[onclick*=preview]')?.click();"
+                class="px-4 py-2 rounded-xl border border-indigo-300 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 font-bold text-sm hover:bg-indigo-100 transition cursor-pointer">
+            Preview
+        </button>
+        <button type="button" onclick="if(confirm('Clear all entered fields and reset the form?')){ this.form?.reset(); const t=document.getElementById('sellOnlineToggle'); if(t){t.checked=false; if(typeof onSellOnlineToggle==='function') onSellOnlineToggle(false);} calcVolWeight(); syncQuickActiveUI(); window.scrollTo({top:0,behavior:'smooth'}); }"
+                class="px-4 py-2 rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 font-bold text-sm hover:bg-rose-100 transition cursor-pointer">
+            Reset
+        </button>
+    </div>
+</div>
+
                 
             </div>
         </form>
@@ -2403,5 +2477,45 @@ document.addEventListener("DOMContentLoaded", function () {
     initAdvCatalogTable();
   }
 })();
+</script>
+
+<script id="complianceActionJS">
+function calcVolWeight() {
+  const l = parseFloat(document.getElementById("pkgLenCm")?.value || 0) || 0;
+  const w = parseFloat(document.getElementById("pkgWidCm")?.value || 0) || 0;
+  const h = parseFloat(document.getElementById("pkgHgtCm")?.value || 0) || 0;
+  const vol = (l * w * h) / 5000.0;
+  const el = document.getElementById("volWeightBadge");
+  if (el) el.textContent = "Vol. Wt: " + vol.toFixed(2) + " kg";
+}
+function syncQuickActiveUI() {
+  const chk = document.querySelector('input[name="is_active"]');
+  const btn = document.getElementById("quickActiveStatusBtn");
+  if (!btn) return;
+  const isAct = chk ? chk.checked : true;
+  if (isAct) {
+    btn.innerHTML = "Status: Active &#10003;";
+    btn.className = "px-3.5 py-2 rounded-xl border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-extrabold text-xs cursor-pointer transition";
+  } else {
+    btn.innerHTML = "Status: Inactive &#9208;";
+    btn.className = "px-3.5 py-2 rounded-xl border-2 border-amber-500 bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-extrabold text-xs cursor-pointer transition";
+  }
+}
+function toggleQuickActiveStatus() {
+  const chk = document.querySelector('input[name="is_active"]');
+  if (chk) { chk.checked = !chk.checked; }
+  syncQuickActiveUI();
+}
+document.addEventListener("DOMContentLoaded", function() {
+  calcVolWeight();
+  syncQuickActiveUI();
+  const chk = document.querySelector('input[name="is_active"]');
+  if (chk) chk.addEventListener("change", syncQuickActiveUI);
+  if (sessionStorage.getItem("brovex_add_next") === "1") {
+    sessionStorage.removeItem("brovex_add_next");
+    const nameEl = document.querySelector('input[name="name"]');
+    if (nameEl) { nameEl.focus(); nameEl.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  }
+});
 </script>
 {% endblock %}
