@@ -129,6 +129,76 @@ class BarcodeLookupService:
             ).filter(Q(barcode_gtin__iexact=code) | Q(sku__iexact=code)).select_related("category", "owner").first()
             if cat:
                 match_source = "BROVEX_OWN_CATALOGUE"
+        # 1b. Exact Variant barcode/SKU match (own workspace first, then approved GS1 Master-cum-Own)
+        if not cat:
+            try:
+                VariantModel = apps.get_model("variants", "CatalogVariantProfile")
+                var = None
+                var_source = "BROVEX_VARIANT_MATCH"
+                if user and getattr(user, "is_authenticated", False):
+                    var = VariantModel.objects.filter(
+                        catalogue__owner=user, is_active=True
+                    ).filter(
+                        Q(gtin_barcode__iexact=code) | Q(sku__iexact=code)
+                    ).select_related("catalogue", "catalogue__category", "catalogue__owner").first()
+                    if var:
+                        var_source = "BROVEX_OWN_VARIANT"
+                if not var and gs1_check["is_gs1"]:
+                    var = VariantModel.objects.filter(
+                        gtin_barcode__iexact=code,
+                        is_active=True,
+                        catalogue__approval_status="approved",
+                        catalogue__owner__is_superuser=True,
+                    ).select_related("catalogue", "catalogue__category", "catalogue__owner").order_by("id").first()
+                    if var:
+                        var_source = "BROVEX_SUPERUSER_VARIANT_MASTER"
+                    else:
+                        var = VariantModel.objects.filter(
+                            gtin_barcode__iexact=code,
+                            is_active=True,
+                            catalogue__approval_status="approved",
+                        ).select_related("catalogue", "catalogue__category", "catalogue__owner").order_by("id").first()
+                        if var:
+                            var_source = "BROVEX_SHARED_VARIANT_STANDARD"
+                if var and var.catalogue:
+                    vc = var.catalogue
+                    is_own_v = bool(
+                        user and getattr(user, "is_authenticated", False)
+                        and (getattr(user, "is_superuser", False) or vc.owner_id == user.id)
+                    )
+                    base_p = float(getattr(vc, "base_price", 0) or 0)
+                    adj_p = float(getattr(var, "price_adjustment", 0) or 0)
+                    v_prod = {
+                        "id": vc.id,
+                        "variant_id": var.id,
+                        "variant_name": var.variant_name,
+                        "name": f"{vc.name} — {var.variant_name}",
+                        "sku": var.sku if is_own_v else "",
+                        "barcode_gtin": var.gtin_barcode or code,
+                        "attributes": var.attributes_json or {},
+                        "brand": getattr(vc, "brand", "") or getattr(vc, "brand_name", "") or "",
+                        "hsn_sac_code": vc.hsn_sac_code or "",
+                        "gst_percentage": float(getattr(vc, "gst_percentage", 0) or 0),
+                        "mrp": float(getattr(vc, "mrp_price", 0) or getattr(vc, "mrp", 0) or 0),
+                        "category_name": vc.category.name if vc.category else "",
+                        "description": vc.description or "",
+                    }
+                    if is_own_v:
+                        v_prod["base_price"] = round(base_p + adj_p, 2)
+                        v_prod["stock_quantity"] = int(var.stock_quantity or 0)
+                    return {
+                        "ok": True,
+                        "found": True,
+                        "source": var_source,
+                        "is_variant": True,
+                        "barcode_kind": "GS1_GTIN" if gs1_check["is_gs1"] else "INTERNAL_CUSTOM",
+                        "gs1_info": gs1_check,
+                        "needs_seller_confirmation": not is_own_v,
+                        "product": v_prod,
+                    }
+            except LookupError:
+                pass
+
         # 2. Shared Brovex Master-cum-Own lookup (ONLY genuine barcode_gtin on APPROVED items)
         if not cat and gs1_check["is_gs1"]:
             # Priority 1: Approved Superuser product (Master cum Own)
