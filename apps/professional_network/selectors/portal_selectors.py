@@ -44,8 +44,13 @@ class ServicePortalSelector:
 
     @staticmethod
     def get_workspace_data(user, can_approve: bool):
-        my_services = ProfessionalProfile.objects.filter(user=user).select_related("availability", "service_category").order_by("-created_at")
-        received_enquiries = SkillEnquiry.objects.filter(provider_profile__user=user).select_related("sender", "provider_profile").order_by("-created_at")
+        if getattr(user, "is_superuser", False):
+            # Shared company view: all Superuser partners see the same company Services & Enquiries
+            my_services = ProfessionalProfile.objects.filter(user__is_superuser=True).select_related("availability", "service_category").order_by("-created_at")
+            received_enquiries = SkillEnquiry.objects.filter(provider_profile__user__is_superuser=True).select_related("sender", "provider_profile").order_by("-created_at")
+        else:
+            my_services = ProfessionalProfile.objects.filter(user=user).select_related("availability", "service_category").order_by("-created_at")
+            received_enquiries = SkillEnquiry.objects.filter(provider_profile__user=user).select_related("sender", "provider_profile").order_by("-created_at")
         all_services = ProfessionalProfile.objects.select_related("user", "service_category", "availability").order_by("-created_at") if can_approve else []
         return my_services, received_enquiries, all_services
 
