@@ -1,14 +1,14 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}Brovex ERP — Zoho Books Core + POS + BOM | Brovex{% endblock %}
+{% block title %}Billing & Finances — POS & GST | Brovex{% endblock %}
 {% block body_content %}
 <div class="brx-fluid py-2.5 space-y-3">
   <div class="rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-4 sm:p-5 shadow-xl">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <div class="flex flex-wrap items-center gap-2">
-          <h1 class="text-lg sm:text-xl font-black tracking-tight">Brovex ERP</h1>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Zoho Core + POS + BOM</span>
+          <h1 class="text-lg sm:text-xl font-black tracking-tight">Billing &amp; Finances</h1>
+          
           <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">{{ profile.tax_regime }}</span>
           <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/30">
             {% if profile.is_free_tier %}FREE (&le; &#8377;1.5 Cr){% else %}Paid (&gt; &#8377;1.5 Cr){% endif %}
@@ -36,7 +36,7 @@
         <button id="brxModePosBtn" type="button" class="brx-pill-btn active">POS Quick</button>
         <button id="brxModeFullBtn" type="button" class="brx-pill-btn">Full Bill (A4)</button>
       </div>
-      <span style="font-size:0.78rem;color:#475569;font-weight:600;">Auto: <strong id="brxAssignedBillType" style="color:#0f766e;">Tax Invoice</strong></span>
+      <span style="font-size:0.78rem;color:#475569;font-weight:600;">Auto: <strong id="brxAssignedBillType" style="color:#0f766e;">{% if "NON" in profile.tax_regime|upper or "UNREG" in profile.tax_regime|upper %}Cash Memo{% elif "COMP" in profile.tax_regime|upper %}Bill of Supply{% else %}Tax Invoice{% endif %}</strong></span>
     </div>
     <button id="brxSetDefaultBtn" type="button" class="brx-default-btn">☆ Set Default</button>
   </div>
