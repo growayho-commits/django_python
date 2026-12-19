@@ -347,4 +347,31 @@ function openShipmentShareMenu(btn, trackingNo, orderId, statusText) {
   });
 }
 </script>
+
+<!-- BRX_LOGISTICS_MASTER_V4 -->
+<style>
+  body { background: var(--brx-bg, #F8FAFC) !important; font-size: var(--brx-fs-body, 14.75px) !important; }
+  h2 { font-size: var(--brx-fs-h2, 25.75px) !important; letter-spacing: -0.02em; }
+  h3 { font-size: var(--brx-fs-h3, 18.75px) !important; }
+  table, td, input, select, textarea, button { font-size: var(--brx-fs-body, 14.75px); }
+  thead th {
+    position: sticky; top: 0; z-index: 5;
+    background: #F1F5F9 !important; color: #475569 !important;
+    font-size: var(--brx-fs-th, 12.75px) !important; font-weight: 700 !important;
+    border-bottom: 1px solid #CBD5E1 !important;
+  }
+  @media (min-width: 768px) {
+    main .overflow-y-auto,
+    main .overflow-auto,
+    main [class*="max-h-"] {
+      max-height: none !important;
+      height: auto !important;
+      overflow-y: visible !important;
+    }
+  }
+  tbody tr { transition: background .12s ease; }
+  tbody tr:hover { background: #F8FAFC !important; }
+</style>
+<!-- /BRX_LOGISTICS_MASTER_V4 -->
+
 {% endblock %}
