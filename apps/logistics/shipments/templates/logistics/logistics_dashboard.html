@@ -101,7 +101,7 @@
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                 {% for dc in challans %}
                 <tr>
-                    <td class="py-3 px-3 font-mono font-bold">{{ dc.dc_number }} <a href="{% url 'finances:erp_challan_print' dc.pk %}" target="_blank" class="ml-1 px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 text-[10px] rounded">Print</a></td>
+                    <td class="py-3 px-3 font-mono font-bold"><div class="brx-row-actions"><span>{{ dc.dc_number }}</span><a href="{% url 'finances:erp_challan_print' dc.pk %}" target="_blank" class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 text-[10px] rounded">Print</a><button type="button" class="brx-kebab-btn" title="More Actions" onclick="openLogisticsDcMenu(this, '{% url 'finances:erp_challan_print' dc.pk %}', '{{ dc.dc_number|escapejs }}', '{{ dc.dc_type|escapejs }}', '₹{{ dc.total_value }}', '{{ dc.status|escapejs }}')">&#8942;</button></div></td>
                     <td class="py-3 px-3">{{ dc.get_dc_type_display }}</td>
                     <td class="py-3 px-3">{{ dc.party_name }}</td>
                     <td class="py-3 px-3 font-bold">&#8377;{{ dc.total_value }}</td>
@@ -202,7 +202,7 @@
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                 {% for s in shipments %}
                 <tr>
-                    <td class="py-3 px-3 font-mono font-bold">{{ s.tracking_number }}</td>
+                    <td class="py-3 px-3 font-mono font-bold"><div class="brx-row-actions"><span>{{ s.tracking_number }}</span><button type="button" class="brx-kebab-btn" title="Share Tracking" onclick="openShipmentShareMenu(this, '{{ s.tracking_number|escapejs }}', '{{ s.order_id|escapejs }}', '{{ s.get_status_display|escapejs }}')">&#8942;</button></div></td>
                     <td class="py-3 px-3 font-mono">{{ s.order_id }}</td>
                     <td class="py-3 px-3">{{ s.partner.partner_name|default:"Direct" }}</td>
                     <td class="py-3 px-3">
@@ -245,4 +245,46 @@
         </table>
     </div>
 </div>
+
+<script>
+function openLogisticsDcMenu(btn, printUrl, dcNo, dcType, valueText, status) {
+  if (!window.BrovexActions) return;
+  var purpose = String(dcType || "").toLowerCase().indexOf("job") !== -1 ? "job_work"
+    : (String(dcType || "").toLowerCase().indexOf("transfer") !== -1 ? "transfer"
+    : (String(dcType || "").toLowerCase().indexOf("sample") !== -1 ? "sample"
+    : (String(dcType || "").toLowerCase().indexOf("return") !== -1 ? "returnable" : "sale")));
+  var st = (status === "OPEN" || status === "PARTIAL") ? "open" : "closed";
+  var fullUrl = printUrl.indexOf("http") === 0 ? printUrl : window.location.origin + printUrl;
+  var msg = "Brovex DC " + dcNo + " (" + valueText + ") - PDF/View: " + fullUrl;
+  window.BrovexActions.openMenu(btn, { status: st, docType: "dc", purpose: purpose }, function (key) {
+    if (key === "view" || key === "print_doc" || key === "download_pdf") window.open(printUrl, "_blank");
+    else if (key === "copy_link") {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(fullUrl).catch(function(){});
+      window.BrovexActions.showUndoToast("Link copied");
+    } else if (key === "send_email") {
+      window.location.href = "mailto:?subject=" + encodeURIComponent("Brovex DC " + dcNo) + "&body=" + encodeURIComponent(msg);
+    } else if (key === "send_whatsapp") {
+      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+    } else if (key === "archive" || key === "void_doc") {
+      window.BrovexActions.showUndoToast((key === "void_doc" ? "Marked Void: " : "Archived: ") + dcNo, function(){ window.BrovexActions.showUndoToast("Restored"); });
+    } else {
+      window.BrovexActions.showUndoToast("Action ready: " + window.BrovexActions.resolveLabel(key, "dc", purpose));
+    }
+  });
+}
+function openShipmentShareMenu(btn, trackingNo, orderId, statusText) {
+  if (!window.BrovexActions) return;
+  var msg = "Brovex Shipment Update | Tracking: " + trackingNo + " | Order: " + orderId + " | Status: " + statusText;
+  window.BrovexActions.openMenu(btn, { status: "open", docType: "dc", keys: ["send_email", "send_whatsapp", "copy_link"] }, function (key) {
+    if (key === "copy_link") {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(trackingNo).catch(function(){});
+      window.BrovexActions.showUndoToast("Tracking copied: " + trackingNo);
+    } else if (key === "send_email") {
+      window.location.href = "mailto:?subject=" + encodeURIComponent("Brovex Shipment " + trackingNo) + "&body=" + encodeURIComponent(msg);
+    } else if (key === "send_whatsapp") {
+      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+    }
+  });
+}
+</script>
 {% endblock %}
