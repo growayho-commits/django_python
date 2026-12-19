@@ -28,7 +28,15 @@
         <button type="button" onclick="showErpTab('biz', this)" class="erp-tab px-2.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">Settings</button>
       </div>
     </div>
-  </div>
+  <div id="brxDomainLinks" class="flex flex-wrap items-center gap-1.5 mt-3 pt-3 border-t border-slate-700/80 text-[11px] font-bold">
+      <span class="text-slate-400 uppercase tracking-wider mr-1">Go to Domain:</span>
+      <a href="{% url 'marketing_leads:rfq_leads' %}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700">Quotations / Leads &nearr;</a>
+      <a href="{% url 'finances:gst_invoices' %}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700">Invoices &nearr;</a>
+      <a href="{% url 'logistics:logistics_dashboard' %}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700">Logistics / DC &nearr;</a>
+      <a href="{% url 'logistics:logistics_returns_portal' %}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700">Returns &nearr;</a>
+      <a href="{% url 'finances:accounting_portal' %}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700">Accounting &nearr;</a>
+      <a href="{% url 'finances:bank_portal' %}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-teal-300 border border-slate-700">Bank &nearr;</a>
+    </div></div>
 
   <div id="brxBillingBar" class="brx-billing-bar" data-tax-regime="{{ profile.tax_regime }}">
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.6rem;">
