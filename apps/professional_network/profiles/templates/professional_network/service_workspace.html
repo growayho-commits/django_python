@@ -894,68 +894,136 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
 
 
 
-<!-- BRX_GEMINI_PLUS_MENU_V3 -->
+
+
+
+
+
+
+
+
+
+<!-- BRX_LOVABLE_WORKSPACE_V4 -->
 <style>
-  /* Hide standalone tab row; tabs now live inside the Gemini [+] menu */
-  #brxSwTabs { display: none !important; }
+  /* Hide old redundant tab bar & old KPI strip (replaced by Smart 4-Card Navigation) */
+  #brxSwTabs, #brxKpiStrip { display: none !important; }
 
-  .brx-gemini-bar {
-    position: relative !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 10px !important;
-    background: #FFFFFF !important;
-    border: 1px solid #CBD5E1 !important;
-    border-radius: 999px !important;
-    padding: 5px 14px 5px 6px !important;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
-    margin: 8px 0 12px 0 !important;
+  /* Smart 4-Card Action + Navigation Strip */
+  #brxSmartNavStrip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 10px 0 12px 0;
+    width: 100%;
   }
-  .brx-gemini-bar:focus-within {
-    border-color: #4F46E5 !important;
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14) !important;
+  @media (max-width: 640px) {
+    #brxSmartNavStrip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   }
-  .brx-gemini-plus {
-    width: 34px !important;
-    height: 34px !important;
-    min-width: 34px !important;
-    border-radius: 999px !important;
-    border: none !important;
-    background: #4F46E5 !important;
-    color: #FFFFFF !important;
-    font-size: 20px !important;
-    font-weight: 700 !important;
-    line-height: 1 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    cursor: pointer !important;
-    transition: transform .15s ease, background .15s ease !important;
+  .brx-nav-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 10px 14px;
+    cursor: pointer;
+    text-align: left;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: border-color .15s ease, background .15s ease, transform .12s ease, box-shadow .15s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
   }
-  .brx-gemini-plus:hover { background: #4338CA !important; }
-  .brx-gemini-plus.open { transform: rotate(45deg); background: #1E293B !important; }
+  .brx-nav-card:hover {
+    border-color: #6366F1;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.10);
+    transform: translateY(-1px);
+  }
+  .brx-nav-card.active {
+    background: #EEF2FF;
+    border-color: #4F46E5;
+    box-shadow: 0 0 0 1px rgba(79, 70, 229, 0.18);
+  }
+  .brx-nav-label {
+    font-size: 11.75px;
+    font-weight: 700;
+    color: #64748B;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .brx-nav-card.active .brx-nav-label { color: #4338CA; }
+  .brx-nav-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+  .brx-nav-val {
+    font-size: 21.75px;
+    font-weight: 800;
+    color: #0F172A;
+    line-height: 1.2;
+  }
 
-  .brx-gemini-bar input {
-    flex: 1 1 auto !important;
+  /* Pure 1-Click Persistent Gemini Bar (100% Full Width) */
+  #brxLovableBarHost { width: 100%; margin: 0 0 12px 0; }
+  .brx-lovable-bar {
+    width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 10px;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 999px;
+    padding: 5px 14px 5px 6px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .brx-lovable-bar:focus-within {
+    border-color: #4F46E5;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+  }
+  .brx-lovable-plus {
+    width: 36px; height: 36px; min-width: 36px;
+    border-radius: 999px;
+    border: none;
+    background: #4F46E5;
+    color: #FFFFFF;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform .12s ease, background .15s ease;
+  }
+  .brx-lovable-plus:hover { background: #4338CA; transform: scale(1.06); }
+  .brx-lovable-bar input {
+    flex: 1 1 0%;
+    min-width: 0;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
     background: transparent !important;
-    padding: 6px 8px !important;
+    padding: 7px 6px !important;
     font-size: 14.75px !important;
-    min-width: 0 !important;
+    color: #0F172A !important;
   }
-  .brx-gemini-view-pill {
-    font-size: 11.75px !important;
-    font-weight: 700 !important;
-    color: #4F46E5 !important;
-    background: #EEF2FF !important;
-    border: 1px solid #C7D2FE !important;
-    padding: 3px 10px !important;
-    border-radius: 999px !important;
-    white-space: nowrap !important;
+  .brx-lovable-clear {
+    border: none;
+    background: #F1F5F9;
+    color: #475569;
+    width: 24px; height: 24px; min-width: 24px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
   }
-  .brx-gemini-bar select {
+  .brx-lovable-clear.show { display: inline-flex; }
+  .brx-lovable-bar select {
+    flex: 0 0 auto;
     border: none !important;
     border-left: 1px solid #E2E8F0 !important;
     outline: none !important;
@@ -964,47 +1032,23 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
     padding: 4px 8px 4px 12px !important;
     font-size: 14.75px !important;
     cursor: pointer !important;
+    max-width: 150px;
   }
 
-  /* Gemini-style floating [+] Menu */
-  #brxPlusMenu {
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 4px;
-    z-index: 1060;
-    min-width: 248px;
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 14px;
-    box-shadow: 0 18px 36px rgba(15, 23, 42, 0.16);
-    padding: 6px;
-    display: none;
+  /* Hide old in-table search bar wrapper once moved into #brxLovableBarHost */
+  .brx-old-search-hidden { display: none !important; }
+
+  /* Spacious Full-Workspace In-Place Create Modal */
+  #brxInPlaceModalCard {
+    width: 96vw !important;
+    max-width: 980px !important;
+    max-height: 92vh !important;
+    padding: 22px 24px !important;
+    border-radius: 16px !important;
   }
-  #brxPlusMenu.open { display: block; }
-  .brx-plus-item {
-    width: 100%;
-    border: none;
-    background: transparent;
-    text-align: left;
-    padding: 10px 12px;
-    border-radius: 10px;
-    font-size: 14.75px;
-    font-weight: 600;
-    color: #0F172A;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    cursor: pointer;
-    transition: background .12s ease;
-  }
-  .brx-plus-item:hover { background: #F1F5F9; }
-  .brx-plus-item.primary { color: #4F46E5; }
-  .brx-plus-item.active { background: #EEF2FF; color: #4F46E5; }
-  .brx-plus-sep {
-    height: 1px;
-    background: #E2E8F0;
-    margin: 5px 8px;
-  }
+
+  /* Clean row look: row click opens Zone 3 Drawer, keep crisp ⋮ only */
+  .brx-redundant-view-btn { display: none !important; }
 </style>
 
 <script>
@@ -1013,40 +1057,34 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
     return (s || '').replace(/\s+/g, ' ').trim().toLowerCase();
   }
 
-  function hideTopActionAndRedundant() {
-    var hiddenParents = [];
-    var redundantPhrases = [
-      'open to all roles after superuser / executive approval.',
-      'role: superuser gate',
-      'tap any row for zone 3 details, or ⋮ for quick actions.'
-    ];
+  function extractCount(text) {
+    var m = (text || '').match(/\((\d+)\)/);
+    return m ? m[1] : '0';
+  }
 
-    document.querySelectorAll('button, a').forEach(function(el) {
-      var txt = norm(el.textContent);
-      if (txt === '+ new service' || txt === 'new service' ||
-          txt === '+ store timing' || txt === 'store timing' ||
-          txt === 'browse directory') {
-        el.style.setProperty('display', 'none', 'important');
-        if (el.parentElement) hiddenParents.push(el.parentElement);
-      }
-    });
+  function isProtectedBox(el) {
+    if (!el || el === document.body || el === document.documentElement) return true;
+    var id = el.id || '';
+    if (id === 'brxSmartNavStrip' || id === 'brxLovableBarHost' || id === 'brxApprovalGateSection' || id === 'brxInPlaceModalBg') return true;
+    if (el.querySelector('#brxSmartNavStrip, #brxLovableBarHost, #brxApprovalGateSection, table, img, form')) return true;
+    var txt = norm(el.textContent);
+    if (txt.indexOf('connect') !== -1 && txt.indexOf('collaborate') !== -1) return true;
+    if (txt.indexOf('brovex') !== -1 || txt.indexOf('logout') !== -1) return true;
+    return false;
+  }
 
-    hiddenParents.forEach(function(parent) {
-      var anyVisible = Array.from(parent.children).some(function(c) {
-        return c.style.display !== 'none' && norm(c.textContent) !== '';
-      });
-      if (!anyVisible) parent.style.setProperty('display', 'none', 'important');
-    });
-
-    // Hide redundant/internal text ONLY (NEVER touch Connect · Collaborate · Thrive mantra)
-    document.querySelectorAll('p, div, span, h3, h4').forEach(function(el) {
-      if (el.children.length > 1) return;
-      var txt = norm(el.textContent);
-      if (txt.indexOf('connect') !== -1 && txt.indexOf('collaborate') !== -1) return;
-      if (redundantPhrases.indexOf(txt) !== -1 || txt.indexOf('approval gate & verified badges') === 0) {
-        el.style.setProperty('display', 'none', 'important');
-      }
-    });
+  function hasVisibleContent(el) {
+    var kids = Array.from(el.children);
+    for (var i = 0; i < kids.length; i++) {
+      var st = window.getComputedStyle(kids[i]);
+      if (st.display === 'none' || st.visibility === 'hidden') continue;
+      if (kids[i].tagName === 'INPUT' || kids[i].tagName === 'SELECT' || kids[i].tagName === 'BUTTON') return true;
+      if (norm(kids[i].textContent) !== '') return true;
+    }
+    for (var j = 0; j < el.childNodes.length; j++) {
+      if (el.childNodes[j].nodeType === 3 && norm(el.childNodes[j].nodeValue) !== '') return true;
+    }
+    return false;
   }
 
   function openNewServiceModal() {
@@ -1070,311 +1108,194 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
       modalBody.innerHTML = '';
       modalBody.appendChild(formPanel);
       modalBg.classList.add('open');
+
+      var f = formPanel.querySelector('form') || (formPanel.tagName === 'FORM' ? formPanel : null);
+      if (f && !f.dataset.brxV4Submit) {
+        f.dataset.brxV4Submit = '1';
+        f.addEventListener('submit', function() {
+          setTimeout(function() { modalBg.classList.remove('open'); }, 150);
+        });
+      }
     }
   }
 
-  function buildGeminiPlusMenu() {
-    if (document.querySelector('.brx-gemini-plus')) return;
-    var inputs = Array.from(document.querySelectorAll('input'));
-    var searchInput = inputs.find(function(inp) {
-      return norm(inp.getAttribute('placeholder')).indexOf('search service') !== -1;
-    }) || inputs.find(function(inp) {
-      return norm(inp.getAttribute('placeholder')).indexOf('search') !== -1;
+  function buildLovableWorkspace() {
+    var tabContainer = document.getElementById('brxSwTabs');
+    var gate = document.getElementById('brxApprovalGateSection');
+    if (!tabContainer || !gate || document.getElementById('brxSmartNavStrip')) return;
+
+    // 1) Hide old top buttons & redundant labels (NEVER touch Connect · Collaborate · Thrive)
+    var hiddenParents = [];
+    document.querySelectorAll('button, a').forEach(function(el) {
+      var txt = norm(el.textContent);
+      if (txt === '+ new service' || txt === 'new service' ||
+          txt === '+ store timing' || txt === 'store timing' ||
+          txt === 'browse directory') {
+        el.style.setProperty('display', 'none', 'important');
+        if (el.parentElement) hiddenParents.push(el.parentElement);
+      }
     });
-    if (!searchInput) return;
+    hiddenParents.forEach(function(p) {
+      if (!hasVisibleContent(p)) p.style.setProperty('display', 'none', 'important');
+    });
 
-    var bar = searchInput.parentElement;
-    if (!bar) return;
-    bar.classList.add('brx-gemini-bar');
+    var redundantPhrases = [
+      'open to all roles after superuser / executive approval.',
+      'role: superuser gate',
+      'tap any row for zone 3 details, or ⋮ for quick actions.'
+    ];
+    document.querySelectorAll('p, div, span, h3, h4').forEach(function(el) {
+      if (el.children.length > 1) return;
+      var txt = norm(el.textContent);
+      if (txt.indexOf('connect') !== -1 && txt.indexOf('collaborate') !== -1) return;
+      if (redundantPhrases.indexOf(txt) !== -1 || txt.indexOf('approval gate & verified badges') === 0) {
+        el.style.setProperty('display', 'none', 'important');
+      }
+    });
 
-    // Circular [+] trigger button
+    // 2) Clean redundant "View" text buttons in table rows (row click opens Zone 3 Drawer)
+    gate.querySelectorAll('tbody button, tbody a').forEach(function(btn) {
+      if (norm(btn.textContent) === 'view') {
+        btn.classList.add('brx-redundant-view-btn');
+      }
+    });
+
+    // 3) Read live counts from original tabs & table rows
+    var origTabs = Array.from(tabContainer.querySelectorAll('button'));
+    var approvalCount = origTabs[0] ? extractCount(origTabs[0].textContent) : '0';
+    var mySvcCount = origTabs[1] ? extractCount(origTabs[1].textContent) : '0';
+    var enqCount = origTabs[2] ? extractCount(origTabs[2].textContent) : '0';
+
+    var rows = Array.from(gate.querySelectorAll('tbody tr'));
+    var pendingCount = 0;
+    rows.forEach(function(r) {
+      if ((r.textContent || '').toUpperCase().indexOf('PENDING') !== -1) pendingCount++;
+    });
+
+    // 4) Build Smart 4-Card Navigation Strip
+    var nav = document.createElement('div');
+    nav.id = 'brxSmartNavStrip';
+    var cards = [
+      { id: 'approval', label: 'Approval Gate', val: approvalCount, color: '#4F46E5' },
+      { id: 'pending',  label: 'Pending',       val: String(pendingCount), color: '#F59E0B' },
+      { id: 'my',       label: 'My Services',   val: mySvcCount, color: '#10B981' },
+      { id: 'enq',      label: 'Enquiries',     val: enqCount, color: '#0EA5E9' }
+    ];
+    nav.innerHTML = cards.map(function(c, idx) {
+      return '<button type="button" class="brx-nav-card' + (idx === 0 ? ' active' : '') + '" data-nav="' + c.id + '">' +
+        '<span class="brx-nav-label"><span class="brx-nav-dot" style="background:' + c.color + '"></span>' + c.label + '</span>' +
+        '<div class="brx-nav-val">' + c.val + '</div></button>';
+    }).join('');
+    tabContainer.parentNode.insertBefore(nav, tabContainer);
+
+    // 5) Build Pure 1-Click Persistent Gemini Bar directly beneath Smart 4-Card Strip
+    var host = document.createElement('div');
+    host.id = 'brxLovableBarHost';
+    var bar = document.createElement('div');
+    bar.className = 'brx-lovable-bar';
+
     var plusBtn = document.createElement('button');
     plusBtn.type = 'button';
-    plusBtn.className = 'brx-gemini-plus';
-    plusBtn.title = 'Add New & Switch Views';
-    plusBtn.setAttribute('aria-label', 'Workspace Menu');
+    plusBtn.className = 'brx-lovable-plus';
+    plusBtn.title = 'Add New Service';
+    plusBtn.setAttribute('aria-label', 'Add New Service');
     plusBtn.textContent = '+';
+    plusBtn.addEventListener('click', openNewServiceModal);
 
-    // Current active view pill inside search bar
-    var viewPill = document.createElement('span');
-    viewPill.className = 'brx-gemini-view-pill';
-    viewPill.textContent = 'Approval Gate';
+    var searchInput = gate.querySelector('input[placeholder*="Search" i], input[type="search"]');
+    var statusSelect = gate.querySelector('select');
 
-    // Floating popover menu
-    var menu = document.createElement('div');
-    menu.id = 'brxPlusMenu';
+    if (searchInput) {
+      var oldWrap = searchInput.parentElement;
+      if (oldWrap && oldWrap !== gate && oldWrap.children.length <= 3) {
+        oldWrap.classList.add('brx-old-search-hidden');
+      }
+      searchInput.setAttribute('placeholder', 'Search service or email...');
+    }
 
-    var addBtn = document.createElement('button');
-    addBtn.type = 'button';
-    addBtn.className = 'brx-plus-item primary';
-    addBtn.innerHTML = '<span>＋</span><span>Add New Service</span>';
-    addBtn.addEventListener('click', function() {
-      closeMenu();
-      openNewServiceModal();
-    });
-    menu.appendChild(addBtn);
+    var clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.className = 'brx-lovable-clear';
+    clearBtn.title = 'Clear search';
+    clearBtn.textContent = '×';
 
-    var tabContainer = document.getElementById('brxSwTabs');
-    if (tabContainer) {
-      var sep = document.createElement('div');
-      sep.className = 'brx-plus-sep';
-      menu.appendChild(sep);
-
-      var tabButtons = Array.from(tabContainer.querySelectorAll('button'));
-      tabButtons.forEach(function(origTab, idx) {
-        var label = (origTab.textContent || '').replace(/\s+/g, ' ').trim();
-        if (!label) return;
-        var item = document.createElement('button');
-        item.type = 'button';
-        item.className = 'brx-plus-item' + (idx === 0 ? ' active' : '');
-        var icon = idx === 0 ? '✓' : (idx === 1 ? '◆' : '✉');
-        item.innerHTML = '<span>' + icon + '</span><span>' + label + '</span>';
-        item.addEventListener('click', function() {
-          origTab.click();
-          menu.querySelectorAll('.brx-plus-item').forEach(function(b) { b.classList.remove('active'); });
-          item.classList.add('active');
-          viewPill.textContent = label.replace(/\s*\(\d+\)\s*$/, '');
-          closeMenu();
-        });
-        menu.appendChild(item);
+    bar.appendChild(plusBtn);
+    if (searchInput) {
+      bar.appendChild(searchInput);
+      searchInput.addEventListener('input', function() {
+        clearBtn.classList.toggle('show', searchInput.value.length > 0);
+      });
+      clearBtn.addEventListener('click', function() {
+        searchInput.value = '';
+        searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+        clearBtn.classList.remove('show');
+        searchInput.focus();
       });
     }
-
-    function toggleMenu(e) {
-      e.preventDefault();
-      e.stopPropagation();
-      var isOpen = menu.classList.toggle('open');
-      plusBtn.classList.toggle('open', isOpen);
+    bar.appendChild(clearBtn);
+    if (statusSelect) {
+      bar.appendChild(statusSelect);
     }
-    function closeMenu() {
-      menu.classList.remove('open');
-      plusBtn.classList.remove('open');
-    }
+    host.appendChild(bar);
+    nav.parentNode.insertBefore(host, nav.nextSibling);
 
-    plusBtn.addEventListener('click', toggleMenu);
-    document.addEventListener('click', function(e) {
-      if (!menu.contains(e.target) && e.target !== plusBtn) closeMenu();
-    });
-    document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape') closeMenu();
-    });
-
-    bar.insertBefore(plusBtn, bar.firstChild);
-    bar.appendChild(viewPill);
-    var gate = document.getElementById('brxApprovalGateSection') || document;
-    var sel = gate.querySelector('select');
-    if (sel && !bar.contains(sel)) {
-      bar.appendChild(sel);
-    }
-    bar.appendChild(menu);
-  }
-
-  function run() {
-    hideTopActionAndRedundant();
-    buildGeminiPlusMenu();
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', run);
-  } else {
-    run();
-  }
-  setTimeout(run, 150);
-})();
-</script>
-<!-- /BRX_GEMINI_PLUS_MENU_V3 -->
-
-
-<!-- BRX_GEMINI_FULLWIDTH_FIX_V1 -->
-<style>
-  /* Force Gemini Bar to full 100% container width on a single clean row */
-  .brx-gemini-bar {
-    width: 100% !important;
-    max-width: none !important;
-    box-sizing: border-box !important;
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    gap: 10px !important;
-    margin: 6px 0 12px 0 !important;
-  }
-  .brx-gemini-bar > input {
-    flex: 1 1 0% !important;
-    width: 100% !important;
-    min-width: 120px !important;
-  }
-  .brx-gemini-bar > select {
-    flex: 0 0 auto !important;
-    width: auto !important;
-    max-width: 160px !important;
-  }
-  .brx-gemini-view-pill {
-    flex: 0 0 auto !important;
-  }
-  /* Also make sure its immediate parent isn't shrinking it to narrow flex/grid */
-  .brx-gemini-parent-full {
-    display: block !important;
-    width: 100% !important;
-    max-width: none !important;
-  }
-  @media (max-width: 640px) {
-    .brx-gemini-view-pill { display: none !important; }
-    .brx-gemini-bar > select { max-width: 120px !important; font-size: 13px !important; }
-  }
-</style>
-<script>
-(function() {
-  function isProtected(el) {
-    if (!el || el === document.body || el === document.documentElement) return true;
-    var id = el.id || '';
-    if (id === 'brxKpiStrip' || id === 'brxApprovalGateSection' || id === 'brxPlusMenu' || id === 'brxInPlaceModalBg') return true;
-    if (el.querySelector('#brxKpiStrip, #brxApprovalGateSection, .brx-gemini-bar, table, img, form')) return true;
-    var txt = (el.textContent || '').toLowerCase();
-    if (txt.indexOf('connect') !== -1 && txt.indexOf('collaborate') !== -1) return true;
-    if (txt.indexOf('brovex') !== -1 || txt.indexOf('logout') !== -1) return true;
-    return false;
-  }
-
-  function hasVisibleContent(el) {
-    var kids = Array.from(el.children);
-    for (var i = 0; i < kids.length; i++) {
-      var st = window.getComputedStyle(kids[i]);
-      if (st.display === 'none' || st.visibility === 'hidden') continue;
-      if (kids[i].tagName === 'INPUT' || kids[i].tagName === 'SELECT' || kids[i].tagName === 'BUTTON') return true;
-      if ((kids[i].textContent || '').trim() !== '') return true;
-    }
-    // Check own direct text nodes
-    for (var j = 0; j < el.childNodes.length; j++) {
-      if (el.childNodes[j].nodeType === 3 && (el.childNodes[j].nodeValue || '').trim() !== '') return true;
-    }
-    return false;
-  }
-
-  function applyFixes() {
-    // 1) Make Gemini Bar parent full width
-    var bar = document.querySelector('.brx-gemini-bar');
-    if (bar && bar.parentElement) {
-      bar.parentElement.classList.add('brx-gemini-parent-full');
-      // Also reorder cleanly: [+] [input] [All Status] [Approval Gate pill]
-      var pill = bar.querySelector('.brx-gemini-view-pill');
-      var sel = bar.querySelector('select');
-      if (pill && sel) {
-        bar.insertBefore(pill, sel);
+    // 6) Wire Smart 4-Card click -> switch tab / filter cleanly
+    function setActiveCard(id) {
+      nav.querySelectorAll('.brx-nav-card').forEach(function(b) {
+        b.classList.toggle('active', b.getAttribute('data-nav') === id);
+      });
+      var isApprovalView = (id === 'approval' || id === 'pending');
+      if (statusSelect) statusSelect.style.display = isApprovalView ? '' : 'none';
+      if (searchInput) {
+        searchInput.setAttribute('placeholder',
+          id === 'my' ? 'Search my services...' :
+          id === 'enq' ? 'Search enquiries...' :
+          'Search service or email...'
+        );
       }
     }
 
-    // 2) Collapse empty white boxes left behind above KPI strip
-    var kpi = document.getElementById('brxKpiStrip');
-    if (kpi && kpi.parentElement) {
-      var siblings = Array.from(kpi.parentElement.children);
-      for (var i = 0; i < siblings.length; i++) {
-        var sib = siblings[i];
-        if (sib === kpi) break;
-        if (isProtected(sib)) continue;
-        if (!hasVisibleContent(sib)) {
-          sib.style.setProperty('display', 'none', 'important');
+    nav.addEventListener('click', function(e) {
+      var btn = e.target.closest('.brx-nav-card');
+      if (!btn) return;
+      var id = btn.getAttribute('data-nav');
+      if (id === 'approval') {
+        if (origTabs[0]) origTabs[0].click();
+        rows.forEach(function(r) { r.style.display = ''; });
+      } else if (id === 'pending') {
+        if (origTabs[0]) origTabs[0].click();
+        rows.forEach(function(r) {
+          r.style.display = ((r.textContent || '').toUpperCase().indexOf('PENDING') !== -1) ? '' : 'none';
+        });
+      } else if (id === 'my') {
+        if (origTabs[1]) origTabs[1].click();
+      } else if (id === 'enq') {
+        if (origTabs[2]) origTabs[2].click();
+      }
+      setActiveCard(id);
+    });
+
+    // 7) Collapse any empty white box left above Smart 4-Card Strip
+    setTimeout(function() {
+      var sibs = Array.from(nav.parentElement.children);
+      for (var i = 0; i < sibs.length; i++) {
+        if (sibs[i] === nav) break;
+        if (isProtectedBox(sibs[i])) continue;
+        if (!hasVisibleContent(sibs[i])) {
+          sibs[i].style.setProperty('display', 'none', 'important');
         }
       }
-    }
-    // Also check any empty rounded/border card divs in the main workspace container
-    document.querySelectorAll('.brx-fluid > div, main > div').forEach(function(box) {
-      if (isProtected(box)) return;
-      if (!hasVisibleContent(box)) {
-        box.style.setProperty('display', 'none', 'important');
-      }
-    });
+    }, 120);
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function() { setTimeout(applyFixes, 220); });
+    document.addEventListener('DOMContentLoaded', function() { setTimeout(buildLovableWorkspace, 80); });
   } else {
-    setTimeout(applyFixes, 220);
+    setTimeout(buildLovableWorkspace, 80);
   }
-  setTimeout(applyFixes, 500);
 })();
 </script>
-<!-- /BRX_GEMINI_FULLWIDTH_FIX_V1 -->
-
-
-<!-- BRX_PERSISTENT_BAR_AND_FULLMODAL_V1 -->
-<style>
-  /* Spacious Full-Workspace-Width In-Place Overlay for Add New Service */
-  #brxInPlaceModalCard {
-    width: 96vw !important;
-    max-width: 980px !important;
-    max-height: 92vh !important;
-    padding: 22px 24px !important;
-    border-radius: 16px !important;
-  }
-  #brxPersistentBarHost {
-    width: 100% !important;
-    margin: 0 0 12px 0 !important;
-  }
-  #brxPersistentBarHost .brx-gemini-bar {
-    width: 100% !important;
-    max-width: none !important;
-    margin: 0 !important;
-  }
-</style>
-<script>
-(function() {
-  function mountPersistentBar() {
-    var kpi = document.getElementById('brxKpiStrip');
-    var bar = document.querySelector('.brx-gemini-bar');
-    if (!kpi || !bar) return;
-
-    var host = document.getElementById('brxPersistentBarHost');
-    if (!host) {
-      host = document.createElement('div');
-      host.id = 'brxPersistentBarHost';
-      if (kpi.nextSibling) {
-        kpi.parentNode.insertBefore(host, kpi.nextSibling);
-      } else {
-        kpi.parentNode.appendChild(host);
-      }
-    }
-    if (!host.contains(bar)) {
-      host.appendChild(bar);
-    }
-
-    // Ensure status select stays nicely visible only on Approval Gate
-    var pill = bar.querySelector('.brx-gemini-view-pill');
-    var sel = bar.querySelector('select');
-    if (pill && sel) {
-      function syncSelectVisibility() {
-        var active = (pill.textContent || '').toLowerCase();
-        sel.style.display = active.indexOf('approval') !== -1 ? '' : 'none';
-      }
-      syncSelectVisibility();
-      var obs = new MutationObserver(syncSelectVisibility);
-      obs.observe(pill, { childList: true, characterData: true, subtree: true });
-    }
-  }
-
-  function wireModalAutoDisappear() {
-    var modalBg = document.getElementById('brxInPlaceModalBg');
-    var modalBody = document.getElementById('brxInPlaceModalBody');
-    if (!modalBg || !modalBody) return;
-
-    modalBody.addEventListener('submit', function() {
-      setTimeout(function() {
-        modalBg.classList.remove('open');
-      }, 150);
-    }, true);
-  }
-
-  function init() {
-    mountPersistentBar();
-    wireModalAutoDisappear();
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function() { setTimeout(init, 280); });
-  } else {
-    setTimeout(init, 280);
-  }
-  setTimeout(init, 600);
-})();
-</script>
-<!-- /BRX_PERSISTENT_BAR_AND_FULLMODAL_V1 -->
+<!-- /BRX_LOVABLE_WORKSPACE_V4 -->
 
 {% endblock %}
 
