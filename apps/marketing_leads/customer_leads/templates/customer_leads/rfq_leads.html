@@ -129,30 +129,110 @@ function openRfqMenu(btn, perspective, docNo, status, summary) {
 }
 </script>
 
-<!-- BRX_RFQ_MASTER_V4 -->
+
+
+
+<!-- BRX_RFQ_SMART_V6 -->
 <style>
-  body { background: var(--brx-bg, #F8FAFC) !important; font-size: var(--brx-fs-body, 14.75px) !important; }
-  h2 { font-size: var(--brx-fs-h2, 25.75px) !important; letter-spacing: -0.02em; }
-  h3 { font-size: var(--brx-fs-h3, 18.75px) !important; }
-  table, td, input, select, textarea, button { font-size: var(--brx-fs-body, 14.75px); }
-  thead th {
-    position: sticky; top: 0; z-index: 5;
-    background: #F1F5F9 !important; color: #475569 !important;
-    font-size: var(--brx-fs-th, 12.75px) !important; font-weight: 700 !important;
-    border-bottom: 1px solid #CBD5E1 !important;
+  .brx-rfq-hidden { display: none !important; }
+  .brx-rfq-clear {
+    border: none; background: #F1F5F9; color: #475569;
+    width: 24px; height: 24px; min-width: 24px; border-radius: 999px;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    display: none; align-items: center; justify-content: center;
   }
-  @media (min-width: 768px) {
-    main .overflow-y-auto,
-    main .overflow-auto,
-    main [class*="max-h-"] {
-      max-height: none !important;
-      height: auto !important;
-      overflow-y: visible !important;
-    }
-  }
-  tbody tr { transition: background .12s ease; }
-  tbody tr:hover { background: #F8FAFC !important; }
+  .brx-rfq-clear.show { display: inline-flex; }
 </style>
-<!-- /BRX_RFQ_MASTER_V4 -->
+<script>
+(function() {
+  function norm(s) { return (s || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function findCardByHeading(kw) {
+    var hs = Array.from(document.querySelectorAll('h2, h3, h4'));
+    for (var i = 0; i < hs.length; i++) {
+      if (norm(hs[i].textContent).indexOf(kw) !== -1) {
+        return hs[i].closest('div.rounded-2xl, div.rounded-xl, section, div.border') || hs[i].parentElement;
+      }
+    }
+    return null;
+  }
+  function getCount(sec) {
+    if (!sec) return '0';
+    var h = sec.querySelector('h2, h3, h4');
+    var m = h ? (h.textContent || '').match(/\((\d+)\)/) : null;
+    return m ? m[1] : '0';
+  }
+
+  var secForm = findCardByHeading('request a bulk b2b quote');
+  var secInc  = findCardByHeading('incoming b2b leads');
+  var secMy   = findCardByHeading('my submitted rfqs');
+  var anchor  = secForm || secInc || secMy;
+  if (!anchor || !anchor.parentNode || document.getElementById('brxRfqNavStrip')) return;
+
+  var cInc = getCount(secInc), cMy = getCount(secMy);
+  var nav = document.createElement('div');
+  nav.id = 'brxRfqNavStrip';
+  nav.className = 'brx-master-nav-strip';
+  nav.style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
+  nav.innerHTML = [
+    { id: 'inc', label: 'Incoming B2B Leads', val: cInc, color: '#4F46E5' },
+    { id: 'my',  label: 'My Submitted RFQs',  val: cMy,  color: '#10B981' }
+  ].map(function(c, i) {
+    return '<button type="button" class="brx-master-nav-card' + (i === 0 ? ' active' : '') + '" data-rfq-nav="' + c.id + '">' +
+      '<span class="brx-master-nav-label"><span class="brx-master-nav-dot" style="background:' + c.color + '"></span>' + c.label + '</span>' +
+      '<div class="brx-master-nav-val">' + c.val + '</div></button>';
+  }).join('');
+  anchor.parentNode.insertBefore(nav, anchor);
+
+  var bar = document.createElement('div');
+  bar.className = 'brx-master-bar';
+  var plusBtn = document.createElement('button');
+  plusBtn.type = 'button'; plusBtn.className = 'brx-master-plus';
+  plusBtn.title = 'Request Bulk B2B Quote (RFQ)'; plusBtn.textContent = '+';
+  plusBtn.addEventListener('click', function() {
+    if (secForm && window.BrovexMasterUI && window.BrovexMasterUI.openModal) {
+      window.BrovexMasterUI.openModal(secForm, 'Request a Bulk B2B Quote (RFQ)', {
+        savedMessage: 'RFQ submitted successfully!'
+      });
+    } else if (secForm) {
+      secForm.classList.toggle('brx-rfq-hidden');
+    }
+  });
+  var inp = document.createElement('input');
+  inp.type = 'search'; inp.placeholder = 'Search RFQ, buyer, product, or status...';
+  var clr = document.createElement('button');
+  clr.type = 'button'; clr.className = 'brx-rfq-clear'; clr.textContent = '×';
+
+  function filterRows() {
+    var q = norm(inp.value);
+    clr.classList.toggle('show', q.length > 0);
+    [secInc, secMy].forEach(function(sec) {
+      if (!sec || sec.classList.contains('brx-rfq-hidden')) return;
+      sec.querySelectorAll('tbody tr').forEach(function(tr) {
+        tr.style.display = (!q || norm(tr.textContent).indexOf(q) !== -1) ? '' : 'none';
+      });
+    });
+  }
+  inp.addEventListener('input', filterRows);
+  clr.addEventListener('click', function() { inp.value = ''; filterRows(); inp.focus(); });
+  bar.appendChild(plusBtn); bar.appendChild(inp); bar.appendChild(clr);
+  nav.parentNode.insertBefore(bar, nav.nextSibling);
+
+  function setView(v) {
+    nav.querySelectorAll('.brx-master-nav-card').forEach(function(b) {
+      b.classList.toggle('active', b.getAttribute('data-rfq-nav') === v);
+    });
+    if (secInc) secInc.classList.toggle('brx-rfq-hidden', v !== 'inc');
+    if (secMy)  secMy.classList.toggle('brx-rfq-hidden',  v !== 'my');
+    if (secForm && !secForm.closest('#brxMasterModalBody')) secForm.classList.add('brx-rfq-hidden');
+    filterRows();
+  }
+  nav.addEventListener('click', function(e) {
+    var b = e.target.closest('.brx-master-nav-card');
+    if (b) setView(b.getAttribute('data-rfq-nav'));
+  });
+  setView('inc');
+})();
+</script>
+<!-- /BRX_RFQ_SMART_V6 -->
 
 {% endblock %}
