@@ -1294,6 +1294,88 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
 </script>
 <!-- /BRX_GEMINI_FULLWIDTH_FIX_V1 -->
 
+
+<!-- BRX_PERSISTENT_BAR_AND_FULLMODAL_V1 -->
+<style>
+  /* Spacious Full-Workspace-Width In-Place Overlay for Add New Service */
+  #brxInPlaceModalCard {
+    width: 96vw !important;
+    max-width: 980px !important;
+    max-height: 92vh !important;
+    padding: 22px 24px !important;
+    border-radius: 16px !important;
+  }
+  #brxPersistentBarHost {
+    width: 100% !important;
+    margin: 0 0 12px 0 !important;
+  }
+  #brxPersistentBarHost .brx-gemini-bar {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+</style>
+<script>
+(function() {
+  function mountPersistentBar() {
+    var kpi = document.getElementById('brxKpiStrip');
+    var bar = document.querySelector('.brx-gemini-bar');
+    if (!kpi || !bar) return;
+
+    var host = document.getElementById('brxPersistentBarHost');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'brxPersistentBarHost';
+      if (kpi.nextSibling) {
+        kpi.parentNode.insertBefore(host, kpi.nextSibling);
+      } else {
+        kpi.parentNode.appendChild(host);
+      }
+    }
+    if (!host.contains(bar)) {
+      host.appendChild(bar);
+    }
+
+    // Ensure status select stays nicely visible only on Approval Gate
+    var pill = bar.querySelector('.brx-gemini-view-pill');
+    var sel = bar.querySelector('select');
+    if (pill && sel) {
+      function syncSelectVisibility() {
+        var active = (pill.textContent || '').toLowerCase();
+        sel.style.display = active.indexOf('approval') !== -1 ? '' : 'none';
+      }
+      syncSelectVisibility();
+      var obs = new MutationObserver(syncSelectVisibility);
+      obs.observe(pill, { childList: true, characterData: true, subtree: true });
+    }
+  }
+
+  function wireModalAutoDisappear() {
+    var modalBg = document.getElementById('brxInPlaceModalBg');
+    var modalBody = document.getElementById('brxInPlaceModalBody');
+    if (!modalBg || !modalBody) return;
+
+    modalBody.addEventListener('submit', function() {
+      setTimeout(function() {
+        modalBg.classList.remove('open');
+      }, 150);
+    }, true);
+  }
+
+  function init() {
+    mountPersistentBar();
+    wireModalAutoDisappear();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() { setTimeout(init, 280); });
+  } else {
+    setTimeout(init, 280);
+  }
+  setTimeout(init, 600);
+})();
+</script>
+<!-- /BRX_PERSISTENT_BAR_AND_FULLMODAL_V1 -->
+
 {% endblock %}
 
 
