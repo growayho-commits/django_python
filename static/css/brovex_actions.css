@@ -301,3 +301,35 @@
 @media (max-width: 640px) {
   .brx-fab { display: inline-flex; align-items: center; justify-content: center; }
 }
+
+/* Evening Update: Max 4-5 Primary Items + Inline Expand More Accordion (Desktop/Tablet) + Mobile Bottom Sheet */
+.brx-more-toggle {
+  width: 100%;
+  border: 0;
+  background: #f8fafc;
+  color: #0f766e;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: left;
+  padding: 0.5rem 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.brx-more-toggle:hover { background: #f1f5f9; }
+.brx-more-panel { display: none; border-top: 1px dashed #e2e8f0; }
+.brx-more-panel.open { display: block; }
+@media (max-width: 767px) {
+  .brx-action-menu {
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    top: auto !important;
+    width: 100%;
+    max-height: 75vh;
+    border-radius: 1rem 1rem 0 0;
+    padding: 0.6rem 0 1.1rem;
+  }
+  .brx-menu-item { padding: 0.72rem 1.1rem; font-size: 0.95rem; }
+}
