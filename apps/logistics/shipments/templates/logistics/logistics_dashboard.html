@@ -348,30 +348,169 @@ function openShipmentShareMenu(btn, trackingNo, orderId, statusText) {
 }
 </script>
 
-<!-- BRX_LOGISTICS_MASTER_V4 -->
+
+
+
+<!-- BRX_LOGISTICS_SMART_V5 -->
 <style>
-  body { background: var(--brx-bg, #F8FAFC) !important; font-size: var(--brx-fs-body, 14.75px) !important; }
-  h2 { font-size: var(--brx-fs-h2, 25.75px) !important; letter-spacing: -0.02em; }
-  h3 { font-size: var(--brx-fs-h3, 18.75px) !important; }
-  table, td, input, select, textarea, button { font-size: var(--brx-fs-body, 14.75px); }
-  thead th {
-    position: sticky; top: 0; z-index: 5;
-    background: #F1F5F9 !important; color: #475569 !important;
-    font-size: var(--brx-fs-th, 12.75px) !important; font-weight: 700 !important;
-    border-bottom: 1px solid #CBD5E1 !important;
+  .brx-log-hidden { display: none !important; }
+  .brx-log-clear {
+    border: none; background: #F1F5F9; color: #475569;
+    width: 24px; height: 24px; min-width: 24px; border-radius: 999px;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    display: none; align-items: center; justify-content: center;
   }
-  @media (min-width: 768px) {
-    main .overflow-y-auto,
-    main .overflow-auto,
-    main [class*="max-h-"] {
-      max-height: none !important;
-      height: auto !important;
-      overflow-y: visible !important;
-    }
-  }
-  tbody tr { transition: background .12s ease; }
-  tbody tr:hover { background: #F8FAFC !important; }
+  .brx-log-clear.show { display: inline-flex; }
 </style>
-<!-- /BRX_LOGISTICS_MASTER_V4 -->
+<script>
+(function() {
+  function norm(s) {
+    return (s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+
+  function findSectionByHeading(keyword) {
+    var hs = Array.from(document.querySelectorAll('h1, h2, h3, h4'));
+    for (var i = 0; i < hs.length; i++) {
+      if (norm(hs[i].textContent).indexOf(keyword) !== -1) {
+        return hs[i].closest('section, div.rounded-xl, div.rounded-2xl, div.bg-white, div.card, div.border') || hs[i].parentElement;
+      }
+    }
+    return null;
+  }
+
+  function extractCount(sec) {
+    if (!sec) return '0';
+    var h = sec.querySelector('h1, h2, h3, h4');
+    if (h) {
+      var m = (h.textContent || '').match(/\((\d+)\)/);
+      if (m) return m[1];
+    }
+    return String(sec.querySelectorAll('tbody tr').length);
+  }
+
+  function buildLogisticsWorkspace() {
+    if (document.getElementById('brxLogNavStrip')) return;
+
+    var secTrack   = findSectionByHeading('live shipment tracking');
+    var secCreate  = findSectionByHeading('create delivery challan');
+    var secDC      = findSectionByHeading('delivery challans (');
+    var secDemo    = findSectionByHeading('1-click demo awb');
+    var secManual  = findSectionByHeading('manual order shipment');
+    var secPartner = findSectionByHeading('add logistics partner');
+    var secShip    = findSectionByHeading('shipments (');
+
+    var anchor = secTrack || secCreate || secDC || secShip;
+    if (!anchor || !anchor.parentNode) return;
+
+    var dcCount   = extractCount(secDC);
+    var shipCount = extractCount(secShip);
+
+    // 1) Smart 4-Card Navigation Strip (same visual DNA as service_workspace)
+    var nav = document.createElement('div');
+    nav.id = 'brxLogNavStrip';
+    nav.className = 'brx-master-nav-strip';
+    nav.innerHTML = [
+      { id: 'dc',       label: 'Delivery Challans', val: dcCount,   color: '#4F46E5' },
+      { id: 'ship',     label: 'Shipments',         val: shipCount, color: '#10B981' },
+      { id: 'track',    label: 'Track Shipment',    val: 'Live',    color: '#0EA5E9' },
+      { id: 'dispatch', label: 'Dispatch & Tools',  val: '3',       color: '#F59E0B' }
+    ].map(function(c, i) {
+      return '<button type="button" class="brx-master-nav-card' + (i === 0 ? ' active' : '') + '" data-log-nav="' + c.id + '">' +
+        '<span class="brx-master-nav-label"><span class="brx-master-nav-dot" style="background:' + c.color + '"></span>' + c.label + '</span>' +
+        '<div class="brx-master-nav-val">' + c.val + '</div></button>';
+    }).join('');
+    anchor.parentNode.insertBefore(nav, anchor);
+
+    // 2) Pure 1-Click Persistent Gemini [+] Bar
+    var bar = document.createElement('div');
+    bar.className = 'brx-master-bar';
+
+    var plusBtn = document.createElement('button');
+    plusBtn.type = 'button';
+    plusBtn.className = 'brx-master-plus';
+    plusBtn.title = 'Create Delivery Challan';
+    plusBtn.setAttribute('aria-label', 'Create Delivery Challan');
+    plusBtn.textContent = '+';
+    plusBtn.addEventListener('click', function() {
+      if (secCreate && window.BrovexMasterUI && window.BrovexMasterUI.openModal) {
+        window.BrovexMasterUI.openModal(secCreate, 'Create Delivery Challan', {
+          savedMessage: 'Delivery Challan saved!'
+        });
+      }
+    });
+
+    var searchInp = document.createElement('input');
+    searchInp.type = 'search';
+    searchInp.placeholder = 'Search challan, AWB, order, or partner...';
+
+    var clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.className = 'brx-log-clear';
+    clearBtn.textContent = '×';
+
+    function filterActiveTable() {
+      var q = norm(searchInp.value);
+      clearBtn.classList.toggle('show', q.length > 0);
+      [secDC, secShip].forEach(function(sec) {
+        if (!sec || sec.classList.contains('brx-log-hidden')) return;
+        sec.querySelectorAll('tbody tr').forEach(function(tr) {
+          tr.style.display = (!q || norm(tr.textContent).indexOf(q) !== -1) ? '' : 'none';
+        });
+      });
+    }
+    searchInp.addEventListener('input', filterActiveTable);
+    clearBtn.addEventListener('click', function() {
+      searchInp.value = '';
+      filterActiveTable();
+      searchInp.focus();
+    });
+
+    bar.appendChild(plusBtn);
+    bar.appendChild(searchInp);
+    bar.appendChild(clearBtn);
+    nav.parentNode.insertBefore(bar, nav.nextSibling);
+
+    // 3) Group toggleable sections cleanly
+    function setView(view) {
+      nav.querySelectorAll('.brx-master-nav-card').forEach(function(b) {
+        b.classList.toggle('active', b.getAttribute('data-log-nav') === view);
+      });
+      var groups = [
+        [secDC,      view === 'dc'],
+        [secShip,    view === 'ship'],
+        [secTrack,   view === 'track'],
+        [secDemo,    view === 'dispatch'],
+        [secManual,  view === 'dispatch'],
+        [secPartner, view === 'dispatch']
+      ];
+      groups.forEach(function(pair) {
+        if (!pair[0]) return;
+        pair[0].classList.toggle('brx-log-hidden', !pair[1]);
+      });
+      // Create DC always stays hidden until [+] modal opens
+      if (secCreate && !secCreate.closest('#brxMasterModalBody')) {
+        secCreate.classList.add('brx-log-hidden');
+      }
+      filterActiveTable();
+    }
+
+    nav.addEventListener('click', function(e) {
+      var btn = e.target.closest('.brx-master-nav-card');
+      if (!btn) return;
+      setView(btn.getAttribute('data-log-nav'));
+    });
+
+    // Default clean landing view: Delivery Challans table (100% uncluttered)
+    setView('dc');
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() { setTimeout(buildLogisticsWorkspace, 60); });
+  } else {
+    setTimeout(buildLogisticsWorkspace, 60);
+  }
+})();
+</script>
+<!-- /BRX_LOGISTICS_SMART_V5 -->
 
 {% endblock %}
