@@ -76,9 +76,65 @@
       .catch(function () { if (cb) cb(false, { error: "Network error" }); });
   }
 
+  function escHtml(s) {
+    return String(s || "").replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function openHistoryPanel(docNumber) {
+    var existing = document.getElementById("brxHistoryDrawer");
+    if (existing) existing.remove();
+    var wrap = document.createElement("div");
+    wrap.id = "brxHistoryDrawer";
+    wrap.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.45);display:flex;justify-content:flex-end;";
+    wrap.innerHTML =
+      '<div style="width:min(420px,100vw);height:100%;background:#fff;color:#0f172a;display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.18);">' +
+        '<div style="padding:14px 16px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;">' +
+          '<div><div style="font-weight:700;font-size:15px;">History</div><div style="font-size:12px;color:#64748b;">' + escHtml(docNumber || "All Documents") + '</div></div>' +
+          '<button type="button" id="brxHistClose" style="border:none;background:#f1f5f9;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:18px;line-height:1;">&times;</button>' +
+        '</div>' +
+        '<div id="brxHistBody" style="padding:14px 16px;overflow-y:auto;flex:1;font-size:13px;color:#334155;">Loading...</div>' +
+      '</div>';
+    document.body.appendChild(wrap);
+    wrap.addEventListener("click", function (e) { if (e.target === wrap) wrap.remove(); });
+    wrap.querySelector("#brxHistClose").addEventListener("click", function () { wrap.remove(); });
+
+    fetch("/api/v1/finances/erp/docs/share-logs/", { credentials: "same-origin" })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        var body = wrap.querySelector("#brxHistBody");
+        if (!body) return;
+        var all = (data && data.logs) || [];
+        var target = String(docNumber || "").trim().toUpperCase();
+        var logs = target ? all.filter(function (x) { return String(x.doc_number || "").trim().toUpperCase() === target; }) : all;
+        if (!logs.length) {
+          body.innerHTML = '<div style="text-align:center;color:#64748b;padding:28px 12px;">No share history yet' + (docNumber ? ' for <b>' + escHtml(docNumber) + '</b>' : '') + '.</div>';
+          return;
+        }
+        body.innerHTML = logs.map(function (x) {
+          var viewed = x.viewed_at ? '<span style="color:#059669;font-weight:600;">Viewed: ' + escHtml(x.viewed_at) + '</span>' : '<span style="color:#94a3b8;">Not opened yet</span>';
+          return '<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#f8fafc;">' +
+            '<div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;">' +
+              '<span style="font-weight:700;font-size:12px;color:#0f172a;">' + escHtml(x.channel || "SHARE") + ' &middot; ' + escHtml(x.status || "") + '</span>' +
+              '<span style="font-size:11px;color:#64748b;">' + escHtml(x.created_at || "") + '</span>' +
+            '</div>' +
+            '<div style="font-size:12px;color:#334155;word-break:break-word;">' + escHtml(x.recipients || x.party_name || "") + '</div>' +
+            '<div style="font-size:11px;margin-top:4px;">' + viewed + '</div>' +
+          '</div>';
+        }).join("");
+      })
+      .catch(function () {
+        var body = wrap.querySelector("#brxHistBody");
+        if (body) body.innerHTML = '<div style="color:#dc2626;padding:16px;">Could not load history.</div>';
+      });
+  }
+
   function handleCommon(key, ctx) {
     if (key === "view" || key === "print_doc" || key === "download_pdf") {
       if (ctx.printUrl) window.open(ctx.printUrl, "_blank");
+    } else if (key === "history") {
+      openHistoryPanel(ctx.docNumber);
     } else if (key === "copy_link") {
       copyLink(ctx.printUrl);
     } else if (key === "send_email") {
