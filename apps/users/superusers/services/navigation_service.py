@@ -22,7 +22,7 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
     if current_role == "superuser":
         users_sub_apps = get_common_user_sub_apps(is_superuser=True)
         enterprise_modules = [
-            base["catalogs"], base["support"], _with_sub_apps(base["finances"], [{"title": "Double-Entry Accounts, P&L & Balance Sheet", "url": "/api/v1/finances/portal/accounting/"}]), base["logistics"],
+            base["catalogs"], base["support"], _with_sub_apps(base["finances"], [{"title": "Double-Entry Accounts, P&L & Balance Sheet", "url": "/api/v1/finances/portal/accounting/"}, {"title": "Billing, POS & Purchase", "url": "/api/v1/finances/portal/erp/"}]), base["logistics"],
             base["marketing"], base["professional"], base["systems"],
             build_users_module(
                 "Full Control", "Restricted", "Governance Hub, Tree, Role Requests & Profile",
@@ -76,7 +76,7 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
         ], key=lambda x: x["title"])
         seller_finances_module = _with_sub_apps(base["finances"], [
             {"title": "Double-Entry Accounts, P&L & Balance Sheet", "url": "/api/v1/finances/portal/accounting/"},
-            {"title": "Brovex ERP (GST, POS & Full ERP)", "url": "/api/v1/finances/portal/erp/"},
+            {"title": "Billing, POS & Purchase", "url": "/api/v1/finances/portal/erp/"},
         ])
         seller_professional_module = _with_sub_apps(base["professional"], [
         ])
@@ -103,7 +103,7 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
             {"title": "Categories", "url": "/api/v1/catalogs/core_catalogs/categories/"},
         ], key=lambda x: x["title"])
         enterprise_modules = [
-            merchant_catalog_module, base["support"], base["finances"], base["logistics"],
+            merchant_catalog_module, base["support"], _with_sub_apps(base["finances"], [{"title": "Double-Entry Accounts, P&L & Balance Sheet", "url": "/api/v1/finances/portal/accounting/"}, {"title": "Billing, POS & Purchase", "url": "/api/v1/finances/portal/erp/"}]), base["logistics"],
             base["marketing"], base["professional"],
             build_users_module(
                 "Merchant", "Active", "Profile, Network Tree & Merchant Portal",
