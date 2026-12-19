@@ -551,16 +551,36 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
 
 <!-- BRX_NEXTLEVEL_3ZONE_V1 -->
 <style>
-  /* Next-Level 3-Zone Visual Polish (Soft Depth + Balanced 15-26px) */
-  body, .brx-fluid { background: #F8FAFC !important; font-size: 15px !important; }
-  .brx-fluid h2 { font-size: 26px !important; letter-spacing: -0.02em; }
-  .brx-fluid h3 { font-size: 19px !important; }
+  :root {
+    --brx-fs-h2: 25.75px;
+    --brx-fs-kpi: 21.75px;
+    --brx-fs-h3: 18.75px;
+    --brx-fs-body: 14.75px;
+    --brx-fs-th: 12.75px;
+    --brx-fs-pill: 11.75px;
+  }
+
+  /* Constant Global Typography Scale across workspace */
+  body, .brx-fluid { background: #F8FAFC !important; font-size: var(--brx-fs-body) !important; }
+  .brx-fluid h2 { font-size: var(--brx-fs-h2) !important; letter-spacing: -0.02em; }
+  .brx-fluid h3 { font-size: var(--brx-fs-h3) !important; }
+  #brxSwTabs button, #brxSwTabs span { font-size: var(--brx-fs-body) !important; padding: 8px 14px !important; }
+  #brxApprovalGateSection table,
+  #brxApprovalGateSection td,
+  #brxApprovalGateSection input,
+  #brxApprovalGateSection select { font-size: var(--brx-fs-body) !important; }
+  #brxApprovalGateSection thead th {
+    position: sticky; top: 0; z-index: 5;
+    background: #F1F5F9 !important; color: #475569 !important;
+    font-size: var(--brx-fs-th) !important; font-weight: 700 !important;
+    border-bottom: 1px solid #CBD5E1 !important;
+  }
+  #brxApprovalGateSection td span { font-size: var(--brx-fs-pill) !important; }
+  #brxApprovalGateSection tbody tr { cursor: pointer; transition: background .12s ease; }
+  #brxApprovalGateSection tbody tr:hover { background: #F8FAFC !important; }
 
   /* Slim Clickable KPI Micro-Strip */
-  #brxKpiStrip {
-    display: flex; flex-wrap: wrap; gap: 10px;
-    margin: 12px 0 14px 0;
-  }
+  #brxKpiStrip { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 14px 0; }
   .brx-kpi-pill {
     flex: 1 1 140px; min-width: 125px;
     background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px;
@@ -570,32 +590,26 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
   }
   .brx-kpi-pill:hover { border-color: #4F46E5; box-shadow: 0 4px 10px rgba(79, 70, 229, 0.08); transform: translateY(-1px); }
   .brx-kpi-pill.active { border-color: #4F46E5; background: #EEF2FF; }
-  .brx-kpi-label { font-size: 12px; font-weight: 600; color: #64748B; text-transform: uppercase; letter-spacing: .04em; display: flex; align-items: center; gap: 6px; }
+  .brx-kpi-label { font-size: var(--brx-fs-pill); font-weight: 600; color: #64748B; text-transform: uppercase; letter-spacing: .04em; display: flex; align-items: center; gap: 6px; }
   .brx-kpi-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
-  .brx-kpi-val { font-size: 22px; font-weight: 700; color: #0F172A; margin-top: 2px; line-height: 1.2; }
+  .brx-kpi-val { font-size: var(--brx-fs-kpi); font-weight: 700; color: #0F172A; margin-top: 2px; line-height: 1.2; }
 
-  /* Sticky Table Header */
-  #brxApprovalGateSection thead th {
-    position: sticky; top: 0; z-index: 5;
-    background: #F1F5F9 !important; color: #475569 !important;
-    font-size: 13px !important; font-weight: 700 !important;
-    border-bottom: 1px solid #CBD5E1 !important;
-  }
-  #brxApprovalGateSection tbody tr { cursor: pointer; transition: background .12s ease; }
-  #brxApprovalGateSection tbody tr:hover { background: #F8FAFC !important; }
-  #brxApprovalGateSection td { font-size: 15px !important; }
-
-  /* Rule 2: Default 100% Full-Width Table; Zone 3 opens ONLY on row click */
-  .brx-z3-grid-auto {
-    grid-template-columns: minmax(0, 1fr) !important;
-    transition: grid-template-columns .2s ease;
-  }
-  .brx-z3-grid-auto.brx-z3-open {
-    grid-template-columns: minmax(0, 1fr) 360px !important;
-  }
+  /* Rule 2: Default 100% Full-Width Table; Zone 3 hidden until row click */
   .brx-z3-hidden { display: none !important; }
+  .brx-z3-drawer-mode {
+    position: fixed !important; top: 0 !important; right: 0 !important; bottom: 0 !important;
+    width: min(400px, 94vw) !important; max-height: 100vh !important; overflow-y: auto !important;
+    z-index: 1040 !important; background: #FFFFFF !important;
+    box-shadow: -12px 0 36px rgba(15, 23, 42, 0.18) !important;
+    border-left: 1px solid #E2E8F0 !important; padding: 20px !important;
+  }
+  #brxZ3Backdrop {
+    position: fixed; inset: 0; z-index: 1030;
+    background: rgba(15, 23, 42, 0.28); display: none;
+  }
+  #brxZ3Backdrop.open { display: block; }
 
-  /* Rule 1: In-Place Modal Overlay for + New Service / + Store Timing */
+  /* Rule 1: In-Place Modal Overlay for + New Service */
   #brxInPlaceModalBg {
     position: fixed; inset: 0; z-index: 1050;
     background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(2px);
@@ -610,24 +624,25 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
   @media (max-width: 640px) {
     #brxInPlaceModalBg { align-items: flex-end; padding: 0; }
     #brxInPlaceModalCard { border-radius: 18px 18px 0 0; max-height: 92vh; }
-    .brx-z3-grid-auto.brx-z3-open { grid-template-columns: minmax(0, 1fr) !important; }
   }
 
   /* Floating Toast */
   #brxUxToast {
     position: fixed; bottom: 20px; right: 20px; z-index: 1200;
     background: #0F172A; color: #FFFFFF; padding: 12px 18px; border-radius: 10px;
-    font-size: 14px; font-weight: 600; box-shadow: 0 10px 25px rgba(15,23,42,.25);
+    font-size: var(--brx-fs-body); font-weight: 600; box-shadow: 0 10px 25px rgba(15,23,42,.25);
     display: none; align-items: center; gap: 8px;
   }
   #brxUxToast.show { display: flex; }
 </style>
 
+<div id="brxZ3Backdrop"></div>
+
 <div id="brxInPlaceModalBg" role="dialog" aria-modal="true">
   <div id="brxInPlaceModalCard">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid #E2E8F0;padding-bottom:10px;">
-      <strong id="brxInPlaceModalTitle" style="font-size:18px;color:#0F172A;">New Service</strong>
-      <button type="button" id="brxInPlaceModalClose" style="border:1px solid #CBD5E1;background:#F8FAFC;border-radius:8px;padding:4px 10px;font-size:14px;cursor:pointer;">× Close</button>
+      <strong id="brxInPlaceModalTitle" style="font-size:18.75px;color:#0F172A;">New Service</strong>
+      <button type="button" id="brxInPlaceModalClose" style="border:1px solid #CBD5E1;background:#F8FAFC;border-radius:8px;padding:4px 10px;font-size:14.75px;cursor:pointer;">× Close</button>
     </div>
     <div id="brxInPlaceModalBody"></div>
   </div>
@@ -646,7 +661,6 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
     window.__brxToastTimer = setTimeout(function() { el.classList.remove('show'); }, 3400);
   }
 
-  // 1) Build Slim Clickable KPI Strip directly from live table rows
   function buildKpiStrip() {
     var gate = document.getElementById('brxApprovalGateSection');
     var tabs = document.getElementById('brxSwTabs');
@@ -688,29 +702,50 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
     });
   }
 
-  // 2) Rule 2: Default 100% Full-Width Table + On-Click Open & Auto-Close Zone 3 Panel
+  // Exact Zone 3 finder by heading text ("Zone 3: Detail Panel")
   function wireZone3AutoClose() {
     var gate = document.getElementById('brxApprovalGateSection');
-    if (!gate) return;
-    var grid = gate.querySelector('[class*="grid-cols-"]') || gate.querySelector('.lg\:grid');
-    if (!grid) return;
-    var children = Array.from(grid.children).filter(function(el) { return el.tagName === 'DIV' || el.tagName === 'ASIDE'; });
-    if (children.length < 2) return;
-    var detailPanel = children[children.length - 1];
+    var backdrop = document.getElementById('brxZ3Backdrop');
+    if (!gate || !backdrop) return;
 
-    grid.classList.add('brx-z3-grid-auto');
+    var z3Label = Array.from(gate.querySelectorAll('div, h3, h4, p, span')).find(function(el) {
+      return /^Zone 3:\s*Detail Panel$/i.test((el.textContent || '').trim());
+    });
+    var detailPanel = z3Label ? (z3Label.closest('aside') || z3Label.closest('div.rounded-xl, div.rounded-2xl, div.border') || z3Label.parentElement) : null;
+    if (!detailPanel) return;
+
+    // Make table container full width
+    var tableParent = detailPanel.parentElement;
+    if (tableParent) {
+      tableParent.style.gridTemplateColumns = 'minmax(0, 1fr)';
+    }
+
     function closeZ3() {
-      grid.classList.remove('brx-z3-open');
       detailPanel.classList.add('brx-z3-hidden');
+      detailPanel.classList.remove('brx-z3-drawer-mode');
+      backdrop.classList.remove('open');
     }
     function openZ3() {
       detailPanel.classList.remove('brx-z3-hidden');
-      grid.classList.add('brx-z3-open');
+      detailPanel.classList.add('brx-z3-drawer-mode');
+      backdrop.classList.add('open');
     }
-    // Start closed (100% table width)
-    closeZ3();
 
-    // Open only on row / View click
+    // Add crisp close button at top of drawer if not present
+    if (!detailPanel.querySelector('.brx-z3-close-btn')) {
+      var closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'brx-z3-close-btn';
+      closeBtn.textContent = '× Close';
+      closeBtn.style.cssText = 'float:right;border:1px solid #CBD5E1;background:#F8FAFC;border-radius:8px;padding:4px 10px;font-size:13px;cursor:pointer;margin-bottom:8px;';
+      closeBtn.addEventListener('click', closeZ3);
+      detailPanel.insertBefore(closeBtn, detailPanel.firstChild);
+    }
+
+    // Start hidden (100% Full-Width Table)
+    closeZ3();
+    backdrop.addEventListener('click', closeZ3);
+
     gate.addEventListener('click', function(e) {
       if (e.target.closest('button[aria-label*="menu"], .brx-kebab, [data-brx-menu]')) return;
       if (e.target.closest('tbody tr') || e.target.closest('[data-row-click]')) {
@@ -718,30 +753,24 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
       }
     });
 
-    // Auto-close after Approve / Reject / Reconsideration / Verify / Archive / Close
     detailPanel.addEventListener('click', function(e) {
       var btn = e.target.closest('button, a');
-      if (!btn) return;
+      if (!btn || btn.classList.contains('brx-z3-close-btn')) return;
       var label = (btn.textContent || '').trim().toLowerCase();
-      if (/close|×|approve|reject|reconsider|verify|archive|void/.test(label)) {
+      if (/approve|reject|reconsider|verify|archive|void|toggle badge|brand auth/.test(label)) {
         setTimeout(function() {
           closeZ3();
-          if (/approve|reject|reconsider|verify|archive/.test(label)) {
-            showToast('Updated successfully — panel closed to full view');
-          }
+          showToast('Updated — back to full-width table');
         }, 220);
       }
     });
 
     document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape') {
-        closeZ3();
-        closeModal();
-      }
+      if (e.key === 'Escape') { closeZ3(); closeModal(); }
     });
   }
 
-  // 3) Rule 1: In-Place Modal Overlay for Create/Timing forms (preserves existing form & CSRF)
+  // Rule 1: In-Place Modal Overlay for + New Service
   var modalBg = document.getElementById('brxInPlaceModalBg');
   var modalBody = document.getElementById('brxInPlaceModalBody');
   var modalTitle = document.getElementById('brxInPlaceModalTitle');
@@ -811,5 +840,6 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
   }
 })();
 </script>
+<!-- /BRX_NEXTLEVEL_3ZONE_V1 -->
 
 {% endblock %}
