@@ -171,3 +171,49 @@ body {
   display: none; align-items: center; gap: 8px;
 }
 #brxMasterToast.show { display: flex; }
+
+/* Global DRY Gemini-Style Search Input (Auto-applied across ALL Brovex pages) */
+input.brx-dry-search {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 999px !important;
+  border: 1px solid #CBD5E1 !important;
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  font-size: var(--brx-fs-body, 14.75px) !important;
+  padding: 9px 38px 9px 18px !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+  transition: border-color .15s ease, box-shadow .15s ease !important;
+  outline: none !important;
+}
+input.brx-dry-search:focus {
+  border-color: var(--brx-accent, #4F46E5) !important;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14) !important;
+}
+.brx-dry-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.brx-dry-search-clear {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: none;
+  background: #E2E8F0;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.brx-dry-search-clear.show { display: inline-flex; }
+.brx-dry-search-clear:hover { background: #CBD5E1; color: #0F172A; }

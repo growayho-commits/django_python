@@ -86,4 +86,47 @@
     openModal: openModal,
     closeModal: closeModal
   };
+
+  /* Global DRY Gemini-Style Search enhancer across ALL pages */
+  function enhanceAllSearchBars() {
+    var inputs = document.querySelectorAll('input[type="search"], input[placeholder*="Search" i], input[placeholder*="Ask," i]');
+    inputs.forEach(function(inp) {
+      if (inp.dataset.brxDrySearch) return;
+      // Skip inputs already inside custom Gemini bars or modals
+      if (inp.closest('.brx-lovable-bar, .brx-master-bar, .brx-gemini-bar')) return;
+      inp.dataset.brxDrySearch = '1';
+      inp.classList.add('brx-dry-search');
+
+      var parent = inp.parentElement;
+      if (!parent) return;
+      var stylePos = window.getComputedStyle(parent).position;
+      if (parent.children.length === 1 && stylePos === 'static') {
+        parent.classList.add('brx-dry-search-wrap');
+        var clr = document.createElement('button');
+        clr.type = 'button';
+        clr.className = 'brx-dry-search-clear';
+        clr.title = 'Clear';
+        clr.textContent = '×';
+        clr.addEventListener('click', function() {
+          inp.value = '';
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          inp.dispatchEvent(new Event('keyup', { bubbles: true }));
+          clr.classList.remove('show');
+          inp.focus();
+        });
+        inp.addEventListener('input', function() {
+          clr.classList.toggle('show', inp.value.length > 0);
+        });
+        parent.appendChild(clr);
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', enhanceAllSearchBars);
+  } else {
+    enhanceAllSearchBars();
+  }
+  window.BrovexMasterUI.enhanceAllSearchBars = enhanceAllSearchBars;
+
 })(window, document);
