@@ -25,6 +25,7 @@
     remind: { label: "Remind", group: "flow", enabled: true, statuses: ["open", "overdue", "partial"] },
     upi_qr: { label: "UPI QR", group: "flow", enabled: true, statuses: ["open", "overdue", "partial"] },
     mark_received: { label: "Mark Received", group: "flow", enabled: true, statuses: ["open", "dispatched", "in_transit", "partial"] },
+    accept_pack: { label: "Accept / Pack", group: "flow", enabled: true, statuses: ["placed", "pending", "open"] },
     dispatch_doc: { label: "Dispatch", group: "flow", enabled: true, statuses: ["open", "approved", "accepted", "packed"] },
     track_delivery: { label: "Track Delivery", group: "flow", enabled: true, statuses: ["*"] },
     share_status: { label: "Share Status", group: "share", enabled: true, statuses: ["*"] },
@@ -98,7 +99,7 @@
     enquiry: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "convert", "remind", "history", "attach_file", "archive"],
     quote: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "convert", "remind", "history", "attach_file", "void_doc", "archive"],
     proforma: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "convert", "pay", "remind", "history", "attach_file", "void_doc", "archive"],
-    sales_order: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "dispatch_doc", "convert", "pay", "remind", "history", "attach_file", "void_doc", "archive"],
+    sales_order: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "accept_pack", "dispatch_doc", "track_delivery", "convert", "pay", "remind", "history", "attach_file", "void_doc", "archive"],
     dc: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "mark_received", "dispatch_doc", "convert", "eway", "return_doc", "history", "attach_file", "void_doc", "archive"],
     pos: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "convert", "return_doc", "sync_offline", "history", "void_doc", "archive"],
     tax_invoice: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "pay", "remind", "upi_qr", "recurring", "credit_note", "debit_note", "eway", "irn", "journal", "history", "attach_file", "void_doc", "archive"],
@@ -106,7 +107,7 @@
     cash_memo: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "pay", "upi_qr", "return_doc", "history", "void_doc", "archive"],
     credit_note: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "journal", "history", "attach_file", "void_doc", "archive"],
     debit_note: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "journal", "history", "attach_file", "void_doc", "archive"],
-    purchase: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "mark_received", "pay", "debit_note", "journal", "history", "attach_file", "void_doc", "archive"],
+    purchase: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "track_delivery", "mark_received", "pay", "debit_note", "journal", "history", "attach_file", "void_doc", "archive"],
     party: ["view", "edit", "send_email", "send_whatsapp", "copy_link", "download_pdf", "history", "toggle_active", "archive"],
     service_request: ["view", "compare_quotes", "book_hire", "complete_job", "pay_review", "raise_dispute", "download_pdf", "cancel_doc"],
     service_enquiry: ["view", "send_quote", "accept_job", "complete_job", "send_sac_bill", "pay", "pause_service", "history"],
@@ -133,8 +134,8 @@
 
   // Role & Perspective Dynamic Guards
   const ROLE_HIDDEN_KEYS = {
-    member: ["approve", "reject", "edit_fees", "lock_period", "void_doc", "archive", "restore", "post_doc", "journal", "irn", "eway", "recurring", "toggle_active", "quick_stock", "switch_mode", "print_label", "issue_material", "dispatch_doc"],
-    executive_staff: ["edit", "duplicate", "pay", "approve", "reject", "edit_fees", "lock_period", "void_doc", "archive", "restore", "post_doc", "journal", "irn", "eway", "recurring", "credit_note", "debit_note", "toggle_active", "quick_stock", "switch_mode", "print_label", "issue_material"],
+    member: ["approve", "reject", "edit_fees", "lock_period", "void_doc", "archive", "restore", "post_doc", "journal", "irn", "eway", "recurring", "toggle_active", "quick_stock", "switch_mode", "print_label", "issue_material", "accept_pack", "dispatch_doc"],
+    executive_staff: ["edit", "duplicate", "pay", "approve", "reject", "edit_fees", "lock_period", "void_doc", "archive", "restore", "post_doc", "journal", "irn", "eway", "recurring", "credit_note", "debit_note", "toggle_active", "quick_stock", "switch_mode", "print_label", "issue_material", "accept_pack", "dispatch_doc"],
     executive_service_provider: ["approve", "reject", "edit_fees", "lock_period", "void_doc", "restore", "post_doc", "journal", "irn", "quick_stock", "issue_material"],
     seller: ["approve", "reject", "edit_fees", "lock_period"],
     merchant: ["approve", "reject", "edit_fees", "lock_period"],
@@ -197,7 +198,7 @@
     const docType = options.docType || "tax_invoice";
     const purpose = options.purpose || "";
     const role = String(options.role || "").toLowerCase();
-    const execSub = String(options.executiveSubtype || "").toLowerCase();
+    const execSub = String(options.executiveSubtype || options.executive_subtype || "").toLowerCase();
     const taxMode = String(options.taxMode || options.gstStatus || "").toLowerCase();
     const perspective = resolvePerspective(options);
 
@@ -224,7 +225,7 @@
         // Smart Auto-Hide
         if (isNoGst && (key === "eway" || key === "irn")) return null;
         if (status === "paid" && key === "pay") return null;
-        if (perspective === "purchase" && ["credit_note", "irn", "recurring", "upi_qr", "remind", "post_doc"].indexOf(key) !== -1) return null;
+        if (perspective === "purchase" && ["credit_note", "irn", "recurring", "upi_qr", "remind", "post_doc", "accept_pack", "dispatch_doc"].indexOf(key) !== -1) return null;
         if (perspective === "sales" && key === "debit_note") return null;
         return {
           key: key,
