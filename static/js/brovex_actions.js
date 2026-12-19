@@ -349,6 +349,85 @@
     positionMenu(triggerBtn);
   }
 
+  function escHtml(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function ensureDetailDrawerDom() {
+    let bd = document.getElementById("brxDetailDrawerBackdrop");
+    let el = document.getElementById("brxDetailDrawer");
+    if (!bd) {
+      bd = document.createElement("div");
+      bd.id = "brxDetailDrawerBackdrop";
+      bd.className = "brx-drawer-backdrop";
+      bd.addEventListener("click", function () { closeDrawer("brxDetailDrawer"); });
+      document.body.appendChild(bd);
+    }
+    if (!el) {
+      el = document.createElement("aside");
+      el.id = "brxDetailDrawer";
+      el.className = "brx-drawer";
+      el.setAttribute("aria-label", "Details");
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function openDetailDrawer(cfg) {
+    const c = cfg || {};
+    const el = ensureDetailDrawerDom();
+    const fields = Array.isArray(c.fields) ? c.fields : [];
+    const actions = Array.isArray(c.actions) ? c.actions : [];
+    const badgeHtml = c.badge
+      ? '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#e0e7ff;color:#3730a3;margin-left:8px;">' + escHtml(c.badge) + '</span>'
+      : '';
+    const rowsHtml = fields.map(function (f) {
+      return '<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:13px;">' +
+        '<span style="color:#64748b;font-weight:500;">' + escHtml(f.label) + '</span>' +
+        '<span style="color:#0f172a;font-weight:600;text-align:right;word-break:break-word;">' + escHtml(f.value) + '</span>' +
+      '</div>';
+    }).join("");
+    const bodyHtml = c.html ? String(c.html) : (rowsHtml || '<div style="color:#64748b;font-size:13px;padding:12px 0;">No extra details.</div>');
+    const footerHtml = actions.length
+      ? '<div id="brxDetailDrawerActions" style="padding:12px 16px;border-top:1px solid #e2e8f0;display:flex;flex-wrap:wrap;gap:8px;background:#f8fafc;"></div>'
+      : '';
+
+    el.innerHTML =
+      '<div class="brx-drawer-head">' +
+        '<div style="min-width:0;">' +
+          '<div style="font-weight:700;font-size:15px;display:flex;align-items:center;flex-wrap:wrap;">' + escHtml(c.title || "Details") + badgeHtml + '</div>' +
+          (c.subtitle ? '<div style="font-size:12px;color:#64748b;margin-top:2px;">' + escHtml(c.subtitle) + '</div>' : '') +
+        '</div>' +
+        '<button type="button" class="brx-btn" id="brxDetailDrawerClose" aria-label="Close">&times;</button>' +
+      '</div>' +
+      '<div class="brx-drawer-body">' + bodyHtml + '</div>' +
+      footerHtml;
+
+    el.querySelector("#brxDetailDrawerClose").addEventListener("click", function () {
+      closeDrawer("brxDetailDrawer");
+    });
+
+    if (actions.length) {
+      const fWrap = el.querySelector("#brxDetailDrawerActions");
+      actions.forEach(function (a) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "brx-btn" + (a.primary ? " brx-btn-primary" : "");
+        b.style.flex = "1 1 120px";
+        b.textContent = a.label || "Action";
+        b.addEventListener("click", function () {
+          if (a.closeOnClick) closeDrawer("brxDetailDrawer");
+          if (typeof a.onClick === "function") a.onClick();
+        });
+        fWrap.appendChild(b);
+      });
+    }
+
+    openDrawer("brxDetailDrawer");
+  }
+
   function openDrawer(drawerId) {
     const el = document.getElementById(drawerId);
     const bd = document.getElementById(drawerId + "Backdrop");
@@ -416,6 +495,7 @@
     getNextStep: getNextStep,
     openMenu: openMenu,
     closeMenu: closeMenu,
+    openDetailDrawer: openDetailDrawer,
     openDrawer: openDrawer,
     closeDrawer: closeDrawer,
     showUndoToast: showUndoToast,
