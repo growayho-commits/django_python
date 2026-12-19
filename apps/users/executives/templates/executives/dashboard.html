@@ -10,6 +10,8 @@
                     <h2 class="text-2xl font-extrabold text-slate-900 mb-1">Executive Operations Dashboard</h2>
                     <p class="text-slate-500 text-sm">Manage your assigned marketplace operations and vendor supervision.</p>
                 </div>
+    {% include 'partials/_brx_quick_hub.html' with hub_role='executive' %}
+
                 <div class="flex items-center gap-2">
                     <span class="bg-amber-100 text-amber-700 role-badge px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider">
                         {{ profile.get_executive_type_display|default:"Executive" }}
