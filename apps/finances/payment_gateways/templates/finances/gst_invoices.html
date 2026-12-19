@@ -95,7 +95,7 @@
                     <td class="py-3 px-3 font-bold text-emerald-600">&#8377;{{ doc.grand_total }}</td>
                     <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800">{{ doc.status }}</span></td>
                     <td class="py-3 px-3">
-                        <div class="brx-row-actions"><a href="{% url 'finances:erp_sales_doc_print' doc.pk %}" target="_blank" class="px-3 py-1 bg-indigo-600 text-white font-bold rounded-lg">Print</a><button type="button" class="brx-kebab-btn" title="More Actions" onclick="openGstInvMenu(this, 'sales_order', '{% url 'finances:erp_sales_doc_print' doc.pk %}')">&#8942;</button></div>
+                        <div class="brx-row-actions"><a href="{% url 'finances:erp_sales_doc_print' doc.pk %}" target="_blank" class="px-3 py-1 bg-indigo-600 text-white font-bold rounded-lg">Print</a><button type="button" class="brx-kebab-btn" title="More Actions" onclick="openGstInvMenu(this, 'sales_order', '{% url 'finances:erp_sales_doc_print' doc.pk %}', '{{ doc.doc_number|escapejs }}', '₹{{ doc.grand_total }}')">&#8942;</button></div>
                     </td>
                 </tr>
                 {% empty %}
@@ -131,7 +131,7 @@
                     <td class="py-3 px-3">{{ b.payment_mode }}</td>
                     <td class="py-3 px-3 font-bold text-emerald-600">&#8377;{{ b.grand_total }}</td>
                     <td class="py-3 px-3">
-                        <div class="brx-row-actions"><a href="{% url 'finances:erp_pos_receipt_print' b.pk %}" target="_blank" class="px-3 py-1 bg-slate-900 text-amber-400 font-bold rounded-lg">80mm Print</a><button type="button" class="brx-kebab-btn" title="More Actions" onclick="openGstInvMenu(this, 'pos', '{% url 'finances:erp_pos_receipt_print' b.pk %}')">&#8942;</button></div>
+                        <div class="brx-row-actions"><a href="{% url 'finances:erp_pos_receipt_print' b.pk %}" target="_blank" class="px-3 py-1 bg-slate-900 text-amber-400 font-bold rounded-lg">80mm Print</a><button type="button" class="brx-kebab-btn" title="More Actions" onclick="openGstInvMenu(this, 'pos', '{% url 'finances:erp_pos_receipt_print' b.pk %}', '{{ b.bill_number|escapejs }}', '₹{{ b.grand_total }}')">&#8942;</button></div>
                     </td>
                 </tr>
                 {% empty %}
@@ -165,7 +165,7 @@
                     <td class="py-3 px-3">&#8377;{{ inv.total_gst }} ({{ inv.cgst_amount }}/{{ inv.sgst_amount }}/{{ inv.igst_amount }})</td>
                     <td class="py-3 px-3 font-bold text-emerald-600">&#8377;{{ inv.grand_total }}</td>
                     <td class="py-3 px-3">
-                        <div class="brx-row-actions"><a href="{% url 'finances:gst_invoice_print' inv.pk %}" target="_blank" class="px-3 py-1 bg-indigo-600 text-white font-bold rounded-lg">Print</a><button type="button" class="brx-kebab-btn" title="More Actions" onclick="openGstInvMenu(this, 'tax_invoice', '{% url 'finances:gst_invoice_print' inv.pk %}')">&#8942;</button></div>
+                        <div class="brx-row-actions"><a href="{% url 'finances:gst_invoice_print' inv.pk %}" target="_blank" class="px-3 py-1 bg-indigo-600 text-white font-bold rounded-lg">Print</a><button type="button" class="brx-kebab-btn" title="More Actions" onclick="openGstInvMenu(this, 'tax_invoice', '{% url 'finances:gst_invoice_print' inv.pk %}', '{{ inv.invoice_number|escapejs }}', '₹{{ inv.grand_total }}')">&#8942;</button></div>
                     </td>
                 </tr>
                 {% empty %}
@@ -177,18 +177,32 @@
 </div>
 
 <script>
-function openGstInvMenu(btn, docType, printUrl) {
+function openGstInvMenu(btn, docType, printUrl, docNo, amountText) {
   if (!window.BrovexActions) return;
+  var fullUrl = printUrl.indexOf("http") === 0 ? printUrl : window.location.origin + printUrl;
+  var label = (docNo || "Invoice") + (amountText ? " (" + amountText + ")" : "");
+  var msg = "Brovex " + label + " - View/PDF: " + fullUrl;
+  var erpUrl = "{% url 'finances:erp_workspace' %}";
+  var keys = ["send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc"];
+  if (docType === "tax_invoice" || docType === "sales_order") {
+    keys = keys.concat(["credit_note", "eway", "irn", "journal"]);
+  }
   window.BrovexActions.openMenu(btn, {
     status: "paid",
     docType: docType,
-    keys: ["copy_link", "download_pdf", "print_doc"]
+    keys: keys
   }, function (key) {
-    if (key === "print_doc" || key === "download_pdf") window.open(printUrl, "_blank");
-    if (key === "copy_link") {
-      var full = printUrl.indexOf("http") === 0 ? printUrl : window.location.origin + printUrl;
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(full).catch(function(){});
+    if (key === "print_doc" || key === "download_pdf") {
+      window.open(printUrl, "_blank");
+    } else if (key === "copy_link") {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(fullUrl).catch(function(){});
       window.BrovexActions.showUndoToast("Link copied");
+    } else if (key === "send_email") {
+      window.location.href = "mailto:?subject=" + encodeURIComponent("Brovex " + label) + "&body=" + encodeURIComponent(msg);
+    } else if (key === "send_whatsapp") {
+      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+    } else if (key === "credit_note" || key === "eway" || key === "irn" || key === "journal") {
+      window.location.href = erpUrl;
     }
   });
 }
