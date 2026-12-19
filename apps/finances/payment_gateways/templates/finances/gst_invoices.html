@@ -95,7 +95,7 @@
                     <td class="py-3 px-3 font-bold text-emerald-600">&#8377;{{ doc.grand_total }}</td>
                     <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800">{{ doc.status }}</span></td>
                     <td class="py-3 px-3">
-                        <div class="brx-row-actions"><a href="{% url 'finances:erp_sales_doc_print' doc.pk %}" target="_blank" class="px-3 py-1 bg-indigo-600 text-white font-bold rounded-lg">Print</a><button type="button" class="brx-kebab-btn" title="More Actions" onclick="openGstInvMenu(this, 'sales_order', '{% url 'finances:erp_sales_doc_print' doc.pk %}', '{{ doc.doc_number|escapejs }}', '₹{{ doc.grand_total }}')">&#8942;</button></div>
+                        <div class="brx-row-actions"><a href="{% url 'finances:erp_sales_doc_print' doc.pk %}" target="_blank" class="px-3 py-1 bg-indigo-600 text-white font-bold rounded-lg">Print</a><button type="button" class="brx-kebab-btn" title="More Actions" onclick="openGstInvoiceRowMenu(this, 'sales_order', '{% url 'finances:erp_sales_doc_print' doc.pk %}', '{{ doc.doc_number|escapejs }}', '₹{{ doc.grand_total }}', '{% url 'finances:erp_workspace' %}')">&#8942;</button></div>
                     </td>
                 </tr>
                 {% empty %}
@@ -131,7 +131,7 @@
                     <td class="py-3 px-3">{{ b.payment_mode }}</td>
                     <td class="py-3 px-3 font-bold text-emerald-600">&#8377;{{ b.grand_total }}</td>
                     <td class="py-3 px-3">
-                        <div class="brx-row-actions"><a href="{% url 'finances:erp_pos_receipt_print' b.pk %}" target="_blank" class="px-3 py-1 bg-slate-900 text-amber-400 font-bold rounded-lg">80mm Print</a><button type="button" class="brx-kebab-btn" title="More Actions" onclick="openGstInvMenu(this, 'pos', '{% url 'finances:erp_pos_receipt_print' b.pk %}', '{{ b.bill_number|escapejs }}', '₹{{ b.grand_total }}')">&#8942;</button></div>
+                        <div class="brx-row-actions"><a href="{% url 'finances:erp_pos_receipt_print' b.pk %}" target="_blank" class="px-3 py-1 bg-slate-900 text-amber-400 font-bold rounded-lg">80mm Print</a><button type="button" class="brx-kebab-btn" title="More Actions" onclick="openGstInvoiceRowMenu(this, 'pos', '{% url 'finances:erp_pos_receipt_print' b.pk %}', '{{ b.bill_number|escapejs }}', '₹{{ b.grand_total }}', '{% url 'finances:erp_workspace' %}')">&#8942;</button></div>
                     </td>
                 </tr>
                 {% empty %}
@@ -165,7 +165,7 @@
                     <td class="py-3 px-3">&#8377;{{ inv.total_gst }} ({{ inv.cgst_amount }}/{{ inv.sgst_amount }}/{{ inv.igst_amount }})</td>
                     <td class="py-3 px-3 font-bold text-emerald-600">&#8377;{{ inv.grand_total }}</td>
                     <td class="py-3 px-3">
-                        <div class="brx-row-actions"><a href="{% url 'finances:gst_invoice_print' inv.pk %}" target="_blank" class="px-3 py-1 bg-indigo-600 text-white font-bold rounded-lg">Print</a><button type="button" class="brx-kebab-btn" title="More Actions" onclick="openGstInvMenu(this, 'tax_invoice', '{% url 'finances:gst_invoice_print' inv.pk %}', '{{ inv.invoice_number|escapejs }}', '₹{{ inv.grand_total }}')">&#8942;</button></div>
+                        <div class="brx-row-actions"><a href="{% url 'finances:gst_invoice_print' inv.pk %}" target="_blank" class="px-3 py-1 bg-indigo-600 text-white font-bold rounded-lg">Print</a><button type="button" class="brx-kebab-btn" title="More Actions" onclick="openGstInvoiceRowMenu(this, 'tax_invoice', '{% url 'finances:gst_invoice_print' inv.pk %}', '{{ inv.invoice_number|escapejs }}', '₹{{ inv.grand_total }}', '{% url 'finances:erp_workspace' %}')">&#8942;</button></div>
                     </td>
                 </tr>
                 {% empty %}
