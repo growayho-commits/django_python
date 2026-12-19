@@ -32,7 +32,7 @@
       {% endfor %}
     </div>
   </div>
-  <script src="{% static 'js/brovex_actions.js' %}?v=20261219.5" defer></script>
+  <script src="{% static 'js/brovex_actions.js' %}?v=20261219.7" defer></script>
   <script>
     function openServiceRequestMenu(btn, enqId, subject) {
       if (!window.BrovexActions) return;
@@ -41,7 +41,23 @@
         docType: "service_request",
         perspective: "purchase"
       }, function (key) {
-        if (key === "compare_quotes" || key === "book_hire") {
+        if (key === "view" && window.BrovexActions.openDetailDrawer) {
+          window.BrovexActions.openDetailDrawer({
+            title: subject || "Service Request",
+            badge: "OPEN",
+            subtitle: "Purchase View (Service Request)",
+            fields: [
+              { label: "Reference", value: "REQ-" + enqId },
+              { label: "Subject", value: subject || "-" },
+              { label: "Status", value: "OPEN" }
+            ],
+            actions: [
+              { label: "Browse Directory", primary: true, onClick: function () { window.location.href = "/api/v1/professional_network/profiles/directory/"; } },
+              { label: "Raise Dispute", onClick: function () { window.location.href = "/api/v1/customer_supports/portal/"; } },
+              { label: "Close", closeOnClick: true }
+            ]
+          });
+        } else if (key === "compare_quotes" || key === "book_hire") {
           window.location.href = "/api/v1/professional_network/profiles/directory/";
         } else if (key === "pay_review" || key === "download_pdf") {
           window.location.href = "/api/v1/finances/portal/erp/";

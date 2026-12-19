@@ -295,6 +295,23 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
       form.submit();
     } else if (key === "send_sac_bill" || key === "pay") {
       window.location.href = "/api/v1/finances/portal/erp/";
+    } else if (key === "view" && window.BrovexActions.openDetailDrawer) {
+      window.BrovexActions.openDetailDrawer({
+        title: skillTitle || "Service Enquiry",
+        badge: String(bookingStatus || "new").toUpperCase(),
+        subtitle: "Sales View — From " + (senderEmail || "Member"),
+        fields: [
+          { label: "Service", value: skillTitle || "-" },
+          { label: "Sender", value: senderEmail || "-" },
+          { label: "Status", value: String(bookingStatus || "new").toUpperCase() },
+          { label: "Quoted Fee", value: quoteInp && quoteInp.value ? "₹" + quoteInp.value : "Not quoted yet" }
+        ],
+        actions: [
+          { label: "Email Sender", primary: true, onClick: function () { if (senderEmail) window.location.href = "mailto:" + encodeURIComponent(senderEmail) + "?subject=" + encodeURIComponent("Brovex Service: " + skillTitle); } },
+          { label: "Open Billing", onClick: function () { window.location.href = "/api/v1/finances/portal/erp/"; } },
+          { label: "Close", closeOnClick: true }
+        ]
+      });
     } else if (key === "view" && card) {
       card.scrollIntoView({ behavior: "smooth", block: "center" });
     } else if (key === "pause_service") {
