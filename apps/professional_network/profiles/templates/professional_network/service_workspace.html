@@ -1043,6 +1043,39 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
 </script>
 <!-- /BRX_GEMINI_SEARCHBAR_V2 -->
 
+
+<!-- BRX_CLEAN_LABELS_V1 -->
+<script>
+(function() {
+  function norm(s) {
+    return (s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function hideRedundantLines() {
+    var phrases = [
+      'open to all roles after superuser / executive approval.',
+      'role: superuser gate',
+      'tap any row for zone 3 details, or ⋮ for quick actions.'
+    ];
+    document.querySelectorAll('p, div, span, h3, h4').forEach(function(el) {
+      if (el.children.length > 1) return;
+      var txt = norm(el.textContent);
+      // Never touch brand mantra
+      if (txt.indexOf('connect') !== -1 && txt.indexOf('collaborate') !== -1) return;
+      if (phrases.indexOf(txt) !== -1 || txt.indexOf('approval gate & verified badges') === 0) {
+        el.style.setProperty('display', 'none', 'important');
+      }
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', hideRedundantLines);
+  } else {
+    hideRedundantLines();
+  }
+  setTimeout(hideRedundantLines, 150);
+})();
+</script>
+<!-- /BRX_CLEAN_LABELS_V1 -->
+
 {% endblock %}
 
 
