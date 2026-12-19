@@ -887,11 +887,9 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
 <!-- /BRX_CONTINUOUS_NO_SCROLL_V1 -->
 
 
-{% endblock %}
 
-<!-- BRX_GEMINI_SEARCHBAR_V1 -->
+<!-- BRX_GEMINI_SEARCHBAR_V2 -->
 <style>
-  /* Compact Gemini-style Search + [+] Bar */
   .brx-gemini-bar {
     display: flex !important;
     align-items: center !important;
@@ -899,9 +897,8 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
     background: #FFFFFF !important;
     border: 1px solid #CBD5E1 !important;
     border-radius: 999px !important;
-    padding: 5px 12px 5px 6px !important;
+    padding: 5px 14px 5px 6px !important;
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
-    transition: border-color .15s ease, box-shadow .15s ease !important;
     margin: 8px 0 12px 0 !important;
   }
   .brx-gemini-bar:focus-within {
@@ -917,18 +914,14 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
     background: #4F46E5 !important;
     color: #FFFFFF !important;
     font-size: 20px !important;
-    font-weight: 600 !important;
+    font-weight: 700 !important;
     line-height: 1 !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     cursor: pointer !important;
-    transition: transform .12s ease, background .15s ease !important;
   }
-  .brx-gemini-plus:hover {
-    background: #4338CA !important;
-    transform: scale(1.06) !important;
-  }
+  .brx-gemini-plus:hover { background: #4338CA !important; }
   .brx-gemini-bar input {
     flex: 1 1 auto !important;
     border: none !important;
@@ -950,35 +943,43 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
     cursor: pointer !important;
   }
 </style>
-
 <script>
 (function() {
-  function hideExtraTopButtons() {
-    var targets = [];
+  function norm(s) {
+    return (s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+
+  function hideTopActionStrip() {
+    var hiddenParents = [];
     document.querySelectorAll('button, a').forEach(function(el) {
-      var txt = (el.textContent || '').trim();
-      if (/^\+?\s*(New Service|Store Timing|Browse Directory)$/i.test(txt)) {
-        el.style.display = 'none';
-        targets.push(el.parentElement);
+      var txt = norm(el.textContent);
+      if (txt === '+ new service' || txt === 'new service' ||
+          txt === '+ store timing' || txt === 'store timing' ||
+          txt === 'browse directory') {
+        el.style.setProperty('display', 'none', 'important');
+        if (el.parentElement) hiddenParents.push(el.parentElement);
       }
     });
-    // Collapse empty button row wrapper if all visible buttons inside are hidden
-    targets.forEach(function(parent) {
-      if (!parent) return;
+    hiddenParents.forEach(function(parent) {
       var anyVisible = Array.from(parent.children).some(function(c) {
-        return c.style.display !== 'none' && (c.textContent || '').trim() !== '';
+        return c.style.display !== 'none' && norm(c.textContent) !== '';
       });
-      if (!anyVisible) parent.style.display = 'none';
+      if (!anyVisible) {
+        parent.style.setProperty('display', 'none', 'important');
+      }
     });
   }
 
   function openNewServiceModal() {
     var formPanel = document.querySelector('#newServiceForm, #brxNewServicePanel, [data-panel="new-service"]');
     if (!formPanel) {
-      var h = Array.from(document.querySelectorAll('h2, h3, h4')).find(function(el) {
-        return /Register New Service Profile/i.test(el.textContent || '');
-      });
-      formPanel = h ? (h.closest('section, .rounded-xl, .rounded-2xl, form, div.border') || h.parentElement) : null;
+      var headings = Array.from(document.querySelectorAll('h2, h3, h4, strong'));
+      for (var i = 0; i < headings.length; i++) {
+        if (norm(headings[i].textContent).indexOf('register new service') !== -1) {
+          formPanel = headings[i].closest('section, form, div.rounded-xl, div.rounded-2xl, div.border') || headings[i].parentElement;
+          break;
+        }
+      }
     }
     var modalBg = document.getElementById('brxInPlaceModalBg');
     var modalBody = document.getElementById('brxInPlaceModalBody');
@@ -993,19 +994,24 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
     }
   }
 
-  function buildGeminiSearchBar() {
-    var gate = document.getElementById('brxApprovalGateSection');
-    if (!gate || gate.querySelector('.brx-gemini-plus')) return;
-    var searchInput = gate.querySelector('input[type="search"], input[placeholder*="Search" i]');
+  function buildGeminiBar() {
+    if (document.querySelector('.brx-gemini-plus')) return;
+    var inputs = Array.from(document.querySelectorAll('input'));
+    var searchInput = inputs.find(function(inp) {
+      return norm(inp.getAttribute('placeholder')).indexOf('search service') !== -1;
+    }) || inputs.find(function(inp) {
+      return norm(inp.getAttribute('placeholder')).indexOf('search') !== -1;
+    });
     if (!searchInput) return;
+
     var bar = searchInput.parentElement;
     if (!bar) return;
-
     bar.classList.add('brx-gemini-bar');
+
     var plusBtn = document.createElement('button');
     plusBtn.type = 'button';
     plusBtn.className = 'brx-gemini-plus';
-    plusBtn.title = 'New Service';
+    plusBtn.title = 'Add New Service';
     plusBtn.setAttribute('aria-label', 'Add New Service');
     plusBtn.textContent = '+';
     plusBtn.addEventListener('click', function(e) {
@@ -1015,22 +1021,28 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
     });
     bar.insertBefore(plusBtn, bar.firstChild);
 
-    // Move sibling status select inside the pill bar if sitting right next to it
-    var statusSelect = gate.querySelector('select');
-    if (statusSelect && !bar.contains(statusSelect)) {
-      bar.appendChild(statusSelect);
+    var gate = document.getElementById('brxApprovalGateSection') || document;
+    var sel = gate.querySelector('select');
+    if (sel && !bar.contains(sel)) {
+      bar.appendChild(sel);
     }
+    console.log('[BRX_GEMINI_BAR_V2] READY');
   }
 
-  function init() {
-    hideExtraTopButtons();
-    buildGeminiSearchBar();
+  function run() {
+    hideTopActionStrip();
+    buildGeminiBar();
   }
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener('DOMContentLoaded', run);
   } else {
-    init();
+    run();
   }
+  setTimeout(run, 150);
 })();
 </script>
-<!-- /BRX_GEMINI_SEARCHBAR_V1 -->
+<!-- /BRX_GEMINI_SEARCHBAR_V2 -->
+
+{% endblock %}
+
+
