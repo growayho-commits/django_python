@@ -1,0 +1,173 @@
+/* Brovex Master UI System (V4) — Shared Constant Scale & Lovable 3-Zone Workspace */
+:root {
+  --brx-fs-h2: 25.75px;
+  --brx-fs-kpi: 21.75px;
+  --brx-fs-h3: 18.75px;
+  --brx-fs-body: 14.75px;
+  --brx-fs-th: 12.75px;
+  --brx-fs-pill: 11.75px;
+  --brx-bg: #F8FAFC;
+  --brx-surface: #FFFFFF;
+  --brx-border: #E2E8F0;
+  --brx-accent: #4F46E5;
+  --brx-accent-soft: #EEF2FF;
+  --brx-text: #0F172A;
+  --brx-muted: #64748B;
+}
+
+/* Global comfortable readable typography floor across all Brovex pages */
+body {
+  font-size: var(--brx-fs-body);
+  color: var(--brx-text);
+}
+
+/* Smart 4-Card Action + Navigation Strip */
+.brx-master-nav-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 10px 0 12px 0;
+  width: 100%;
+}
+@media (max-width: 640px) {
+  .brx-master-nav-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+}
+.brx-master-nav-card {
+  background: var(--brx-surface);
+  border: 1px solid var(--brx-border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
+  text-align: left;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: border-color .15s ease, background .15s ease, transform .12s ease, box-shadow .15s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.brx-master-nav-card:hover {
+  border-color: #6366F1;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.10);
+  transform: translateY(-1px);
+}
+.brx-master-nav-card.active {
+  background: var(--brx-accent-soft);
+  border-color: var(--brx-accent);
+  box-shadow: 0 0 0 1px rgba(79, 70, 229, 0.18);
+}
+.brx-master-nav-label {
+  font-size: var(--brx-fs-pill);
+  font-weight: 700;
+  color: var(--brx-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.brx-master-nav-card.active .brx-master-nav-label { color: #4338CA; }
+.brx-master-nav-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+.brx-master-nav-val { font-size: var(--brx-fs-kpi); font-weight: 800; color: var(--brx-text); line-height: 1.2; }
+
+/* Pure 1-Click Persistent Gemini Bar (100% Full Width) */
+.brx-master-bar {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  background: var(--brx-surface);
+  border: 1px solid #CBD5E1;
+  border-radius: 999px;
+  padding: 5px 14px 5px 6px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  margin: 0 0 12px 0;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.brx-master-bar:focus-within {
+  border-color: var(--brx-accent);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+}
+.brx-master-plus {
+  width: 36px; height: 36px; min-width: 36px;
+  border-radius: 999px;
+  border: none;
+  background: var(--brx-accent);
+  color: #FFFFFF;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform .12s ease, background .15s ease;
+}
+.brx-master-plus:hover { background: #4338CA; transform: scale(1.06); }
+.brx-master-bar input {
+  flex: 1 1 0%;
+  min-width: 0;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 7px 6px !important;
+  font-size: var(--brx-fs-body) !important;
+  color: var(--brx-text) !important;
+}
+.brx-master-bar select {
+  flex: 0 0 auto;
+  border: none !important;
+  border-left: 1px solid var(--brx-border) !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 4px 8px 4px 12px !important;
+  font-size: var(--brx-fs-body) !important;
+  cursor: pointer !important;
+}
+
+/* Continuous Full-Flow No-Scroll Table Helper */
+.brx-master-table-wrap {
+  max-height: none !important;
+  height: auto !important;
+  overflow: visible !important;
+  width: 100%;
+}
+.brx-master-table-wrap table { width: 100%; border-collapse: collapse; }
+.brx-master-table-wrap thead th {
+  position: sticky; top: 0; z-index: 5;
+  background: #F1F5F9; color: #475569;
+  font-size: var(--brx-fs-th); font-weight: 700;
+  border-bottom: 1px solid #CBD5E1;
+}
+.brx-master-table-wrap td { font-size: var(--brx-fs-body); }
+.brx-master-table-wrap tbody tr { cursor: pointer; transition: background .12s ease; }
+.brx-master-table-wrap tbody tr:hover { background: var(--brx-bg); }
+
+/* Reusable Spacious In-Place Modal Overlay */
+#brxMasterModalBg {
+  position: fixed; inset: 0; z-index: 1055;
+  background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(2px);
+  display: none; align-items: center; justify-content: center; padding: 16px;
+}
+#brxMasterModalBg.open { display: flex; }
+#brxMasterModalCard {
+  background: var(--brx-surface); width: 96vw; max-width: 980px; max-height: 92vh;
+  overflow-y: auto; border-radius: 16px; padding: 22px 24px;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22); border: 1px solid var(--brx-border);
+}
+@media (max-width: 640px) {
+  #brxMasterModalBg { align-items: flex-end; padding: 0; }
+  #brxMasterModalCard { border-radius: 18px 18px 0 0; width: 100vw; max-height: 92vh; padding: 18px; }
+}
+
+/* Reusable Floating Toast */
+#brxMasterToast {
+  position: fixed; bottom: 20px; right: 20px; z-index: 1210;
+  background: var(--brx-text); color: #FFFFFF; padding: 12px 18px; border-radius: 10px;
+  font-size: var(--brx-fs-body); font-weight: 600; box-shadow: 0 10px 25px rgba(15,23,42,.25);
+  display: none; align-items: center; gap: 8px;
+}
+#brxMasterToast.show { display: flex; }
