@@ -842,4 +842,49 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
 </script>
 <!-- /BRX_NEXTLEVEL_3ZONE_V1 -->
 
+<!-- BRX_CONTINUOUS_NO_SCROLL_V1 -->
+<style>
+  /* Remove inner vertical/horizontal scroll traps inside Approval Gate */
+  #brxApprovalGateSection,
+  #brxApprovalGateSection .overflow-auto,
+  #brxApprovalGateSection .overflow-y-auto,
+  #brxApprovalGateSection .overflow-x-auto,
+  #brxApprovalGateSection .overflow-hidden,
+  #brxApprovalGateSection [class*="max-h-"] {
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    overflow-y: visible !important;
+    overflow-x: visible !important;
+  }
+
+  /* Full-width continuous table with clean wrapping (no side scroll on laptop/desktop) */
+  #brxApprovalGateSection table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    table-layout: auto !important;
+  }
+  #brxApprovalGateSection th,
+  #brxApprovalGateSection td {
+    white-space: normal !important;
+    word-break: break-word !important;
+    padding: 8px 10px !important;
+    vertical-align: middle !important;
+  }
+  #brxApprovalGateSection thead th {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 6 !important;
+  }
+
+  /* Only allow gentle horizontal fallback on very narrow mobile screens */
+  @media (max-width: 767px) {
+    #brxApprovalGateSection .overflow-x-auto {
+      overflow-x: auto !important;
+    }
+  }
+</style>
+<!-- /BRX_CONTINUOUS_NO_SCROLL_V1 -->
+
+
 {% endblock %}
