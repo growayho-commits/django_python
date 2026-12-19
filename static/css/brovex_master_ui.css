@@ -1,4 +1,7 @@
-/* Brovex Master UI System (V4) — Shared Constant Scale & Lovable 3-Zone Workspace */
+/* ============================================================================
+ * Brovex Master UI System (V4.3 — Single Constant Design DNA for ALL Pages)
+ * Loaded globally via templates/base.html
+ * ============================================================================ */
 :root {
   --brx-fs-h2: 25.75px;
   --brx-fs-kpi: 21.75px;
@@ -6,147 +9,176 @@
   --brx-fs-body: 14.75px;
   --brx-fs-th: 12.75px;
   --brx-fs-pill: 11.75px;
+
   --brx-bg: #F8FAFC;
   --brx-surface: #FFFFFF;
+  --brx-surface-alt: #F1F5F9;
   --brx-border: #E2E8F0;
+  --brx-border-strong: #CBD5E1;
   --brx-accent: #4F46E5;
+  --brx-accent-hover: #4338CA;
   --brx-accent-soft: #EEF2FF;
   --brx-text: #0F172A;
   --brx-muted: #64748B;
+  --brx-radius: 12px;
+  --brx-radius-sm: 10px;
+  --brx-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
-/* Global comfortable readable typography floor across all Brovex pages */
-body {
-  font-size: var(--brx-fs-body);
-  color: var(--brx-text);
+/* 1) Constant Page Surface & Typography */
+html, body {
+  background: var(--brx-bg) !important;
+  color: var(--brx-text) !important;
+  font-size: var(--brx-fs-body) !important;
+  line-height: 1.45 !important;
+}
+h1, h2 {
+  font-size: var(--brx-fs-h2) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--brx-text) !important;
+}
+h3 {
+  font-size: var(--brx-fs-h3) !important;
+  font-weight: 700 !important;
+  color: var(--brx-text) !important;
+}
+p, li, label, td, span, a {
+  font-size: inherit;
 }
 
-/* Smart 4-Card Action + Navigation Strip */
+/* 2) Constant Card Geometry */
+main section,
+main .rounded-xl,
+main .rounded-2xl,
+.brx-card {
+  border-radius: var(--brx-radius) !important;
+  border-color: var(--brx-border) !important;
+  box-shadow: var(--brx-shadow) !important;
+}
+
+/* 3) Constant Inputs, Selects, Textareas & Buttons */
+main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.brx-dry-search),
+main select,
+main textarea {
+  font-size: var(--brx-fs-body) !important;
+  border-radius: var(--brx-radius-sm) !important;
+  border: 1px solid var(--brx-border-strong) !important;
+  background-color: var(--brx-surface) !important;
+  color: var(--brx-text) !important;
+}
+main input:not([type="checkbox"]):not([type="radio"]):not(.brx-dry-search):focus,
+main select:focus,
+main textarea:focus {
+  border-color: var(--brx-accent) !important;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14) !important;
+  outline: none !important;
+}
+main button {
+  font-size: var(--brx-fs-body) !important;
+  border-radius: var(--brx-radius-sm);
+  font-weight: 600;
+}
+
+/* 4) Constant Gemini-Style Pill Search Bars */
+input.brx-dry-search,
+.brx-lovable-bar,
+.brx-master-bar {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--brx-border-strong) !important;
+  background: var(--brx-surface) !important;
+  color: var(--brx-text) !important;
+  font-size: var(--brx-fs-body) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+}
+input.brx-dry-search {
+  padding: 9px 38px 9px 18px !important;
+  outline: none !important;
+}
+input.brx-dry-search:focus,
+.brx-lovable-bar:focus-within,
+.brx-master-bar:focus-within {
+  border-color: var(--brx-accent) !important;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14) !important;
+}
+.brx-dry-search-wrap { position: relative; display: flex; align-items: center; width: 100%; }
+.brx-dry-search-clear {
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+  width: 22px; height: 22px; border-radius: 999px; border: none;
+  background: var(--brx-border); color: #475569; font-size: 13px; font-weight: 700;
+  cursor: pointer; display: none; align-items: center; justify-content: center;
+}
+.brx-dry-search-clear.show { display: inline-flex; }
+
+/* 5) Constant Sticky Continuous Tables Across ALL Pages */
+table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+}
+thead th {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 5 !important;
+  background: var(--brx-surface-alt) !important;
+  color: #475569 !important;
+  font-size: var(--brx-fs-th) !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.03em !important;
+  padding: 10px 12px !important;
+  border-bottom: 1px solid var(--brx-border-strong) !important;
+}
+tbody td {
+  font-size: var(--brx-fs-body) !important;
+  padding: 9px 12px !important;
+  border-bottom: 1px solid var(--brx-border) !important;
+  vertical-align: middle !important;
+}
+tbody tr { transition: background 0.12s ease !important; }
+tbody tr:hover { background: var(--brx-bg) !important; }
+
+@media (min-width: 768px) {
+  main .overflow-y-auto,
+  main .overflow-auto,
+  main [class*="max-h-"] {
+    max-height: none !important;
+    height: auto !important;
+    overflow-y: visible !important;
+  }
+}
+
+/* 6) Shared Smart 4-Card Navigation Strip */
 .brx-master-nav-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin: 10px 0 12px 0;
-  width: 100%;
+  gap: 10px; margin: 10px 0 12px 0; width: 100%;
 }
 @media (max-width: 640px) {
   .brx-master-nav-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 }
 .brx-master-nav-card {
-  background: var(--brx-surface);
-  border: 1px solid var(--brx-border);
-  border-radius: 12px;
-  padding: 10px 14px;
-  cursor: pointer;
-  text-align: left;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  transition: border-color .15s ease, background .15s ease, transform .12s ease, box-shadow .15s ease;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  background: var(--brx-surface); border: 1px solid var(--brx-border);
+  border-radius: var(--brx-radius); padding: 10px 14px; cursor: pointer;
+  text-align: left; box-shadow: var(--brx-shadow);
+  display: flex; flex-direction: column; gap: 2px;
+  transition: border-color .15s ease, background .15s ease, transform .12s ease;
 }
-.brx-master-nav-card:hover {
-  border-color: #6366F1;
-  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.10);
-  transform: translateY(-1px);
-}
+.brx-master-nav-card:hover { border-color: #6366F1; transform: translateY(-1px); }
 .brx-master-nav-card.active {
-  background: var(--brx-accent-soft);
-  border-color: var(--brx-accent);
+  background: var(--brx-accent-soft); border-color: var(--brx-accent);
   box-shadow: 0 0 0 1px rgba(79, 70, 229, 0.18);
 }
 .brx-master-nav-label {
-  font-size: var(--brx-fs-pill);
-  font-weight: 700;
-  color: var(--brx-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  font-size: var(--brx-fs-pill); font-weight: 700; color: var(--brx-muted);
+  text-transform: uppercase; letter-spacing: 0.04em; display: flex; align-items: center; gap: 6px;
 }
 .brx-master-nav-card.active .brx-master-nav-label { color: #4338CA; }
 .brx-master-nav-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
 .brx-master-nav-val { font-size: var(--brx-fs-kpi); font-weight: 800; color: var(--brx-text); line-height: 1.2; }
 
-/* Pure 1-Click Persistent Gemini Bar (100% Full Width) */
-.brx-master-bar {
-  width: 100%;
-  box-sizing: border-box;
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 10px;
-  background: var(--brx-surface);
-  border: 1px solid #CBD5E1;
-  border-radius: 999px;
-  padding: 5px 14px 5px 6px;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
-  margin: 0 0 12px 0;
-  transition: border-color .15s ease, box-shadow .15s ease;
-}
-.brx-master-bar:focus-within {
-  border-color: var(--brx-accent);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
-}
-.brx-master-plus {
-  width: 36px; height: 36px; min-width: 36px;
-  border-radius: 999px;
-  border: none;
-  background: var(--brx-accent);
-  color: #FFFFFF;
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: transform .12s ease, background .15s ease;
-}
-.brx-master-plus:hover { background: #4338CA; transform: scale(1.06); }
-.brx-master-bar input {
-  flex: 1 1 0%;
-  min-width: 0;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  background: transparent !important;
-  padding: 7px 6px !important;
-  font-size: var(--brx-fs-body) !important;
-  color: var(--brx-text) !important;
-}
-.brx-master-bar select {
-  flex: 0 0 auto;
-  border: none !important;
-  border-left: 1px solid var(--brx-border) !important;
-  outline: none !important;
-  box-shadow: none !important;
-  background: transparent !important;
-  padding: 4px 8px 4px 12px !important;
-  font-size: var(--brx-fs-body) !important;
-  cursor: pointer !important;
-}
-
-/* Continuous Full-Flow No-Scroll Table Helper */
-.brx-master-table-wrap {
-  max-height: none !important;
-  height: auto !important;
-  overflow: visible !important;
-  width: 100%;
-}
-.brx-master-table-wrap table { width: 100%; border-collapse: collapse; }
-.brx-master-table-wrap thead th {
-  position: sticky; top: 0; z-index: 5;
-  background: #F1F5F9; color: #475569;
-  font-size: var(--brx-fs-th); font-weight: 700;
-  border-bottom: 1px solid #CBD5E1;
-}
-.brx-master-table-wrap td { font-size: var(--brx-fs-body); }
-.brx-master-table-wrap tbody tr { cursor: pointer; transition: background .12s ease; }
-.brx-master-table-wrap tbody tr:hover { background: var(--brx-bg); }
-
-/* Reusable Spacious In-Place Modal Overlay */
+/* 7) Shared Spacious In-Place Modal & Toast */
 #brxMasterModalBg {
   position: fixed; inset: 0; z-index: 1055;
   background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(2px);
@@ -162,8 +194,6 @@ body {
   #brxMasterModalBg { align-items: flex-end; padding: 0; }
   #brxMasterModalCard { border-radius: 18px 18px 0 0; width: 100vw; max-height: 92vh; padding: 18px; }
 }
-
-/* Reusable Floating Toast */
 #brxMasterToast {
   position: fixed; bottom: 20px; right: 20px; z-index: 1210;
   background: var(--brx-text); color: #FFFFFF; padding: 12px 18px; border-radius: 10px;
@@ -171,49 +201,3 @@ body {
   display: none; align-items: center; gap: 8px;
 }
 #brxMasterToast.show { display: flex; }
-
-/* Global DRY Gemini-Style Search Input (Auto-applied across ALL Brovex pages) */
-input.brx-dry-search {
-  width: 100%;
-  box-sizing: border-box;
-  border-radius: 999px !important;
-  border: 1px solid #CBD5E1 !important;
-  background: #FFFFFF !important;
-  color: #0F172A !important;
-  font-size: var(--brx-fs-body, 14.75px) !important;
-  padding: 9px 38px 9px 18px !important;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
-  transition: border-color .15s ease, box-shadow .15s ease !important;
-  outline: none !important;
-}
-input.brx-dry-search:focus {
-  border-color: var(--brx-accent, #4F46E5) !important;
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14) !important;
-}
-.brx-dry-search-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
-}
-.brx-dry-search-clear {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  border: none;
-  background: #E2E8F0;
-  color: #475569;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-  display: none;
-  align-items: center;
-  justify-content: center;
-}
-.brx-dry-search-clear.show { display: inline-flex; }
-.brx-dry-search-clear:hover { background: #CBD5E1; color: #0F172A; }
