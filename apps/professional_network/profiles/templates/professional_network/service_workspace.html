@@ -888,3 +888,149 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
 
 
 {% endblock %}
+
+<!-- BRX_GEMINI_SEARCHBAR_V1 -->
+<style>
+  /* Compact Gemini-style Search + [+] Bar */
+  .brx-gemini-bar {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    background: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 999px !important;
+    padding: 5px 12px 5px 6px !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+    transition: border-color .15s ease, box-shadow .15s ease !important;
+    margin: 8px 0 12px 0 !important;
+  }
+  .brx-gemini-bar:focus-within {
+    border-color: #4F46E5 !important;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14) !important;
+  }
+  .brx-gemini-plus {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    border-radius: 999px !important;
+    border: none !important;
+    background: #4F46E5 !important;
+    color: #FFFFFF !important;
+    font-size: 20px !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    transition: transform .12s ease, background .15s ease !important;
+  }
+  .brx-gemini-plus:hover {
+    background: #4338CA !important;
+    transform: scale(1.06) !important;
+  }
+  .brx-gemini-bar input {
+    flex: 1 1 auto !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 6px 8px !important;
+    font-size: 14.75px !important;
+    min-width: 0 !important;
+  }
+  .brx-gemini-bar select {
+    border: none !important;
+    border-left: 1px solid #E2E8F0 !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 4px 8px 4px 12px !important;
+    font-size: 14.75px !important;
+    cursor: pointer !important;
+  }
+</style>
+
+<script>
+(function() {
+  function hideExtraTopButtons() {
+    var targets = [];
+    document.querySelectorAll('button, a').forEach(function(el) {
+      var txt = (el.textContent || '').trim();
+      if (/^\+?\s*(New Service|Store Timing|Browse Directory)$/i.test(txt)) {
+        el.style.display = 'none';
+        targets.push(el.parentElement);
+      }
+    });
+    // Collapse empty button row wrapper if all visible buttons inside are hidden
+    targets.forEach(function(parent) {
+      if (!parent) return;
+      var anyVisible = Array.from(parent.children).some(function(c) {
+        return c.style.display !== 'none' && (c.textContent || '').trim() !== '';
+      });
+      if (!anyVisible) parent.style.display = 'none';
+    });
+  }
+
+  function openNewServiceModal() {
+    var formPanel = document.querySelector('#newServiceForm, #brxNewServicePanel, [data-panel="new-service"]');
+    if (!formPanel) {
+      var h = Array.from(document.querySelectorAll('h2, h3, h4')).find(function(el) {
+        return /Register New Service Profile/i.test(el.textContent || '');
+      });
+      formPanel = h ? (h.closest('section, .rounded-xl, .rounded-2xl, form, div.border') || h.parentElement) : null;
+    }
+    var modalBg = document.getElementById('brxInPlaceModalBg');
+    var modalBody = document.getElementById('brxInPlaceModalBody');
+    var modalTitle = document.getElementById('brxInPlaceModalTitle');
+    if (formPanel && modalBg && modalBody) {
+      formPanel.classList.remove('hidden');
+      formPanel.style.display = 'block';
+      if (modalTitle) modalTitle.textContent = 'Register New Service Profile';
+      modalBody.innerHTML = '';
+      modalBody.appendChild(formPanel);
+      modalBg.classList.add('open');
+    }
+  }
+
+  function buildGeminiSearchBar() {
+    var gate = document.getElementById('brxApprovalGateSection');
+    if (!gate || gate.querySelector('.brx-gemini-plus')) return;
+    var searchInput = gate.querySelector('input[type="search"], input[placeholder*="Search" i]');
+    if (!searchInput) return;
+    var bar = searchInput.parentElement;
+    if (!bar) return;
+
+    bar.classList.add('brx-gemini-bar');
+    var plusBtn = document.createElement('button');
+    plusBtn.type = 'button';
+    plusBtn.className = 'brx-gemini-plus';
+    plusBtn.title = 'New Service';
+    plusBtn.setAttribute('aria-label', 'Add New Service');
+    plusBtn.textContent = '+';
+    plusBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      openNewServiceModal();
+    });
+    bar.insertBefore(plusBtn, bar.firstChild);
+
+    // Move sibling status select inside the pill bar if sitting right next to it
+    var statusSelect = gate.querySelector('select');
+    if (statusSelect && !bar.contains(statusSelect)) {
+      bar.appendChild(statusSelect);
+    }
+  }
+
+  function init() {
+    hideExtraTopButtons();
+    buildGeminiSearchBar();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+<!-- /BRX_GEMINI_SEARCHBAR_V1 -->
