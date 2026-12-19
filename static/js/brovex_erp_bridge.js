@@ -1,4 +1,4 @@
-/* Brovex ERP Billing Bar & Universal Row Menu Bridge (DRY + Reuse Existing Hooks) */
+/* Brovex ERP Bridge — Uses Full DOC_ACTION_PROFILES from brovex_actions.js */
 (function (window, document) {
   "use strict";
 
@@ -18,11 +18,18 @@
     return "sale";
   }
 
+  function mapSalesDocProfile(docType) {
+    var s = String(docType || "").toUpperCase();
+    if (s.indexOf("QUOTE") !== -1) return "quote";
+    if (s.indexOf("ORDER") !== -1 || s === "SO") return "sales_order";
+    if (s.indexOf("CREDIT") !== -1) return "credit_note";
+    if (s.indexOf("BILL") !== -1) return "bill_of_supply";
+    return "tax_invoice";
+  }
+
   function copyLink(url) {
     var full = url && url.indexOf("http") === 0 ? url : window.location.origin + (url || "");
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(full).catch(function () {});
-    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(full).catch(function () {});
     if (window.BrovexActions) window.BrovexActions.showUndoToast("Link copied");
   }
 
@@ -35,81 +42,86 @@
         amount_display: opts.amountDisplay || "",
         pdf_print_url: opts.printUrl || "",
       });
-      if (typeof window.switchDsChannel === "function") {
-        window.switchDsChannel(channel);
+      if (typeof window.switchDsChannel === "function") window.switchDsChannel(channel);
+    } else {
+      var full = opts.printUrl && opts.printUrl.indexOf("http") === 0 ? opts.printUrl : window.location.origin + (opts.printUrl || "");
+      var text = "Brovex " + (opts.docNumber || "Document") + (opts.amountDisplay ? " (" + opts.amountDisplay + ")" : "") + " - " + full;
+      if (channel === "whatsapp") window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+      else window.location.href = "mailto:?subject=" + encodeURIComponent("Brovex " + (opts.docNumber || "Document")) + "&body=" + encodeURIComponent(text);
+    }
+  }
+
+  function handleCommon(key, ctx) {
+    if (key === "view" || key === "print_doc" || key === "download_pdf") {
+      if (ctx.printUrl) window.open(ctx.printUrl, "_blank");
+    } else if (key === "copy_link") {
+      copyLink(ctx.printUrl);
+    } else if (key === "send_email") {
+      shareDoc("email", ctx);
+    } else if (key === "send_whatsapp") {
+      shareDoc("whatsapp", ctx);
+    } else if (key === "archive" || key === "void_doc") {
+      window.BrovexActions.showUndoToast((key === "void_doc" ? "Marked Void: " : "Archived: ") + (ctx.docNumber || ""), function () {
+        window.BrovexActions.showUndoToast("Restored");
+      });
+    } else if (key === "edit" || key === "duplicate") {
+      if (typeof window.showErpTab === "function") {
+        window.showErpTab(ctx.editTab || "sales", null);
+        window.BrovexActions.showUndoToast((key === "edit" ? "Edit in " : "Duplicate in ") + (ctx.editTab || "sales").toUpperCase());
+      } else if (ctx.erpUrl) {
+        window.location.href = ctx.erpUrl;
       }
+    } else {
+      if (ctx.erpUrl) window.location.href = ctx.erpUrl;
+      else window.BrovexActions.showUndoToast("Action ready: " + window.BrovexActions.resolveLabel(key, ctx.profile, ctx.purpose));
     }
   }
 
   window.openPosRowMenu = function (btn, id, billNo, partyName, total) {
     if (!window.BrovexActions) return;
-    var printUrl = "/api/v1/finances/erp/pos/" + id + "/print/";
-    window.BrovexActions.openMenu(btn, {
-      status: "paid",
-      docType: "pos",
-      keys: ["send_email", "send_whatsapp", "copy_link", "print_doc"],
-    }, function (key) {
-      if (key === "print_doc") window.open(printUrl, "_blank");
-      if (key === "copy_link") copyLink(printUrl);
-      if (key === "send_email") shareDoc("email", { docTypeLabel: "POS_RECEIPT", docNumber: billNo, partyName: partyName, amountDisplay: "₹" + total, printUrl: printUrl });
-      if (key === "send_whatsapp") shareDoc("whatsapp", { docTypeLabel: "POS_RECEIPT", docNumber: billNo, partyName: partyName, amountDisplay: "₹" + total, printUrl: printUrl });
-    });
+    var ctx = { profile: "pos", docTypeLabel: "POS_RECEIPT", docNumber: billNo, partyName: partyName, amountDisplay: "₹" + total, printUrl: "/api/v1/finances/erp/pos/" + id + "/print/", editTab: "pos" };
+    window.BrovexActions.openMenu(btn, { status: "paid", docType: "pos" }, function (key) { handleCommon(key, ctx); });
   };
 
   window.openSalesRowMenu = function (btn, id, docType, docNo, partyName, total, status, printUrl) {
     if (!window.BrovexActions) return;
-    var st = String(status || "open").toLowerCase();
-    var keys = ["send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc"];
-    if (docType === "QUOTE") keys.push("convert");
-    window.BrovexActions.openMenu(btn, {
-      status: st,
-      docType: docType === "QUOTE" ? "quote" : "sales_order",
-      keys: keys,
-    }, function (key) {
-      if (key === "print_doc" || key === "download_pdf") window.open(printUrl, "_blank");
-      if (key === "copy_link") copyLink(printUrl);
+    var profile = mapSalesDocProfile(docType);
+    var ctx = { profile: profile, docTypeLabel: docType, docNumber: docNo, partyName: partyName, amountDisplay: "₹" + total, printUrl: printUrl, editTab: "sales" };
+    window.BrovexActions.openMenu(btn, { status: status || "open", docType: profile }, function (key) {
       if (key === "convert" && typeof window.convertSalesDoc === "function") window.convertSalesDoc(id, "INVOICE");
-      if (key === "send_email") shareDoc("email", { docTypeLabel: docType, docNumber: docNo, partyName: partyName, amountDisplay: "₹" + total, printUrl: printUrl });
-      if (key === "send_whatsapp") shareDoc("whatsapp", { docTypeLabel: docType, docNumber: docNo, partyName: partyName, amountDisplay: "₹" + total, printUrl: printUrl });
+      else handleCommon(key, ctx);
     });
   };
 
   window.openDcRowMenu = function (btn, id, dcNo, dcType, partyName, totalVal, status) {
     if (!window.BrovexActions) return;
-    var printUrl = "/api/v1/finances/erp/challans/" + id + "/print/";
     var purpose = mapDcPurpose(dcType);
     var st = (status === "OPEN" || status === "PARTIAL") ? "open" : "closed";
-    var keys = ["send_email", "send_whatsapp", "copy_link", "print_doc"];
-    if (st === "open") keys.push("convert");
-    window.BrovexActions.openMenu(btn, {
-      status: st,
-      docType: "dc",
-      purpose: purpose,
-      keys: keys,
-    }, function (key) {
-      if (key === "print_doc") window.open(printUrl, "_blank");
-      if (key === "copy_link") copyLink(printUrl);
+    var ctx = { profile: "dc", purpose: purpose, docTypeLabel: "DELIVERY_CHALLAN", docNumber: dcNo, partyName: partyName, amountDisplay: "₹" + totalVal, printUrl: "/api/v1/finances/erp/challans/" + id + "/print/", editTab: "dc" };
+    window.BrovexActions.openMenu(btn, { status: st, docType: "dc", purpose: purpose }, function (key) {
       if (key === "convert") {
-        if (purpose === "returnable" || purpose === "job_work") {
-          if (typeof window.markDcReturned === "function") window.markDcReturned(id);
-        } else if (typeof window.convertDc === "function") {
-          window.convertDc(id, "convert_to_sales_order");
-        }
+        if ((purpose === "returnable" || purpose === "job_work") && typeof window.markDcReturned === "function") window.markDcReturned(id);
+        else if (typeof window.convertDc === "function") window.convertDc(id, "convert_to_sales_order");
+      } else if (key === "return_doc" && typeof window.markDcReturned === "function") {
+        window.markDcReturned(id);
+      } else {
+        handleCommon(key, ctx);
       }
-      if (key === "send_email") shareDoc("email", { docTypeLabel: "DELIVERY_CHALLAN", docNumber: dcNo, partyName: partyName, amountDisplay: "₹" + totalVal, printUrl: printUrl });
-      if (key === "send_whatsapp") shareDoc("whatsapp", { docTypeLabel: "DELIVERY_CHALLAN", docNumber: dcNo, partyName: partyName, amountDisplay: "₹" + totalVal, printUrl: printUrl });
     });
+  };
+
+  window.openGstInvoiceRowMenu = function (btn, docType, printUrl, docNo, amountText, erpUrl) {
+    if (!window.BrovexActions) return;
+    var ctx = { profile: docType, docTypeLabel: docType.toUpperCase(), docNumber: docNo, amountDisplay: amountText, printUrl: printUrl, erpUrl: erpUrl };
+    window.BrovexActions.openMenu(btn, { status: "paid", docType: docType }, function (key) { handleCommon(key, ctx); });
   };
 
   function initBillingBar() {
     var bar = document.getElementById("brxBillingBar");
     if (!bar || !window.BrovexActions) return;
-
-    var regimeKey = mapTaxRegime(bar.getAttribute("data-tax-regime"));
-    var cfg = window.BrovexActions.getBillingConfig(regimeKey);
+    var cfg = window.BrovexActions.getBillingConfig(mapTaxRegime(bar.getAttribute("data-tax-regime")));
     var typeLabel = document.getElementById("brxAssignedBillType");
     if (typeLabel) typeLabel.textContent = cfg.label;
-
     var posBtn = document.getElementById("brxModePosBtn");
     var fullBtn = document.getElementById("brxModeFullBtn");
     var defBtn = document.getElementById("brxSetDefaultBtn");
@@ -133,19 +145,10 @@
 
     if (posBtn) posBtn.addEventListener("click", function () { updateUi("pos", true); });
     if (fullBtn) fullBtn.addEventListener("click", function () { updateUi("full", true); });
-    if (defBtn) {
-      defBtn.addEventListener("click", function () {
-        window.BrovexActions.setDefaultEntryMode(currentMode, "erp");
-        updateUi(currentMode, false);
-      });
-    }
-
+    if (defBtn) defBtn.addEventListener("click", function () { window.BrovexActions.setDefaultEntryMode(currentMode, "erp"); updateUi(currentMode, false); });
     updateUi(currentMode, currentMode === "full");
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initBillingBar);
-  } else {
-    initBillingBar();
-  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initBillingBar);
+  else initBillingBar();
 })(window, document);

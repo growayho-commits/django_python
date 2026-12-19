@@ -87,7 +87,7 @@
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                 {% for doc in erp_invoices %}
                 <tr>
-                    <td class="py-3 px-3 font-mono font-bold">{{ doc.doc_number }}</td>
+                    <td class="py-3 px-3 font-mono font-bold"><a href="{% url 'finances:erp_sales_doc_print' doc.pk %}" target="_blank" class="text-indigo-700 hover:underline font-bold">{{ doc.doc_number }}</a></td>
                     <td class="py-3 px-3 font-semibold">{{ doc.get_doc_type_display }}</td>
                     <td class="py-3 px-3">{{ doc.party_name }}</td>
                     <td class="py-3 px-3">{{ doc.doc_date }}</td>
@@ -125,7 +125,7 @@
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                 {% for b in pos_bills %}
                 <tr>
-                    <td class="py-3 px-3 font-mono font-bold">{{ b.bill_number }}</td>
+                    <td class="py-3 px-3 font-mono font-bold"><a href="{% url 'finances:erp_pos_receipt_print' b.pk %}" target="_blank" class="text-indigo-700 hover:underline font-bold">{{ b.bill_number }}</a></td>
                     <td class="py-3 px-3">{{ b.bill_title }}</td>
                     <td class="py-3 px-3">{{ b.customer_name }}</td>
                     <td class="py-3 px-3">{{ b.payment_mode }}</td>
@@ -158,7 +158,7 @@
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                 {% for inv in invoices %}
                 <tr>
-                    <td class="py-3 px-3 font-mono font-bold">{{ inv.invoice_number }}</td>
+                    <td class="py-3 px-3 font-mono font-bold"><a href="{% url 'finances:gst_invoice_print' inv.pk %}" target="_blank" class="text-indigo-700 hover:underline font-bold">{{ inv.invoice_number }}</a></td>
                     <td class="py-3 px-3 font-semibold">{{ inv.get_invoice_type_display }}</td>
                     <td class="py-3 px-3 font-mono">{{ inv.order.order_number }}</td>
                     <td class="py-3 px-3">&#8377;{{ inv.taxable_amount }}</td>
@@ -176,35 +176,5 @@
     </div>
 </div>
 
-<script>
-function openGstInvMenu(btn, docType, printUrl, docNo, amountText) {
-  if (!window.BrovexActions) return;
-  var fullUrl = printUrl.indexOf("http") === 0 ? printUrl : window.location.origin + printUrl;
-  var label = (docNo || "Invoice") + (amountText ? " (" + amountText + ")" : "");
-  var msg = "Brovex " + label + " - View/PDF: " + fullUrl;
-  var erpUrl = "{% url 'finances:erp_workspace' %}";
-  var keys = ["send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc"];
-  if (docType === "tax_invoice" || docType === "sales_order") {
-    keys = keys.concat(["credit_note", "eway", "irn", "journal"]);
-  }
-  window.BrovexActions.openMenu(btn, {
-    status: "paid",
-    docType: docType,
-    keys: keys
-  }, function (key) {
-    if (key === "print_doc" || key === "download_pdf") {
-      window.open(printUrl, "_blank");
-    } else if (key === "copy_link") {
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(fullUrl).catch(function(){});
-      window.BrovexActions.showUndoToast("Link copied");
-    } else if (key === "send_email") {
-      window.location.href = "mailto:?subject=" + encodeURIComponent("Brovex " + label) + "&body=" + encodeURIComponent(msg);
-    } else if (key === "send_whatsapp") {
-      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
-    } else if (key === "credit_note" || key === "eway" || key === "irn" || key === "journal") {
-      window.location.href = erpUrl;
-    }
-  });
-}
-</script>
+<script src="/static/js/brovex_erp_bridge.js?v=20261219.3" defer></script>
 {% endblock %}

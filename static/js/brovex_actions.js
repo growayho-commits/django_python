@@ -1,37 +1,37 @@
-/* Brovex Universal Action Registry & 4-Screen UX Helpers (DRY + SoC + DDD) */
+/* Brovex Universal Action Registry & 4-Screen UX Standard (DRY + SoC + DDD) */
 (function (window, document) {
   "use strict";
 
   const GROUP_ORDER = ["record", "share", "flow", "safety"];
 
-  // Single Central Action Registry — edit here to rename, toggle, or override globally.
+  // 1. SINGLE CENTRAL ACTION REGISTRY — rename, toggle, or override globally here.
   const ACTION_REGISTRY = {
-    // Record group
-    edit: { label: "Edit", group: "record", enabled: true, statuses: ["draft", "open", "paid", "active", "inactive"] },
+    // Record Group
     view: { label: "View", group: "record", enabled: true, statuses: ["*"] },
+    edit: { label: "Edit", group: "record", enabled: true, statuses: ["*"] },
     duplicate: { label: "Duplicate", group: "record", enabled: true, statuses: ["*"] },
 
-    // Share & PDF group (reuses Brovex Unified Document Sender)
+    // Share & PDF Group (reuses Unified Document Sender when available)
     send_email: { label: "Email", group: "share", enabled: true, statuses: ["*"] },
     send_whatsapp: { label: "WhatsApp", group: "share", enabled: true, statuses: ["*"] },
     copy_link: { label: "Copy Link", group: "share", enabled: true, statuses: ["*"] },
     download_pdf: { label: "PDF", group: "share", enabled: true, statuses: ["*"] },
     print_doc: { label: "Print", group: "share", enabled: true, statuses: ["*"] },
 
-    // Status / Flow / Module-specific group
+    // Status / Flow / GST / Document-Specific Group
     post_doc: { label: "Post", group: "flow", enabled: true, statuses: ["draft"] },
-    pay: { label: "Pay", group: "flow", enabled: true, statuses: ["open", "overdue", "partial"] },
+    pay: { label: "Pay", group: "flow", enabled: true, statuses: ["open", "overdue", "partial", "paid"] },
     remind: { label: "Remind", group: "flow", enabled: true, statuses: ["open", "overdue", "partial"] },
     upi_qr: { label: "UPI QR", group: "flow", enabled: true, statuses: ["open", "overdue", "partial"] },
     convert: {
       label: "Convert",
       group: "flow",
       enabled: true,
-      statuses: ["draft", "open", "approved", "dispatched"],
+      statuses: ["draft", "open", "approved", "dispatched", "paid"],
       overrides: {
         "pos": "Full Bill",
         "enquiry": "Make Order",
-        "quote": "Make Order",
+        "quote": "Make Invoice",
         "proforma": "Make Invoice",
         "sales_order": "Make Invoice",
         "dc:sale": "Make Invoice",
@@ -43,29 +43,49 @@
         "po": "Make Bill",
       },
     },
-    credit_note: { label: "Credit Note", group: "flow", enabled: true, statuses: ["open", "paid", "partial"] },
-    debit_note: { label: "Debit Note", group: "flow", enabled: true, statuses: ["open", "paid", "partial"] },
-    eway: { label: "e-Way", group: "flow", enabled: true, statuses: ["open", "paid", "dispatched"] },
-    irn: { label: "IRN", group: "flow", enabled: true, statuses: ["open", "paid"] },
-    recurring: { label: "Recurring", group: "flow", enabled: true, statuses: ["open", "paid"] },
-    journal: { label: "Journal", group: "flow", enabled: true, statuses: ["open", "paid", "partial", "void"] },
+    recurring: { label: "Recurring", group: "flow", enabled: true, statuses: ["*"] },
+    credit_note: { label: "Credit Note", group: "flow", enabled: true, statuses: ["*"] },
+    debit_note: { label: "Debit Note", group: "flow", enabled: true, statuses: ["*"] },
+    eway: { label: "e-Way", group: "flow", enabled: true, statuses: ["*"] },
+    irn: { label: "IRN", group: "flow", enabled: true, statuses: ["*"] },
+    journal: { label: "Journal", group: "flow", enabled: true, statuses: ["*"] },
+    return_doc: { label: "Return", group: "flow", enabled: true, statuses: ["*"] },
+    sync_offline: { label: "Sync", group: "flow", enabled: true, statuses: ["*"] },
     approve: { label: "Approve", group: "flow", enabled: true, statuses: ["draft", "pending"] },
     reject: { label: "Reject", group: "flow", enabled: true, statuses: ["pending"] },
     reopen: { label: "Reopen", group: "flow", enabled: true, statuses: ["closed", "cancelled"] },
-    print_label: { label: "Label", group: "flow", enabled: true, statuses: ["active", "inactive", "draft"] },
-    switch_mode: { label: "POS / Online", group: "flow", enabled: true, statuses: ["active", "inactive", "draft"] },
-    quick_stock: { label: "Stock", group: "flow", enabled: true, statuses: ["active", "inactive", "draft"] },
+    print_label: { label: "Label", group: "flow", enabled: true, statuses: ["*"] },
+    switch_mode: { label: "POS / Online", group: "flow", enabled: true, statuses: ["*"] },
+    quick_stock: { label: "Stock", group: "flow", enabled: true, statuses: ["*"] },
 
-    // Safety & Audit group (Soft Archive ONLY — never hard delete)
+    // Safety & Audit Group (Soft Archive ONLY — never hard delete)
     history: { label: "History", group: "safety", enabled: true, statuses: ["*"] },
     attach_file: { label: "Attach", group: "safety", enabled: true, statuses: ["*"] },
     toggle_active: { label: "Enable / Disable", group: "safety", enabled: true, statuses: ["active", "inactive"] },
     void_doc: { label: "Void", group: "safety", enabled: true, statuses: ["open", "paid", "partial"], danger: true },
-    archive: { label: "Archive", group: "safety", enabled: true, statuses: ["draft", "active", "inactive", "open", "closed"], danger: true },
+    archive: { label: "Archive", group: "safety", enabled: true, statuses: ["*"], danger: true },
     restore: { label: "Restore", group: "safety", enabled: true, statuses: ["archived", "inactive"] },
   };
 
-  // Auto-Assigned GST Billing Type Map
+  // 2. COMPLETE DOCUMENT ACTION PROFILES (ALL DISCUSSED MODULES)
+  const DOC_ACTION_PROFILES = {
+    catalogue: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "print_label", "switch_mode", "quick_stock", "history", "toggle_active", "archive", "restore"],
+    enquiry: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "convert", "remind", "history", "attach_file", "archive"],
+    quote: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "convert", "remind", "history", "attach_file", "void_doc", "archive"],
+    proforma: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "convert", "pay", "remind", "history", "attach_file", "void_doc", "archive"],
+    sales_order: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "convert", "pay", "remind", "history", "attach_file", "void_doc", "archive"],
+    dc: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "convert", "eway", "return_doc", "history", "attach_file", "void_doc", "archive"],
+    pos: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "convert", "return_doc", "sync_offline", "history", "void_doc", "archive"],
+    tax_invoice: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "pay", "remind", "upi_qr", "recurring", "credit_note", "debit_note", "eway", "irn", "journal", "history", "attach_file", "void_doc", "archive"],
+    bill_of_supply: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "pay", "remind", "upi_qr", "recurring", "return_doc", "eway", "journal", "history", "attach_file", "void_doc", "archive"],
+    cash_memo: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "pay", "upi_qr", "return_doc", "history", "void_doc", "archive"],
+    credit_note: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "journal", "history", "attach_file", "void_doc", "archive"],
+    debit_note: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "journal", "history", "attach_file", "void_doc", "archive"],
+    purchase: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "pay", "debit_note", "journal", "history", "attach_file", "void_doc", "archive"],
+    party: ["view", "edit", "send_email", "send_whatsapp", "copy_link", "download_pdf", "history", "toggle_active", "archive"],
+  };
+
+  // 3. AUTO-ASSIGNED GST BILLING TYPE MAP
   const BILLING_TYPE_MAP = {
     regular: { docType: "tax_invoice", label: "Tax Invoice", allowed: ["tax_invoice", "bill_of_supply"] },
     composition: { docType: "bill_of_supply", label: "Bill of Supply", allowed: ["bill_of_supply"] },
@@ -82,8 +102,12 @@
     return def.label;
   }
 
+  function getProfileKeys(docType) {
+    return DOC_ACTION_PROFILES[docType] || DOC_ACTION_PROFILES.tax_invoice;
+  }
+
   function getBillingConfig(gstStatus) {
-    const key = (gstStatus || "unregistered").toLowerCase();
+    const key = String(gstStatus || "unregistered").toLowerCase();
     return BILLING_TYPE_MAP[key] || BILLING_TYPE_MAP.unregistered;
   }
 
@@ -104,12 +128,11 @@
     return val;
   }
 
-  // Filter actions allowed for given status & optional allowList
   function getAvailableActions(options) {
     const status = String((options && options.status) || "open").toLowerCase();
-    const docType = (options && options.docType) || "";
+    const docType = (options && options.docType) || "tax_invoice";
     const purpose = (options && options.purpose) || "";
-    const allowKeys = (options && options.keys) || Object.keys(ACTION_REGISTRY);
+    const allowKeys = (options && options.keys) || getProfileKeys(docType);
     return allowKeys
       .map(function (key) {
         const def = ACTION_REGISTRY[key];
@@ -125,7 +148,6 @@
       .filter(Boolean);
   }
 
-  // Smart Next-Step button for inline row action
   function getNextStep(status, docType, purpose) {
     const s = String(status || "").toLowerCase();
     if (s === "draft") return { key: "post_doc", label: resolveLabel("post_doc", docType, purpose) };
@@ -134,7 +156,7 @@
     return { key: "edit", label: resolveLabel("edit", docType, purpose) };
   }
 
-  // Shared Menu DOM
+  // Shared Menu DOM (Desktop Dropdown / Mobile Bottom Sheet)
   let menuBackdrop = null;
   let menuEl = null;
 
@@ -190,13 +212,12 @@
       const rect = triggerBtn.getBoundingClientRect();
       const menuW = 220;
       const left = Math.max(8, Math.min(rect.right - menuW, window.innerWidth - menuW - 8));
-      const top = Math.min(rect.bottom + 6, window.innerHeight - Math.min(menuEl.offsetHeight || 260, 420) - 8);
+      const top = Math.min(rect.bottom + 6, window.innerHeight - Math.min(menuEl.offsetHeight || 320, 460) - 8);
       menuEl.style.left = left + "px";
       menuEl.style.top = Math.max(8, top) + "px";
     }
   }
 
-  // Slide-Over Drawer Helpers
   function openDrawer(drawerId) {
     const el = document.getElementById(drawerId);
     const bd = document.getElementById(drawerId + "Backdrop");
@@ -211,7 +232,6 @@
     if (el) el.classList.remove("open");
   }
 
-  // 5-Second Undo Toast
   let toastEl = null;
   let toastTimer = null;
 
@@ -254,6 +274,8 @@
 
   window.BrovexActions = {
     registry: ACTION_REGISTRY,
+    profiles: DOC_ACTION_PROFILES,
+    getProfileKeys: getProfileKeys,
     resolveLabel: resolveLabel,
     getBillingConfig: getBillingConfig,
     getDefaultEntryMode: getDefaultEntryMode,
