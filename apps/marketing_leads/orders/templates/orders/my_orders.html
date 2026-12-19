@@ -33,7 +33,7 @@
                     <td class="py-3 px-3 text-xs text-slate-500">{{ ord.created_at|date:"d M Y, H:i" }}</td>
                     <td class="py-3 px-3 font-bold text-emerald-600">&#8377;{{ ord.total_amount }}</td>
                     <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-indigo-50 text-indigo-700">{{ ord.get_status_display }}</span></td>
-                    <td class="py-3 px-3"><a href="{% url 'marketing_leads:orders:order_detail' ord.pk %}" class="text-xs font-bold text-amber-600 hover:underline">View Receipt</a></td>
+                    <td class="py-3 px-3"><div class="flex items-center gap-2"><a href="{% url 'marketing_leads:orders:order_detail' ord.pk %}" class="text-xs font-bold text-amber-600 hover:underline">View Receipt</a><button type="button" class="brx-kebab-btn" title="More actions" aria-label="More actions" onclick="openOrderMenu(this, 'purchase', 'purchase', '{{ ord.order_number|escapejs }}', '{{ ord.status|escapejs }}', '{% url 'marketing_leads:orders:order_detail' ord.pk %}')">&#8942;</button></div></td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -63,7 +63,7 @@
                     <td class="py-3 px-3 text-xs">{{ ord.user.email }}</td>
                     <td class="py-3 px-3 font-bold text-emerald-600">&#8377;{{ ord.total_amount }}</td>
                     <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-amber-50 text-amber-700">{{ ord.get_status_display }}</span></td>
-                    <td class="py-3 px-3"><a href="{% url 'marketing_leads:orders:order_detail' ord.pk %}" class="text-xs font-bold text-indigo-600 hover:underline">Manage Order</a></td>
+                    <td class="py-3 px-3"><div class="flex items-center gap-2"><a href="{% url 'marketing_leads:orders:order_detail' ord.pk %}" class="text-xs font-bold text-indigo-600 hover:underline">Manage Order</a><button type="button" class="brx-kebab-btn" title="More actions" aria-label="More actions" onclick="openOrderMenu(this, 'sales_order', 'sales', '{{ ord.order_number|escapejs }}', '{{ ord.status|escapejs }}', '{% url 'marketing_leads:orders:order_detail' ord.pk %}')">&#8942;</button></div></td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -97,7 +97,7 @@
                     <td class="py-3 px-3 text-xs text-slate-500">{{ so.doc_date|date:"d M Y" }}</td>
                     <td class="py-3 px-3 font-bold text-emerald-600">&#8377;{{ so.grand_total }}</td>
                     <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-emerald-50 text-emerald-700">{{ so.status }}</span></td>
-                    <td class="py-3 px-3 flex flex-wrap gap-2"><a href="/api/v1/finances/erp/sales-docs/{{ so.id }}/print/" target="_blank" class="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-xs font-bold rounded-lg">Print</a><a href="{% url 'logistics:logistics_dashboard' %}" class="px-2.5 py-1 bg-indigo-50 text-indigo-700 text-xs font-bold rounded-lg">Dispatch / DC</a></td>
+                    <td class="py-3 px-3 flex flex-wrap gap-2"><a href="/api/v1/finances/erp/sales-docs/{{ so.id }}/print/" target="_blank" class="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-xs font-bold rounded-lg">Print</a><a href="{% url 'logistics:logistics_dashboard' %}" class="px-2.5 py-1 bg-indigo-50 text-indigo-700 text-xs font-bold rounded-lg">Dispatch / DC</a><button type="button" class="brx-kebab-btn" title="More actions" aria-label="More actions" onclick="openOrderMenu(this, 'sales_order', 'sales', 'SO-{{ so.id }}', '{{ so.status|escapejs }}', '/api/v1/finances/erp/sales-docs/{{ so.id }}/print/', '&#8377;{{ so.grand_total|escapejs }}')">&#8942;</button></td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -107,4 +107,51 @@
         {% endif %}
     </div>
 </div>
+<script>
+function openOrderMenu(btn, docType, perspective, docNo, status, detailUrl, amount) {
+  if (!window.BrovexActions) return;
+  window.BrovexActions.openMenu(btn, {
+    status: String(status || "open").toLowerCase(),
+    docType: docType,
+    perspective: perspective
+  }, function (key) {
+    if (key === "view") {
+      if (window.BrovexActions.openDetailDrawer) {
+        var fields = [
+          { label: "Document", value: docNo },
+          { label: "View", value: perspective === "sales" ? "Sales View" : "Purchase View" },
+          { label: "Status", value: String(status || "").toUpperCase() }
+        ];
+        if (amount) fields.push({ label: "Total", value: amount });
+        window.BrovexActions.openDetailDrawer({
+          title: docNo,
+          badge: String(status || "").toUpperCase(),
+          subtitle: perspective === "sales" ? "Sales View" : "Purchase View",
+          fields: fields,
+          actions: [
+            { label: "Open Full Page", primary: true, onClick: function () { window.location.href = detailUrl; } },
+            { label: "Logistics / Track", onClick: function () { window.location.href = "/api/v1/logistics/portal/"; } }
+          ]
+        });
+      } else {
+        window.location.href = detailUrl;
+      }
+    } else if (key === "print_doc" || key === "download_pdf") {
+      window.open(detailUrl, "_blank");
+    } else if (key === "track_delivery") {
+      window.location.href = "/api/v1/logistics/portal/";
+    } else if (key === "copy_link") {
+      var full = detailUrl.indexOf("http") === 0 ? detailUrl : window.location.origin + detailUrl;
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(full).catch(function () {});
+      window.BrovexActions.showUndoToast("Link copied");
+    } else if (key === "accept_pack" || key === "edit") {
+      window.location.href = detailUrl;
+    } else if (key === "raise_dispute") {
+      window.location.href = "/api/v1/customer_supports/portal/";
+    } else {
+      window.BrovexActions.showUndoToast(docNo + " — " + window.BrovexActions.resolveLabel(key, docType, "", perspective));
+    }
+  });
+}
+</script>
 {% endblock %}
