@@ -561,9 +561,58 @@ document.addEventListener("DOMContentLoaded", function () {
 
       moreBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        const wasOpen = menu.classList.contains("is-open");
         closeAllMenus();
-        if (!wasOpen) menu.classList.add("is-open");
+        if (window.BrovexActions) {
+          const itemTitle = (tr.querySelector("td:nth-child(2)")?.textContent || "Product").trim().split("\n")[0].trim();
+          const portalMenu = document.querySelector(".brx-action-menu");
+          const portalBd = document.querySelector(".brx-menu-backdrop");
+          window.BrovexActions.openMenu(moreBtn, {
+            status: "active",
+            docType: "catalogue",
+            keys: ["send_email", "send_whatsapp", "copy_link"]
+          }, (key) => {
+            const url = window.location.href;
+            const msg = "Brovex Catalogue Item: " + itemTitle + " - " + url;
+            if (key === "copy_link") {
+              if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).catch(() => {});
+              window.BrovexActions.showUndoToast("Link copied");
+            } else if (key === "send_email") {
+              window.location.href = "mailto:?subject=" + encodeURIComponent("Brovex: " + itemTitle) + "&body=" + encodeURIComponent(msg);
+            } else if (key === "send_whatsapp") {
+              window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+            }
+          });
+          // Prepend all existing row actions above Share items (100% Rule #1 safe)
+          const pMenu = document.querySelector(".brx-action-menu");
+          if (pMenu) {
+            const sep = document.createElement("div");
+            sep.className = "brx-menu-group-sep";
+            const frag = document.createDocumentFragment();
+            let hasOrig = false;
+            allActions.forEach((orig) => {
+              const lbl = (orig.textContent || "").trim();
+              if (!lbl || orig === quickEditEl) return;
+              hasOrig = true;
+              const mi = document.createElement("button");
+              mi.type = "button";
+              mi.className = "brx-menu-item";
+              mi.textContent = lbl;
+              mi.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                window.BrovexActions.closeMenu();
+                orig.click();
+              });
+              frag.appendChild(mi);
+            });
+            if (hasOrig) {
+              frag.appendChild(sep);
+              pMenu.insertBefore(frag, pMenu.firstChild);
+            }
+          }
+        } else {
+          const wasOpen = menu.classList.contains("is-open");
+          if (!wasOpen) menu.classList.add("is-open");
+        }
       });
 
       ui.appendChild(moreBtn);
