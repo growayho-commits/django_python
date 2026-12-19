@@ -51,6 +51,31 @@
     }
   }
 
+  function getCsrfToken() {
+    var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+
+  function updateDocStatus(modelType, docId, action, restoreStatus, cb) {
+    fetch("/api/v1/finances/erp/docs/status/", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": getCsrfToken(),
+      },
+      credentials: "same-origin",
+      body: JSON.stringify({
+        doc_type: modelType,
+        doc_id: docId,
+        action: action,
+        restore_status: restoreStatus || "",
+      }),
+    })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+      .then(function (res) { if (cb) cb(res.ok && res.data.ok, res.data); })
+      .catch(function () { if (cb) cb(false, { error: "Network error" }); });
+  }
+
   function handleCommon(key, ctx) {
     if (key === "view" || key === "print_doc" || key === "download_pdf") {
       if (ctx.printUrl) window.open(ctx.printUrl, "_blank");
@@ -61,9 +86,23 @@
     } else if (key === "send_whatsapp") {
       shareDoc("whatsapp", ctx);
     } else if (key === "archive" || key === "void_doc") {
-      window.BrovexActions.showUndoToast((key === "void_doc" ? "Marked Void: " : "Archived: ") + (ctx.docNumber || ""), function () {
-        window.BrovexActions.showUndoToast("Restored");
-      });
+      var act = key === "void_doc" ? "void" : "archive";
+      if (ctx.modelType && ctx.docId) {
+        updateDocStatus(ctx.modelType, ctx.docId, act, "", function (ok, data) {
+          if (!ok) {
+            window.BrovexActions.showUndoToast((data && data.error) || "Update failed");
+            return;
+          }
+          var label = (act === "void" ? "Marked Void: " : "Archived: ") + (ctx.docNumber || "");
+          window.BrovexActions.showUndoToast(label, function () {
+            updateDocStatus(ctx.modelType, ctx.docId, "restore", data.previous_status, function (rok) {
+              window.BrovexActions.showUndoToast(rok ? "Restored" : "Restore failed");
+            });
+          });
+        });
+      } else {
+        window.BrovexActions.showUndoToast("Open Billing to update " + (ctx.docNumber || "record"));
+      }
     } else if (key === "edit" || key === "duplicate") {
       if (typeof window.showErpTab === "function") {
         window.showErpTab(ctx.editTab || "sales", null);
@@ -79,14 +118,14 @@
 
   window.openPosRowMenu = function (btn, id, billNo, partyName, total) {
     if (!window.BrovexActions) return;
-    var ctx = { profile: "pos", docTypeLabel: "POS_RECEIPT", docNumber: billNo, partyName: partyName, amountDisplay: "₹" + total, printUrl: "/api/v1/finances/erp/pos/" + id + "/print/", editTab: "pos" };
+    var ctx = { modelType: "pos", docId: id, profile: "pos", docTypeLabel: "POS_RECEIPT", docNumber: billNo, partyName: partyName, amountDisplay: "₹" + total, printUrl: "/api/v1/finances/erp/pos/" + id + "/print/", editTab: "pos" };
     window.BrovexActions.openMenu(btn, { status: "paid", docType: "pos" }, function (key) { handleCommon(key, ctx); });
   };
 
   window.openSalesRowMenu = function (btn, id, docType, docNo, partyName, total, status, printUrl) {
     if (!window.BrovexActions) return;
     var profile = mapSalesDocProfile(docType);
-    var ctx = { profile: profile, docTypeLabel: docType, docNumber: docNo, partyName: partyName, amountDisplay: "₹" + total, printUrl: printUrl, editTab: "sales" };
+    var ctx = { modelType: "sales", docId: id, profile: profile, docTypeLabel: docType, docNumber: docNo, partyName: partyName, amountDisplay: "₹" + total, printUrl: printUrl, editTab: "sales" };
     window.BrovexActions.openMenu(btn, { status: status || "open", docType: profile }, function (key) {
       if (key === "convert" && typeof window.convertSalesDoc === "function") window.convertSalesDoc(id, "INVOICE");
       else handleCommon(key, ctx);
@@ -97,7 +136,7 @@
     if (!window.BrovexActions) return;
     var purpose = mapDcPurpose(dcType);
     var st = (status === "OPEN" || status === "PARTIAL") ? "open" : "closed";
-    var ctx = { profile: "dc", purpose: purpose, docTypeLabel: "DELIVERY_CHALLAN", docNumber: dcNo, partyName: partyName, amountDisplay: "₹" + totalVal, printUrl: "/api/v1/finances/erp/challans/" + id + "/print/", editTab: "dc" };
+    var ctx = { modelType: "dc", docId: id, profile: "dc", purpose: purpose, docTypeLabel: "DELIVERY_CHALLAN", docNumber: dcNo, partyName: partyName, amountDisplay: "₹" + totalVal, printUrl: "/api/v1/finances/erp/challans/" + id + "/print/", editTab: "dc" };
     window.BrovexActions.openMenu(btn, { status: st, docType: "dc", purpose: purpose }, function (key) {
       if (key === "convert") {
         if ((purpose === "returnable" || purpose === "job_work") && typeof window.markDcReturned === "function") window.markDcReturned(id);

@@ -39,6 +39,7 @@ from apps.finances.views.finance_portal_views import (
 app_name = 'finances'
 
 from apps.finances.views import document_sender_views
+from apps.finances.views.erp_doc_status_views import erp_doc_status_api
 
 urlpatterns = [
     path('bank_accounts/', include('apps.finances.bank_accounts.urls')),
@@ -56,6 +57,7 @@ urlpatterns = [
     path("portal/erp/", erp_workspace_view, name="erp_workspace"),
     path("erp/docs/send/", document_sender_views.erp_send_document_api, name="erp_send_document_api"),
     path("erp/docs/share-logs/", document_sender_views.erp_document_share_logs_api, name="erp_document_share_logs_api"),
+    path("erp/docs/status/", erp_doc_status_api, name="erp_doc_status_api"),
     path("d/<str:token>/", document_sender_views.public_document_share_view, name="public_document_share"),
 
     path("erp/profile/", erp_profile_api, name="erp_profile_api"),
