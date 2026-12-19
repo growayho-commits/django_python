@@ -257,7 +257,28 @@ function openLogisticsDcMenu(btn, printUrl, dcNo, dcType, valueText, status) {
   var fullUrl = printUrl.indexOf("http") === 0 ? printUrl : window.location.origin + printUrl;
   var msg = "Brovex DC " + dcNo + " (" + valueText + ") - PDF/View: " + fullUrl;
   window.BrovexActions.openMenu(btn, { status: st, docType: "dc", purpose: purpose }, function (key) {
-    if (key === "view" || key === "print_doc" || key === "download_pdf") window.open(printUrl, "_blank");
+    if (key === "print_doc" || key === "download_pdf") window.open(printUrl, "_blank");
+    else if (key === "view" && window.BrovexActions.openDetailDrawer) {
+      window.BrovexActions.openDetailDrawer({
+        title: dcNo,
+        badge: String(status || "").toUpperCase(),
+        subtitle: "Delivery Challan (" + purpose.replace("_", " ").toUpperCase() + ")",
+        fields: [
+          { label: "DC Number", value: dcNo },
+          { label: "Type", value: dcType || purpose },
+          { label: "Value", value: valueText || "-" },
+          { label: "Status", value: String(status || "").toUpperCase() }
+        ],
+        actions: [
+          { label: "Print / PDF", primary: true, onClick: function () { window.open(printUrl, "_blank"); } },
+          { label: "Email", onClick: function () { window.location.href = "mailto:?subject=" + encodeURIComponent("Brovex DC " + dcNo) + "&body=" + encodeURIComponent(msg); } },
+          { label: "WhatsApp", onClick: function () { window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank"); } },
+          { label: "Copy Link", onClick: function () { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(fullUrl).catch(function(){}); window.BrovexActions.showUndoToast("Link copied"); } }
+        ]
+      });
+    } else if (key === "view") {
+      window.open(printUrl, "_blank");
+    }
     else if (key === "copy_link") {
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(fullUrl).catch(function(){});
       window.BrovexActions.showUndoToast("Link copied");
@@ -266,7 +287,30 @@ function openLogisticsDcMenu(btn, printUrl, dcNo, dcType, valueText, status) {
     } else if (key === "send_whatsapp") {
       window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
     } else if (key === "archive" || key === "void_doc") {
-      window.BrovexActions.showUndoToast((key === "void_doc" ? "Marked Void: " : "Archived: ") + dcNo, function(){ window.BrovexActions.showUndoToast("Restored"); });
+      var mId = String(printUrl || "").match(/challans\/(\d+)\//);
+      var act = key === "void_doc" ? "void" : "archive";
+      var csrfM = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+      var csrf = csrfM ? decodeURIComponent(csrfM[1]) : "";
+      if (mId) {
+        fetch("/api/v1/finances/erp/docs/status/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
+          credentials: "same-origin",
+          body: JSON.stringify({ doc_type: "dc", doc_id: mId[1], action: act })
+        }).then(function(r){ return r.json(); }).then(function(d){
+          if (!d || !d.ok) { window.BrovexActions.showUndoToast((d && d.error) || "Update failed"); return; }
+          window.BrovexActions.showUndoToast((act === "void" ? "Marked Void: " : "Archived: ") + dcNo, function(){
+            fetch("/api/v1/finances/erp/docs/status/", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
+              credentials: "same-origin",
+              body: JSON.stringify({ doc_type: "dc", doc_id: mId[1], action: "restore", restore_status: d.previous_status })
+            }).then(function(){ window.BrovexActions.showUndoToast("Restored"); });
+          });
+        }).catch(function(){ window.BrovexActions.showUndoToast("Network error"); });
+      } else {
+        window.BrovexActions.showUndoToast("DC ID unavailable");
+      }
     } else {
       window.BrovexActions.showUndoToast("Action ready: " + window.BrovexActions.resolveLabel(key, "dc", purpose));
     }
@@ -275,8 +319,24 @@ function openLogisticsDcMenu(btn, printUrl, dcNo, dcType, valueText, status) {
 function openShipmentShareMenu(btn, trackingNo, orderId, statusText) {
   if (!window.BrovexActions) return;
   var msg = "Brovex Shipment Update | Tracking: " + trackingNo + " | Order: " + orderId + " | Status: " + statusText;
-  window.BrovexActions.openMenu(btn, { status: "open", docType: "dc", keys: ["send_email", "send_whatsapp", "copy_link"] }, function (key) {
-    if (key === "copy_link") {
+  window.BrovexActions.openMenu(btn, { status: "open", docType: "dc", keys: ["view", "send_email", "send_whatsapp", "copy_link"] }, function (key) {
+    if (key === "view" && window.BrovexActions.openDetailDrawer) {
+      window.BrovexActions.openDetailDrawer({
+        title: trackingNo || "Shipment",
+        badge: String(statusText || "").toUpperCase(),
+        subtitle: "Order: " + orderId,
+        fields: [
+          { label: "Tracking No", value: trackingNo || "-" },
+          { label: "Order ID", value: orderId || "-" },
+          { label: "Status", value: statusText || "-" }
+        ],
+        actions: [
+          { label: "Copy Tracking", primary: true, onClick: function () { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(trackingNo).catch(function(){}); window.BrovexActions.showUndoToast("Tracking copied: " + trackingNo); } },
+          { label: "Email", onClick: function () { window.location.href = "mailto:?subject=" + encodeURIComponent("Brovex Shipment " + trackingNo) + "&body=" + encodeURIComponent(msg); } },
+          { label: "WhatsApp", onClick: function () { window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank"); } }
+        ]
+      });
+    } else if (key === "copy_link") {
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(trackingNo).catch(function(){});
       window.BrovexActions.showUndoToast("Tracking copied: " + trackingNo);
     } else if (key === "send_email") {
