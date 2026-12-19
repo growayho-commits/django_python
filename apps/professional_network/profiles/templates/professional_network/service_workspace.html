@@ -548,4 +548,268 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
   .brx-kebab-btn { width: 38px !important; height: 38px !important; font-size: 22px !important; }
   .brx-fluid input, .brx-fluid select, .brx-fluid textarea, .brx-fluid button { font-size: 16px !important; }
 </style>
+
+<!-- BRX_NEXTLEVEL_3ZONE_V1 -->
+<style>
+  /* Next-Level 3-Zone Visual Polish (Soft Depth + Balanced 15-26px) */
+  body, .brx-fluid { background: #F8FAFC !important; font-size: 15px !important; }
+  .brx-fluid h2 { font-size: 26px !important; letter-spacing: -0.02em; }
+  .brx-fluid h3 { font-size: 19px !important; }
+
+  /* Slim Clickable KPI Micro-Strip */
+  #brxKpiStrip {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    margin: 12px 0 14px 0;
+  }
+  .brx-kpi-pill {
+    flex: 1 1 140px; min-width: 125px;
+    background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px;
+    padding: 10px 14px; cursor: pointer; text-align: left;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: border-color .15s ease, transform .12s ease, box-shadow .15s ease;
+  }
+  .brx-kpi-pill:hover { border-color: #4F46E5; box-shadow: 0 4px 10px rgba(79, 70, 229, 0.08); transform: translateY(-1px); }
+  .brx-kpi-pill.active { border-color: #4F46E5; background: #EEF2FF; }
+  .brx-kpi-label { font-size: 12px; font-weight: 600; color: #64748B; text-transform: uppercase; letter-spacing: .04em; display: flex; align-items: center; gap: 6px; }
+  .brx-kpi-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+  .brx-kpi-val { font-size: 22px; font-weight: 700; color: #0F172A; margin-top: 2px; line-height: 1.2; }
+
+  /* Sticky Table Header */
+  #brxApprovalGateSection thead th {
+    position: sticky; top: 0; z-index: 5;
+    background: #F1F5F9 !important; color: #475569 !important;
+    font-size: 13px !important; font-weight: 700 !important;
+    border-bottom: 1px solid #CBD5E1 !important;
+  }
+  #brxApprovalGateSection tbody tr { cursor: pointer; transition: background .12s ease; }
+  #brxApprovalGateSection tbody tr:hover { background: #F8FAFC !important; }
+  #brxApprovalGateSection td { font-size: 15px !important; }
+
+  /* Rule 2: Default 100% Full-Width Table; Zone 3 opens ONLY on row click */
+  .brx-z3-grid-auto {
+    grid-template-columns: minmax(0, 1fr) !important;
+    transition: grid-template-columns .2s ease;
+  }
+  .brx-z3-grid-auto.brx-z3-open {
+    grid-template-columns: minmax(0, 1fr) 360px !important;
+  }
+  .brx-z3-hidden { display: none !important; }
+
+  /* Rule 1: In-Place Modal Overlay for + New Service / + Store Timing */
+  #brxInPlaceModalBg {
+    position: fixed; inset: 0; z-index: 1050;
+    background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(2px);
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  #brxInPlaceModalBg.open { display: flex; }
+  #brxInPlaceModalCard {
+    background: #FFFFFF; width: 100%; max-width: 720px; max-height: 88vh; overflow-y: auto;
+    border-radius: 16px; box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
+    border: 1px solid #E2E8F0; padding: 20px;
+  }
+  @media (max-width: 640px) {
+    #brxInPlaceModalBg { align-items: flex-end; padding: 0; }
+    #brxInPlaceModalCard { border-radius: 18px 18px 0 0; max-height: 92vh; }
+    .brx-z3-grid-auto.brx-z3-open { grid-template-columns: minmax(0, 1fr) !important; }
+  }
+
+  /* Floating Toast */
+  #brxUxToast {
+    position: fixed; bottom: 20px; right: 20px; z-index: 1200;
+    background: #0F172A; color: #FFFFFF; padding: 12px 18px; border-radius: 10px;
+    font-size: 14px; font-weight: 600; box-shadow: 0 10px 25px rgba(15,23,42,.25);
+    display: none; align-items: center; gap: 8px;
+  }
+  #brxUxToast.show { display: flex; }
+</style>
+
+<div id="brxInPlaceModalBg" role="dialog" aria-modal="true">
+  <div id="brxInPlaceModalCard">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid #E2E8F0;padding-bottom:10px;">
+      <strong id="brxInPlaceModalTitle" style="font-size:18px;color:#0F172A;">New Service</strong>
+      <button type="button" id="brxInPlaceModalClose" style="border:1px solid #CBD5E1;background:#F8FAFC;border-radius:8px;padding:4px 10px;font-size:14px;cursor:pointer;">× Close</button>
+    </div>
+    <div id="brxInPlaceModalBody"></div>
+  </div>
+</div>
+
+<div id="brxUxToast"></div>
+
+<script>
+(function() {
+  function showToast(msg) {
+    var el = document.getElementById('brxUxToast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(window.__brxToastTimer);
+    window.__brxToastTimer = setTimeout(function() { el.classList.remove('show'); }, 3400);
+  }
+
+  // 1) Build Slim Clickable KPI Strip directly from live table rows
+  function buildKpiStrip() {
+    var gate = document.getElementById('brxApprovalGateSection');
+    var tabs = document.getElementById('brxSwTabs');
+    if (!gate || !tabs || document.getElementById('brxKpiStrip')) return;
+
+    var rows = gate.querySelectorAll('tbody tr');
+    var total = rows.length, pending = 0, approved = 0, verified = 0;
+    rows.forEach(function(r) {
+      var txt = (r.textContent || '').toUpperCase();
+      if (txt.indexOf('PENDING') !== -1) pending++;
+      if (txt.indexOf('APPROVED') !== -1) approved++;
+      if (txt.indexOf('VERIFIED') !== -1) verified++;
+    });
+
+    var strip = document.createElement('div');
+    strip.id = 'brxKpiStrip';
+    strip.innerHTML = [
+      ['all', 'Total Services', total, '#4F46E5'],
+      ['PENDING', 'Pending', pending, '#F59E0B'],
+      ['APPROVED', 'Approved', approved, '#10B981'],
+      ['VERIFIED', 'Verified', verified, '#0EA5E9']
+    ].map(function(item) {
+      return '<button type="button" class="brx-kpi-pill' + (item[0] === 'all' ? ' active' : '') + '" data-kpi-filter="' + item[0] + '">' +
+        '<span class="brx-kpi-label"><span class="brx-kpi-dot" style="background:' + item[3] + '"></span>' + item[1] + '</span>' +
+        '<div class="brx-kpi-val">' + item[2] + '</div></button>';
+    }).join('');
+    tabs.parentNode.insertBefore(strip, tabs);
+
+    strip.addEventListener('click', function(e) {
+      var btn = e.target.closest('.brx-kpi-pill');
+      if (!btn) return;
+      strip.querySelectorAll('.brx-kpi-pill').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      var f = btn.getAttribute('data-kpi-filter');
+      rows.forEach(function(r) {
+        var txt = (r.textContent || '').toUpperCase();
+        r.style.display = (f === 'all' || txt.indexOf(f) !== -1) ? '' : 'none';
+      });
+    });
+  }
+
+  // 2) Rule 2: Default 100% Full-Width Table + On-Click Open & Auto-Close Zone 3 Panel
+  function wireZone3AutoClose() {
+    var gate = document.getElementById('brxApprovalGateSection');
+    if (!gate) return;
+    var grid = gate.querySelector('[class*="grid-cols-"]') || gate.querySelector('.lg\:grid');
+    if (!grid) return;
+    var children = Array.from(grid.children).filter(function(el) { return el.tagName === 'DIV' || el.tagName === 'ASIDE'; });
+    if (children.length < 2) return;
+    var detailPanel = children[children.length - 1];
+
+    grid.classList.add('brx-z3-grid-auto');
+    function closeZ3() {
+      grid.classList.remove('brx-z3-open');
+      detailPanel.classList.add('brx-z3-hidden');
+    }
+    function openZ3() {
+      detailPanel.classList.remove('brx-z3-hidden');
+      grid.classList.add('brx-z3-open');
+    }
+    // Start closed (100% table width)
+    closeZ3();
+
+    // Open only on row / View click
+    gate.addEventListener('click', function(e) {
+      if (e.target.closest('button[aria-label*="menu"], .brx-kebab, [data-brx-menu]')) return;
+      if (e.target.closest('tbody tr') || e.target.closest('[data-row-click]')) {
+        openZ3();
+      }
+    });
+
+    // Auto-close after Approve / Reject / Reconsideration / Verify / Archive / Close
+    detailPanel.addEventListener('click', function(e) {
+      var btn = e.target.closest('button, a');
+      if (!btn) return;
+      var label = (btn.textContent || '').trim().toLowerCase();
+      if (/close|×|approve|reject|reconsider|verify|archive|void/.test(label)) {
+        setTimeout(function() {
+          closeZ3();
+          if (/approve|reject|reconsider|verify|archive/.test(label)) {
+            showToast('Updated successfully — panel closed to full view');
+          }
+        }, 220);
+      }
+    });
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeZ3();
+        closeModal();
+      }
+    });
+  }
+
+  // 3) Rule 1: In-Place Modal Overlay for Create/Timing forms (preserves existing form & CSRF)
+  var modalBg = document.getElementById('brxInPlaceModalBg');
+  var modalBody = document.getElementById('brxInPlaceModalBody');
+  var modalTitle = document.getElementById('brxInPlaceModalTitle');
+  var activePlaceholder = null, activeNode = null;
+
+  function closeModal() {
+    if (!modalBg.classList.contains('open')) return;
+    modalBg.classList.remove('open');
+    if (activeNode && activePlaceholder && activePlaceholder.parentNode) {
+      activePlaceholder.parentNode.insertBefore(activeNode, activePlaceholder);
+      activePlaceholder.remove();
+    }
+    activeNode = null; activePlaceholder = null;
+  }
+
+  function openNodeInModal(node, title) {
+    if (!node) return;
+    closeModal();
+    activePlaceholder = document.createComment('brx-modal-slot');
+    node.parentNode.insertBefore(activePlaceholder, node);
+    activeNode = node;
+    node.classList.remove('hidden');
+    node.style.display = 'block';
+    modalTitle.textContent = title || 'Add Record';
+    modalBody.innerHTML = '';
+    modalBody.appendChild(node);
+    modalBg.classList.add('open');
+
+    var form = node.querySelector('form') || (node.tagName === 'FORM' ? node : null);
+    if (form && !form.dataset.brxModalBound) {
+      form.dataset.brxModalBound = '1';
+      form.addEventListener('submit', function() {
+        setTimeout(function() {
+          closeModal();
+          showToast('Saved! Added to Pending Approval list.');
+        }, 120);
+      });
+    }
+  }
+
+  document.getElementById('brxInPlaceModalClose').addEventListener('click', closeModal);
+  modalBg.addEventListener('click', function(e) { if (e.target === modalBg) closeModal(); });
+
+  document.addEventListener('click', function(e) {
+    var trigger = e.target.closest('button, a');
+    if (!trigger) return;
+    var txt = (trigger.textContent || '').trim();
+    if (/^\+\s*New Service/i.test(txt)) {
+      var formPanel = document.querySelector('#newServiceForm, #brxNewServicePanel, [data-panel="new-service"]');
+      if (!formPanel) {
+        var h = Array.from(document.querySelectorAll('h2, h3, h4')).find(function(el) {
+          return /Register New Service Profile/i.test(el.textContent || '');
+        });
+        formPanel = h ? (h.closest('section, .rounded-xl, .rounded-2xl, form, div.border') || h.parentElement) : null;
+      }
+      if (formPanel) {
+        e.preventDefault(); e.stopPropagation();
+        openNodeInModal(formPanel, 'Register New Service Profile');
+      }
+    }
+  }, true);
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() { buildKpiStrip(); wireZone3AutoClose(); });
+  } else {
+    buildKpiStrip(); wireZone3AutoClose();
+  }
+})();
+</script>
+
 {% endblock %}
