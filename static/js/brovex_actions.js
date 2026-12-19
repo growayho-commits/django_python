@@ -57,6 +57,12 @@
     print_label: { label: "Label", group: "flow", enabled: true, statuses: ["*"] },
     switch_mode: { label: "POS / Online", group: "flow", enabled: true, statuses: ["*"] },
     quick_stock: { label: "Stock", group: "flow", enabled: true, statuses: ["*"] },
+    lock_period: { label: "Lock Period", group: "safety", enabled: true, statuses: ["open", "active"] },
+    complete_job: { label: "Complete", group: "flow", enabled: true, statuses: ["open", "pending", "in_progress"] },
+    forward_dropship: { label: "Forward", group: "flow", enabled: true, statuses: ["open", "paid", "pending"] },
+    issue_material: { label: "Issue Raw", group: "flow", enabled: true, statuses: ["draft", "open", "active"] },
+    refund: { label: "Refund", group: "flow", enabled: true, statuses: ["open", "approved", "paid"] },
+    restock: { label: "Restock", group: "flow", enabled: true, statuses: ["open", "approved", "received"] },
 
     // Safety & Audit Group (Soft Archive ONLY — never hard delete)
     history: { label: "History", group: "safety", enabled: true, statuses: ["*"] },
@@ -83,6 +89,18 @@
     debit_note: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "journal", "history", "attach_file", "void_doc", "archive"],
     purchase: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "download_pdf", "print_doc", "pay", "debit_note", "journal", "history", "attach_file", "void_doc", "archive"],
     party: ["view", "edit", "send_email", "send_whatsapp", "copy_link", "download_pdf", "history", "toggle_active", "archive"],
+    job_card: ["view", "edit", "duplicate", "send_email", "send_whatsapp", "copy_link", "print_doc", "complete_job", "convert", "history", "attach_file", "archive"],
+    dropship: ["view", "edit", "send_email", "send_whatsapp", "copy_link", "print_doc", "forward_dropship", "history", "archive"],
+    bom: ["view", "edit", "duplicate", "print_doc", "issue_material", "complete_job", "history", "toggle_active", "archive"],
+    return_refund: ["view", "edit", "send_email", "send_whatsapp", "copy_link", "print_doc", "approve", "reject", "restock", "refund", "credit_note", "journal", "history", "attach_file"],
+    project: ["view", "edit", "duplicate", "send_email", "copy_link", "complete_job", "history", "attach_file", "archive"],
+    timesheet: ["view", "edit", "approve", "reject", "convert", "history", "archive"],
+    budget: ["view", "edit", "duplicate", "download_pdf", "history", "archive"],
+    price_list: ["view", "edit", "duplicate", "download_pdf", "history", "toggle_active", "archive"],
+    vault: ["view", "download_pdf", "copy_link", "attach_file", "history", "archive"],
+    account_lock: ["view", "lock_period", "reopen", "history"],
+    internal_mail: ["view", "send_email", "copy_link", "archive"],
+    approval: ["view", "approve", "reject", "history"],
   };
 
   // 3. AUTO-ASSIGNED GST BILLING TYPE MAP
