@@ -375,7 +375,7 @@ function openShipmentShareMenu(btn, trackingNo, orderId, statusText) {
   var anchor     = secTrack || secDC || secShip;
   if (!anchor || !anchor.parentNode || document.getElementById('brxLogNavStrip')) return;
 
-  var dcCount   = secDC ? secDC.querySelectorAll('tbody tr').length : 0;
+  var dcCount   = (secDC && secDC.querySelector('h3') && (secDC.querySelector('h3').textContent.match(/\((\d+)\)/) || [])[1]) || (secDC ? secDC.querySelectorAll('tbody tr').length : 0);
   var shipCount = secShip ? secShip.querySelectorAll('tbody tr').length : 0;
 
   var nav = document.createElement('div');
