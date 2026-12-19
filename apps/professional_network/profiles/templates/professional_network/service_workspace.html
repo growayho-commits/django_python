@@ -9,7 +9,11 @@
             <h2 class="text-2xl font-extrabold">Service Provider Workspace</h2>
             <p class="text-sm text-slate-500 dark:text-slate-400">Open to all roles after Superuser / Executive approval.</p>
         </div>
-        <a href="{% url 'professional_network:service_directory' %}" class="px-4 py-2 bg-amber-500 text-white font-bold text-xs rounded-xl">Browse Service Directory</a>
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="brxToggleSwPanel('brxRegServicePanel')" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl cursor-pointer">+ New Service</button>
+            <button type="button" onclick="brxToggleSwPanel('brxStoreTimePanel')" class="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-800 dark:text-slate-100 font-bold text-xs rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">+ Store Timing</button>
+            <a href="{% url 'professional_network:service_directory' %}" class="px-3.5 py-2 bg-amber-500 text-white font-bold text-xs rounded-xl">Browse Directory</a>
+        </div>
     </div>
 
     {% if messages %}
@@ -20,8 +24,11 @@
     </div>
     {% endif %}
 
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-        <h3 class="text-lg font-bold mb-4">Register New Service Profile</h3>
+    <div id="brxRegServicePanel" class="hidden bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-indigo-200 dark:border-indigo-900">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold">Register New Service Profile</h3>
+            <button type="button" onclick="brxToggleSwPanel('brxRegServicePanel')" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 cursor-pointer">&times; Close</button>
+        </div>
         <form method="POST" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
             {% csrf_token %}
             <input type="hidden" name="action" value="create_service">
@@ -97,7 +104,7 @@
     {% endif %}
     {% endif %}
 
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+    <div id="brxStoreTimePanel" class="hidden bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
                 <h3 class="text-lg font-bold">Store / Business Timing, Leave &amp; Holiday List</h3>
@@ -241,37 +248,142 @@
     </div>
 
     {% if can_approve %}
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
-        <h3 class="text-lg font-bold">Approval Gate &amp; Verified Badges ({{ all_services|length }})</h3>
-        {% for p in all_services %}
-        <div class="p-3 rounded-xl border border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+    <div id="brxApprovalGateSection" class="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <p class="font-bold">{{ p.skill_title }} <span class="text-slate-400">by {{ p.user.email }}</span></p>
-                <p>Status: <strong>{{ p.approval_status|upper }}</strong> &middot; Verified: <strong>{{ p.is_verified }}</strong></p>
+                <h3 class="text-lg font-extrabold">Approval Gate &amp; Verified Badges ({{ all_services|length }})</h3>
+                <p class="text-xs text-slate-500">Click any row for details, or tap &#8942; to Approve, Reject, Toggle Badge or Brand Auth.</p>
             </div>
-            <div class="flex gap-2">
-                <form method="POST" class="inline-flex gap-1 m-0">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="moderate_provider">
-                    <input type="hidden" name="profile_id" value="{{ p.pk }}">
-                    <input type="hidden" name="verify_badge" value="1">
-                    <button type="submit" name="approval_status" value="approved" class="px-3 py-1 bg-emerald-600 text-white font-bold rounded-lg cursor-pointer">Approve &amp; Verify</button>
-                    <button type="submit" name="approval_status" value="rejected" class="px-3 py-1 bg-rose-600 text-white font-bold rounded-lg cursor-pointer">Reject</button>
-                </form>
-                <form method="POST" class="m-0">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="toggle_verified">
-                    <input type="hidden" name="profile_id" value="{{ p.pk }}">
-                    <button type="submit" class="px-3 py-1 bg-indigo-600 text-white font-bold rounded-lg cursor-pointer">Toggle Badge</button>
-                </form>
-                <form method="POST" class="m-0">{% csrf_token %}<input type="hidden" name="action" value="toggle_brand_authorized"><input type="hidden" name="profile_id" value="{{ p.pk }}"><button type="submit" class="px-3 py-1 bg-amber-500 text-slate-950 font-bold rounded-lg cursor-pointer">Brand Auth ({% if p.is_brand_authorized %}ON{% else %}OFF{% endif %})</button></form>
+            <div class="flex flex-wrap items-center gap-2">
+                <input type="search" id="brxAgSearch" oninput="brxFilterApprovalRows()" placeholder="Search service or email..." class="px-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 w-48 sm:w-56">
+                <select id="brxAgStatus" onchange="brxFilterApprovalRows()" class="px-2.5 py-1.5 text-xs font-bold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                    <option value="">All Status</option>
+                    <option value="approved">Approved</option>
+                    <option value="pending">Pending</option>
+                    <option value="rejected">Rejected</option>
+                </select>
             </div>
         </div>
-        {% endfor %}
+        <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-500 uppercase tracking-wide text-[11px]">
+                    <tr>
+                        <th class="py-2.5 px-3">Service</th>
+                        <th class="py-2.5 px-3 hidden sm:table-cell">Provider</th>
+                        <th class="py-2.5 px-3">Status</th>
+                        <th class="py-2.5 px-3 hidden md:table-cell">Verified</th>
+                        <th class="py-2.5 px-3 hidden md:table-cell">Brand Auth</th>
+                        <th class="py-2.5 px-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="brxAgBody" class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for p in all_services %}
+                    <tr class="brx-ag-row hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer"
+                        data-search="{{ p.skill_title|lower }} {{ p.user.email|lower }}"
+                        data-status="{{ p.approval_status|lower }}"
+                        onclick="if(!event.target.closest('button,form')){ brxOpenApprovalDrawer({{ p.pk }}, '{{ p.skill_title|escapejs }}', '{{ p.user.email|escapejs }}', '{{ p.approval_status|upper|escapejs }}', {{ p.is_verified|yesno:'true,false' }}, {{ p.is_brand_authorized|yesno:'true,false' }}); }">
+                        <td class="py-2.5 px-3 font-bold text-slate-900 dark:text-slate-100">
+                            <div>{{ p.skill_title }}</div>
+                            <div class="sm:hidden text-[11px] font-normal text-slate-400">{{ p.user.email }}</div>
+                        </td>
+                        <td class="py-2.5 px-3 text-slate-500 hidden sm:table-cell">{{ p.user.email }}</td>
+                        <td class="py-2.5 px-3">
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase {% if p.approval_status == 'approved' %}bg-emerald-100 text-emerald-800{% elif p.approval_status == 'rejected' %}bg-rose-100 text-rose-800{% else %}bg-amber-100 text-amber-800{% endif %}">{{ p.approval_status|upper }}</span>
+                        </td>
+                        <td class="py-2.5 px-3 hidden md:table-cell">
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {% if p.is_verified %}bg-indigo-100 text-indigo-800{% else %}bg-slate-100 text-slate-500{% endif %}">{% if p.is_verified %}Verified{% else %}No{% endif %}</span>
+                        </td>
+                        <td class="py-2.5 px-3 hidden md:table-cell">
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {% if p.is_brand_authorized %}bg-amber-100 text-amber-800{% else %}bg-slate-100 text-slate-500{% endif %}">{% if p.is_brand_authorized %}ON{% else %}OFF{% endif %}</span>
+                        </td>
+                        <td class="py-2.5 px-3 text-right">
+                            <div class="inline-flex items-center gap-1.5" onclick="event.stopPropagation()">
+                                <button type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] font-bold hover:bg-slate-100 cursor-pointer"
+                                        onclick="brxOpenApprovalDrawer({{ p.pk }}, '{{ p.skill_title|escapejs }}', '{{ p.user.email|escapejs }}', '{{ p.approval_status|upper|escapejs }}', {{ p.is_verified|yesno:'true,false' }}, {{ p.is_brand_authorized|yesno:'true,false' }})">View</button>
+                                <button type="button" class="brx-kebab-btn" title="More actions" aria-label="More actions"
+                                        onclick="brxOpenApprovalMenu(this, {{ p.pk }}, '{{ p.skill_title|escapejs }}', '{{ p.user.email|escapejs }}', '{{ p.approval_status|upper|escapejs }}', {{ p.is_verified|yesno:'true,false' }}, {{ p.is_brand_authorized|yesno:'true,false' }})">&#8942;</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <form id="brxApprovalActionForm" method="POST" class="hidden">
+            {% csrf_token %}
+            <input type="hidden" name="action" id="brxAgAct">
+            <input type="hidden" name="profile_id" id="brxAgPid">
+            <input type="hidden" name="verify_badge" id="brxAgVerify" value="1">
+            <input type="hidden" name="approval_status" id="brxAgApprStatus">
+        </form>
     </div>
     {% endif %}
 </div>
 <script>
+function brxToggleSwPanel(id) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.classList.toggle("hidden");
+  if (!el.classList.contains("hidden")) el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function brxFilterApprovalRows() {
+  var q = (document.getElementById("brxAgSearch")?.value || "").trim().toLowerCase();
+  var st = (document.getElementById("brxAgStatus")?.value || "").trim().toLowerCase();
+  document.querySelectorAll(".brx-ag-row").forEach(function (tr) {
+    var ms = !q || (tr.getAttribute("data-search") || "").indexOf(q) !== -1;
+    var mst = !st || (tr.getAttribute("data-status") || "") === st;
+    tr.style.display = (ms && mst) ? "" : "none";
+  });
+}
+function brxSubmitApproval(action, profileId, statusVal) {
+  var f = document.getElementById("brxApprovalActionForm");
+  if (!f) return;
+  document.getElementById("brxAgAct").value = action;
+  document.getElementById("brxAgPid").value = String(profileId);
+  document.getElementById("brxAgApprStatus").value = statusVal || "";
+  f.submit();
+}
+function brxOpenApprovalDrawer(pid, title, email, status, isVerified, isBrandAuth) {
+  if (!window.BrovexActions || !window.BrovexActions.openDetailDrawer) return;
+  window.BrovexActions.openDetailDrawer({
+    title: title,
+    badge: status,
+    subtitle: "Provider: " + email,
+    fields: [
+      { label: "Service Title", value: title },
+      { label: "Provider Email", value: email },
+      { label: "Approval Status", value: status },
+      { label: "Verified Badge", value: isVerified ? "Verified" : "Not Verified" },
+      { label: "Brand Authorized", value: isBrandAuth ? "ON" : "OFF" }
+    ],
+    actions: [
+      { label: "Approve & Verify", primary: true, onClick: function () { brxSubmitApproval("moderate_provider", pid, "approved"); } },
+      { label: "Reject", onClick: function () { brxSubmitApproval("moderate_provider", pid, "rejected"); } },
+      { label: isVerified ? "Remove Badge" : "Add Badge", onClick: function () { brxSubmitApproval("toggle_verified", pid, ""); } },
+      { label: isBrandAuth ? "Brand Auth OFF" : "Brand Auth ON", onClick: function () { brxSubmitApproval("toggle_brand_authorized", pid, ""); } }
+    ]
+  });
+}
+function brxOpenApprovalMenu(btn, pid, title, email, status, isVerified, isBrandAuth) {
+  if (!window.BrovexActions) return;
+  window.BrovexActions.openMenu(btn, {
+    status: "open",
+    docType: "party",
+    keys: ["view", "approve", "cancel_doc", "toggle_active", "send_email"]
+  }, function (key) {
+    if (key === "view") {
+      brxOpenApprovalDrawer(pid, title, email, status, isVerified, isBrandAuth);
+    } else if (key === "approve") {
+      brxSubmitApproval("moderate_provider", pid, "approved");
+    } else if (key === "cancel_doc") {
+      brxSubmitApproval("moderate_provider", pid, "rejected");
+    } else if (key === "toggle_active") {
+      brxSubmitApproval("toggle_verified", pid, "");
+    } else if (key === "send_email") {
+      window.location.href = "mailto:" + encodeURIComponent(email) + "?subject=" + encodeURIComponent("Brovex Service: " + title);
+    }
+  });
+}
 function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStatus) {
   if (!window.BrovexActions) return;
   var st = (bookingStatus === "completed") ? "completed" : ((bookingStatus === "cancelled") ? "cancelled" : "open");
