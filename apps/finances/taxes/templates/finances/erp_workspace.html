@@ -44,6 +44,28 @@
         <button id="brxModePosBtn" type="button" class="brx-pill-btn active">POS Quick</button>
         <button id="brxModeFullBtn" type="button" class="brx-pill-btn">Full Bill (A4)</button>
       </div>
+  <div id="brxHealthCards" class="grid grid-cols-2 lg:grid-cols-4 gap-3 my-3">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 shadow-sm">
+      <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Total Sales</div>
+      <div class="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">&#8377;{{ health.total_sales|floatformat:2 }}</div>
+      <div class="text-[11px] text-slate-400 mt-0.5">{{ health.sales_count }} bills</div>
+    </div>
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 shadow-sm">
+      <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Total Costs</div>
+      <div class="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">&#8377;{{ health.total_costs|floatformat:2 }}</div>
+      <div class="text-[11px] text-slate-400 mt-0.5">{{ health.cost_count }} purchases</div>
+    </div>
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 shadow-sm">
+      <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Break-Even</div>
+      <div class="text-lg font-extrabold {% if health.is_profitable %}text-emerald-600{% else %}text-amber-600{% endif %} mt-0.5">{{ health.breakeven_pct }}%</div>
+      <div class="text-[11px] text-slate-400 mt-0.5">{% if health.is_profitable %}Above break-even{% else %}Need &#8377;{{ health.breakeven_gap|floatformat:0 }} more{% endif %}</div>
+    </div>
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 shadow-sm">
+      <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Net Profit</div>
+      <div class="text-lg font-extrabold {% if health.is_profitable %}text-emerald-600{% else %}text-rose-600{% endif %} mt-0.5">&#8377;{{ health.net_profit|floatformat:2 }}</div>
+      <div class="text-[11px] text-slate-400 mt-0.5">Live from active bills</div>
+    </div>
+  </div>
       <span style="font-size:0.78rem;color:#475569;font-weight:600;">Auto: <strong id="brxAssignedBillType" style="color:#0f766e;">{% if "NON" in profile.tax_regime|upper or "UNREG" in profile.tax_regime|upper %}Cash Memo{% elif "COMP" in profile.tax_regime|upper %}Bill of Supply{% else %}Tax Invoice{% endif %}</strong></span>
     </div>
     <button id="brxSetDefaultBtn" type="button" class="brx-default-btn">☆ Set Default</button>

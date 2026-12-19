@@ -1,3 +1,4 @@
+from apps.finances.services.business_health_service import build_business_health_cards
 import csv
 import io
 import json
@@ -45,6 +46,7 @@ def erp_workspace_view(request):
         "profile": profile,
         "gst_rule": rule,
         "gst_summary": gst_summary,
+        "health": build_business_health_cards(request.user),
     })
 
 
