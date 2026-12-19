@@ -10,9 +10,9 @@
             <p class="text-sm text-slate-500 dark:text-slate-400">Open to all roles after Superuser / Executive approval.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="brxToggleSwPanel('brxRegServicePanel')" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl cursor-pointer">+ New Service</button>
-            <button type="button" onclick="brxToggleSwPanel('brxStoreTimePanel')" class="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-800 dark:text-slate-100 font-bold text-xs rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">+ Store Timing</button>
-            <a href="{% url 'professional_network:service_directory' %}" class="px-3.5 py-2 bg-amber-500 text-white font-bold text-xs rounded-xl">Browse Directory</a>
+            <button type="button" onclick="brxToggleSwPanel('brxRegServicePanel')" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl cursor-pointer">+ New Service</button>
+            <button type="button" onclick="brxToggleSwPanel('brxStoreTimePanel')" class="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-800 dark:text-slate-100 font-bold text-sm rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">+ Store Timing</button>
+            <a href="{% url 'professional_network:service_directory' %}" class="px-4 py-2.5 bg-amber-500 text-white font-bold text-sm rounded-xl">Browse Directory</a>
         </div>
     </div>
 
@@ -111,7 +111,7 @@
                 <p class="text-xs text-slate-500">For Merchants &amp; Sellers (Requires Superuser Approval)</p>
             </div>
             {% if business_schedule %}
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase {% if business_schedule.approval_status == 'approved' %}bg-emerald-100 text-emerald-700{% elif business_schedule.approval_status == 'rejected' %}bg-rose-100 text-rose-700{% else %}bg-amber-100 text-amber-800{% endif %}">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase {% if business_schedule.approval_status == 'approved' %}bg-emerald-100 text-emerald-700{% elif business_schedule.approval_status == 'rejected' %}bg-rose-100 text-rose-700{% else %}bg-amber-100 text-amber-800{% endif %}">
                 {{ business_schedule.get_approval_status_display }}
             </span>
             {% endif %}
@@ -128,15 +128,15 @@
             <input type="text" name="break_hours" value="{{ business_schedule.break_hours|default:'' }}" placeholder="Break Hours (e.g. 1:00 PM - 2:00 PM)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
             <input type="text" name="weekly_off_days" value="{{ business_schedule.weekly_off_days|default:'Sunday' }}" placeholder="Weekly Off (e.g. Sunday)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
             <div>
-                <label class="block text-[11px] text-slate-500 mb-1">Leave From Date</label>
+                <label class="block text-xs text-slate-500 mb-1">Leave From Date</label>
                 <input type="date" name="leave_from" value="{{ business_schedule.leave_from|date:'Y-m-d' }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
             </div>
             <div>
-                <label class="block text-[11px] text-slate-500 mb-1">Leave To Date</label>
+                <label class="block text-xs text-slate-500 mb-1">Leave To Date</label>
                 <input type="date" name="leave_to" value="{{ business_schedule.leave_to|date:'Y-m-d' }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
             </div>
             <div>
-                <label class="block text-[11px] text-slate-500 mb-1">Same-Day Dispatch Cutoff</label>
+                <label class="block text-xs text-slate-500 mb-1">Same-Day Dispatch Cutoff</label>
                 <input type="text" name="dispatch_cutoff_time" value="{{ business_schedule.dispatch_cutoff_time|default:'' }}" placeholder="e.g. 4:00 PM Same-Day" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
             </div>
             <input type="text" name="leave_reason" value="{{ business_schedule.leave_reason|default:'' }}" placeholder="Leave Reason (Optional)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
@@ -149,14 +149,14 @@
     </div>
 
 <div id="brxSwTabs" class="bg-white dark:bg-slate-900 p-2 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-    <div class="inline-flex flex-wrap gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs font-bold">
+    <div class="inline-flex flex-wrap gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-sm font-bold">
         {% if can_approve %}
         <button type="button" data-sw-tab="brxApprovalGateSection" onclick="brxSwitchSwTab('brxApprovalGateSection', this)" class="brx-sw-tab px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm cursor-pointer">Approval Gate ({{ all_services|length }})</button>
         {% endif %}
         <button type="button" data-sw-tab="brxMyServicesPanel" onclick="brxSwitchSwTab('brxMyServicesPanel', this)" class="brx-sw-tab px-3 py-1.5 rounded-lg {% if not can_approve %}bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm{% else %}text-slate-600 dark:text-slate-300{% endif %} cursor-pointer">My Services ({{ my_services|length }})</button>
         <button type="button" data-sw-tab="brxEnquiriesPanel" onclick="brxSwitchSwTab('brxEnquiriesPanel', this)" class="brx-sw-tab px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 cursor-pointer">Enquiries ({{ received_enquiries|length }})</button>
     </div>
-    <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">{% if can_approve %}Role: Superuser Gate{% else %}Service Provider View{% endif %}</span>
+    <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">{% if can_approve %}Role: Superuser Gate{% else %}Service Provider View{% endif %}</span>
 </div>
 <div id="brxMyServicesPanel" class="{% if can_approve %}hidden {% endif %}bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
         <h3 class="text-lg font-bold">My Services &amp; Availability ({{ my_services|length }})</h3>
@@ -176,7 +176,7 @@
                     <label class="inline-flex items-center gap-1 font-bold"><input type="checkbox" name="is_emergency_24x7" {% if s.availability.is_emergency_24x7 %}checked{% endif %}> 24x7</label>
                     <input type="text" name="working_hours" value="{{ s.availability.working_hours|default:'9:00 AM - 6:00 PM' }}" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
                     {% if s.availability %}
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {% if s.availability.approval_status == 'approved' %}bg-emerald-100 text-emerald-700{% elif s.availability.approval_status == 'rejected' %}bg-rose-100 text-rose-700{% else %}bg-amber-100 text-amber-800{% endif %}">Schedule: {{ s.availability.get_approval_status_display }}</span>
+                    <span class="px-2 py-0.5 rounded-full text-xs font-bold uppercase {% if s.availability.approval_status == 'approved' %}bg-emerald-100 text-emerald-700{% elif s.availability.approval_status == 'rejected' %}bg-rose-100 text-rose-700{% else %}bg-amber-100 text-amber-800{% endif %}">Schedule: {{ s.availability.get_approval_status_display }}</span>
                     {% endif %}
                     <button type="submit" class="px-3 py-1 bg-indigo-600 text-white font-bold rounded-lg cursor-pointer">Save &amp; Submit</button>
                 </div>
@@ -262,11 +262,11 @@
         <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-800/40">
             <div>
                 <h3 class="text-base font-extrabold">Approval Gate &amp; Verified Badges ({{ all_services|length }})</h3>
-                <p class="text-[11px] text-slate-500">Tap any row for Zone 3 details, or &#8942; for quick actions.</p>
+                <p class="text-xs text-slate-500">Tap any row for Zone 3 details, or &#8942; for quick actions.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-                <input type="search" id="brxAgSearch" oninput="brxFilterApprovalRows()" placeholder="Search service or email..." class="px-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 w-44 sm:w-56">
-                <select id="brxAgStatus" onchange="brxFilterApprovalRows()" class="px-2.5 py-1.5 text-xs font-bold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                <input type="search" id="brxAgSearch" oninput="brxFilterApprovalRows()" placeholder="Search service or email..." class="px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 w-44 sm:w-56">
+                <select id="brxAgStatus" onchange="brxFilterApprovalRows()" class="px-3 py-2 text-sm font-bold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
                     <option value="">All Status</option>
                     <option value="approved">Approved</option>
                     <option value="pending">Pending</option>
@@ -278,8 +278,8 @@
             <div class="p-3 sm:p-5 lg:border-r border-slate-200 dark:border-slate-800 max-h-[68vh] overflow-y-auto">
                 <!-- Desktop & Tablet Table -->
                 <div class="hidden md:block overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-xs">
-                        <thead class="text-slate-500 uppercase tracking-wide text-[11px] border-b border-slate-200 dark:border-slate-800">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="text-slate-500 uppercase tracking-wide text-xs border-b border-slate-200 dark:border-slate-800">
                             <tr>
                                 <th class="py-2.5 px-2">Service</th>
                                 <th class="py-2.5 px-2">Provider</th>
@@ -296,11 +296,11 @@
                                 onclick="if(!event.target.closest('button,form')){ brxSelectAgRow(this, {{ p.pk }}, '{{ p.skill_title|escapejs }}', '{{ p.user.email|escapejs }}', '{{ p.approval_status|upper|escapejs }}', {{ p.is_verified|yesno:'true,false' }}, {{ p.is_brand_authorized|yesno:'true,false' }}); }">
                                 <td class="py-3 px-2 font-bold text-slate-900 dark:text-slate-100">{{ p.skill_title }}</td>
                                 <td class="py-3 px-2 text-slate-500">{{ p.user.email }}</td>
-                                <td class="py-3 px-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase {% if p.approval_status == 'approved' %}bg-emerald-100 text-emerald-800{% elif p.approval_status == 'rejected' %}bg-rose-100 text-rose-800{% else %}bg-amber-100 text-amber-800{% endif %}">{{ p.approval_status|upper }}</span></td>
-                                <td class="py-3 px-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold {% if p.is_verified %}bg-indigo-100 text-indigo-800{% else %}bg-slate-100 text-slate-500{% endif %}">{% if p.is_verified %}Verified{% else %}No{% endif %}</span></td>
+                                <td class="py-3 px-2"><span class="px-2 py-0.5 rounded-full text-xs font-bold uppercase {% if p.approval_status == 'approved' %}bg-emerald-100 text-emerald-800{% elif p.approval_status == 'rejected' %}bg-rose-100 text-rose-800{% else %}bg-amber-100 text-amber-800{% endif %}">{{ p.approval_status|upper }}</span></td>
+                                <td class="py-3 px-2"><span class="px-2 py-0.5 rounded-full text-xs font-bold {% if p.is_verified %}bg-indigo-100 text-indigo-800{% else %}bg-slate-100 text-slate-500{% endif %}">{% if p.is_verified %}Verified{% else %}No{% endif %}</span></td>
                                 <td class="py-3 px-2 text-right whitespace-nowrap">
                                     <div class="inline-flex items-center gap-1.5" onclick="event.stopPropagation()">
-                                        <button type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] font-bold hover:bg-slate-100 cursor-pointer"
+                                        <button type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold hover:bg-slate-100 cursor-pointer"
                                                 onclick="brxSelectAgRow(this.closest('tr'), {{ p.pk }}, '{{ p.skill_title|escapejs }}', '{{ p.user.email|escapejs }}', '{{ p.approval_status|upper|escapejs }}', {{ p.is_verified|yesno:'true,false' }}, {{ p.is_brand_authorized|yesno:'true,false' }})">View</button>
                                         <button type="button" class="brx-kebab-btn" title="More actions" aria-label="More actions"
                                                 onclick="brxOpenApprovalMenu(this, {{ p.pk }}, '{{ p.skill_title|escapejs }}', '{{ p.user.email|escapejs }}', '{{ p.approval_status|upper|escapejs }}', {{ p.is_verified|yesno:'true,false' }}, {{ p.is_brand_authorized|yesno:'true,false' }})">&#8942;</button>
@@ -320,16 +320,16 @@
                          onclick="if(!event.target.closest('button')){ brxOpenApprovalDrawer({{ p.pk }}, '{{ p.skill_title|escapejs }}', '{{ p.user.email|escapejs }}', '{{ p.approval_status|upper|escapejs }}', {{ p.is_verified|yesno:'true,false' }}, {{ p.is_brand_authorized|yesno:'true,false' }}); }">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
-                                <div class="font-bold text-sm text-slate-900 dark:text-slate-100 leading-snug">{{ p.skill_title }}</div>
-                                <div class="text-[11px] text-slate-500 truncate">{{ p.user.email }}</div>
+                                <div class="font-bold text-base text-slate-900 dark:text-slate-100 leading-snug">{{ p.skill_title }}</div>
+                                <div class="text-xs text-slate-500 truncate">{{ p.user.email }}</div>
                             </div>
                             <button type="button" class="brx-kebab-btn shrink-0" aria-label="Actions"
                                     onclick="event.stopPropagation(); brxOpenApprovalMenu(this, {{ p.pk }}, '{{ p.skill_title|escapejs }}', '{{ p.user.email|escapejs }}', '{{ p.approval_status|upper|escapejs }}', {{ p.is_verified|yesno:'true,false' }}, {{ p.is_brand_authorized|yesno:'true,false' }})">&#8942;</button>
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5">
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {% if p.approval_status == 'approved' %}bg-emerald-100 text-emerald-800{% elif p.approval_status == 'rejected' %}bg-rose-100 text-rose-800{% else %}bg-amber-100 text-amber-800{% endif %}">{{ p.approval_status|upper }}</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {% if p.is_verified %}bg-indigo-100 text-indigo-800{% else %}bg-slate-200 text-slate-600{% endif %}">{% if p.is_verified %}Verified{% else %}Unverified{% endif %}</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {% if p.is_brand_authorized %}bg-amber-100 text-amber-800{% else %}bg-slate-200 text-slate-600{% endif %}">Brand Auth: {% if p.is_brand_authorized %}ON{% else %}OFF{% endif %}</span>
+                            <span class="px-2 py-0.5 rounded-full text-xs font-bold uppercase {% if p.approval_status == 'approved' %}bg-emerald-100 text-emerald-800{% elif p.approval_status == 'rejected' %}bg-rose-100 text-rose-800{% else %}bg-amber-100 text-amber-800{% endif %}">{{ p.approval_status|upper }}</span>
+                            <span class="px-2 py-0.5 rounded-full text-xs font-bold {% if p.is_verified %}bg-indigo-100 text-indigo-800{% else %}bg-slate-200 text-slate-600{% endif %}">{% if p.is_verified %}Verified{% else %}Unverified{% endif %}</span>
+                            <span class="px-2 py-0.5 rounded-full text-xs font-bold {% if p.is_brand_authorized %}bg-amber-100 text-amber-800{% else %}bg-slate-200 text-slate-600{% endif %}">Brand Auth: {% if p.is_brand_authorized %}ON{% else %}OFF{% endif %}</span>
                         </div>
                     </div>
                     {% endfor %}
@@ -338,25 +338,25 @@
             <!-- Desktop Persistent Zone 3 Detail Panel -->
             <aside id="brxSwZone3" class="hidden lg:flex flex-col justify-between p-5 bg-white dark:bg-slate-900">
                 <div class="space-y-3">
-                    <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-600 text-white">Zone 3: Detail Panel</span>
+                    <span class="inline-block text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-600 text-white">Zone 3: Detail Panel</span>
                     <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
                         <div class="min-w-0">
-                            <div id="brxZ3Title" class="font-extrabold text-sm leading-snug">Select a service</div>
-                            <div id="brxZ3Email" class="text-xs text-slate-500 mt-0.5 truncate">Tap any row on the left</div>
+                            <div id="brxZ3Title" class="font-extrabold text-base leading-snug">Select a service</div>
+                            <div id="brxZ3Email" class="text-sm text-slate-500 mt-0.5 truncate">Tap any row on the left</div>
                         </div>
-                        <span id="brxZ3Badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-100 text-slate-600">-</span>
+                        <span id="brxZ3Badge" class="px-2 py-0.5 rounded-full text-xs font-bold uppercase bg-slate-100 text-slate-600">-</span>
                     </div>
-                    <div class="text-xs divide-y divide-slate-100 dark:divide-slate-800">
+                    <div class="text-sm divide-y divide-slate-100 dark:divide-slate-800">
                         <div class="py-2 flex justify-between"><span class="text-slate-500">Approval</span><strong id="brxZ3Status">-</strong></div>
                         <div class="py-2 flex justify-between"><span class="text-slate-500">Verified Badge</span><strong id="brxZ3Verified">-</strong></div>
                         <div class="py-2 flex justify-between"><span class="text-slate-500">Brand Auth</span><strong id="brxZ3Brand">-</strong></div>
                     </div>
                 </div>
                 <div id="brxZ3Actions" class="grid grid-cols-2 gap-2 pt-3 border-t border-slate-200 dark:border-slate-800 mt-4">
-                    <button type="button" onclick="brxZ3Run('approve')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">Approve &amp; Verify</button>
-                    <button type="button" onclick="brxZ3Run('reject')" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">Reject</button>
-                    <button type="button" onclick="brxZ3Run('badge')" class="px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-bold cursor-pointer">Toggle Badge</button>
-                    <button type="button" onclick="brxZ3Run('brand')" class="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-bold cursor-pointer">Brand Auth</button>
+                    <button type="button" onclick="brxZ3Run('approve')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold cursor-pointer">Approve &amp; Verify</button>
+                    <button type="button" onclick="brxZ3Run('reject')" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer">Reject</button>
+                    <button type="button" onclick="brxZ3Run('badge')" class="px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-sm font-bold cursor-pointer">Toggle Badge</button>
+                    <button type="button" onclick="brxZ3Run('brand')" class="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-sm font-bold cursor-pointer">Brand Auth</button>
                 </div>
             </aside>
         </div>
@@ -405,7 +405,7 @@ function brxSelectAgRow(rowEl, pid, title, email, status, isVerified, isBrandAut
   document.getElementById("brxZ3Brand").textContent = isBrandAuth ? "ON" : "OFF";
   var b = document.getElementById("brxZ3Badge");
   b.textContent = status;
-  b.className = "px-2 py-0.5 rounded-full text-[10px] font-bold uppercase " + (status === "APPROVED" ? "bg-emerald-100 text-emerald-800" : (status === "REJECTED" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800"));
+  b.className = "px-2 py-0.5 rounded-full text-xs font-bold uppercase " + (status === "APPROVED" ? "bg-emerald-100 text-emerald-800" : (status === "REJECTED" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800"));
 }
 function brxZ3Run(kind) {
   if (!brxZ3CurrentPid) return;
