@@ -295,7 +295,14 @@
 
   function openMenu(triggerBtn, options, onSelect) {
     ensureMenuDom();
-    const items = getAvailableActions(options);
+    const opts = Object.assign({}, options || {});
+    const ds = (document.body && document.body.dataset) || {};
+    if (!opts.role && ds.brxRole) opts.role = ds.brxRole;
+    if (!opts.executiveSubtype && !opts.executive_subtype && ds.brxExecSub) {
+      opts.executiveSubtype = ds.brxExecSub;
+    }
+    if (!opts.currentUserId && ds.brxUid) opts.currentUserId = ds.brxUid;
+    const items = getAvailableActions(opts);
     menuEl.innerHTML = "";
     const primaryItems = items.slice(0, PRIMARY_LIMIT);
     const extraItems = items.slice(PRIMARY_LIMIT);
