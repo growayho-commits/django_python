@@ -62,7 +62,7 @@
                     <option value="{{ val }}" {% if lead.status == val %}selected{% endif %}>{{ label }}</option>
                     {% endfor %}
                 </select>
-                <button type="submit" class="px-3 py-1.5 bg-indigo-600 text-white text-xs font-bold rounded-xl cursor-pointer">Update</button>
+                <button type="submit" class="px-3 py-1.5 bg-indigo-600 text-white text-xs font-bold rounded-xl cursor-pointer">Update</button><button type="button" class="brx-kebab-btn" title="More actions" aria-label="More actions" onclick="openRfqMenu(this, 'sales', 'LEAD-{{ lead.pk }}', '{{ lead.status|escapejs }}', 'Qty: {{ lead.requested_quantity|default:0 }}')">&#8942;</button>
             </form>
         </div>
         {% endfor %}
@@ -87,11 +87,45 @@
             </form>
             {% endif %}
         </div>
-            <span class="px-3 py-1 rounded-full text-xs font-bold uppercase bg-indigo-50 text-indigo-700">{{ rfq.get_status_display }}</span>
+            <div class="flex items-center gap-2 shrink-0"><span class="px-3 py-1 rounded-full text-xs font-bold uppercase bg-indigo-50 text-indigo-700">{{ rfq.get_status_display }}</span><button type="button" class="brx-kebab-btn" title="More actions" aria-label="More actions" onclick="openRfqMenu(this, 'purchase', 'RFQ-{{ rfq.pk }}', '{{ rfq.status|escapejs }}', '{{ rfq.catalogue.name|default:"General Requirement"|escapejs }} (Qty: {{ rfq.requested_quantity }})')">&#8942;</button></div>
         </div>
         {% empty %}
         <p class="text-sm text-slate-500">No RFQs submitted yet.</p>
         {% endfor %}
     </div>
 </div>
+<script>
+function openRfqMenu(btn, perspective, docNo, status, summary) {
+  if (!window.BrovexActions) return;
+  window.BrovexActions.openMenu(btn, {
+    status: String(status || "open").toLowerCase(),
+    docType: "quote",
+    perspective: perspective
+  }, function (key) {
+    if (key === "view" && window.BrovexActions.openDetailDrawer) {
+      window.BrovexActions.openDetailDrawer({
+        title: docNo,
+        badge: String(status || "").toUpperCase(),
+        subtitle: perspective === "sales" ? "Sales View (B2B Lead)" : "Purchase View (My RFQ)",
+        fields: [
+          { label: "Reference", value: docNo },
+          { label: "Requirement", value: summary || "-" },
+          { label: "Status", value: String(status || "").toUpperCase() }
+        ],
+        actions: [
+          { label: "Open Billing", primary: true, onClick: function () { window.location.href = "/api/v1/finances/portal/erp/"; } },
+          { label: "Close", closeOnClick: true }
+        ]
+      });
+    } else if (key === "copy_link") {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(window.location.href).catch(function () {});
+      window.BrovexActions.showUndoToast("Link copied");
+    } else if (key === "convert") {
+      window.location.href = "/api/v1/marketing_leads/carts/portal/";
+    } else {
+      window.BrovexActions.showUndoToast(docNo + " — " + window.BrovexActions.resolveLabel(key, "quote", "", perspective));
+    }
+  });
+}
+</script>
 {% endblock %}
