@@ -1,2 +1,57 @@
-<!DOCTYPE html><html><head>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><meta charset="utf-8"><title>Enquiries Inbox | Brovex</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"></head><body class="bg-light p-4"><div class="container"><div class="d-flex justify-content-between align-items-center mb-3"><h3>Service Enquiries Inbox</h3><a href="/api/v1/professional_network/profiles/directory/" class="btn btn-outline-primary btn-sm">Back to Directory</a></div><div class="card p-3">{% for e in enquiries %}<div class="border-bottom py-2"><strong>{{ e.subject|default:"Service Enquiry" }}</strong><div class="small text-muted">{{ e.message }}</div></div>{% empty %}<p class="text-muted mb-0">No enquiries yet.</p>{% endfor %}</div></div></body></html>
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="utf-8">
+  <title>Enquiries Inbox | Brovex</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/brovex_actions.css' %}?v=20261219.2">
+</head>
+<body class="bg-light p-4"
+      data-brx-uid="{{ request.user.id|default:'' }}"
+      data-brx-role="{% if request.user.is_authenticated %}{% if request.user.is_superuser or request.user.superuser_profile %}superuser{% elif request.user.executive_profile %}executive{% elif request.user.merchants_profile %}merchant{% elif request.user.seller_profile %}seller{% else %}member{% endif %}{% endif %}"
+      data-brx-exec-sub="{% if request.user.is_authenticated and request.user.executive_profile %}{{ request.user.executive_profile.executive_type|default:'' }}{% endif %}">
+  <div class="container-fluid px-2 px-md-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h3 class="mb-0">Service Enquiries Inbox</h3>
+      <a href="/api/v1/professional_network/profiles/directory/" class="btn btn-outline-primary btn-sm">Back to Directory</a>
+    </div>
+    <div class="card p-3">
+      {% for e in enquiries %}
+      <div class="border-bottom py-2 d-flex justify-content-between align-items-start gap-2">
+        <div>
+          <strong>{{ e.subject|default:"Service Enquiry" }}</strong>
+          <div class="small text-muted">{{ e.message }}</div>
+        </div>
+        <button type="button" class="brx-kebab-btn flex-shrink-0" title="More actions" aria-label="More actions"
+                onclick="openServiceRequestMenu(this, {{ e.pk|default:0 }}, '{{ e.subject|default:"Service Enquiry"|escapejs }}')">&#8942;</button>
+      </div>
+      {% empty %}
+      <p class="text-muted mb-0">No enquiries yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+  <script src="{% static 'js/brovex_actions.js' %}?v=20261219.5" defer></script>
+  <script>
+    function openServiceRequestMenu(btn, enqId, subject) {
+      if (!window.BrovexActions) return;
+      window.BrovexActions.openMenu(btn, {
+        status: "open",
+        docType: "service_request",
+        perspective: "purchase"
+      }, function (key) {
+        if (key === "compare_quotes" || key === "book_hire") {
+          window.location.href = "/api/v1/professional_network/profiles/directory/";
+        } else if (key === "pay_review" || key === "download_pdf") {
+          window.location.href = "/api/v1/finances/portal/erp/";
+        } else if (key === "raise_dispute") {
+          window.location.href = "/api/v1/customer_supports/portal/";
+        } else {
+          window.BrovexActions.showUndoToast((subject || "Service Request") + " — " + window.BrovexActions.resolveLabel(key, "service_request", "", "purchase"));
+        }
+      });
+    }
+  </script>
+</body>
+</html>
