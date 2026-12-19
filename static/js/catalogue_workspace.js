@@ -569,11 +569,29 @@ document.addEventListener("DOMContentLoaded", function () {
           window.BrovexActions.openMenu(moreBtn, {
             status: "active",
             docType: "catalogue",
-            keys: ["send_email", "send_whatsapp", "copy_link"]
+            keys: ["view", "send_email", "send_whatsapp", "copy_link"]
           }, (key) => {
             const url = window.location.href;
             const msg = "Brovex Catalogue Item: " + itemTitle + " - " + url;
-            if (key === "copy_link") {
+            if (key === "view" && window.BrovexActions.openDetailDrawer) {
+              const cells = Array.from(tr.querySelectorAll("td"));
+              const fields = [
+                { label: "Product", value: itemTitle },
+                { label: "Details", value: (cells[2]?.textContent || "-").trim().replace(/\s+/g, " ") },
+                { label: "Price / Stock", value: (cells[3]?.textContent || "-").trim().replace(/\s+/g, " ") }
+              ];
+              window.BrovexActions.openDetailDrawer({
+                title: itemTitle,
+                badge: "CATALOGUE",
+                subtitle: "Product Overview",
+                fields: fields,
+                actions: [
+                  { label: "Email", onClick: () => { window.location.href = "mailto:?subject=" + encodeURIComponent("Brovex: " + itemTitle) + "&body=" + encodeURIComponent(msg); } },
+                  { label: "WhatsApp", primary: true, onClick: () => { window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank"); } },
+                  { label: "Copy Link", onClick: () => { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).catch(() => {}); window.BrovexActions.showUndoToast("Link copied"); } }
+                ]
+              });
+            } else if (key === "copy_link") {
               if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).catch(() => {});
               window.BrovexActions.showUndoToast("Link copied");
             } else if (key === "send_email") {
