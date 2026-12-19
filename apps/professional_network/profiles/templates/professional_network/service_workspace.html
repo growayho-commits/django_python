@@ -217,7 +217,7 @@
                     <span class="text-slate-400 ml-2">from {{ enq.sender.email }}</span>
                     {% if enq.booking_date %}<span class="ml-2 px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold"><i class="fa-regular fa-calendar mr-1"></i>{{ enq.booking_date }} {{ enq.booking_slot }}</span>{% endif %}
                 </div>
-                <span class="px-2.5 py-0.5 rounded-full font-bold uppercase bg-indigo-100 text-indigo-800">{{ enq.get_booking_status_display }}</span>
+                <div class="flex items-center gap-2"><span class="px-2.5 py-0.5 rounded-full font-bold uppercase bg-indigo-100 text-indigo-800">{{ enq.get_booking_status_display }}</span><button type="button" class="brx-kebab-btn" title="More actions" aria-label="More actions" onclick="openServiceEnquiryMenu(this, {{ enq.pk }}, '{{ enq.provider_profile.skill_title|escapejs }}', '{{ enq.sender.email|escapejs }}', '{{ enq.booking_status|escapejs }}')">&#8942;</button></div>
             </div>
             <p class="text-slate-600 dark:text-slate-300">{{ enq.message }}</p>
             <form method="POST" class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-1 m-0">
@@ -271,4 +271,38 @@
     </div>
     {% endif %}
 </div>
+<script>
+function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStatus) {
+  if (!window.BrovexActions) return;
+  var st = (bookingStatus === "completed") ? "completed" : ((bookingStatus === "cancelled") ? "cancelled" : "open");
+  window.BrovexActions.openMenu(btn, {
+    status: st,
+    docType: "service_enquiry",
+    perspective: "sales"
+  }, function (key) {
+    var card = btn.closest(".p-4");
+    var form = card ? card.querySelector("form") : null;
+    var sel = form ? form.querySelector('select[name="booking_status"]') : null;
+    var quoteInp = form ? form.querySelector('input[name="quoted_price"]') : null;
+    if (key === "send_quote" && sel) {
+      sel.value = "quoted";
+      if (quoteInp) quoteInp.focus();
+    } else if (key === "accept_job" && sel && form) {
+      sel.value = "confirmed";
+      form.submit();
+    } else if (key === "complete_job" && sel && form) {
+      sel.value = "completed";
+      form.submit();
+    } else if (key === "send_sac_bill" || key === "pay") {
+      window.location.href = "/api/v1/finances/portal/erp/";
+    } else if (key === "view" && card) {
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+    } else if (key === "pause_service") {
+      window.BrovexActions.showUndoToast("Update availability in My Services above");
+    } else if (key === "history") {
+      window.BrovexActions.showUndoToast("Status: " + (bookingStatus || "new").toUpperCase());
+    }
+  });
+}
+</script>
 {% endblock %}
