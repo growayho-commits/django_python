@@ -66,7 +66,7 @@ EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD")
 
-DEFAULT_FROM_EMAIL = f"HYBRID MARKETPLACE <{os.environ.get('EMAIL_HOST_USER', 'noreply@hybridmarketplace.in')}>"
+DEFAULT_FROM_EMAIL = f"BROVEX <{os.environ.get('EMAIL_HOST_USER', 'noreply@brovex.in')}>"
 SUPERUSER_EMAIL = os.environ.get("SUPERUSER_EMAIL", "growayho@gmail.com")
 
 
