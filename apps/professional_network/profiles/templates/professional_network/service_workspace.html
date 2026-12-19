@@ -1183,6 +1183,117 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
 </script>
 <!-- /BRX_GEMINI_PLUS_MENU_V3 -->
 
+
+<!-- BRX_GEMINI_FULLWIDTH_FIX_V1 -->
+<style>
+  /* Force Gemini Bar to full 100% container width on a single clean row */
+  .brx-gemini-bar {
+    width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 10px !important;
+    margin: 6px 0 12px 0 !important;
+  }
+  .brx-gemini-bar > input {
+    flex: 1 1 0% !important;
+    width: 100% !important;
+    min-width: 120px !important;
+  }
+  .brx-gemini-bar > select {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    max-width: 160px !important;
+  }
+  .brx-gemini-view-pill {
+    flex: 0 0 auto !important;
+  }
+  /* Also make sure its immediate parent isn't shrinking it to narrow flex/grid */
+  .brx-gemini-parent-full {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+  @media (max-width: 640px) {
+    .brx-gemini-view-pill { display: none !important; }
+    .brx-gemini-bar > select { max-width: 120px !important; font-size: 13px !important; }
+  }
+</style>
+<script>
+(function() {
+  function isProtected(el) {
+    if (!el || el === document.body || el === document.documentElement) return true;
+    var id = el.id || '';
+    if (id === 'brxKpiStrip' || id === 'brxApprovalGateSection' || id === 'brxPlusMenu' || id === 'brxInPlaceModalBg') return true;
+    if (el.querySelector('#brxKpiStrip, #brxApprovalGateSection, .brx-gemini-bar, table, img, form')) return true;
+    var txt = (el.textContent || '').toLowerCase();
+    if (txt.indexOf('connect') !== -1 && txt.indexOf('collaborate') !== -1) return true;
+    if (txt.indexOf('brovex') !== -1 || txt.indexOf('logout') !== -1) return true;
+    return false;
+  }
+
+  function hasVisibleContent(el) {
+    var kids = Array.from(el.children);
+    for (var i = 0; i < kids.length; i++) {
+      var st = window.getComputedStyle(kids[i]);
+      if (st.display === 'none' || st.visibility === 'hidden') continue;
+      if (kids[i].tagName === 'INPUT' || kids[i].tagName === 'SELECT' || kids[i].tagName === 'BUTTON') return true;
+      if ((kids[i].textContent || '').trim() !== '') return true;
+    }
+    // Check own direct text nodes
+    for (var j = 0; j < el.childNodes.length; j++) {
+      if (el.childNodes[j].nodeType === 3 && (el.childNodes[j].nodeValue || '').trim() !== '') return true;
+    }
+    return false;
+  }
+
+  function applyFixes() {
+    // 1) Make Gemini Bar parent full width
+    var bar = document.querySelector('.brx-gemini-bar');
+    if (bar && bar.parentElement) {
+      bar.parentElement.classList.add('brx-gemini-parent-full');
+      // Also reorder cleanly: [+] [input] [All Status] [Approval Gate pill]
+      var pill = bar.querySelector('.brx-gemini-view-pill');
+      var sel = bar.querySelector('select');
+      if (pill && sel) {
+        bar.insertBefore(pill, sel);
+      }
+    }
+
+    // 2) Collapse empty white boxes left behind above KPI strip
+    var kpi = document.getElementById('brxKpiStrip');
+    if (kpi && kpi.parentElement) {
+      var siblings = Array.from(kpi.parentElement.children);
+      for (var i = 0; i < siblings.length; i++) {
+        var sib = siblings[i];
+        if (sib === kpi) break;
+        if (isProtected(sib)) continue;
+        if (!hasVisibleContent(sib)) {
+          sib.style.setProperty('display', 'none', 'important');
+        }
+      }
+    }
+    // Also check any empty rounded/border card divs in the main workspace container
+    document.querySelectorAll('.brx-fluid > div, main > div').forEach(function(box) {
+      if (isProtected(box)) return;
+      if (!hasVisibleContent(box)) {
+        box.style.setProperty('display', 'none', 'important');
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() { setTimeout(applyFixes, 220); });
+  } else {
+    setTimeout(applyFixes, 220);
+  }
+  setTimeout(applyFixes, 500);
+})();
+</script>
+<!-- /BRX_GEMINI_FULLWIDTH_FIX_V1 -->
+
 {% endblock %}
 
 
