@@ -1,3 +1,4 @@
+from email.utils import formataddr
 from django.shortcuts import redirect, render
 from django.core.mail import get_connection
 from django.contrib import messages
@@ -74,10 +75,11 @@ def _safe_render(template_text: str, ctx: dict) -> str:
 
 
 def _format_from_email(display_name: str, base_email: str) -> str:
-    clean_name = re.sub(r'[\r\n"<>]+', " ", (display_name or "").strip()).strip()
-    if "<" in base_email and ">" in base_email:
-        base_email = base_email.split("<", 1)[1].split(">", 1)[0].strip()
-    return f"{clean_name} <{base_email}>" if clean_name else base_email
+    clean_base = (base_email or "").strip()
+    clean_name = " ".join((display_name or "").split())
+    if not clean_name or "@" in clean_name or clean_name.lower() == clean_base.lower():
+        return clean_base
+    return formataddr((clean_name, clean_base))
 
 
 @login_required
