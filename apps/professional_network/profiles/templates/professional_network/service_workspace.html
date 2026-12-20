@@ -1,1466 +1,368 @@
 {% extends "master.html" %}
+{% load static %}
 
-{% block title %}Service Provider Workspace | Brovex{% endblock %}
+{% block title %}Services | Brovex{% endblock %}
+{% block topbar_title %}Service Workspace{% endblock %}
+
+{% block master_top %}
+<div id="brxSvcCards" role="tablist" aria-label="Service Filters"
+     style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%;">
+  <button type="button" class="brx-smart-card is-active" data-svc-tab="all">
+    <span class="brx-card-label">Approval Gate</span>
+    <span class="brx-card-count" data-svc-cnt="all">{{ all_services|length }}</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-svc-tab="pending">
+    <span class="brx-card-label">Pending</span>
+    <span class="brx-card-count" data-svc-cnt="pending">0</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-svc-tab="my">
+    <span class="brx-card-label">My Services</span>
+    <span class="brx-card-count" data-svc-cnt="my">{{ my_services|length }}</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-svc-tab="enq">
+    <span class="brx-card-label">Enquiries</span>
+    <span class="brx-card-count" data-svc-cnt="enq">{{ received_enquiries|length }}</span>
+  </button>
+</div>
+{% endblock %}
+
+{% block master_search %}
+{% include "search.html" with search_id="brxSvcSearch" placeholder="Search service, email, city or use + to add, upload, URL, scan... (Press /)" add_label="Add Service" upload_label="Upload Service Photo / Doc" scan_label="Scan Service QR" %}
+{% endblock %}
 
 {% block master_body %}
-<div class="brx-fluid py-3 space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-        <div>
-            <h2 class="text-2xl font-extrabold">Service Provider Workspace</h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400">Open to all roles after Superuser / Executive approval.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="brxToggleSwPanel('brxRegServicePanel')" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl cursor-pointer">+ New Service</button>
-            <button type="button" onclick="brxToggleSwPanel('brxStoreTimePanel')" class="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-800 dark:text-slate-100 font-bold text-sm rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">+ Store Timing</button>
-            <a href="{% url 'professional_network:service_directory' %}" class="px-4 py-2.5 bg-amber-500 text-white font-bold text-sm rounded-xl">Browse Directory</a>
-        </div>
-    </div>
+<div class="brx-master-list-zone" style="padding:16px;">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+    <h3 id="brxSvcHeading" style="margin:0;">Approval Gate (<span id="brxSvcVisibleCnt">{{ all_services|length }}</span>)</h3>
+  </div>
 
-    {% if messages %}
-    <div class="space-y-2">
-        {% for message in messages %}
-        <div class="p-3 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">{{ message }}</div>
-        {% endfor %}
-    </div>
-    {% endif %}
-
-    <div id="brxRegServicePanel" class="hidden bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-indigo-200 dark:border-indigo-900">
-        <div class="flex items-center justify-between mb-4">
-            <h3 class="text-lg font-bold">Register New Service Profile</h3>
-            <button type="button" onclick="brxToggleSwPanel('brxRegServicePanel')" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 cursor-pointer">&times; Close</button>
-        </div>
-        <form method="POST" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="create_service">
-            <input type="text" name="skill_title" required placeholder="Service Title (e.g. Industrial Electrician)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <select name="service_category_id" class="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <option value="">Select Service Category</option>
-                {% for cat in categories %}
-                <option value="{{ cat.pk }}">{{ cat.name }} (SAC {{ cat.sac_code }})</option>
-                {% endfor %}
-            </select>
-            <input type="number" step="0.01" name="starting_fee" value="500.00" placeholder="Starting Fee (INR)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <input type="text" name="hsn_service_code" placeholder="SAC Code" class="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <input type="number" name="experience_years" value="1" min="0" placeholder="Experience (Years)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <input type="text" name="city" placeholder="City" class="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <select name="delivery_scope" class="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                {% for val, label in geo_scopes %}
-                <option value="{{ val }}">{{ label }}</option>
-                {% endfor %}
-            </select>
-            <input type="text" name="delivery_locations_text" placeholder="Pincodes / Districts / States (comma separated)" class="md:col-span-2 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <input type="file" name="gallery_files" accept="image/*" multiple class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
-            <input type="url" name="image_url" placeholder="Or Service Image URL (https://...)" class="md:col-span-2 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <input type="file" name="gallery_files" accept="image/*" multiple class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
-            <input type="url" name="image_url" placeholder="Or Service Image URL (https://...)" class="md:col-span-2 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <textarea name="description" rows="2" required placeholder="Describe your service expertise..." class="md:col-span-3 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
-            <div class="md:col-span-3">
-                <button type="submit" class="px-6 py-2.5 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold rounded-xl cursor-pointer">Submit for Approval</button>
-            </div>
-        </form>
-    </div>
-
-        {% if request.user.is_superuser or can_approve %}
-    {% if pending_business_schedules or pending_service_schedules %}
-    <div class="bg-amber-50/70 dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-amber-200 dark:border-amber-800 space-y-4">
-        <h3 class="text-lg font-extrabold text-amber-900 dark:text-amber-300">Pending Schedule &amp; Holiday Approvals (Superuser / Executive)</h3>
-        {% for bs in pending_business_schedules %}
-        <div class="p-4 rounded-xl bg-white dark:bg-slate-800 border border-amber-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div>
-                <p class="font-bold text-sm">Store/Business Schedule: {{ bs.user.email }}</p>
-                <p class="text-slate-500">Hours: {{ bs.working_hours }} | Break: {{ bs.break_hours|default:"-" }} | Off: {{ bs.weekly_off_days|default:"-" }}</p>
-                <p class="text-slate-500">Leave: {{ bs.leave_from|default:"-" }} to {{ bs.leave_to|default:"-" }} ({{ bs.leave_reason|default:"-" }}) | Cutoff: {{ bs.dispatch_cutoff_time|default:"-" }}</p>
-                {% if bs.holiday_list %}<p class="text-slate-500">Holidays: {{ bs.holiday_list|join:", " }}</p>{% endif %}
-            </div>
-            <form method="POST" class="flex flex-wrap items-center gap-2 m-0">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="moderate_business_schedule">
-                <input type="hidden" name="schedule_id" value="{{ bs.pk }}">
-                <input type="text" name="admin_remarks" placeholder="Remarks (optional)" class="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
-                <button type="submit" name="approval_status" value="approved" class="px-3 py-1 bg-emerald-600 text-white font-bold rounded-lg cursor-pointer">Approve</button>
-                <button type="submit" name="approval_status" value="rejected" class="px-3 py-1 bg-rose-600 text-white font-bold rounded-lg cursor-pointer">Reject</button>
-            </form>
-        </div>
-        {% endfor %}
-        {% for pa in pending_service_schedules %}
-        <div class="p-4 rounded-xl bg-white dark:bg-slate-800 border border-amber-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div>
-                <p class="font-bold text-sm">Service Schedule: {{ pa.profile.skill_title }} ({{ pa.profile.user.email }})</p>
-                <p class="text-slate-500">Hours: {{ pa.working_hours }} | Break: {{ pa.break_hours|default:"-" }} | Off: {{ pa.weekly_off_days|default:"-" }} | Slot: {{ pa.slot_duration_mins }}m</p>
-                <p class="text-slate-500">Leave: {{ pa.leave_from|default:"-" }} to {{ pa.leave_to|default:"-" }} ({{ pa.leave_reason|default:"-" }})</p>
-                {% if pa.holiday_list %}<p class="text-slate-500">Holidays: {{ pa.holiday_list|join:", " }}</p>{% endif %}
-            </div>
-            <form method="POST" class="flex flex-wrap items-center gap-2 m-0">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="moderate_availability">
-                <input type="hidden" name="availability_id" value="{{ pa.pk }}">
-                <input type="text" name="admin_remarks" placeholder="Remarks (optional)" class="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
-                <button type="submit" name="approval_status" value="approved" class="px-3 py-1 bg-emerald-600 text-white font-bold rounded-lg cursor-pointer">Approve</button>
-                <button type="submit" name="approval_status" value="rejected" class="px-3 py-1 bg-rose-600 text-white font-bold rounded-lg cursor-pointer">Reject</button>
-            </form>
-        </div>
-        {% endfor %}
-    </div>
-    {% endif %}
-    {% endif %}
-
-    <div id="brxStoreTimePanel" class="hidden bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-                <h3 class="text-lg font-bold">Store / Business Timing, Leave &amp; Holiday List</h3>
-                <p class="text-xs text-slate-500">For Merchants &amp; Sellers (Requires Superuser Approval)</p>
-            </div>
-            {% if business_schedule %}
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase {% if business_schedule.approval_status == 'approved' %}bg-emerald-100 text-emerald-700{% elif business_schedule.approval_status == 'rejected' %}bg-rose-100 text-rose-700{% else %}bg-amber-100 text-amber-800{% endif %}">
-                {{ business_schedule.get_approval_status_display }}
+  {# Panel 1: Approval Gate / Pending #}
+  <div id="brxSvcPanelAll" style="overflow-x:auto;">
+    {% if all_services %}
+    <table class="w-full text-left border-collapse" id="brxSvcTableAll">
+      <thead>
+        <tr>
+          <th>Service &amp; Provider</th>
+          <th>Starting Fee</th>
+          <th>Approval Status</th>
+          <th>Verified Badge</th>
+          <th style="width:72px;text-align:center;">Manage</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in all_services %}
+        <tr class="brx-svc-row"
+            data-status="{{ p.approval_status|default:'pending'|lower }}"
+            data-search="{{ p.skill_title|lower }} {{ p.user.email|lower }} {{ p.city|default:''|lower }}">
+          <td>
+            <div style="font-weight:700;color:var(--brx-text);">{{ p.skill_title }}</div>
+            <div style="color:var(--brx-muted);">{{ p.user.email }}{% if p.city %} &middot; {{ p.city }}{% endif %}</div>
+          </td>
+          <td style="font-weight:700;">&#8377;{{ p.starting_fee|default:"0.00" }}</td>
+          <td>
+            <span style="padding:3px 10px;border-radius:999px;font-weight:700;
+              background:{% if p.approval_status == 'approved' %}#dcfce7;color:#166534{% elif p.approval_status == 'rejected' %}#fee2e2;color:#991b1b{% else %}#fef3c7;color:#92400e{% endif %};">
+              {{ p.get_approval_status_display|default:p.approval_status|title }}
             </span>
+          </td>
+          <td>
+            {% if p.is_verified %}
+            <span style="padding:3px 10px;border-radius:999px;background:#dbeafe;color:#1e40af;font-weight:700;">Verified</span>
+            {% else %}
+            <span style="color:var(--brx-muted);">Standard</span>
             {% endif %}
-        </div>
-        <form method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="update_business_schedule">
-            <div class="md:col-span-3 flex flex-wrap gap-4">
-                <label class="inline-flex items-center gap-1.5 font-bold"><input type="checkbox" name="is_open" {% if not business_schedule or business_schedule.is_open %}checked{% endif %}> Store Open</label>
-                <label class="inline-flex items-center gap-1.5 font-bold"><input type="checkbox" name="is_on_leave" {% if business_schedule.is_on_leave %}checked{% endif %}> On Leave</label>
-                <label class="inline-flex items-center gap-1.5 font-bold"><input type="checkbox" name="is_emergency_24x7" {% if business_schedule.is_emergency_24x7 %}checked{% endif %}> 24x7 Emergency Support</label>
+          </td>
+          <td style="text-align:center;position:relative;">
+            <div class="brx-menu-wrap" style="display:inline-block;position:relative;">
+              <button type="button" class="brx-icon-btn brx-kebab-trigger" aria-label="More actions">&#8942;</button>
+              <div class="brx-row-menu" role="menu" hidden
+                   style="position:absolute;right:0;top:100%;min-width:220px;padding:6px;background:var(--brx-surface);border:1px solid var(--brx-border);border-radius:12px;box-shadow:var(--brx-shadow);z-index:1120;text-align:left;">
+                <button type="button" class="brx-pop-item" role="menuitem"
+                        onclick="brxSvcAction('set_approval','{{ p.pk }}','approved','')" style="color:#059669;font-weight:700;">
+                  Approve
+                </button>
+                <button type="button" class="brx-pop-item" role="menuitem"
+                        onclick="brxSvcAction('set_approval','{{ p.pk }}','pending','')">
+                  Mark Pending
+                </button>
+                <button type="button" class="brx-pop-item" role="menuitem"
+                        onclick="brxSvcAction('toggle_verified','{{ p.pk }}','','{{ p.is_verified|yesno:"0,1" }}')">
+                  {% if p.is_verified %}Remove Badge{% else %}Add Verified Badge{% endif %}
+                </button>
+                <button type="button" class="brx-pop-item" role="menuitem"
+                        onclick="if(window.BrovexMasterUI) window.BrovexMasterUI.openPrintPopup({title:'Print Service'});">
+                  Print
+                </button>
+                <button type="button" class="brx-pop-item" role="menuitem"
+                        onclick="brxSvcAction('set_approval','{{ p.pk }}','rejected','')" style="color:#dc2626;">
+                  Reject
+                </button>
+              </div>
             </div>
-            <input type="text" name="working_hours" value="{{ business_schedule.working_hours|default:'9:00 AM - 8:00 PM' }}" placeholder="Working Hours (e.g. 9:00 AM - 8:00 PM)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <input type="text" name="break_hours" value="{{ business_schedule.break_hours|default:'' }}" placeholder="Break Hours (e.g. 1:00 PM - 2:00 PM)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <input type="text" name="weekly_off_days" value="{{ business_schedule.weekly_off_days|default:'Sunday' }}" placeholder="Weekly Off (e.g. Sunday)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <div>
-                <label class="block text-xs text-slate-500 mb-1">Leave From Date</label>
-                <input type="date" name="leave_from" value="{{ business_schedule.leave_from|date:'Y-m-d' }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            </div>
-            <div>
-                <label class="block text-xs text-slate-500 mb-1">Leave To Date</label>
-                <input type="date" name="leave_to" value="{{ business_schedule.leave_to|date:'Y-m-d' }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            </div>
-            <div>
-                <label class="block text-xs text-slate-500 mb-1">Same-Day Dispatch Cutoff</label>
-                <input type="text" name="dispatch_cutoff_time" value="{{ business_schedule.dispatch_cutoff_time|default:'' }}" placeholder="e.g. 4:00 PM Same-Day" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            </div>
-            <input type="text" name="leave_reason" value="{{ business_schedule.leave_reason|default:'' }}" placeholder="Leave Reason (Optional)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <input type="text" name="holiday_list_text" value="{{ business_schedule.holiday_list|join:', ' }}" placeholder="Holiday List (comma separated, e.g. 2026-01-14 Pongal, 2026-01-26 Republic Day)" class="md:col-span-2 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <textarea name="auto_reply_notice" rows="2" placeholder="Auto-Reply Notice when on leave or holiday..." class="md:col-span-3 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">{{ business_schedule.auto_reply_notice|default:'' }}</textarea>
-            <div class="md:col-span-3">
-                <button type="submit" class="px-5 py-2 bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-bold rounded-xl cursor-pointer">Submit Store Schedule for Approval</button>
-            </div>
-        </form>
-    </div>
-
-<div id="brxSwTabs" class="bg-white dark:bg-slate-900 p-2 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-    <div class="inline-flex flex-wrap gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-sm font-bold">
-        {% if can_approve %}
-        <button type="button" data-sw-tab="brxApprovalGateSection" onclick="brxSwitchSwTab('brxApprovalGateSection', this)" class="brx-sw-tab px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm cursor-pointer">Approval Gate ({{ all_services|length }})</button>
-        {% endif %}
-        <button type="button" data-sw-tab="brxMyServicesPanel" onclick="brxSwitchSwTab('brxMyServicesPanel', this)" class="brx-sw-tab px-3 py-1.5 rounded-lg {% if not can_approve %}bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm{% else %}text-slate-600 dark:text-slate-300{% endif %} cursor-pointer">My Services ({{ my_services|length }})</button>
-        <button type="button" data-sw-tab="brxEnquiriesPanel" onclick="brxSwitchSwTab('brxEnquiriesPanel', this)" class="brx-sw-tab px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 cursor-pointer">Enquiries ({{ received_enquiries|length }})</button>
-    </div>
-    <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">{% if can_approve %}Role: Superuser Gate{% else %}Service Provider View{% endif %}</span>
-</div>
-<div id="brxMyServicesPanel" class="{% if can_approve %}hidden {% endif %}bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
-        <h3 class="text-lg font-bold">My Services &amp; Availability ({{ my_services|length }})</h3>
-        {% for s in my_services %}
-        <div class="p-4 rounded-xl border border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs">
-            <div>
-                <p class="font-bold text-sm">{{ s.skill_title }} <span class="uppercase px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 ml-1">{{ s.get_approval_status_display }}</span></p>
-                <p class="text-slate-400">{{ s.get_delivery_scope_display }} &middot; Starting &#8377;{{ s.starting_fee }}</p>
-            </div>
-            <form method="POST" class="w-full space-y-2 m-0 mt-2">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="update_availability">
-                <input type="hidden" name="profile_id" value="{{ s.pk }}">
-                <div class="flex flex-wrap items-center gap-3">
-                    <label class="inline-flex items-center gap-1 font-bold"><input type="checkbox" name="is_available" {% if s.availability.is_available %}checked{% endif %}> Available</label>
-                    <label class="inline-flex items-center gap-1 font-bold"><input type="checkbox" name="is_on_leave" {% if s.availability.is_on_leave %}checked{% endif %}> On Leave</label>
-                    <label class="inline-flex items-center gap-1 font-bold"><input type="checkbox" name="is_emergency_24x7" {% if s.availability.is_emergency_24x7 %}checked{% endif %}> 24x7</label>
-                    <input type="text" name="working_hours" value="{{ s.availability.working_hours|default:'9:00 AM - 6:00 PM' }}" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                    {% if s.availability %}
-                    <span class="px-2 py-0.5 rounded-full text-xs font-bold uppercase {% if s.availability.approval_status == 'approved' %}bg-emerald-100 text-emerald-700{% elif s.availability.approval_status == 'rejected' %}bg-rose-100 text-rose-700{% else %}bg-amber-100 text-amber-800{% endif %}">Schedule: {{ s.availability.get_approval_status_display }}</span>
-                    {% endif %}
-                    <button type="submit" class="px-3 py-1 bg-indigo-600 text-white font-bold rounded-lg cursor-pointer">Save &amp; Submit</button>
-                </div>
-                <details class="rounded-lg bg-slate-50 dark:bg-slate-800/50 p-2.5 border border-slate-200 dark:border-slate-700">
-                    <summary class="cursor-pointer font-semibold text-slate-700 dark:text-slate-300">Advanced Timing, Break, Leave Dates &amp; Holiday List</summary>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
-                        <input type="text" name="break_hours" value="{{ s.availability.break_hours|default:'' }}" placeholder="Break (1:00 PM - 2:00 PM)" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                        <input type="text" name="weekly_off_days" value="{{ s.availability.weekly_off_days|default:'Sunday' }}" placeholder="Weekly Off (Sunday)" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                        <input type="number" name="slot_duration_mins" value="{{ s.availability.slot_duration_mins|default:60 }}" placeholder="Slot Mins (60)" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                        <input type="date" name="leave_from" value="{{ s.availability.leave_from|date:'Y-m-d' }}" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                        <input type="date" name="leave_to" value="{{ s.availability.leave_to|date:'Y-m-d' }}" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                        <input type="text" name="cutoff_time" value="{{ s.availability.cutoff_time|default:'' }}" placeholder="Cutoff (4:00 PM)" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                        <input type="text" name="leave_reason" value="{{ s.availability.leave_reason|default:'' }}" placeholder="Leave Reason" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                        <input type="text" name="holiday_list_text" value="{{ s.availability.holiday_list|join:', ' }}" placeholder="Holidays (2026-01-14 Pongal, ...)" class="sm:col-span-2 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                        <input type="text" name="auto_reply_notice" value="{{ s.availability.auto_reply_notice|default:'' }}" placeholder="Auto-reply notice when on leave/holiday" class="sm:col-span-3 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                    </div>
-                </details>
-            </form>
-            <details class="w-full rounded-lg bg-slate-50 dark:bg-slate-800/50 p-2.5 border border-slate-200 dark:border-slate-700 mt-1">
-                <summary class="cursor-pointer font-semibold text-indigo-700 dark:text-indigo-300">Edit Service Details (Requires Re-Approval)</summary>
-                <form method="POST" class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2 text-xs m-0">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="edit_service">
-                    <input type="hidden" name="profile_id" value="{{ s.pk }}">
-                    <input type="text" name="skill_title" value="{{ s.skill_title }}" required placeholder="Service Title" class="sm:col-span-2 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                    <input type="number" step="0.01" name="starting_fee" value="{{ s.starting_fee }}" placeholder="Starting Fee" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                    <input type="text" name="city" value="{{ s.city|default:'' }}" placeholder="City" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                    <input type="text" name="pincode" value="{{ s.pincode|default:'' }}" placeholder="Pincode" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                    <select name="delivery_scope" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                        {% for val, lbl in scope_choices %}
-                        <option value="{{ val }}" {% if s.delivery_scope == val %}selected{% endif %}>{{ lbl }}</option>
-                        {% endfor %}
-                    </select>
-                    <input type="text" name="delivery_locations_text" value="{{ s.delivery_locations|join:', ' }}" placeholder="Pincodes / Districts / States" class="sm:col-span-2 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                    <input type="text" name="hsn_service_code" value="{{ s.hsn_service_code|default:'' }}" placeholder="SAC Code" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                    <textarea name="description" rows="2" placeholder="Description" class="sm:col-span-3 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">{{ s.description }}</textarea>
-                    <div class="sm:col-span-3">
-                        <button type="submit" class="px-3 py-1 bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-bold rounded-lg cursor-pointer">Save &amp; Submit for Re-Approval</button>
-                    </div>
-                </form>
-            </details>
-        </div>
-        {% empty %}
-        <p class="text-sm text-slate-500">You haven't registered any services yet.</p>
+          </td>
+        </tr>
         {% endfor %}
-    </div>
-
-    <div id="brxEnquiriesPanel" class="hidden bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
-        <h3 class="text-lg font-bold">Received Enquiries &amp; Slot Bookings ({{ received_enquiries|length }})</h3>
-        {% for enq in received_enquiries %}
-        <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3 text-xs">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <span class="font-extrabold text-sm">{{ enq.provider_profile.skill_title }}</span>
-                    <span class="text-slate-400 ml-2">from {{ enq.sender.email }}</span>
-                    {% if enq.booking_date %}<span class="ml-2 px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold"><i class="fa-regular fa-calendar mr-1"></i>{{ enq.booking_date }} {{ enq.booking_slot }}</span>{% endif %}
-                </div>
-                <div class="flex items-center gap-2"><span class="px-2.5 py-0.5 rounded-full font-bold uppercase bg-indigo-100 text-indigo-800">{{ enq.get_booking_status_display }}</span><button type="button" class="brx-kebab-btn" title="More actions" aria-label="More actions" onclick="openServiceEnquiryMenu(this, {{ enq.pk }}, '{{ enq.provider_profile.skill_title|escapejs }}', '{{ enq.sender.email|escapejs }}', '{{ enq.booking_status|escapejs }}')">&#8942;</button></div>
-            </div>
-            <p class="text-slate-600 dark:text-slate-300">{{ enq.message }}</p>
-            <form method="POST" class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-1 m-0">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="reply_enquiry">
-                <input type="hidden" name="enquiry_id" value="{{ enq.pk }}">
-                <input type="number" step="0.01" name="quoted_price" value="{{ enq.quoted_price|default:'' }}" placeholder="Quote Fee (INR)" class="sm:col-span-3 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <input type="text" name="provider_reply" value="{{ enq.provider_reply }}" placeholder="Reply message / slot note..." class="sm:col-span-5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <select name="booking_status" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold">
-                    <option value="quoted" {% if enq.booking_status == 'quoted' %}selected{% endif %}>Send Quote</option>
-                    <option value="confirmed" {% if enq.booking_status == 'confirmed' %}selected{% endif %}>Confirm Slot</option>
-                    <option value="rescheduled" {% if enq.booking_status == 'rescheduled' %}selected{% endif %}>Reschedule</option>
-                    <option value="completed" {% if enq.booking_status == 'completed' %}selected{% endif %}>Completed</option>
-                </select>
-                <button type="submit" class="sm:col-span-2 py-1.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg cursor-pointer">Send Reply</button>
-            </form>
-        </div>
-        {% empty %}
-        <p class="text-sm text-slate-500">No enquiries or slot bookings received yet.</p>
-        {% endfor %}
-    </div>
-
-    {% if can_approve %}
-    <!-- BRX_V5_SVC_SEARCH -->
-    <div id="brxSvcGeminiHost" class="mb-2">
-      {% include "search.html" with search_id="brxSvcGeminiSearch" placeholder="Search service or email, or use + to add, upload, scan... (Press /)" add_label="Add Service" upload_label="Upload Service Photo / Doc" scan_label="Scan Service QR" %}
-    </div>
-    <div id="brxApprovalGateSection" class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
-        <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-800/40">
-            <div>
-                <h3 class="text-base font-extrabold">Approval Gate &amp; Verified Badges ({{ all_services|length }})</h3>
-                <p class="text-xs text-slate-500">Tap any row for Zone 3 details, or &#8942; for quick actions.</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-                <input type="search" id="brxAgSearch" oninput="brxFilterApprovalRows()" placeholder="Search service or email..." class="px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 w-44 sm:w-56">
-                <select id="brxAgStatus" onchange="brxFilterApprovalRows()" class="px-3 py-2 text-sm font-bold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                    <option value="">All Status</option>
-                    <option value="approved">Approved</option>
-                    <option value="pending">Pending</option>
-                    <option value="rejected">Rejected</option>
-                </select>
-            </div>
-        </div>
-        <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px]">
-            <div class="p-3 sm:p-5 lg:border-r border-slate-200 dark:border-slate-800 max-h-[68vh] overflow-y-auto">
-                <!-- Desktop & Tablet Table -->
-                <div class="hidden md:block overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-sm">
-                        <thead class="text-slate-500 uppercase tracking-wide text-xs border-b border-slate-200 dark:border-slate-800">
-                            <tr>
-                                <th class="py-2.5 px-2">Service</th>
-                                <th class="py-2.5 px-2">Provider</th>
-                                <th class="py-2.5 px-2">Status</th>
-                                <th class="py-2.5 px-2">Verified</th>
-                                <th class="py-2.5 px-2 text-right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="brxAgBody" class="divide-y divide-slate-100 dark:divide-slate-800">
-                            {% for p in all_services %}
-                            <tr class="brx-ag-row hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer"
-                                data-search="{{ p.skill_title|lower }} {{ p.user.email|lower }}"
-                                data-status="{{ p.approval_status|lower }}"
-                                onclick="if(!event.target.closest('button,form')){ brxSelectAgRow(this, {{ p.pk }}, '{{ p.skill_title|escapejs }}', '{{ p.user.email|escapejs }}', '{{ p.approval_status|upper|escapejs }}', {{ p.is_verified|yesno:'true,false' }}, {{ p.is_brand_authorized|yesno:'true,false' }}); }">
-                                <td class="py-3 px-2 font-bold text-slate-900 dark:text-slate-100">{{ p.skill_title }}</td>
-                                <td class="py-3 px-2 text-slate-500">{{ p.user.email }}</td>
-                                <td class="py-3 px-2"><span class="px-2 py-0.5 rounded-full text-xs font-bold uppercase {% if p.approval_status == 'approved' %}bg-emerald-100 text-emerald-800{% elif p.approval_status == 'rejected' %}bg-rose-100 text-rose-800{% else %}bg-amber-100 text-amber-800{% endif %}">{{ p.approval_status|upper }}</span></td>
-                                <td class="py-3 px-2"><span class="px-2 py-0.5 rounded-full text-xs font-bold {% if p.is_verified %}bg-indigo-100 text-indigo-800{% else %}bg-slate-100 text-slate-500{% endif %}">{% if p.is_verified %}Verified{% else %}No{% endif %}</span></td>
-                                <td class="py-3 px-2 text-right whitespace-nowrap">
-                                    <div class="inline-flex items-center gap-1.5" onclick="event.stopPropagation()">
-                                        <button type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold hover:bg-slate-100 cursor-pointer"
-                                                onclick="brxSelectAgRow(this.closest('tr'), {{ p.pk }}, '{{ p.skill_title|escapejs }}', '{{ p.user.email|escapejs }}', '{{ p.approval_status|upper|escapejs }}', {{ p.is_verified|yesno:'true,false' }}, {{ p.is_brand_authorized|yesno:'true,false' }})">View</button>
-                                        <button type="button" class="brx-kebab-btn" title="More actions" aria-label="More actions"
-                                                onclick="brxOpenApprovalMenu(this, {{ p.pk }}, '{{ p.skill_title|escapejs }}', '{{ p.user.email|escapejs }}', '{{ p.approval_status|upper|escapejs }}', {{ p.is_verified|yesno:'true,false' }}, {{ p.is_brand_authorized|yesno:'true,false' }})">&#8942;</button>
-                                    </div>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-                <!-- Mobile Touch Cards (<= 767px) -->
-                <div class="md:hidden space-y-2.5">
-                    {% for p in all_services %}
-                    <div class="brx-ag-row p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 space-y-2 cursor-pointer"
-                         data-search="{{ p.skill_title|lower }} {{ p.user.email|lower }}"
-                         data-status="{{ p.approval_status|lower }}"
-                         onclick="if(!event.target.closest('button')){ brxOpenApprovalDrawer({{ p.pk }}, '{{ p.skill_title|escapejs }}', '{{ p.user.email|escapejs }}', '{{ p.approval_status|upper|escapejs }}', {{ p.is_verified|yesno:'true,false' }}, {{ p.is_brand_authorized|yesno:'true,false' }}); }">
-                        <div class="flex items-start justify-between gap-2">
-                            <div class="min-w-0">
-                                <div class="font-bold text-base text-slate-900 dark:text-slate-100 leading-snug">{{ p.skill_title }}</div>
-                                <div class="text-xs text-slate-500 truncate">{{ p.user.email }}</div>
-                            </div>
-                            <button type="button" class="brx-kebab-btn shrink-0" aria-label="Actions"
-                                    onclick="event.stopPropagation(); brxOpenApprovalMenu(this, {{ p.pk }}, '{{ p.skill_title|escapejs }}', '{{ p.user.email|escapejs }}', '{{ p.approval_status|upper|escapejs }}', {{ p.is_verified|yesno:'true,false' }}, {{ p.is_brand_authorized|yesno:'true,false' }})">&#8942;</button>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            <span class="px-2 py-0.5 rounded-full text-xs font-bold uppercase {% if p.approval_status == 'approved' %}bg-emerald-100 text-emerald-800{% elif p.approval_status == 'rejected' %}bg-rose-100 text-rose-800{% else %}bg-amber-100 text-amber-800{% endif %}">{{ p.approval_status|upper }}</span>
-                            <span class="px-2 py-0.5 rounded-full text-xs font-bold {% if p.is_verified %}bg-indigo-100 text-indigo-800{% else %}bg-slate-200 text-slate-600{% endif %}">{% if p.is_verified %}Verified{% else %}Unverified{% endif %}</span>
-                            <span class="px-2 py-0.5 rounded-full text-xs font-bold {% if p.is_brand_authorized %}bg-amber-100 text-amber-800{% else %}bg-slate-200 text-slate-600{% endif %}">Brand Auth: {% if p.is_brand_authorized %}ON{% else %}OFF{% endif %}</span>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
-            <!-- Desktop Persistent Zone 3 Detail Panel -->
-            <aside id="brxSwZone3" class="hidden lg:flex flex-col justify-between p-5 bg-white dark:bg-slate-900">
-                <div class="space-y-3">
-                    <span class="inline-block text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-600 text-white">Zone 3: Detail Panel</span>
-                    <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
-                        <div class="min-w-0">
-                            <div id="brxZ3Title" class="font-extrabold text-base leading-snug">Select a service</div>
-                            <div id="brxZ3Email" class="text-sm text-slate-500 mt-0.5 truncate">Tap any row on the left</div>
-                        </div>
-                        <span id="brxZ3Badge" class="px-2 py-0.5 rounded-full text-xs font-bold uppercase bg-slate-100 text-slate-600">-</span>
-                    </div>
-                    <div class="text-sm divide-y divide-slate-100 dark:divide-slate-800">
-                        <div class="py-2 flex justify-between"><span class="text-slate-500">Approval</span><strong id="brxZ3Status">-</strong></div>
-                        <div class="py-2 flex justify-between"><span class="text-slate-500">Verified Badge</span><strong id="brxZ3Verified">-</strong></div>
-                        <div class="py-2 flex justify-between"><span class="text-slate-500">Brand Auth</span><strong id="brxZ3Brand">-</strong></div>
-                    </div>
-                </div>
-                <div id="brxZ3Actions" class="grid grid-cols-2 gap-2 pt-3 border-t border-slate-200 dark:border-slate-800 mt-4">
-                    <button type="button" onclick="brxZ3Run('approve')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold cursor-pointer">Approve &amp; Verify</button>
-                    <button type="button" onclick="brxZ3Run('reject')" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer">Reject</button>
-                    <button type="button" onclick="brxZ3Run('badge')" class="px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-sm font-bold cursor-pointer">Toggle Badge</button>
-                    <button type="button" onclick="brxZ3Run('brand')" class="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-sm font-bold cursor-pointer">Brand Auth</button>
-                </div>
-            </aside>
-        </div>
-        <form id="brxApprovalActionForm" method="POST" class="hidden">
-            {% csrf_token %}
-            <input type="hidden" name="action" id="brxAgAct">
-            <input type="hidden" name="profile_id" id="brxAgPid">
-            <input type="hidden" name="verify_badge" id="brxAgVerify" value="1">
-            <input type="hidden" name="approval_status" id="brxAgApprStatus">
-        </form>
-    </div>
+      </tbody>
+    </table>
+    {% else %}
+    <div class="brx-empty-state"><p class="brx-empty-title">No services found.</p></div>
     {% endif %}
-</div>
-<script>
-var brxZ3CurrentPid = null;
-function brxSwitchSwTab(panelId, btn) {
-  ["brxApprovalGateSection", "brxMyServicesPanel", "brxEnquiriesPanel"].forEach(function (id) {
-    var el = document.getElementById(id);
-    if (el) el.classList.toggle("hidden", id !== panelId);
-  });
-  document.querySelectorAll(".brx-sw-tab").forEach(function (b) {
-    var active = b === btn;
-    b.classList.toggle("bg-white", active);
-    b.classList.toggle("dark:bg-slate-900", active);
-    b.classList.toggle("text-slate-900", active);
-    b.classList.toggle("dark:text-white", active);
-    b.classList.toggle("shadow-sm", active);
-    b.classList.toggle("text-slate-600", !active);
-    b.classList.toggle("dark:text-slate-300", !active);
-  });
-}
-function brxSelectAgRow(rowEl, pid, title, email, status, isVerified, isBrandAuth) {
-  if (window.innerWidth < 1024) {
-    brxOpenApprovalDrawer(pid, title, email, status, isVerified, isBrandAuth);
-    return;
-  }
-  document.querySelectorAll("#brxAgBody tr").forEach(function (r) {
-    r.classList.remove("bg-blue-50", "dark:bg-blue-950/40");
-  });
-  if (rowEl) rowEl.classList.add("bg-blue-50", "dark:bg-blue-950/40");
-  brxZ3CurrentPid = pid;
-  document.getElementById("brxZ3Title").textContent = title;
-  document.getElementById("brxZ3Email").textContent = email;
-  document.getElementById("brxZ3Status").textContent = status;
-  document.getElementById("brxZ3Verified").textContent = isVerified ? "Verified" : "Not Verified";
-  document.getElementById("brxZ3Brand").textContent = isBrandAuth ? "ON" : "OFF";
-  var b = document.getElementById("brxZ3Badge");
-  b.textContent = status;
-  b.className = "px-2 py-0.5 rounded-full text-xs font-bold uppercase " + (status === "APPROVED" ? "bg-emerald-100 text-emerald-800" : (status === "REJECTED" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800"));
-}
-function brxZ3Run(kind) {
-  if (!brxZ3CurrentPid) return;
-  if (kind === "approve") brxSubmitApproval("moderate_provider", brxZ3CurrentPid, "approved");
-  else if (kind === "reject") brxSubmitApproval("moderate_provider", brxZ3CurrentPid, "rejected");
-  else if (kind === "badge") brxSubmitApproval("toggle_verified", brxZ3CurrentPid, "");
-  else if (kind === "brand") brxSubmitApproval("toggle_brand_authorized", brxZ3CurrentPid, "");
-}
-document.addEventListener("DOMContentLoaded", function () {
-  var first = document.querySelector("#brxAgBody tr.brx-ag-row");
-  if (first && window.innerWidth >= 1024) first.click();
-});
-function brxToggleSwPanel(id) {
-  var el = document.getElementById(id);
-  if (!el) return;
-  el.classList.toggle("hidden");
-  if (!el.classList.contains("hidden")) el.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-function brxFilterApprovalRows() {
-  var q = (document.getElementById("brxAgSearch")?.value || "").trim().toLowerCase();
-  var st = (document.getElementById("brxAgStatus")?.value || "").trim().toLowerCase();
-  document.querySelectorAll(".brx-ag-row").forEach(function (tr) {
-    var ms = !q || (tr.getAttribute("data-search") || "").indexOf(q) !== -1;
-    var mst = !st || (tr.getAttribute("data-status") || "") === st;
-    tr.style.display = (ms && mst) ? "" : "none";
-  });
-}
-function brxSubmitApproval(action, profileId, statusVal) {
-  var f = document.getElementById("brxApprovalActionForm");
-  if (!f) return;
-  document.getElementById("brxAgAct").value = action;
-  document.getElementById("brxAgPid").value = String(profileId);
-  document.getElementById("brxAgApprStatus").value = statusVal || "";
-  f.submit();
-}
-function brxOpenApprovalDrawer(pid, title, email, status, isVerified, isBrandAuth) {
-  if (!window.BrovexActions || !window.BrovexActions.openDetailDrawer) return;
-  window.BrovexActions.openDetailDrawer({
-    title: title,
-    badge: status,
-    subtitle: "Provider: " + email,
-    fields: [
-      { label: "Service Title", value: title },
-      { label: "Provider Email", value: email },
-      { label: "Approval Status", value: status },
-      { label: "Verified Badge", value: isVerified ? "Verified" : "Not Verified" },
-      { label: "Brand Authorized", value: isBrandAuth ? "ON" : "OFF" }
-    ],
-    actions: [
-      { label: "Approve & Verify", primary: true, onClick: function () { brxSubmitApproval("moderate_provider", pid, "approved"); } },
-      { label: "Reject", onClick: function () { brxSubmitApproval("moderate_provider", pid, "rejected"); } },
-      { label: isVerified ? "Remove Badge" : "Add Badge", onClick: function () { brxSubmitApproval("toggle_verified", pid, ""); } },
-      { label: isBrandAuth ? "Brand Auth OFF" : "Brand Auth ON", onClick: function () { brxSubmitApproval("toggle_brand_authorized", pid, ""); } }
-    ]
-  });
-}
-function brxOpenApprovalMenu(btn, pid, title, email, status, isVerified, isBrandAuth) {
-  if (!window.BrovexActions) return;
-  window.BrovexActions.openMenu(btn, {
-    status: "open",
-    docType: "party",
-    keys: ["view", "approve", "cancel_doc", "toggle_active", "send_email"]
-  }, function (key) {
-    if (key === "view") {
-      brxOpenApprovalDrawer(pid, title, email, status, isVerified, isBrandAuth);
-    } else if (key === "approve") {
-      brxSubmitApproval("moderate_provider", pid, "approved");
-    } else if (key === "cancel_doc") {
-      brxSubmitApproval("moderate_provider", pid, "rejected");
-    } else if (key === "toggle_active") {
-      brxSubmitApproval("toggle_verified", pid, "");
-    } else if (key === "send_email") {
-      window.location.href = "mailto:" + encodeURIComponent(email) + "?subject=" + encodeURIComponent("Brovex Service: " + title);
-    }
-  });
-}
-function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStatus) {
-  if (!window.BrovexActions) return;
-  var st = (bookingStatus === "completed") ? "completed" : ((bookingStatus === "cancelled") ? "cancelled" : "open");
-  window.BrovexActions.openMenu(btn, {
-    status: st,
-    docType: "service_enquiry",
-    perspective: "sales"
-  }, function (key) {
-    var card = btn.closest(".p-4");
-    var form = card ? card.querySelector("form") : null;
-    var sel = form ? form.querySelector('select[name="booking_status"]') : null;
-    var quoteInp = form ? form.querySelector('input[name="quoted_price"]') : null;
-    if (key === "send_quote" && sel) {
-      sel.value = "quoted";
-      if (quoteInp) quoteInp.focus();
-    } else if (key === "accept_job" && sel && form) {
-      sel.value = "confirmed";
-      form.submit();
-    } else if (key === "complete_job" && sel && form) {
-      sel.value = "completed";
-      form.submit();
-    } else if (key === "send_sac_bill" || key === "pay") {
-      window.location.href = "/api/v1/finances/portal/erp/";
-    } else if (key === "view" && window.BrovexActions.openDetailDrawer) {
-      window.BrovexActions.openDetailDrawer({
-        title: skillTitle || "Service Enquiry",
-        badge: String(bookingStatus || "new").toUpperCase(),
-        subtitle: "Sales View — From " + (senderEmail || "Member"),
-        fields: [
-          { label: "Service", value: skillTitle || "-" },
-          { label: "Sender", value: senderEmail || "-" },
-          { label: "Status", value: String(bookingStatus || "new").toUpperCase() },
-          { label: "Quoted Fee", value: quoteInp && quoteInp.value ? "₹" + quoteInp.value : "Not quoted yet" }
-        ],
-        actions: [
-          { label: "Email Sender", primary: true, onClick: function () { if (senderEmail) window.location.href = "mailto:" + encodeURIComponent(senderEmail) + "?subject=" + encodeURIComponent("Brovex Service: " + skillTitle); } },
-          { label: "Open Billing", onClick: function () { window.location.href = "/api/v1/finances/portal/erp/"; } },
-          { label: "Close", closeOnClick: true }
-        ]
-      });
-    } else if (key === "view" && card) {
-      card.scrollIntoView({ behavior: "smooth", block: "center" });
-    } else if (key === "pause_service") {
-      window.BrovexActions.showUndoToast("Update availability in My Services above");
-    } else if (key === "history") {
-      window.BrovexActions.showUndoToast("Status: " + (bookingStatus || "new").toUpperCase());
-    }
-  });
-}
-</script>
-<style>
-  .brx-fluid { font-size: 16px !important; line-height: 1.45 !important; }
-  .brx-fluid h2 { font-size: 28px !important; }
-  .brx-fluid h3 { font-size: 21px !important; }
-  #brxSwTabs button, #brxSwTabs span { font-size: 16px !important; padding: 9px 16px !important; }
-  #brxApprovalGateSection table, #brxApprovalGateSection td { font-size: 16px !important; }
-  #brxApprovalGateSection th { font-size: 14px !important; }
-  #brxApprovalGateSection td span, #brxApprovalGateSection .md\:hidden span { font-size: 14px !important; }
-  #brxApprovalGateSection .md\:hidden .font-bold.text-base { font-size: 18px !important; }
-  #brxSwZone3 #brxZ3Title { font-size: 20px !important; }
-  #brxSwZone3 #brxZ3Email, #brxSwZone3 .divide-y div { font-size: 16px !important; }
-  #brxSwZone3 #brxZ3Actions button { font-size: 15px !important; padding: 11px 14px !important; }
-  #brxAgSearch, #brxAgStatus { font-size: 16px !important; padding: 9px 14px !important; }
-  .brx-kebab-btn { width: 38px !important; height: 38px !important; font-size: 22px !important; }
-  .brx-fluid input, .brx-fluid select, .brx-fluid textarea, .brx-fluid button { font-size: 16px !important; }
-</style>
+  </div>
 
-<!-- BRX_NEXTLEVEL_3ZONE_V1 -->
-<style>
-  :root {
-    --brx-fs-h2: 25.75px;
-    --brx-fs-kpi: 21.75px;
-    --brx-fs-h3: 18.75px;
-    --brx-fs-body: 14.75px;
-    --brx-fs-th: 12.75px;
-    --brx-fs-pill: 11.75px;
-  }
+  {# Panel 2: My Services #}
+  <div id="brxSvcPanelMy" hidden style="overflow-x:auto;">
+    {% if my_services %}
+    <table class="w-full text-left border-collapse" id="brxSvcTableMy">
+      <thead>
+        <tr>
+          <th>Service Title</th>
+          <th>Starting Fee</th>
+          <th>City / Scope</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in my_services %}
+        <tr class="brx-my-row" data-search="{{ s.skill_title|lower }} {{ s.city|default:''|lower }}">
+          <td style="font-weight:700;">{{ s.skill_title }}</td>
+          <td style="font-weight:700;">&#8377;{{ s.starting_fee|default:"0.00" }}</td>
+          <td>{{ s.city|default:"All India" }}</td>
+          <td>{{ s.get_approval_status_display|default:s.approval_status|title }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="brx-empty-state"><p class="brx-empty-title">No services registered under your account yet. Click <strong>+ &rarr; Add Service</strong>.</p></div>
+    {% endif %}
+  </div>
 
-  /* Constant Global Typography Scale across workspace */
-  body, .brx-fluid { background: #F8FAFC !important; font-size: var(--brx-fs-body) !important; }
-  .brx-fluid h2 { font-size: var(--brx-fs-h2) !important; letter-spacing: -0.02em; }
-  .brx-fluid h3 { font-size: var(--brx-fs-h3) !important; }
-  #brxSwTabs button, #brxSwTabs span { font-size: var(--brx-fs-body) !important; padding: 8px 14px !important; }
-  #brxApprovalGateSection table,
-  #brxApprovalGateSection td,
-  #brxApprovalGateSection input,
-  #brxApprovalGateSection select { font-size: var(--brx-fs-body) !important; }
-  #brxApprovalGateSection thead th {
-    position: sticky; top: 0; z-index: 5;
-    background: #F1F5F9 !important; color: #475569 !important;
-    font-size: var(--brx-fs-th) !important; font-weight: 700 !important;
-    border-bottom: 1px solid #CBD5E1 !important;
-  }
-  #brxApprovalGateSection td span { font-size: var(--brx-fs-pill) !important; }
-  #brxApprovalGateSection tbody tr { cursor: pointer; transition: background .12s ease; }
-  #brxApprovalGateSection tbody tr:hover { background: #F8FAFC !important; }
-
-  /* Slim Clickable KPI Micro-Strip */
-  #brxKpiStrip { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 14px 0; }
-  .brx-kpi-pill {
-    flex: 1 1 140px; min-width: 125px;
-    background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px;
-    padding: 10px 14px; cursor: pointer; text-align: left;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-    transition: border-color .15s ease, transform .12s ease, box-shadow .15s ease;
-  }
-  .brx-kpi-pill:hover { border-color: #4F46E5; box-shadow: 0 4px 10px rgba(79, 70, 229, 0.08); transform: translateY(-1px); }
-  .brx-kpi-pill.active { border-color: #4F46E5; background: #EEF2FF; }
-  .brx-kpi-label { font-size: var(--brx-fs-pill); font-weight: 600; color: #64748B; text-transform: uppercase; letter-spacing: .04em; display: flex; align-items: center; gap: 6px; }
-  .brx-kpi-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
-  .brx-kpi-val { font-size: var(--brx-fs-kpi); font-weight: 700; color: #0F172A; margin-top: 2px; line-height: 1.2; }
-
-  /* Rule 2: Default 100% Full-Width Table; Zone 3 hidden until row click */
-  .brx-z3-hidden { display: none !important; }
-  .brx-z3-drawer-mode {
-    position: fixed !important; top: 0 !important; right: 0 !important; bottom: 0 !important;
-    width: min(400px, 94vw) !important; max-height: 100vh !important; overflow-y: auto !important;
-    z-index: 1040 !important; background: #FFFFFF !important;
-    box-shadow: -12px 0 36px rgba(15, 23, 42, 0.18) !important;
-    border-left: 1px solid #E2E8F0 !important; padding: 20px !important;
-  }
-  #brxZ3Backdrop {
-    position: fixed; inset: 0; z-index: 1030;
-    background: rgba(15, 23, 42, 0.28); display: none;
-  }
-  #brxZ3Backdrop.open { display: block; }
-
-  /* Rule 1: In-Place Modal Overlay for + New Service */
-  #brxInPlaceModalBg {
-    position: fixed; inset: 0; z-index: 1050;
-    background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(2px);
-    display: none; align-items: center; justify-content: center; padding: 16px;
-  }
-  #brxInPlaceModalBg.open { display: flex; }
-  #brxInPlaceModalCard {
-    background: #FFFFFF; width: 100%; max-width: 720px; max-height: 88vh; overflow-y: auto;
-    border-radius: 16px; box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
-    border: 1px solid #E2E8F0; padding: 20px;
-  }
-  @media (max-width: 640px) {
-    #brxInPlaceModalBg { align-items: flex-end; padding: 0; }
-    #brxInPlaceModalCard { border-radius: 18px 18px 0 0; max-height: 92vh; }
-  }
-
-  /* Floating Toast */
-  #brxUxToast {
-    position: fixed; bottom: 20px; right: 20px; z-index: 1200;
-    background: #0F172A; color: #FFFFFF; padding: 12px 18px; border-radius: 10px;
-    font-size: var(--brx-fs-body); font-weight: 600; box-shadow: 0 10px 25px rgba(15,23,42,.25);
-    display: none; align-items: center; gap: 8px;
-  }
-  #brxUxToast.show { display: flex; }
-</style>
-
-<div id="brxZ3Backdrop"></div>
-
-<div id="brxInPlaceModalBg" role="dialog" aria-modal="true">
-  <div id="brxInPlaceModalCard">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid #E2E8F0;padding-bottom:10px;">
-      <strong id="brxInPlaceModalTitle" style="font-size:18.75px;color:#0F172A;">New Service</strong>
-      <button type="button" id="brxInPlaceModalClose" style="border:1px solid #CBD5E1;background:#F8FAFC;border-radius:8px;padding:4px 10px;font-size:14.75px;cursor:pointer;">× Close</button>
-    </div>
-    <div id="brxInPlaceModalBody"></div>
+  {# Panel 3: Enquiries #}
+  <div id="brxSvcPanelEnq" hidden style="overflow-x:auto;">
+    {% if received_enquiries %}
+    <table class="w-full text-left border-collapse" id="brxSvcTableEnq">
+      <thead>
+        <tr>
+          <th>Service</th>
+          <th>Customer / Notes</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for enq in received_enquiries %}
+        <tr class="brx-enq-row" data-search="{{ enq|lower }}">
+          <td style="font-weight:700;">{{ enq.service_profile.skill_title|default:"Service Enquiry" }}</td>
+          <td>{{ enq.message|default:enq.customer_name|default:"-" }}</td>
+          <td>{{ enq.booking_status|default:"New"|title }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="brx-empty-state"><p class="brx-empty-title">No enquiries received yet.</p></div>
+    {% endif %}
   </div>
 </div>
 
-<div id="brxUxToast"></div>
+{# Hidden Approval Action Form #}
+<form id="brxSvcActionForm" method="POST" hidden>
+  {% csrf_token %}
+  <input type="hidden" name="action" id="brxSvcAct">
+  <input type="hidden" name="profile_id" id="brxSvcPid">
+  <input type="hidden" name="approval_status" id="brxSvcApprStatus">
+  <input type="hidden" name="verify_badge" id="brxSvcVerify" value="1">
+</form>
+
+{# Clean Auto-Close Add Service Modal with 4-Direction Full View (100vw x 100vh) #}
+<div id="brxSvcModal" class="brx-modal-backdrop" role="dialog" aria-modal="true" hidden>
+  <div id="brxSvcModalCard" class="brx-modal-card" style="width:min(780px,100%);transition:width .15s ease,height .15s ease;">
+    <div class="brx-modal-header">
+      <h3 class="brx-modal-title">Add Service</h3>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" id="brxSvcExpandBtn" class="brx-icon-btn" onclick="brxToggleSvcModalSize()" title="Full view" aria-label="Full view">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><polyline points="21 15 21 21 15 21"/><polyline points="3 9 3 3 9 3"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/><line x1="21" y1="21" x2="14" y2="14"/><line x1="3" y1="3" x2="10" y2="10"/></svg>
+        </button>
+        <button type="button" class="brx-icon-btn" onclick="brxCloseSvcModal()" aria-label="Close">&times;</button>
+      </div>
+    </div>
+    <form method="POST" enctype="multipart/form-data" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="register_service">
+      <div class="brx-modal-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
+        <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Service Title *
+          <input type="text" name="skill_title" required placeholder="e.g. AC Repair & Maintenance"
+                 style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Category
+          <select name="service_category_id"
+                  style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+            <option value="">Select category</option>
+            {% for cat in categories %}
+            <option value="{{ cat.pk }}">{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Starting Fee (&#8377;)
+          <input type="number" step="0.01" min="0" name="starting_fee" value="0.00"
+                 style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Experience (Years)
+          <input type="number" min="0" name="experience_years" value="1"
+                 style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Service Timing (Per Service)
+          <input type="text" name="working_hours" placeholder="e.g. 9 AM - 6 PM (Mon-Sat)"
+                 style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          City
+          <input type="text" name="city" placeholder="e.g. Coimbatore"
+                 style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Pincode
+          <input type="text" name="pincode" placeholder="e.g. 641001"
+                 style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Description
+          <textarea name="description" rows="3" placeholder="Brief description of the service..."
+                    style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"></textarea>
+        </label>
+        <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Service Photo / Gallery
+          <input type="file" name="gallery_files" accept="image/*" multiple
+                 style="padding:8px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+      </div>
+      <div class="brx-modal-footer">
+        <button type="button" class="brx-btn-text" onclick="brxCloseSvcModal()">Cancel</button>
+        <button type="submit" class="brx-btn-primary">Save Service</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <script>
-(function() {
-  function showToast(msg) {
-    var el = document.getElementById('brxUxToast');
-    if (!el) return;
-    el.textContent = msg;
-    el.classList.add('show');
-    clearTimeout(window.__brxToastTimer);
-    window.__brxToastTimer = setTimeout(function() { el.classList.remove('show'); }, 3400);
-  }
+(function () {
+  var activeTab = "all";
+  var expandSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><polyline points="21 15 21 21 15 21"/><polyline points="3 9 3 3 9 3"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/><line x1="21" y1="21" x2="14" y2="14"/><line x1="3" y1="3" x2="10" y2="10"/></svg>';
+  var collapseSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
 
-  function buildKpiStrip() {
-    var gate = document.getElementById('brxApprovalGateSection');
-    var tabs = document.getElementById('brxSwTabs');
-    if (!gate || !tabs || document.getElementById('brxKpiStrip')) return;
+  // Compute pending count once
+  var pendingCnt = 0;
+  document.querySelectorAll(".brx-svc-row").forEach(function (r) {
+    if ((r.dataset.status || "") === "pending") pendingCnt++;
+  });
+  var pc = document.querySelector('[data-svc-cnt="pending"]');
+  if (pc) pc.textContent = pendingCnt;
 
-    var rows = gate.querySelectorAll('tbody tr');
-    var total = rows.length, pending = 0, approved = 0, verified = 0;
-    rows.forEach(function(r) {
-      var txt = (r.textContent || '').toUpperCase();
-      if (txt.indexOf('PENDING') !== -1) pending++;
-      if (txt.indexOf('APPROVED') !== -1) approved++;
-      if (txt.indexOf('VERIFIED') !== -1) verified++;
-    });
+  function applySvcView() {
+    var q = ((document.getElementById("brxSvcSearch") || {}).value || "").trim().toLowerCase();
+    var pAll = document.getElementById("brxSvcPanelAll");
+    var pMy = document.getElementById("brxSvcPanelMy");
+    var pEnq = document.getElementById("brxSvcPanelEnq");
+    var hdr = document.getElementById("brxSvcHeading");
+    var vis = 0;
 
-    var strip = document.createElement('div');
-    strip.id = 'brxKpiStrip';
-    strip.innerHTML = [
-      ['all', 'Total Services', total, '#4F46E5'],
-      ['PENDING', 'Pending', pending, '#F59E0B'],
-      ['APPROVED', 'Approved', approved, '#10B981'],
-      ['VERIFIED', 'Verified', verified, '#0EA5E9']
-    ].map(function(item) {
-      return '<button type="button" class="brx-kpi-pill' + (item[0] === 'all' ? ' active' : '') + '" data-kpi-filter="' + item[0] + '">' +
-        '<span class="brx-kpi-label"><span class="brx-kpi-dot" style="background:' + item[3] + '"></span>' + item[1] + '</span>' +
-        '<div class="brx-kpi-val">' + item[2] + '</div></button>';
-    }).join('');
-    tabs.parentNode.insertBefore(strip, tabs);
+    pAll.hidden = !(activeTab === "all" || activeTab === "pending");
+    pMy.hidden = activeTab !== "my";
+    pEnq.hidden = activeTab !== "enq";
 
-    strip.addEventListener('click', function(e) {
-      var btn = e.target.closest('.brx-kpi-pill');
-      if (!btn) return;
-      strip.querySelectorAll('.brx-kpi-pill').forEach(function(b) { b.classList.remove('active'); });
-      btn.classList.add('active');
-      var f = btn.getAttribute('data-kpi-filter');
-      rows.forEach(function(r) {
-        var txt = (r.textContent || '').toUpperCase();
-        r.style.display = (f === 'all' || txt.indexOf(f) !== -1) ? '' : 'none';
+    if (activeTab === "all" || activeTab === "pending") {
+      document.querySelectorAll(".brx-svc-row").forEach(function (r) {
+        var okTab = activeTab === "all" || (r.dataset.status || "") === "pending";
+        var okQ = !q || (r.dataset.search || "").indexOf(q) !== -1;
+        var show = okTab && okQ;
+        r.style.display = show ? "" : "none";
+        if (show) vis++;
       });
-    });
-  }
-
-  // Exact Zone 3 finder by heading text ("Zone 3: Detail Panel")
-  function wireZone3AutoClose() {
-    var gate = document.getElementById('brxApprovalGateSection');
-    var backdrop = document.getElementById('brxZ3Backdrop');
-    if (!gate || !backdrop) return;
-
-    var z3Label = Array.from(gate.querySelectorAll('div, h3, h4, p, span')).find(function(el) {
-      return /^Zone 3:\s*Detail Panel$/i.test((el.textContent || '').trim());
-    });
-    var detailPanel = z3Label ? (z3Label.closest('aside') || z3Label.closest('div.rounded-xl, div.rounded-2xl, div.border') || z3Label.parentElement) : null;
-    if (!detailPanel) return;
-
-    // Make table container full width
-    var tableParent = detailPanel.parentElement;
-    if (tableParent) {
-      tableParent.style.gridTemplateColumns = 'minmax(0, 1fr)';
-    }
-
-    function closeZ3() {
-      detailPanel.classList.add('brx-z3-hidden');
-      detailPanel.classList.remove('brx-z3-drawer-mode');
-      backdrop.classList.remove('open');
-    }
-    function openZ3() {
-      detailPanel.classList.remove('brx-z3-hidden');
-      detailPanel.classList.add('brx-z3-drawer-mode');
-      backdrop.classList.add('open');
-    }
-
-    // Add crisp close button at top of drawer if not present
-    if (!detailPanel.querySelector('.brx-z3-close-btn')) {
-      var closeBtn = document.createElement('button');
-      closeBtn.type = 'button';
-      closeBtn.className = 'brx-z3-close-btn';
-      closeBtn.textContent = '× Close';
-      closeBtn.style.cssText = 'float:right;border:1px solid #CBD5E1;background:#F8FAFC;border-radius:8px;padding:4px 10px;font-size:13px;cursor:pointer;margin-bottom:8px;';
-      closeBtn.addEventListener('click', closeZ3);
-      detailPanel.insertBefore(closeBtn, detailPanel.firstChild);
-    }
-
-    // Start hidden (100% Full-Width Table)
-    closeZ3();
-    backdrop.addEventListener('click', closeZ3);
-
-    gate.addEventListener('click', function(e) {
-      if (e.target.closest('button[aria-label*="menu"], .brx-kebab, [data-brx-menu]')) return;
-      if (e.target.closest('tbody tr') || e.target.closest('[data-row-click]')) {
-        openZ3();
-      }
-    });
-
-    detailPanel.addEventListener('click', function(e) {
-      var btn = e.target.closest('button, a');
-      if (!btn || btn.classList.contains('brx-z3-close-btn')) return;
-      var label = (btn.textContent || '').trim().toLowerCase();
-      if (/approve|reject|reconsider|verify|archive|void|toggle badge|brand auth/.test(label)) {
-        setTimeout(function() {
-          closeZ3();
-          showToast('Updated — back to full-width table');
-        }, 220);
-      }
-    });
-
-    document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape') { closeZ3(); closeModal(); }
-    });
-  }
-
-  // Rule 1: In-Place Modal Overlay for + New Service
-  var modalBg = document.getElementById('brxInPlaceModalBg');
-  var modalBody = document.getElementById('brxInPlaceModalBody');
-  var modalTitle = document.getElementById('brxInPlaceModalTitle');
-  var activePlaceholder = null, activeNode = null;
-
-  function closeModal() {
-    if (!modalBg.classList.contains('open')) return;
-    modalBg.classList.remove('open');
-    if (activeNode && activePlaceholder && activePlaceholder.parentNode) {
-      activePlaceholder.parentNode.insertBefore(activeNode, activePlaceholder);
-      activePlaceholder.remove();
-    }
-    activeNode = null; activePlaceholder = null;
-  }
-
-  function openNodeInModal(node, title) {
-    if (!node) return;
-    closeModal();
-    activePlaceholder = document.createComment('brx-modal-slot');
-    node.parentNode.insertBefore(activePlaceholder, node);
-    activeNode = node;
-    node.classList.remove('hidden');
-    node.style.display = 'block';
-    modalTitle.textContent = title || 'Add Record';
-    modalBody.innerHTML = '';
-    modalBody.appendChild(node);
-    modalBg.classList.add('open');
-
-    var form = node.querySelector('form') || (node.tagName === 'FORM' ? node : null);
-    if (form && !form.dataset.brxModalBound) {
-      form.dataset.brxModalBound = '1';
-      form.addEventListener('submit', function() {
-        setTimeout(function() {
-          closeModal();
-          showToast('Saved! Added to Pending Approval list.');
-        }, 120);
+      if (hdr) hdr.innerHTML = (activeTab === "pending" ? "Pending Services" : "Approval Gate") + ' (<span id="brxSvcVisibleCnt">' + vis + '</span>)';
+    } else if (activeTab === "my") {
+      document.querySelectorAll(".brx-my-row").forEach(function (r) {
+        var show = !q || (r.dataset.search || "").indexOf(q) !== -1;
+        r.style.display = show ? "" : "none";
+        if (show) vis++;
       });
+      if (hdr) hdr.innerHTML = 'My Services (<span id="brxSvcVisibleCnt">' + vis + '</span>)';
+    } else {
+      document.querySelectorAll(".brx-enq-row").forEach(function (r) {
+        var show = !q || (r.dataset.search || "").indexOf(q) !== -1;
+        r.style.display = show ? "" : "none";
+        if (show) vis++;
+      });
+      if (hdr) hdr.innerHTML = 'Enquiries (<span id="brxSvcVisibleCnt">' + vis + '</span>)';
     }
   }
 
-  document.getElementById('brxInPlaceModalClose').addEventListener('click', closeModal);
-  modalBg.addEventListener('click', function(e) { if (e.target === modalBg) closeModal(); });
+  document.querySelectorAll("#brxSvcCards [data-svc-tab]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      activeTab = btn.dataset.svcTab;
+      document.querySelectorAll("#brxSvcCards [data-svc-tab]").forEach(function (b) {
+        b.classList.toggle("is-active", b.dataset.svcTab === activeTab);
+      });
+      applySvcView();
+    });
+  });
 
-  document.addEventListener('click', function(e) {
-    var trigger = e.target.closest('button, a');
-    if (!trigger) return;
-    var txt = (trigger.textContent || '').trim();
-    if (/^\+\s*New Service/i.test(txt)) {
-      var formPanel = document.querySelector('#newServiceForm, #brxNewServicePanel, [data-panel="new-service"]');
-      if (!formPanel) {
-        var h = Array.from(document.querySelectorAll('h2, h3, h4')).find(function(el) {
-          return /Register New Service Profile/i.test(el.textContent || '');
-        });
-        formPanel = h ? (h.closest('section, .rounded-xl, .rounded-2xl, form, div.border') || h.parentElement) : null;
-      }
-      if (formPanel) {
-        e.preventDefault(); e.stopPropagation();
-        openNodeInModal(formPanel, 'Register New Service Profile');
-      }
+  var sInp = document.getElementById("brxSvcSearch");
+  if (sInp) sInp.addEventListener("input", applySvcView);
+  document.addEventListener("brx:search", applySvcView);
+
+  window.brxSvcAction = function (act, pid, status, verifyVal) {
+    document.querySelectorAll(".brx-row-menu").forEach(function (m) { m.hidden = true; });
+    document.getElementById("brxSvcAct").value = act;
+    document.getElementById("brxSvcPid").value = pid;
+    document.getElementById("brxSvcApprStatus").value = status || "";
+    document.getElementById("brxSvcVerify").value = verifyVal || "1";
+    document.getElementById("brxSvcActionForm").submit();
+  };
+
+  window.brxOpenSvcModal = function () { document.getElementById("brxSvcModal").hidden = false; };
+  window.brxCloseSvcModal = function () { document.getElementById("brxSvcModal").hidden = true; };
+  document.addEventListener("brx:add", window.brxOpenSvcModal);
+
+  var _svcExpanded = false;
+  window.brxToggleSvcModalSize = function () {
+    var bg = document.getElementById("brxSvcModal");
+    var card = document.getElementById("brxSvcModalCard");
+    var btn = document.getElementById("brxSvcExpandBtn");
+    _svcExpanded = !_svcExpanded;
+    if (_svcExpanded) {
+      bg.style.padding = "0"; card.style.width = "100vw"; card.style.height = "100vh";
+      card.style.maxHeight = "100vh"; card.style.borderRadius = "0";
+      if (btn) { btn.title = "Compact view"; btn.innerHTML = collapseSvg; }
+    } else {
+      bg.style.padding = "16px"; card.style.width = "min(780px, 100%)"; card.style.height = "";
+      card.style.maxHeight = "90vh"; card.style.borderRadius = "16px";
+      if (btn) { btn.title = "Full view"; btn.innerHTML = expandSvg; }
     }
-  }, true);
+  };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function() { buildKpiStrip(); wireZone3AutoClose(); });
-  } else {
-    buildKpiStrip(); wireZone3AutoClose();
-  }
+  document.addEventListener("click", function (e) {
+    var trig = e.target.closest(".brx-kebab-trigger");
+    if (trig) {
+      e.stopPropagation();
+      var menu = trig.parentElement.querySelector(".brx-row-menu");
+      var wasHidden = menu.hidden;
+      document.querySelectorAll(".brx-row-menu").forEach(function (m) { m.hidden = true; });
+      menu.hidden = !wasHidden;
+      return;
+    }
+    if (!e.target.closest(".brx-row-menu")) {
+      document.querySelectorAll(".brx-row-menu").forEach(function (m) { m.hidden = true; });
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") window.brxCloseSvcModal();
+  });
+
+  document.documentElement.classList.add("brx-ready");
 })();
 </script>
-<!-- /BRX_NEXTLEVEL_3ZONE_V1 -->
-
-<!-- BRX_CONTINUOUS_NO_SCROLL_V1 -->
-<style>
-  /* Remove inner vertical/horizontal scroll traps inside Approval Gate */
-  #brxApprovalGateSection,
-  #brxApprovalGateSection .overflow-auto,
-  #brxApprovalGateSection .overflow-y-auto,
-  #brxApprovalGateSection .overflow-x-auto,
-  #brxApprovalGateSection .overflow-hidden,
-  #brxApprovalGateSection [class*="max-h-"] {
-    max-height: none !important;
-    height: auto !important;
-    overflow: visible !important;
-    overflow-y: visible !important;
-    overflow-x: visible !important;
-  }
-
-  /* Full-width continuous table with clean wrapping (no side scroll on laptop/desktop) */
-  #brxApprovalGateSection table {
-    width: 100% !important;
-    border-collapse: collapse !important;
-    table-layout: auto !important;
-  }
-  #brxApprovalGateSection th,
-  #brxApprovalGateSection td {
-    white-space: normal !important;
-    word-break: break-word !important;
-    padding: 8px 10px !important;
-    vertical-align: middle !important;
-  }
-  #brxApprovalGateSection thead th {
-    position: sticky !important;
-    top: 0 !important;
-    z-index: 6 !important;
-  }
-
-  /* Only allow gentle horizontal fallback on very narrow mobile screens */
-  @media (max-width: 767px) {
-    #brxApprovalGateSection .overflow-x-auto {
-      overflow-x: auto !important;
-    }
-  }
-</style>
-<!-- /BRX_CONTINUOUS_NO_SCROLL_V1 -->
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<!-- BRX_LOVABLE_WORKSPACE_V4 -->
-<style>
-  /* Hide old redundant tab bar & old KPI strip (replaced by Smart 4-Card Navigation) */
-  #brxSwTabs, #brxKpiStrip { display: none !important; }
-
-  /* Smart 4-Card Action + Navigation Strip */
-  #brxSmartNavStrip {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-    margin: 10px 0 12px 0;
-    width: 100%;
-  }
-  @media (max-width: 640px) {
-    #brxSmartNavStrip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  }
-  .brx-nav-card {
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 12px;
-    padding: 10px 14px;
-    cursor: pointer;
-    text-align: left;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-    transition: border-color .15s ease, background .15s ease, transform .12s ease, box-shadow .15s ease;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .brx-nav-card:hover {
-    border-color: #6366F1;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.10);
-    transform: translateY(-1px);
-  }
-  .brx-nav-card.active {
-    background: #EEF2FF;
-    border-color: #4F46E5;
-    box-shadow: 0 0 0 1px rgba(79, 70, 229, 0.18);
-  }
-  .brx-nav-label {
-    font-size: 11.75px;
-    font-weight: 700;
-    color: #64748B;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .brx-nav-card.active .brx-nav-label { color: #4338CA; }
-  .brx-nav-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
-  .brx-nav-val {
-    font-size: 21.75px;
-    font-weight: 800;
-    color: #0F172A;
-    line-height: 1.2;
-  }
-
-  /* Pure 1-Click Persistent Gemini Bar (100% Full Width) */
-  #brxLovableBarHost { width: 100%; margin: 0 0 12px 0; }
-  .brx-lovable-bar {
-    width: 100%;
-    box-sizing: border-box;
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 10px;
-    background: #FFFFFF;
-    border: 1px solid #CBD5E1;
-    border-radius: 999px;
-    padding: 5px 14px 5px 6px;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
-    transition: border-color .15s ease, box-shadow .15s ease;
-  }
-  .brx-lovable-bar:focus-within {
-    border-color: #4F46E5;
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
-  }
-  .brx-lovable-plus {
-    width: 36px; height: 36px; min-width: 36px;
-    border-radius: 999px;
-    border: none;
-    background: #4F46E5;
-    color: #FFFFFF;
-    font-size: 22px;
-    font-weight: 600;
-    line-height: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: transform .12s ease, background .15s ease;
-  }
-  .brx-lovable-plus:hover { background: #4338CA; transform: scale(1.06); }
-  .brx-lovable-bar input {
-    flex: 1 1 0%;
-    min-width: 0;
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-    background: transparent !important;
-    padding: 7px 6px !important;
-    font-size: 14.75px !important;
-    color: #0F172A !important;
-  }
-  .brx-lovable-clear {
-    border: none;
-    background: #F1F5F9;
-    color: #475569;
-    width: 24px; height: 24px; min-width: 24px;
-    border-radius: 999px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    display: none;
-    align-items: center;
-    justify-content: center;
-  }
-  .brx-lovable-clear.show { display: inline-flex; }
-  .brx-lovable-bar select {
-    flex: 0 0 auto;
-    border: none !important;
-    border-left: 1px solid #E2E8F0 !important;
-    outline: none !important;
-    box-shadow: none !important;
-    background: transparent !important;
-    padding: 4px 8px 4px 12px !important;
-    font-size: 14.75px !important;
-    cursor: pointer !important;
-    max-width: 150px;
-  }
-
-  /* Hide old in-table search bar wrapper once moved into #brxLovableBarHost */
-  .brx-old-search-hidden { display: none !important; }
-
-  /* Spacious Full-Workspace In-Place Create Modal */
-  #brxInPlaceModalCard {
-    width: 96vw !important;
-    max-width: 980px !important;
-    max-height: 92vh !important;
-    padding: 22px 24px !important;
-    border-radius: 16px !important;
-  }
-
-  /* Clean row look: row click opens Zone 3 Drawer, keep crisp ⋮ only */
-  .brx-redundant-view-btn { display: none !important; }
-</style>
-
-<script>
-(function() {
-  function norm(s) {
-    return (s || '').replace(/\s+/g, ' ').trim().toLowerCase();
-  }
-
-  function extractCount(text) {
-    var m = (text || '').match(/\((\d+)\)/);
-    return m ? m[1] : '0';
-  }
-
-  function isProtectedBox(el) {
-    if (!el || el === document.body || el === document.documentElement) return true;
-    var id = el.id || '';
-    if (id === 'brxSmartNavStrip' || id === 'brxLovableBarHost' || id === 'brxApprovalGateSection' || id === 'brxInPlaceModalBg') return true;
-    if (el.querySelector('#brxSmartNavStrip, #brxLovableBarHost, #brxApprovalGateSection, table, img, form')) return true;
-    var txt = norm(el.textContent);
-    if (txt.indexOf('connect') !== -1 && txt.indexOf('collaborate') !== -1) return true;
-    if (txt.indexOf('brovex') !== -1 || txt.indexOf('logout') !== -1) return true;
-    return false;
-  }
-
-  function hasVisibleContent(el) {
-    var kids = Array.from(el.children);
-    for (var i = 0; i < kids.length; i++) {
-      var st = window.getComputedStyle(kids[i]);
-      if (st.display === 'none' || st.visibility === 'hidden') continue;
-      if (kids[i].tagName === 'INPUT' || kids[i].tagName === 'SELECT' || kids[i].tagName === 'BUTTON') return true;
-      if (norm(kids[i].textContent) !== '') return true;
-    }
-    for (var j = 0; j < el.childNodes.length; j++) {
-      if (el.childNodes[j].nodeType === 3 && norm(el.childNodes[j].nodeValue) !== '') return true;
-    }
-    return false;
-  }
-
-  function openNewServiceModal() {
-    var formPanel = document.querySelector('#newServiceForm, #brxNewServicePanel, [data-panel="new-service"]');
-    if (!formPanel) {
-      var headings = Array.from(document.querySelectorAll('h2, h3, h4, strong'));
-      for (var i = 0; i < headings.length; i++) {
-        if (norm(headings[i].textContent).indexOf('register new service') !== -1) {
-          formPanel = headings[i].closest('section, form, div.rounded-xl, div.rounded-2xl, div.border') || headings[i].parentElement;
-          break;
-        }
-      }
-    }
-    var modalBg = document.getElementById('brxInPlaceModalBg');
-    var modalBody = document.getElementById('brxInPlaceModalBody');
-    var modalTitle = document.getElementById('brxInPlaceModalTitle');
-    if (formPanel && modalBg && modalBody) {
-      formPanel.classList.remove('hidden');
-      formPanel.style.display = 'block';
-      if (modalTitle) modalTitle.textContent = 'Register New Service Profile';
-      modalBody.innerHTML = '';
-      modalBody.appendChild(formPanel);
-      modalBg.classList.add('open');
-
-      var f = formPanel.querySelector('form') || (formPanel.tagName === 'FORM' ? formPanel : null);
-      if (f && !f.dataset.brxV4Submit) {
-        f.dataset.brxV4Submit = '1';
-        f.addEventListener('submit', function() {
-          setTimeout(function() { modalBg.classList.remove('open'); }, 150);
-        });
-      }
-    }
-  }
-
-  function buildLovableWorkspace() {
-    var tabContainer = document.getElementById('brxSwTabs');
-    var gate = document.getElementById('brxApprovalGateSection');
-    if (!tabContainer || !gate || document.getElementById('brxSmartNavStrip')) return;
-
-    // 1) Hide old top buttons & redundant labels (NEVER touch Connect · Collaborate · Thrive)
-    var hiddenParents = [];
-    document.querySelectorAll('button, a').forEach(function(el) {
-      var txt = norm(el.textContent);
-      if (txt === '+ new service' || txt === 'new service' ||
-          txt === '+ store timing' || txt === 'store timing' ||
-          txt === 'browse directory') {
-        el.style.setProperty('display', 'none', 'important');
-        if (el.parentElement) hiddenParents.push(el.parentElement);
-      }
-    });
-    hiddenParents.forEach(function(p) {
-      if (!hasVisibleContent(p)) p.style.setProperty('display', 'none', 'important');
-    });
-
-    var redundantPhrases = [
-      'open to all roles after superuser / executive approval.',
-      'role: superuser gate',
-      'tap any row for zone 3 details, or ⋮ for quick actions.'
-    ];
-    document.querySelectorAll('p, div, span, h3, h4').forEach(function(el) {
-      if (el.children.length > 1) return;
-      var txt = norm(el.textContent);
-      if (txt.indexOf('connect') !== -1 && txt.indexOf('collaborate') !== -1) return;
-      if (redundantPhrases.indexOf(txt) !== -1 || txt.indexOf('approval gate & verified badges') === 0) {
-        el.style.setProperty('display', 'none', 'important');
-      }
-    });
-
-    // 2) Clean redundant "View" text buttons in table rows (row click opens Zone 3 Drawer)
-    gate.querySelectorAll('tbody button, tbody a').forEach(function(btn) {
-      if (norm(btn.textContent) === 'view') {
-        btn.classList.add('brx-redundant-view-btn');
-      }
-    });
-
-    // 3) Read live counts from original tabs & table rows
-    var origTabs = Array.from(tabContainer.querySelectorAll('button'));
-    var approvalCount = origTabs[0] ? extractCount(origTabs[0].textContent) : '0';
-    var mySvcCount = origTabs[1] ? extractCount(origTabs[1].textContent) : '0';
-    var enqCount = origTabs[2] ? extractCount(origTabs[2].textContent) : '0';
-
-    var rows = Array.from(gate.querySelectorAll('tbody tr'));
-    var pendingCount = 0;
-    rows.forEach(function(r) {
-      if ((r.textContent || '').toUpperCase().indexOf('PENDING') !== -1) pendingCount++;
-    });
-
-    // 4) Build Smart 4-Card Navigation Strip
-    var nav = document.createElement('div');
-    nav.id = 'brxSmartNavStrip';
-    var cards = [
-      { id: 'approval', label: 'Approval Gate', val: approvalCount, color: '#4F46E5' },
-      { id: 'pending',  label: 'Pending',       val: String(pendingCount), color: '#F59E0B' },
-      { id: 'my',       label: 'My Services',   val: mySvcCount, color: '#10B981' },
-      { id: 'enq',      label: 'Enquiries',     val: enqCount, color: '#0EA5E9' }
-    ];
-    nav.innerHTML = cards.map(function(c, idx) {
-      return '<button type="button" class="brx-nav-card' + (idx === 0 ? ' active' : '') + '" data-nav="' + c.id + '">' +
-        '<span class="brx-nav-label"><span class="brx-nav-dot" style="background:' + c.color + '"></span>' + c.label + '</span>' +
-        '<div class="brx-nav-val">' + c.val + '</div></button>';
-    }).join('');
-    tabContainer.parentNode.insertBefore(nav, tabContainer);
-
-    // 5) Build Pure 1-Click Persistent Gemini Bar directly beneath Smart 4-Card Strip
-    var host = document.createElement('div');
-    host.id = 'brxLovableBarHost';
-    var bar = document.createElement('div');
-    bar.className = 'brx-lovable-bar';
-
-    var plusBtn = document.createElement('button');
-    plusBtn.type = 'button';
-    plusBtn.className = 'brx-lovable-plus';
-    plusBtn.title = 'Add New Service';
-    plusBtn.setAttribute('aria-label', 'Add New Service');
-    plusBtn.textContent = '+';
-    plusBtn.addEventListener('click', openNewServiceModal);
-
-    var searchInput = gate.querySelector('input[placeholder*="Search" i], input[type="search"]');
-    var statusSelect = gate.querySelector('select');
-
-    if (searchInput) {
-      var oldWrap = searchInput.parentElement;
-      if (oldWrap && oldWrap !== gate && oldWrap.children.length <= 3) {
-        oldWrap.classList.add('brx-old-search-hidden');
-      }
-      searchInput.setAttribute('placeholder', 'Search service or email...');
-    }
-
-    var clearBtn = document.createElement('button');
-    clearBtn.type = 'button';
-    clearBtn.className = 'brx-lovable-clear';
-    clearBtn.title = 'Clear search';
-    clearBtn.textContent = '×';
-
-    bar.appendChild(plusBtn);
-    if (searchInput) {
-      bar.appendChild(searchInput);
-      searchInput.addEventListener('input', function() {
-        clearBtn.classList.toggle('show', searchInput.value.length > 0);
-      });
-      clearBtn.addEventListener('click', function() {
-        searchInput.value = '';
-        searchInput.dispatchEvent(new Event('input', { bubbles: true }));
-        clearBtn.classList.remove('show');
-        searchInput.focus();
-      });
-    }
-    bar.appendChild(clearBtn);
-    if (statusSelect) {
-      bar.appendChild(statusSelect);
-    }
-    host.appendChild(bar);
-    nav.parentNode.insertBefore(host, nav.nextSibling);
-
-    // 6) Wire Smart 4-Card click -> switch tab / filter cleanly
-    function setActiveCard(id) {
-      nav.querySelectorAll('.brx-nav-card').forEach(function(b) {
-        b.classList.toggle('active', b.getAttribute('data-nav') === id);
-      });
-      var isApprovalView = (id === 'approval' || id === 'pending');
-      if (statusSelect) statusSelect.style.display = isApprovalView ? '' : 'none';
-      if (searchInput) {
-        searchInput.setAttribute('placeholder',
-          id === 'my' ? 'Search my services...' :
-          id === 'enq' ? 'Search enquiries...' :
-          'Search service or email...'
-        );
-      }
-    }
-
-    nav.addEventListener('click', function(e) {
-      var btn = e.target.closest('.brx-nav-card');
-      if (!btn) return;
-      var id = btn.getAttribute('data-nav');
-      if (id === 'approval') {
-        if (origTabs[0]) origTabs[0].click();
-        rows.forEach(function(r) { r.style.display = ''; });
-      } else if (id === 'pending') {
-        if (origTabs[0]) origTabs[0].click();
-        rows.forEach(function(r) {
-          r.style.display = ((r.textContent || '').toUpperCase().indexOf('PENDING') !== -1) ? '' : 'none';
-        });
-      } else if (id === 'my') {
-        if (origTabs[1]) origTabs[1].click();
-      } else if (id === 'enq') {
-        if (origTabs[2]) origTabs[2].click();
-      }
-      setActiveCard(id);
-    });
-
-    // 7) Collapse any empty white box left above Smart 4-Card Strip
-    setTimeout(function() {
-      var sibs = Array.from(nav.parentElement.children);
-      for (var i = 0; i < sibs.length; i++) {
-        if (sibs[i] === nav) break;
-        if (isProtectedBox(sibs[i])) continue;
-        if (!hasVisibleContent(sibs[i])) {
-          sibs[i].style.setProperty('display', 'none', 'important');
-        }
-      }
-    }, 120);
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function() { setTimeout(buildLovableWorkspace, 80); });
-  } else {
-    setTimeout(buildLovableWorkspace, 80);
-  }
-})();
-</script>
-<!-- /BRX_LOVABLE_WORKSPACE_V4 -->
-
-
-<!-- BRX_MODAL_PERF_POLISH_V1 -->
-<style>
-  /* Clean spacing & crisp styling inside the New Service Modal */
-  #brxInPlaceModalBody form { display: flex; flex-direction: column; gap: 10px; }
-  #brxInPlaceModalBody input,
-  #brxInPlaceModalBody select,
-  #brxInPlaceModalBody textarea {
-    font-size: 14.75px !important;
-    border-radius: 10px !important;
-  }
-  #brxInPlaceModalBody button[type="submit"] {
-    background: #4F46E5 !important;
-    color: #FFFFFF !important;
-    font-size: 14.75px !important;
-    font-weight: 700 !important;
-    border-radius: 10px !important;
-    padding: 10px 18px !important;
-  }
-  #brxInPlaceModalBody button[type="submit"]:hover { background: #4338CA !important; }
-  .brx-dup-hidden { display: none !important; }
-</style>
-<script>
-(function() {
-  function norm(s) {
-    return (s || '').replace(/\s+/g, ' ').trim().toLowerCase();
-  }
-
-  function dedupeModalContents() {
-    var body = document.getElementById('brxInPlaceModalBody');
-    if (!body || !body.children.length) return;
-
-    // 1) Hide duplicate inner "Register New Service Profile" heading + inner "× Close" button
-    body.querySelectorAll('h2, h3, h4').forEach(function(h) {
-      if (norm(h.textContent).indexOf('register new service') !== -1) {
-        var hdrRow = h.parentElement;
-        if (hdrRow && hdrRow.querySelector('button')) {
-          hdrRow.classList.add('brx-dup-hidden');
-        } else {
-          h.classList.add('brx-dup-hidden');
-        }
-      }
-    });
-    body.querySelectorAll('button').forEach(function(b) {
-      var txt = norm(b.textContent);
-      if (txt === '× close' || txt === 'close' || txt === 'x close') {
-        b.classList.add('brx-dup-hidden');
-      }
-    });
-
-    // 2) Keep only the FIRST Service Image file input and FIRST URL input
-    var fileInputs = Array.from(body.querySelectorAll('input[type="file"]'));
-    fileInputs.forEach(function(inp, idx) {
-      if (idx > 0) {
-        var wrap = inp.closest('div') || inp;
-        wrap.classList.add('brx-dup-hidden');
-      }
-    });
-    var urlInputs = Array.from(body.querySelectorAll('input')).filter(function(inp) {
-      return norm(inp.getAttribute('placeholder')).indexOf('service image url') !== -1;
-    });
-    urlInputs.forEach(function(inp, idx) {
-      if (idx > 0) {
-        var wrap = inp.closest('div') || inp;
-        wrap.classList.add('brx-dup-hidden');
-      }
-    });
-  }
-
-  function init() {
-    var modalBg = document.getElementById('brxInPlaceModalBg');
-    if (!modalBg) return;
-    var obs = new MutationObserver(function() {
-      if (modalBg.classList.contains('open')) {
-        setTimeout(dedupeModalContents, 20);
-      }
-    });
-    obs.observe(modalBg, { attributes: true, attributeFilter: ['class'] });
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
-})();
-</script>
-<!-- /BRX_MODAL_PERF_POLISH_V1 -->
-
 {% endblock %}
-
-
-
-<!-- BRX_V5_SVC_SEARCH_JS -->
-<script>
-(function () {
-  function syncSvcSearch(q) {
-    var el = document.getElementById('brxAgSearch');
-    if (el && el.value !== q) {
-      el.value = q;
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-  }
-  function bind() {
-    var g = document.getElementById('brxSvcGeminiSearch');
-    if (g) {
-      g.addEventListener('input', function () { syncSvcSearch(g.value); });
-    }
-    document.addEventListener('brx:search', function (e) {
-      if (e.detail && typeof e.detail.query === 'string') syncSvcSearch(e.detail.query);
-    });
-    var bar = document.querySelector('[data-brx-gemini-bar="brxSvcGeminiSearch"]');
-    if (bar) {
-      bar.querySelectorAll('[data-brx-action]').forEach(function (btn) {
-        if (btn.getAttribute('data-brx-action') === 'add') {
-          btn.addEventListener('click', function (ev) {
-            ev.stopImmediatePropagation();
-            var oldPlus = document.querySelector('.brx-lovable-plus');
-            if (oldPlus) { oldPlus.click(); return; }
-            var reg = document.getElementById('brxRegServicePanel');
-            if (reg) {
-              reg.classList.remove('hidden');
-              reg.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-          }, true);
-        }
-      });
-    }
-    // Hide the older single-pill bar so only the V5 search.html Gemini bar is shown
-    setTimeout(function () {
-      document.querySelectorAll('.brx-lovable-bar').forEach(function (oldBar) {
-        oldBar.style.display = 'none';
-      });
-    }, 150);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
-  else bind();
-})();
-</script>
-<!-- BRX_V5_SVC_DEDUP -->
-<script>
-(function () {
-  function dedupService() {
-    // Keep strictly the V5 search.html Gemini bar; hide older .brx-lovable-bar
-    document.querySelectorAll('.brx-lovable-bar').forEach(function (b) { b.style.display = 'none'; });
-    // Hide duplicate #brxAgSearch if still visible outside search.html
-    var ag = document.getElementById('brxAgSearch');
-    if (ag && !ag.closest('[data-brx-gemini-bar]')) {
-      var p = ag.parentElement;
-      if (p && p.querySelectorAll('input:not([type="hidden"])').length === 1) p.style.display = 'none';
-      else ag.style.display = 'none';
-    }
-    // Keep strictly ONE nav strip if both .brx-kpi-strip and #brxSmartNav exist
-    var strips = document.querySelectorAll('.brx-kpi-strip, .brx-nav-strip');
-    if (strips.length > 1) {
-      for (var i = 1; i < strips.length; i++) strips[i].style.display = 'none';
-    }
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', dedupService);
-  else dedupService();
-  setTimeout(dedupService, 200);
-})();
-</script>
