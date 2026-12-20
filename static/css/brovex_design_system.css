@@ -388,3 +388,92 @@ html.dark.brx-text-comfort #textComfortBtn {
   }
 }
 /* BRX_NON_MASTER_TYPE_END */
+
+/* BRX_STEP2_SHEET_START */
+/* Adaptive Labeling helpers (Groww / Gemini style) */
+@media screen and (max-width: 767px) {
+  .brx-label-desktop { display: none !important; }
+}
+@media screen and (min-width: 768px) {
+  .brx-mobile-only { display: none !important; }
+}
+
+/* Soft backdrop for Mobile Bottom Sheet */
+#brxSheetBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  z-index: 1190;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease-out;
+}
+#brxSheetBackdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* GPay / Zomato-style Mobile Bottom Sheet for master.html ⋮ row menus */
+@media screen and (max-width: 767px) {
+  .brx-master-shell .brx-row-menu .dropdown-menu.show {
+    position: fixed !important;
+    inset: auto 8px 10px 8px !important;
+    transform: none !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    max-height: 72vh !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    background: var(--brx-surface) !important;
+    color: var(--brx-text) !important;
+    border: 1px solid var(--brx-border) !important;
+    border-radius: 18px !important;
+    padding: 8px 8px 14px 8px !important;
+    box-shadow: 0 -10px 40px rgba(15, 23, 42, 0.24) !important;
+    z-index: 1200 !important;
+    animation: brxSheetUp 0.18s ease-out;
+  }
+
+  .brx-master-shell .brx-row-menu .dropdown-menu.show::before {
+    content: "";
+    display: block;
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--brx-border);
+    margin: 4px auto 10px auto;
+  }
+
+  .brx-master-shell .brx-row-menu .dropdown-menu.show .dropdown-item {
+    min-height: 48px !important;
+    font-size: var(--brx-fs-btn) !important;
+    font-weight: var(--brx-fw-ui) !important;
+    color: var(--brx-text) !important;
+    border-radius: 12px !important;
+    padding: 12px 16px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px;
+  }
+
+  .brx-master-shell .brx-row-menu .dropdown-menu.show .dropdown-item.text-danger {
+    color: #dc2626 !important;
+  }
+  html.dark .brx-master-shell .brx-row-menu .dropdown-menu.show .dropdown-item.text-danger {
+    color: #f87171 !important;
+  }
+
+  .brx-master-shell .brx-row-menu .dropdown-menu.show .dropdown-divider {
+    border-color: var(--brx-border) !important;
+    margin: 6px 8px !important;
+  }
+}
+
+@keyframes brxSheetUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+/* BRX_STEP2_SHEET_END */
