@@ -682,66 +682,52 @@ html:not(.brx-cat-ready) #mainCreateForm {
 
 /* BRX_V5_2_UNIFIED_TYPE_SCALE */
 :root {
-  --brx-t-kpi: 23.5px;
-  --brx-t-section: 19px;
-  --brx-t-modal: 19.5px;
-  --brx-t-body: 15.5px;
-  --brx-t-input: 16px;
-  --brx-t-btn: 15px;
-  --brx-t-alert: 15px;
-  --brx-t-card-lbl: 14px;
-  --brx-t-th: 13.5px;
-  --brx-t-meta: 13.5px;
-  --brx-t-pill: 13px;
+  --brx-u-fs: 15.5px;
+  --brx-t-kpi: 22px;
+  --brx-t-section: 18px;
+  --brx-t-modal: 18.5px;
 }
 
-.brx-master-shell { font-size: var(--brx-t-body) !important; line-height: 1.48 !important; }
-.brx-master-shell h3 { font-size: var(--brx-t-section) !important; line-height: 1.3 !important; font-weight: 700 !important; }
-.brx-card-count { font-size: var(--brx-t-kpi) !important; line-height: 1.15 !important; font-weight: 700 !important; }
-.brx-card-label { font-size: var(--brx-t-card-lbl) !important; line-height: 1.25 !important; font-weight: 600 !important; }
-#brxCatWhatsNext { font-size: var(--brx-t-alert) !important; line-height: 1.42 !important; }
-.brx-gemini-input { font-size: var(--brx-t-input) !important; line-height: 1.4 !important; }
-.brx-pop-item { font-size: var(--brx-t-body) !important; line-height: 1.35 !important; }
-
-.brx-master-list-zone table { font-size: var(--brx-t-body) !important; }
-.brx-master-list-zone table thead th {
-  font-size: var(--brx-t-th) !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.04em !important;
-  text-transform: uppercase !important;
-}
-.brx-master-list-zone table tbody td {
-  font-size: var(--brx-t-body) !important;
+/* Single uniform 15.5px across ALL controls, rows, popovers, and ⋮ Three-Dot Menu */
+.brx-master-shell,
+.brx-card-label,
+#brxCatWhatsNext,
+#brxCatWhatsNext a,
+#brxCatWhatsNext button,
+.brx-gemini-input,
+.brx-pop-item,
+.brx-pop-item span,
+.brx-row-menu,
+.brx-row-menu a,
+.brx-row-menu button,
+.brx-row-menu span,
+.brx-action-menu,
+.brx-action-menu a,
+.brx-action-menu button,
+.brx-kebab-menu a,
+.brx-kebab-menu button,
+[role="menu"] [role="menuitem"],
+.brx-master-list-zone table,
+.brx-master-list-zone table thead th,
+.brx-master-list-zone table tbody td,
+.brx-master-list-zone table tbody td div,
+.brx-master-list-zone table tbody td span,
+.brx-btn-text,
+.brx-btn-outline,
+.brx-btn-primary,
+.brx-modal-sub,
+.brx-modal-body label,
+.brx-modal-body input,
+.brx-modal-body select,
+.brx-modal-body textarea,
+.brx-toast {
+  font-size: var(--brx-u-fs) !important;
   line-height: 1.45 !important;
 }
-.brx-master-list-zone table tbody td span[style*="border-radius:999px"] {
-  font-size: var(--brx-t-pill) !important;
-  font-weight: 700 !important;
-  line-height: 1.2 !important;
-}
-.brx-master-list-zone table tbody td div[style*="monospace"],
-.brx-master-list-zone table tbody td div[style*="color:var(--brx-muted)"] {
-  font-size: var(--brx-t-meta) !important;
-}
 
-.brx-btn-text, .brx-btn-outline, .brx-btn-primary { font-size: var(--brx-t-btn) !important; font-weight: 600 !important; }
+/* Keep only key titles / KPI counts subtly bigger & bold for clear anchor */
+.brx-master-shell h3 { font-size: var(--brx-t-section) !important; font-weight: 700 !important; }
+.brx-card-count { font-size: var(--brx-t-kpi) !important; font-weight: 700 !important; line-height: 1.15 !important; }
 .brx-modal-title { font-size: var(--brx-t-modal) !important; font-weight: 700 !important; }
-.brx-modal-sub { font-size: var(--brx-t-meta) !important; }
-.brx-modal-body label { font-size: var(--brx-t-alert) !important; }
-.brx-modal-body input, .brx-modal-body select, .brx-modal-body textarea { font-size: var(--brx-t-input) !important; }
-
-@media (max-width: 767px) {
-  :root {
-    --brx-t-kpi: 21.5px;
-    --brx-t-section: 18px;
-    --brx-t-modal: 18.5px;
-    --brx-t-body: 15.5px;
-    --brx-t-input: 16.5px;
-    --brx-t-btn: 15px;
-    --brx-t-alert: 14.5px;
-    --brx-t-card-lbl: 13.5px;
-    --brx-t-th: 13px;
-    --brx-t-meta: 13px;
-    --brx-t-pill: 12.5px;
-  }
-}
+.brx-kebab-trigger { font-size: 20px !important; }
+.brx-row-menu { min-width: 220px !important; }
