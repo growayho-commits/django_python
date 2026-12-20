@@ -1,48 +1,17 @@
+{% extends "base.html" %}
 {% comment %}
-Brovex Master UI V5 — templates/master.html
-Zero-duplicate 3-portion workspace shell (Page Title & "Connect · Collaborate · Thrive" come strictly from base.html):
-  1. Top: Smart 4-Card Navigation Strip (pure counts & filter, zero action buttons)
-  2. Middle: {% include "search.html" %} (Add / Upload / Scan / Search + Mic + Send)
-  3. Bottom: 100% Full-Width Listing + Dynamic ⋮ Three-Dot Menu (Edit / Print / Clone / Convert / History / Void-Archive-Restore)
-Also includes reusable auto-close modal shell (Add / Edit / Scan / Print) and 3-second toast.
+Brovex Master UI V5 — templates/master.html (True Parent Shell)
+Inherits Page Title, Brand Mantra ("Connect · Collaborate · Thrive"), Navbar, Footer, CSS/JS from base.html.
+Any change made here AUTOMATICALLY updates every child workspace that uses {% extends "master.html" %}.
 {% endcomment %}
+
+{% block body_content %}
 <section class="brx-master-shell" data-brx-master-root>
+  {% block master_top %}{% endblock %}
+  {% block master_search %}{% endblock %}
+  {% block master_body %}{% endblock %}
 
-  {# Portion 1: Smart 4-Card Navigation Strip #}
-  <div class="brx-smart-cards" role="tablist" aria-label="Record Filters">
-    {% block master_cards %}
-    {% if smart_cards %}
-      {% for card in smart_cards %}
-      <button
-        type="button"
-        class="brx-smart-card{% if card.active %} is-active{% endif %}"
-        role="tab"
-        aria-selected="{% if card.active %}true{% else %}false{% endif %}"
-        data-brx-filter-key="{{ card.key }}"
-      >
-        <span class="brx-card-label">{{ card.label }}</span>
-        <span class="brx-card-count">{{ card.count|default:0 }}</span>
-      </button>
-      {% endfor %}
-    {% endif %}
-    {% endblock %}
-  </div>
-
-  {# Portion 2: Gemini-Style Search Bar (always included via search.html) #}
-  <div class="brx-master-search-zone">
-    {% include "search.html" with search_id=master_search_id placeholder=master_search_placeholder add_label=master_add_label add_target=master_add_target show_add=master_show_add show_upload=master_show_upload show_scan=master_show_scan %}
-  </div>
-
-  {# Portion 3: 100% Full-Width Listing + Dynamic ⋮ Three-Dot Menu #}
-  <div class="brx-master-list-zone" data-brx-list-zone>
-    {% block master_listing %}{% endblock %}
-    <div class="brx-empty-state" data-brx-empty-state hidden>
-      <p class="brx-empty-title">No records found</p>
-      <button type="button" class="brx-btn-outline" data-brx-reset-filters>Clear search</button>
-    </div>
-  </div>
-
-  {# Reusable Auto-Close Popup Modal (Add / Edit / Scan / Print Properties) #}
+  {# Global Auto-Close Popup Modal (Add / Edit / Scan / Print Properties) #}
   <div class="brx-modal-backdrop" id="brxMasterModal" role="dialog" aria-modal="true" aria-labelledby="brxMasterModalTitle" hidden>
     <div class="brx-modal-card">
       <div class="brx-modal-header">
@@ -65,7 +34,7 @@ Also includes reusable auto-close modal shell (Add / Edit / Scan / Print) and 3-
     </div>
   </div>
 
-  {# 3-Second Auto Toast #}
+  {# Global 3-Second Auto Toast #}
   <div class="brx-toast" id="brxMasterToast" role="status" aria-live="polite" hidden></div>
-
 </section>
+{% endblock %}
