@@ -334,13 +334,24 @@
             const locText = document.getElementById("location-text");
             const locBadge = document.getElementById("geo-location-badge");
 
+            var geoBusy = false;
+            var GEO_MIN_INTERVAL_MS = 5 * 60 * 1000; // 5 min cooldown
+            var GEO_MIN_MOVE_KM = 1.0;               // only re-geocode if moved > 1 km
+
+            function haversineKm(lat1, lon1, lat2, lon2) {
+                var R = 6371;
+                var dLat = (lat2 - lat1) * Math.PI / 180;
+                var dLon = (lon2 - lon1) * Math.PI / 180;
+                var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+                return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            }
+
             function applyLocation(label, postal, lat, lng, source) {
                 const src = source || "gps";
                 const prevSrc = localStorage.getItem("hm_loc_source") || "";
-                // Never overwrite a verified GPS or manual pincode location with an approximate IP location
-                if (src === "ip" && (prevSrc === "gps" || prevSrc === "manual")) {
-                    return;
-                }
+                if (src === "ip" && (prevSrc === "gps" || prevSrc === "manual")) return;
                 if (locText && label) locText.textContent = label;
                 if (src === "gps" || src === "manual") {
                     if (postal) {
@@ -383,17 +394,37 @@
             }
 
             function detectExactGps(isUserClick) {
+                if (geoBusy) return;
+                const savedSrcNow = localStorage.getItem("hm_loc_source") || "";
+                // Respect user-entered manual pincode unless user clicks badge again
+                if (!isUserClick && savedSrcNow === "manual") return;
+                // Throttle automatic checks to once every 5 minutes
+                if (!isUserClick) {
+                    const lastCheck = parseInt(localStorage.getItem("hm_loc_checked_at") || "0", 10);
+                    if (lastCheck && (Date.now() - lastCheck) < GEO_MIN_INTERVAL_MS && savedSrcNow === "gps") {
+                        return;
+                    }
+                }
                 if (!navigator.geolocation) {
                     detectIpFallback();
                     return;
                 }
-                if (locText && (isUserClick || !localStorage.getItem("hm_loc_source"))) {
+                geoBusy = true;
+                if (locText && (isUserClick || !savedSrcNow)) {
                     locText.textContent = "Locating...";
                 }
                 navigator.geolocation.getCurrentPosition(
                     async function(pos) {
                         try {
                             const { latitude, longitude } = pos.coords;
+                            localStorage.setItem("hm_loc_checked_at", String(Date.now()));
+                            const prevLat = parseFloat(localStorage.getItem("hm_lat") || "NaN");
+                            const prevLng = parseFloat(localStorage.getItem("hm_lng") || "NaN");
+                            if (!isUserClick && savedSrcNow === "gps" && !isNaN(prevLat) && !isNaN(prevLng)) {
+                                if (haversineKm(prevLat, prevLng, latitude, longitude) < GEO_MIN_MOVE_KM) {
+                                    return; // User hasn't moved > 1 km; skip API call
+                                }
+                            }
                             const geo = await reverseGeocode(latitude, longitude);
                             if (geo) {
                                 applyLocation(geo.label, geo.postal, latitude, longitude, "gps");
@@ -402,26 +433,32 @@
                             }
                         } catch (e) {
                             detectIpFallback();
+                        } finally {
+                            geoBusy = false;
                         }
                     },
-                    async function(err) {
-                        if (isUserClick) {
-                            const val = prompt("Browser Location is blocked or timed out. Enter 6-digit Pincode (e.g. 641001):", "");
-                            if (val && /^\d{6}$/.test(val.trim())) {
-                                const clean = val.trim();
-                                try {
-                                    const res = await fetch(`https://api.postalpincode.in/pincode/${clean}`);
-                                    const data = await res.json();
-                                    if (data && data[0] && data[0].Status === "Success" && data[0].PostOffice && data[0].PostOffice.length) {
-                                        applyLocation(`${data[0].PostOffice[0].Name} - ${clean}`, clean, null, null, "manual");
-                                        return;
-                                    }
-                                } catch (e) {}
-                                applyLocation(clean, clean, null, null, "manual");
-                                return;
+                    async function() {
+                        try {
+                            if (isUserClick) {
+                                const val = prompt("Browser Location is blocked or timed out. Enter 6-digit Pincode (e.g. 641001):", "");
+                                if (val && /^\d{6}$/.test(val.trim())) {
+                                    const clean = val.trim();
+                                    try {
+                                        const res = await fetch(`https://api.postalpincode.in/pincode/${clean}`);
+                                        const data = await res.json();
+                                        if (data && data[0] && data[0].Status === "Success" && data[0].PostOffice && data[0].PostOffice.length) {
+                                            applyLocation(`${data[0].PostOffice[0].Name} - ${clean}`, clean, null, null, "manual");
+                                            return;
+                                        }
+                                    } catch (e) {}
+                                    applyLocation(clean, clean, null, null, "manual");
+                                    return;
+                                }
                             }
+                            detectIpFallback();
+                        } finally {
+                            geoBusy = false;
                         }
-                        detectIpFallback();
                     },
                     { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
                 );
@@ -432,7 +469,6 @@
             if (savedLoc && savedLoc !== "India" && (savedSrc === "gps" || savedSrc === "manual") && locText) {
                 locText.textContent = savedLoc;
             } else if (locText) {
-                // Clear stale inaccurate IP-based cached location so wrong city never flashes
                 locText.textContent = "Select Location";
             }
             if (locText) {
@@ -444,6 +480,11 @@
                 } else {
                     window.addEventListener("load", startGpsAfterLoad, { once: true });
                 }
+                document.addEventListener("visibilitychange", function() {
+                    if (document.visibilityState === "visible") {
+                        detectExactGps(false);
+                    }
+                });
             }
             if (locBadge) {
                 locBadge.addEventListener("click", function() {
