@@ -209,7 +209,7 @@
     <div class="brx-modal-header">
       <h3 id="brxFreshCatModalTitle" class="brx-modal-title">Add Catalogue</h3>
       <div style="display:flex;align-items:center;gap:6px;">
-        <button type="button" id="brxCatExpandBtn" class="brx-icon-btn" onclick="brxToggleCatModalSize()" title="Expand / Compact" aria-label="Expand / Compact" style="font-size:17px;">&#10530;</button>
+        <button type="button" id="brxCatExpandBtn" class="brx-icon-btn" onclick="brxToggleCatModalSize()" title="Expand / Compact" aria-label="Expand / Compact" style="font-size:17px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><polyline points="21 15 21 21 15 21"/><polyline points="3 9 3 3 9 3"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/><line x1="21" y1="21" x2="14" y2="14"/><line x1="3" y1="3" x2="10" y2="10"/></svg></button>
         <button type="button" class="brx-icon-btn" onclick="brxCloseCatModal()" aria-label="Close">&times;</button>
       </div>
     </div>
@@ -433,20 +433,25 @@
 
   var _catExpanded = false;
   window.brxToggleCatModalSize = function () {
+    var bg = document.getElementById("brxFreshCatModal");
     var card = document.getElementById("brxFreshCatModalCard");
     var btn = document.getElementById("brxCatExpandBtn");
-    if (!card) return;
+    if (!card || !bg) return;
     _catExpanded = !_catExpanded;
     if (_catExpanded) {
-      card.style.width = "min(95vw, 1320px)";
-      card.style.height = "90vh";
-      card.style.maxHeight = "90vh";
-      if (btn) btn.title = "Compact view";
+      bg.style.padding = "0";
+      card.style.width = "100vw";
+      card.style.height = "100vh";
+      card.style.maxHeight = "100vh";
+      card.style.borderRadius = "0";
+      if (btn) { btn.title = "Compact view"; btn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>'; }
     } else {
+      bg.style.padding = "16px";
       card.style.width = "min(760px, 100%)";
       card.style.height = "";
       card.style.maxHeight = "90vh";
-      if (btn) btn.title = "Expand full view";
+      card.style.borderRadius = "16px";
+      if (btn) { btn.title = "Full view"; btn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><polyline points="21 15 21 21 15 21"/><polyline points="3 9 3 3 9 3"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/><line x1="21" y1="21" x2="14" y2="14"/><line x1="3" y1="3" x2="10" y2="10"/></svg>'; }
     }
   };
 

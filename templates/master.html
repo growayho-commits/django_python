@@ -32,7 +32,7 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <a id="brxMasterModalExt" href="#" target="_blank" rel="noopener" class="brx-icon-btn" title="Open in new tab" aria-label="Open in new tab" hidden style="text-decoration:none;font-size:15px;">&#8599;</a>
-          <button type="button" id="brxMasterModalSize" class="brx-icon-btn" title="Toggle Full / Half view" aria-label="Toggle size" hidden style="font-size:15px;">&#9974;</button>
+          <button type="button" id="brxMasterModalSize" class="brx-icon-btn" title="Toggle Full / Half view" aria-label="Toggle size" hidden style="font-size:15px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><polyline points="21 15 21 21 15 21"/><polyline points="3 9 3 3 9 3"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/><line x1="21" y1="21" x2="14" y2="14"/><line x1="3" y1="3" x2="10" y2="10"/></svg></button>
           <button type="button" class="brx-icon-btn brx-modal-close" data-brx-modal-close aria-label="Close">&times;</button>
         </div>
       </div>
@@ -55,10 +55,14 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
 </section>
 
 <style>
+  #brxMasterModal.is-edge-full {
+    padding: 0 !important;
+  }
   #brxMasterModalCard.is-full-popup {
-    width: min(95vw, 1380px) !important;
-    height: 90vh !important;
-    max-height: 90vh !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    border-radius: 0 !important;
   }
   #brxMasterModalCard.is-half-popup {
     width: min(680px, 95vw) !important;
@@ -100,6 +104,7 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
     _dirtyReload = false;
     card.classList.remove("is-half-popup");
     card.classList.add(opts.half ? "is-half-popup" : "is-full-popup");
+    modal.classList.toggle("is-edge-full", !opts.half);
     if (titleEl) titleEl.textContent = title || "Details";
     if (subEl) { subEl.textContent = ""; subEl.hidden = true; }
     if (extEl) { extEl.href = url; extEl.hidden = false; }
@@ -109,9 +114,11 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
         if (card.classList.contains("is-full-popup")) {
           card.classList.remove("is-full-popup");
           card.classList.add("is-half-popup");
+          modal.classList.remove("is-edge-full");
         } else {
           card.classList.remove("is-half-popup");
           card.classList.add("is-full-popup");
+          modal.classList.add("is-edge-full");
         }
       };
     }
@@ -151,7 +158,7 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
     var footerEl = document.getElementById("brxMasterModalFooter");
     var extEl = document.getElementById("brxMasterModalExt");
     var sizeBtn = document.getElementById("brxMasterModalSize");
-    if (modal) modal.hidden = true;
+    if (modal) { modal.hidden = true; modal.classList.remove("is-edge-full"); }
     if (card) card.classList.remove("is-full-popup", "is-half-popup");
     if (bodyEl && bodyEl.classList.contains("is-iframe-mode")) {
       bodyEl.classList.remove("is-iframe-mode");
