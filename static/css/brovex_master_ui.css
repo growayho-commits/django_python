@@ -591,3 +591,72 @@ tbody tr:hover { background: var(--brx-bg) !important; }
   border-radius: 999px;
   animation: brxSpin .7s linear infinite;
 }
+
+/* BRX_V5_SORT_ZERO_FLASH */
+/* Zero-flash: hide old duplicate controls from millisecond 0 on refresh */
+#catListSearchInput { display: none !important; }
+.brx-sort-select-hidden { display: none !important; }
+.brx-cat-hide { display: none !important; }
+
+/* Hide inline redundant Edit button next to ⋮ in catalogue/master tables */
+#wsListView table td a[href*="manage_catalogue_details"] { display: inline-flex; }
+#wsListView table td .brx-inline-edit-hidden { display: none !important; }
+
+/* Clickable sortable table headers (global for all master.html pages) */
+[data-brx-master-root] table thead th {
+  user-select: none;
+  white-space: nowrap;
+  transition: color .12s ease, background .12s ease;
+}
+[data-brx-master-root] table thead th.brx-sortable {
+  cursor: pointer;
+}
+[data-brx-master-root] table thead th.brx-sortable:hover {
+  color: var(--brx-accent);
+  background: var(--brx-accent-soft);
+}
+[data-brx-master-root] table thead th .brx-sort-ico {
+  display: inline-block;
+  margin-left: 5px;
+  font-size: 11px;
+  opacity: 0.45;
+  vertical-align: middle;
+}
+[data-brx-master-root] table thead th.brx-sort-asc .brx-sort-ico,
+[data-brx-master-root] table thead th.brx-sort-desc .brx-sort-ico {
+  opacity: 1;
+  color: var(--brx-accent);
+}
+
+/* Master-standard crisp table appearance */
+[data-brx-master-root] #wsListView table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--brx-surface);
+  border: 1px solid var(--brx-border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+[data-brx-master-root] #wsListView table thead th {
+  background: var(--brx-surface-2);
+  color: var(--brx-muted);
+  font-size: 12.75px;
+  font-weight: 700;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--brx-border);
+}
+[data-brx-master-root] #wsListView table tbody td {
+  padding: 12px 14px;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--brx-border);
+  color: var(--brx-text);
+  font-size: 14.75px;
+}
+[data-brx-master-root] #wsListView table tbody tr:hover {
+  background: var(--brx-hover);
+}
+
+/* Keep initial raw paint clean before JS finishes docking #mainCreateForm */
+html:not(.brx-cat-ready) #mainCreateForm {
+  display: none !important;
+}

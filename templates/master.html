@@ -200,4 +200,111 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
   else bindMasterPopup();
 })();
 </script>
+<!-- BRX_V5_GLOBAL_SORT -->
+<script>
+(function () {
+  function parseSortVal(txt) {
+    var s = (txt || "").replace(/\s+/g, " ").trim();
+    // Indian currency / numeric detection (e.g. ₹3,25,000.00 or 99 Out of Stock)
+    var numMatch = s.match(/₹\s*([\d,]+(?:\.\d+)?)/) || s.match(/^([\d,]+(?:\.\d+)?)\b/);
+    if (numMatch) {
+      var n = parseFloat(numMatch[1].replace(/,/g, ""));
+      if (!isNaN(n)) return { num: true, v: n };
+    }
+    return { num: false, v: s.toLowerCase() };
+  }
+
+  function enableTableSort(table) {
+    if (!table || table.dataset.brxSortReady) return;
+    var thead = table.querySelector("thead");
+    var tbody = table.querySelector("tbody");
+    if (!thead || !tbody) return;
+    var ths = Array.from(thead.querySelectorAll("th"));
+    if (ths.length < 2) return;
+    table.dataset.brxSortReady = "1";
+
+    ths.forEach(function (th, colIdx) {
+      var label = (th.textContent || "").trim().toLowerCase();
+      if (!label || label === "manage" || label === "action" || label === "actions") return;
+      th.classList.add("brx-sortable");
+      if (!th.querySelector(".brx-sort-ico")) {
+        var ico = document.createElement("span");
+        ico.className = "brx-sort-ico";
+        ico.textContent = "⇅";
+        th.appendChild(ico);
+      }
+      th.addEventListener("click", function () {
+        var dir = th.classList.contains("brx-sort-asc") ? "desc" : "asc";
+        ths.forEach(function (other) {
+          other.classList.remove("brx-sort-asc", "brx-sort-desc");
+          var oi = other.querySelector(".brx-sort-ico");
+          if (oi) oi.textContent = "⇅";
+        });
+        th.classList.add(dir === "asc" ? "brx-sort-asc" : "brx-sort-desc");
+        var myIco = th.querySelector(".brx-sort-ico");
+        if (myIco) myIco.textContent = dir === "asc" ? "▲" : "▼";
+
+        var allRows = Array.from(tbody.querySelectorAll("tr"));
+        var dataRows = allRows.filter(function (r) {
+          return !r.id.startsWith("catThreadRow-") && r.querySelectorAll("td").length >= ths.length - 1;
+        });
+
+        dataRows.sort(function (a, b) {
+          var ac = a.querySelectorAll("td")[colIdx];
+          var bc = b.querySelectorAll("td")[colIdx];
+          var av = parseSortVal(ac ? ac.textContent : "");
+          var bv = parseSortVal(bc ? bc.textContent : "");
+          var cmp = 0;
+          if (av.num && bv.num) cmp = av.v - bv.v;
+          else cmp = String(av.v).localeCompare(String(bv.v), undefined, { numeric: true });
+          return dir === "asc" ? cmp : -cmp;
+        });
+
+        dataRows.forEach(function (r) {
+          tbody.appendChild(r);
+          var tid = r.querySelector("[data-id]") && r.querySelector("[data-id]").getAttribute("data-id");
+          if (tid) {
+            var tr = document.getElementById("catThreadRow-" + tid);
+            if (tr) tbody.appendChild(tr);
+          }
+        });
+      });
+    });
+  }
+
+  function cleanMasterExtras() {
+    // 1. Hide redundant "Sort: Default" dropdowns since column headers sort directly
+    document.querySelectorAll("[data-brx-master-root] select").forEach(function (sel) {
+      var firstOpt = (sel.options && sel.options[0] && sel.options[0].text || "").toLowerCase();
+      if (firstOpt.indexOf("sort:") !== -1 || firstOpt === "default") {
+        sel.classList.add("brx-sort-select-hidden");
+      }
+    });
+
+    // 2. Hide redundant inline "Edit" text button next to ⋮ in table rows
+    document.querySelectorAll("[data-brx-master-root] table tbody td button, [data-brx-master-root] table tbody td a").forEach(function (el) {
+      var t = (el.textContent || "").trim().toLowerCase();
+      if (t === "edit" && !el.closest('[role="menu"], .brx-action-menu, .brx-kebab-menu')) {
+        el.classList.add("brx-inline-edit-hidden");
+      }
+    });
+
+    // 3. Activate clickable column sorting on every master table
+    document.querySelectorAll("[data-brx-master-root] table").forEach(enableTableSort);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      cleanMasterExtras();
+      document.documentElement.classList.add("brx-cat-ready");
+    });
+  } else {
+    cleanMasterExtras();
+    document.documentElement.classList.add("brx-cat-ready");
+  }
+  setTimeout(cleanMasterExtras, 250);
+  setTimeout(cleanMasterExtras, 800);
+})();
+</script>
+
 {% endblock %}
