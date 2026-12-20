@@ -8,8 +8,9 @@
     st.textContent = [
       ".brx-cat-hide { display: none !important; }",
       ".brx-cat-form-docked { display: none !important; }",
+      "#catListSearchInput { display: none !important; }",
       "#brxCatTopZone { display: flex; flex-direction: column; gap: 10px; width: 100%; margin: 0 0 12px 0; }",
-      "#brxCatSearchZone { width: 100%; margin: 0 0 12px 0; }",
+      "#brxCatSearchZone { width: 100%; margin: 0 0 14px 0; }",
       "#brxCatTopZone .brx-cat-filter-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; }",
       "#brxCatTopZone .brx-cat-filter-strip button { padding: 8px 14px !important; border-radius: 12px !important; border: 1px solid var(--brx-border, #E2E8F0) !important; background: var(--brx-surface, #FFFFFF) !important; color: var(--brx-text, #1E293B) !important; font-size: 13.75px !important; font-weight: 600 !important; cursor: pointer; }",
       "#brxCatTopZone .brx-cat-filter-strip button:hover { background: var(--brx-hover, #F1F5F9) !important; border-color: var(--brx-accent, #2563EB) !important; }",
@@ -75,17 +76,76 @@
     }
   }
 
-  function safeHideOnly(el) {
-    if (!el || el.id === "wsListView" || el.tagName === "TABLE") return;
-    if (el.querySelector && (el.querySelector("table") || el.querySelector("#wsListView") || el.querySelector("#brxCatGeminiSearch"))) return;
-    el.classList.add("brx-cat-hide");
+  function hideRowEditText() {
+    document.querySelectorAll("#wsListView table td button, #wsListView table td a").forEach(function (el) {
+      var t = (el.textContent || "").trim().toLowerCase();
+      if (t === "edit" && !el.closest('[role="menu"], .brx-action-menu')) {
+        el.classList.add("brx-cat-hide");
+      }
+    });
+  }
+
+  function arrangeMasterOrder() {
+    var lv = document.getElementById("wsListView");
+    var card = lv && lv.parentNode;
+    var searchHost = document.querySelector('[data-brx-gemini-bar="brxCatGeminiSearch"]');
+    if (!card || !searchHost) return;
+
+    var topZone = document.getElementById("brxCatTopZone");
+    if (!topZone) {
+      topZone = document.createElement("div");
+      topZone.id = "brxCatTopZone";
+    }
+
+    // Grab WHAT'S NEXT? bar (no table inside)
+    document.querySelectorAll("div").forEach(function (d) {
+      if (topZone.contains(d) || d.querySelector("table") || d.querySelector("#wsListView")) return;
+      var t = (d.textContent || "").replace(/\s+/g, " ").trim();
+      if (t.indexOf("WHAT'S NEXT?") === 0 && t.length < 220) {
+        topZone.appendChild(d);
+      }
+    });
+
+    // Grab native single filter strip (All (24) ... Out/Low Stock (1))
+    document.querySelectorAll("button").forEach(function (b) {
+      if (topZone.contains(b)) return;
+      var t = (b.textContent || "").replace(/\s+/g, " ").trim();
+      if (/^All\s*\(\d+\)$/i.test(t) && b.parentElement && !b.parentElement.querySelector("table")) {
+        b.parentElement.classList.add("brx-cat-filter-strip");
+        topZone.appendChild(b.parentElement);
+      }
+    });
+
+    var searchZone = document.getElementById("brxCatSearchZone");
+    if (!searchZone) {
+      searchZone = document.createElement("div");
+      searchZone.id = "brxCatSearchZone";
+    }
+    searchZone.appendChild(searchHost);
+
+    // Enforce STRICT master.html order at the top of the card:
+    //   1st = #brxCatTopZone  (WHAT'S NEXT? + Filter Cards)
+    //   2nd = #brxCatSearchZone (ONLY ONE search.html Gemini Bar)
+    //   3rd = Registered Catalogues (24) + List/Grid + Full-Width Table
+    card.insertBefore(searchZone, card.firstChild);
+    if (topZone.children.length > 0) {
+      card.insertBefore(topZone, searchZone);
+    }
+  }
+
+  function syncSearch(q) {
+    if (typeof window.filterOwnCatalogues === "function") window.filterOwnCatalogues(q);
+    var catInp = document.getElementById("catListSearchInput");
+    if (catInp && catInp.value !== q) {
+      catInp.value = q;
+      catInp.dispatchEvent(new Event("input", { bubbles: true }));
+    }
   }
 
   function init() {
     ensureStyles();
     ensureModal();
 
-    // Dock Add Catalogue form into popup
     var form = document.getElementById("mainCreateForm");
     if (form && !activeFormWrap) {
       activeFormWrap = form.closest("div.bg-white, div.rounded-2xl, section") || form;
@@ -96,63 +156,18 @@
     var lv = document.getElementById("wsListView");
     if (lv) lv.classList.remove("hidden", "brx-cat-hide");
 
-    var shell = document.querySelector("[data-brx-master-root]") || (lv && lv.parentNode);
-    var searchHost = document.querySelector('[data-brx-gemini-bar="brxCatGeminiSearch"]');
-    if (shell && !document.getElementById("brxCatTopZone")) {
-      // 1. TOP ZONE (Activity: WHAT'S NEXT? + single Filter Strip)
-      var topZone = document.createElement("div");
-      topZone.id = "brxCatTopZone";
-
-      var whatsNextEl = null;
-      document.querySelectorAll("div").forEach(function (d) {
-        if (whatsNextEl) return;
-        if (d.querySelector("table") || d.querySelector("#wsListView")) return;
-        var t = (d.textContent || "").replace(/\s+/g, " ").trim();
-        if (t.indexOf("WHAT'S NEXT?") !== -1 && t.length < 220) whatsNextEl = d;
-      });
-      if (whatsNextEl) topZone.appendChild(whatsNextEl);
-
-      var filterRow = null;
-      document.querySelectorAll("button").forEach(function (b) {
-        if (filterRow) return;
-        var t = (b.textContent || "").replace(/\s+/g, " ").trim();
-        if (/^All\s*\(\d+\)$/i.test(t) && b.parentElement && !b.parentElement.querySelector("table")) {
-          filterRow = b.parentElement;
-        }
-      });
-      if (filterRow) {
-        filterRow.classList.add("brx-cat-filter-strip");
-        topZone.appendChild(filterRow);
-      }
-
-      // 2. MIDDLE ZONE (single search.html Gemini Bar)
-      var searchZone = document.createElement("div");
-      searchZone.id = "brxCatSearchZone";
-      if (searchHost) searchZone.appendChild(searchHost);
-
-      // Insert strictly in master.html order at the very TOP of shell:
-      //   1st = #brxCatTopZone  (Activity / WHAT'S NEXT? + Filter Cards)
-      //   2nd = #brxCatSearchZone (search.html Gemini Bar)
-      //   3rd = existing Registered Catalogues + Table (100% Full-Width Listing)
-      shell.insertBefore(searchZone, shell.firstChild);
-      shell.insertBefore(topZone, shell.firstChild);
+    // Sync V5 search.html with #catListSearchInput & filterOwnCatalogues
+    var g = document.getElementById("brxCatGeminiSearch");
+    if (g && !g.dataset.brxSyncWired) {
+      g.dataset.brxSyncWired = "1";
+      g.addEventListener("input", function () { syncSearch(g.value); });
     }
-
-    // Hide ONLY duplicate old search input
-    document.querySelectorAll('#lvPosSearchInput, input[placeholder*="Search your catalogues" i]').forEach(function (inp) {
-      if (inp.id === "brxCatGeminiSearch" || inp.closest("[data-brx-gemini-bar]")) return;
-      safeHideOnly(inp);
-    });
-
-    // Hide redundant inline "Edit" text button next to ⋮ in every row
-    document.querySelectorAll("#wsListView table td button, #wsListView table td a").forEach(function (el) {
-      var t = (el.textContent || "").trim().toLowerCase();
-      if (t === "edit" && !el.closest('[role="menu"], .brx-action-menu')) {
-        safeHideOnly(el);
-      }
+    document.addEventListener("brx:search", function (e) {
+      if (e.detail && typeof e.detail.query === "string") syncSearch(e.detail.query);
     });
 
     // Wire + Add Catalogue inside search.html to open Modal
+    var searchHost = document.querySelector('[data-brx-gemini-bar="brxCatGeminiSearch"]');
     if (searchHost) {
       var addBtn = searchHost.querySelector('[data-brx-action="add"]');
       if (addBtn && !addBtn.dataset.brxV5Wired) {
@@ -165,6 +180,12 @@
         }, true);
       }
     }
+
+    arrangeMasterOrder();
+    hideRowEditText();
+    // Re-run once after dynamic catalogue_workspace.js finishes injecting WHAT'S NEXT / pills / row Edit buttons
+    setTimeout(function () { arrangeMasterOrder(); hideRowEditText(); }, 300);
+    setTimeout(function () { arrangeMasterOrder(); hideRowEditText(); }, 900);
   }
 
   window.BrovexOpenCatModal = openCatModal;

@@ -535,7 +535,7 @@ async function runBarcodeLookup() {
         </div>
         <div id="wsListView" class="space-y-3">
         {% if catalogues %}
-            <input type="text" id="catListSearchInput" oninput="filterOwnCatalogues(this.value)" placeholder="Search your catalogues by name, SKU, or barcode..." class="w-full sm:w-96 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
+            <input type="text" id="catListSearchInput" style="display:none !important" oninput="filterOwnCatalogues(this.value)" placeholder="Search your catalogues by name, SKU, or barcode..." class="w-full sm:w-96 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
             <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-sm">
                 <thead><tr class="border-b border-slate-200 dark:border-slate-700 text-slate-500 text-xs uppercase">
                     <th class="py-2.5 px-3">Catalogue &amp; Barcode/SKU</th>
@@ -1482,5 +1482,5 @@ async function runVoiceEntry(autoCreate) {
 })();
 </script>
 
-<script src="/static/js/brovex_cat_v5.js?v=20261220.2" defer></script>
+<script src="/static/js/brovex_cat_v5.js?v=20261220.3" defer></script>
 {% endblock %}
