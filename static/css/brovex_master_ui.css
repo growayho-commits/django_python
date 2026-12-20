@@ -679,3 +679,74 @@ html:not(.brx-cat-ready) #mainCreateForm {
 }
 .brx-send-btn[hidden], .brx-clear-btn[hidden] { display: none !important; }
 .brx-gemini-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+
+/* BRX_V5_2_UNIFIED_TYPE_SCALE */
+/* Harmonized Eye-Safe Responsive Typography across ALL master.html workspaces */
+:root {
+  --brx-t-kpi: 22px;
+  --brx-t-section: 17.5px;
+  --brx-t-modal: 18px;
+  --brx-t-body: 14px;
+  --brx-t-input: 14.5px;
+  --brx-t-btn: 13.5px;
+  --brx-t-alert: 13.5px;
+  --brx-t-card-lbl: 12.5px;
+  --brx-t-th: 12px;
+  --brx-t-meta: 12px;
+  --brx-t-pill: 11.5px;
+}
+
+/* Desktop & Tablet baseline */
+.brx-master-shell { font-size: var(--brx-t-body) !important; line-height: 1.45 !important; }
+.brx-master-shell h3 { font-size: var(--brx-t-section) !important; line-height: 1.3 !important; font-weight: 700 !important; }
+.brx-card-count { font-size: var(--brx-t-kpi) !important; line-height: 1.15 !important; font-weight: 700 !important; }
+.brx-card-label { font-size: var(--brx-t-card-lbl) !important; line-height: 1.25 !important; font-weight: 600 !important; }
+#brxCatWhatsNext { font-size: var(--brx-t-alert) !important; line-height: 1.4 !important; }
+.brx-gemini-input { font-size: var(--brx-t-input) !important; line-height: 1.4 !important; }
+.brx-pop-item { font-size: var(--brx-t-body) !important; line-height: 1.35 !important; }
+
+/* Table strict hierarchy (primary 14px / header 12px / meta 12px / pill 11.5px) */
+.brx-master-list-zone table { font-size: var(--brx-t-body) !important; }
+.brx-master-list-zone table thead th {
+  font-size: var(--brx-t-th) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+}
+.brx-master-list-zone table tbody td {
+  font-size: var(--brx-t-body) !important;
+  line-height: 1.4 !important;
+}
+.brx-master-list-zone table tbody td span[style*="border-radius:999px"] {
+  font-size: var(--brx-t-pill) !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+}
+.brx-master-list-zone table tbody td div[style*="monospace"],
+.brx-master-list-zone table tbody td div[style*="color:var(--brx-muted)"] {
+  font-size: var(--brx-t-meta) !important;
+}
+
+/* Buttons & Modal */
+.brx-btn-text, .brx-btn-outline, .brx-btn-primary { font-size: var(--brx-t-btn) !important; font-weight: 600 !important; }
+.brx-modal-title { font-size: var(--brx-t-modal) !important; font-weight: 700 !important; }
+.brx-modal-sub { font-size: var(--brx-t-meta) !important; }
+.brx-modal-body label { font-size: var(--brx-t-alert) !important; }
+.brx-modal-body input, .brx-modal-body select, .brx-modal-body textarea { font-size: var(--brx-t-input) !important; }
+
+/* Mobile adaptive scale (comfortably readable, prevents iOS input zoom) */
+@media (max-width: 767px) {
+  :root {
+    --brx-t-kpi: 20px;
+    --brx-t-section: 16.5px;
+    --brx-t-modal: 17px;
+    --brx-t-body: 14.5px;
+    --brx-t-input: 15.5px;
+    --brx-t-btn: 14px;
+    --brx-t-alert: 13px;
+    --brx-t-card-lbl: 12px;
+    --brx-t-th: 11.5px;
+    --brx-t-meta: 11.5px;
+    --brx-t-pill: 11px;
+  }
+}
