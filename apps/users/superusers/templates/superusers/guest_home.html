@@ -48,7 +48,7 @@
                 </div>
                 {% if hero.banner_image_url %}
                 <div class="w-full sm:w-44 h-36 rounded-xl overflow-hidden border border-white/15 bg-white/5 shrink-0 shadow-md">
-                    <img src="{{ hero.banner_image_url }}" alt="{{ hero.campaign_name }}" class="w-full h-full object-cover">
+                    <img src="{{ hero.banner_image_url }}" alt="{{ hero.campaign_name }}" fetchpriority="high" decoding="async" class="w-full h-full object-cover">
                 </div>
                 {% endif %}
             </div>
@@ -147,7 +147,7 @@
             <div class="relative h-44 bg-slate-100 dark:bg-slate-800 overflow-hidden">
                 <a href="{% url 'catalogs:core_catalogs:catalogue_detail' cat.pk %}?qty={{ cat.min_order_quantity|default:1 }}" class="w-full h-full flex items-center justify-center">
                     {% if cat.primary_media and cat.primary_media.media_url %}
-                    <img src="{{ cat.primary_media.media_url }}" alt="{{ cat.name }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                    <img src="{{ cat.primary_media.media_url }}" alt="{{ cat.name }}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                     {% else %}
                     <div class="text-slate-400 text-xs font-bold"><i class="fa-solid fa-image text-2xl block text-center mb-1"></i>No Image</div>
                     {% endif %}
@@ -211,7 +211,7 @@
             <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between gap-2.5 shadow-sm">
                 <div>
                     <div class="flex items-center justify-between gap-2">
-                        <div class="h-32 w-full rounded-xl overflow-hidden bg-slate-100 mb-2"><img src="{{ prov.image_url|default:'/media/catalogues/photos/mrc-mach-001_deg0.jpg' }}" alt="{{ prov.skill_title }}" class="w-full h-full object-cover"></div><span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold">{{ prov.service_category.name|default:"Professional Service" }}</span>
+                        <div class="h-32 w-full rounded-xl overflow-hidden bg-slate-100 mb-2"><img src="{{ prov.image_url|default:'/media/catalogues/photos/mrc-mach-001_deg0.jpg' }}" alt="{{ prov.skill_title }}" loading="lazy" decoding="async" class="w-full h-full object-cover"></div><span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold">{{ prov.service_category.name|default:"Professional Service" }}</span>
                         {% if prov.is_verified %}
                         <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black"><i class="fa-solid fa-shield-check mr-0.5"></i>TrustSEAL</span>
                         {% endif %}
