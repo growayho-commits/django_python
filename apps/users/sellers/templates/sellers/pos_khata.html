@@ -1,129 +1,182 @@
 {% extends "master.html" %}
+{% load static %}
 
-{% block title %}Smart POS &amp; Credit Khata | Brovex{% endblock %}
+{% block title %}POS &amp; Khata | Brovex{% endblock %}
+{% block topbar_title %}POS &amp; Khata{% endblock %}
+
+{% block master_top %}
+<div id="brxPosCards" role="tablist" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;">
+  <button type="button" class="brx-smart-card is-active" data-pos-tab="bills">
+    <span class="brx-card-label">Recent POS Bills</span>
+    <span class="brx-card-count">{{ recent_bills|length }}</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-pos-tab="items">
+    <span class="brx-card-label">Quick Items</span>
+    <span class="brx-card-count">{{ catalogues|length }}</span>
+  </button>
+  <button type="button" class="brx-smart-card" onclick="document.getElementById('brxPosKhataModal').hidden=false">
+    <span class="brx-card-label">Add Khata Entry</span>
+    <span class="brx-card-count" style="color:var(--brx-accent);">+</span>
+  </button>
+</div>
+{% endblock %}
+
+{% block master_search %}
+{% include "search.html" with search_id="brxPosSearch" placeholder="Search bill, customer, phone or use + to create POS bill, scan... (Press /)" add_label="New POS Bill" upload_label="Upload Bill Photo" scan_label="Scan Barcode / QR" %}
+{% endblock %}
 
 {% block master_body %}
-<div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h1 class="text-2xl font-black text-slate-900 dark:text-white">Smart POS &amp; Accounts Khata</h1>
-            <p class="text-xs text-slate-500">Offline/Online Stock Sync &middot; {{ summary.tax_info.invoice_label }}</p>
-        </div>
-        <span class="px-3 py-1 rounded-full text-xs font-bold {% if summary.tax_info.is_gst_registered %}bg-emerald-100 text-emerald-800{% else %}bg-amber-100 text-amber-800{% endif %}">
-            {{ summary.tax_info.invoice_label }}
-        </span>
-    </div>
-
-    {% if messages %}
-    <div class="space-y-2">
-        {% for message in messages %}
-        <div class="p-3 rounded-xl text-xs font-bold {% if message.tags == 'success' %}bg-emerald-50 text-emerald-800 border border-emerald-200{% else %}bg-rose-50 text-rose-800 border border-rose-200{% endif %}">{{ message }}</div>
+<div class="brx-master-list-zone" style="padding:16px;">
+  <div id="brxPosBillsPanel" style="overflow-x:auto;">
+    <h3 style="margin:0 0 12px 0;">Recent POS Bills ({{ recent_bills|length }})</h3>
+    {% if recent_bills %}
+    <table class="w-full text-left border-collapse">
+      <thead><tr><th>Customer / Bill</th><th>Mode</th><th>Amount</th></tr></thead>
+      <tbody>
+        {% for b in recent_bills %}
+        <tr class="brx-pos-row" data-search="{{ b.customer_name|default:''|lower }} {{ b.customer_phone|default:''|lower }} {{ b.payment_mode|default:''|lower }}">
+          <td>
+            <div style="font-weight:700;">{{ b.customer_name|default:"Walk-in" }}</div>
+            <div style="color:var(--brx-muted);">{{ b.customer_phone|default:"-" }}</div>
+          </td>
+          <td>{{ b.payment_mode|default:"Cash"|title }}</td>
+          <td style="font-weight:700;">&#8377;{{ b.total_amount|default:b.paid_amount|default:"0.00" }}</td>
+        </tr>
         {% endfor %}
-    </div>
+      </tbody>
+    </table>
+    {% else %}
+    <div class="brx-empty-state"><p class="brx-empty-title">No POS bills yet. Click <strong>+ &rarr; New POS Bill</strong>.</p></div>
     {% endif %}
+  </div>
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-            <p class="text-xs text-slate-500">Today POS Sales</p>
-            <p class="text-xl font-black text-slate-900 dark:text-white mt-1">&#8377;{{ summary.today_sales }}</p>
-        </div>
-        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-            <p class="text-xs text-slate-500">Net Profit (Daybook)</p>
-            <p class="text-xl font-black text-emerald-600 mt-1">&#8377;{{ summary.net_profit }}</p>
-        </div>
-        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-            <p class="text-xs text-slate-500">Total Expenses</p>
-            <p class="text-xl font-black text-rose-600 mt-1">&#8377;{{ summary.total_expense }}</p>
-        </div>
-        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-            <p class="text-xs text-slate-500">Pending Khata (Udhar)</p>
-            <p class="text-xl font-black text-amber-600 mt-1">&#8377;{{ summary.khata_pending }}</p>
-        </div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
-            <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Quick POS Billing (Auto Stock Sync)</h2>
-            <form method="POST" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="create_pos_bill">
-                <div class="sm:col-span-2">
-                    <label class="block font-semibold mb-1">Select Catalogue (Optional)</label>
-                    <select name="catalogue_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                        <option value="">-- Or Enter Custom Item Below --</option>
-                        {% for c in catalogues %}
-                        <option value="{{ c.pk }}">{{ c.name }} (&#8377;{{ c.base_price }})</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <input type="text" name="custom_item_name" placeholder="Custom Item Name (if not selected)" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <input type="number" name="quantity" value="1" min="1" placeholder="Qty" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <input type="number" step="0.01" name="unit_price" placeholder="Unit Price (0 = Catalogue Price)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <input type="text" name="customer_name" placeholder="Customer Name" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <input type="text" name="customer_phone" placeholder="WhatsApp / Phone" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <select name="payment_mode" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                    <option value="cash">Cash</option>
-                    <option value="upi">UPI</option>
-                    <option value="card">Card</option>
-                    <option value="credit_khata">Credit / Khata (Udhar)</option>
-                    <option value="split">Split</option>
-                </select>
-                <input type="number" step="0.01" name="discount_amount" value="0" placeholder="Discount" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <input type="number" step="0.01" name="paid_amount" placeholder="Paid Amount (blank = Full)" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-bold cursor-pointer">
-                    Generate POS Bill &amp; Sync Stock
-                </button>
-            </form>
-        </div>
-
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
-            <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Daybook Expense &amp; Credit Khata</h2>
-            <form method="POST" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="add_ledger_entry">
-                <select name="entry_type" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                    <option value="expense">Business Expense</option>
-                    <option value="khata_received">Khata Payment Received</option>
-                    <option value="khata_given">Khata Credit Given</option>
-                    <option value="sale_income">Other Sale Income</option>
-                </select>
-                <input type="number" step="0.01" name="amount" required placeholder="Amount (Rs.)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <input type="text" name="party_name" placeholder="Party / Customer Name" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <input type="text" name="party_phone" placeholder="Phone (Optional)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <input type="text" name="note" placeholder="Note (e.g. Rent, EB Bill, Udhar Settled)" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">
-                    Save Ledger Entry
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
-        <div class="flex items-center justify-between">
-            <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Recent POS Bills ({{ recent_bills|length }})</h2>
-            <button onclick="window.print()" class="px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold cursor-pointer">Print View</button>
-        </div>
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-                <thead class="border-b border-slate-200 dark:border-slate-700 text-slate-500">
-                    <tr><th class="py-2">Bill #</th><th>Customer</th><th>Type</th><th>Mode</th><th>Total</th><th>Due</th></tr>
-                </thead>
-                <tbody>
-                    {% for b in recent_bills %}
-                    <tr class="border-b border-slate-100 dark:border-slate-800">
-                        <td class="py-2 font-bold">{{ b.bill_number }}</td>
-                        <td>{{ b.customer_name }} {% if b.customer_phone %}({{ b.customer_phone }}){% endif %}</td>
-                        <td>{{ b.invoice_type }}</td>
-                        <td class="uppercase">{{ b.get_payment_mode_display }}</td>
-                        <td class="font-bold">&#8377;{{ b.total_amount }}</td>
-                        <td class="{% if b.balance_due > 0 %}text-rose-600 font-bold{% endif %}">&#8377;{{ b.balance_due }}</td>
-                    </tr>
-                    {% empty %}
-                    <tr><td colspan="6" class="py-4 text-slate-400">No POS bills generated yet.</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
+  <div id="brxPosItemsPanel" hidden style="overflow-x:auto;">
+    <h3 style="margin:0 0 12px 0;">Quick Items ({{ catalogues|length }})</h3>
+    {% if catalogues %}
+    <table class="w-full text-left border-collapse">
+      <thead><tr><th>Item</th><th>Price</th></tr></thead>
+      <tbody>
+        {% for c in catalogues %}
+        <tr class="brx-pos-row" data-search="{{ c.name|default:''|lower }}">
+          <td style="font-weight:700;">{{ c.name }}</td>
+          <td style="font-weight:700;">&#8377;{{ c.base_price|default:"0.00" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="brx-empty-state"><p class="brx-empty-title">No catalogues available.</p></div>
+    {% endif %}
+  </div>
 </div>
+
+{# Auto-Close New POS Bill Modal (4-dir Full View) #}
+<div id="brxPosModal" class="brx-modal-backdrop" role="dialog" aria-modal="true" hidden>
+  <div id="brxPosModalCard" class="brx-modal-card" style="width:min(760px,100%);transition:width .15s ease,height .15s ease;">
+    <div class="brx-modal-header">
+      <h3 class="brx-modal-title">New POS Bill</h3>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" id="brxPosExpandBtn" class="brx-icon-btn" onclick="brxTogglePosSize()" title="Full view">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><polyline points="21 15 21 21 15 21"/><polyline points="3 9 3 3 9 3"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/><line x1="21" y1="21" x2="14" y2="14"/><line x1="3" y1="3" x2="10" y2="10"/></svg>
+        </button>
+        <button type="button" class="brx-icon-btn" onclick="document.getElementById('brxPosModal').hidden=true">&times;</button>
+      </div>
+    </div>
+    <form method="POST" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create_pos_bill">
+      <div class="brx-modal-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">Customer Name<input type="text" name="customer_name" placeholder="Walk-in" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"></label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">Customer Phone<input type="text" name="customer_phone" placeholder="Mobile #" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"></label>
+        <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">Select Catalogue Item
+          <select name="catalogue_id" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+            <option value="">Or type custom item below</option>
+            {% for c in catalogues %}<option value="{{ c.pk }}">{{ c.name }} (&#8377;{{ c.base_price }})</option>{% endfor %}
+          </select>
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">Custom Item Name<input type="text" name="custom_item_name" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"></label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">Quantity<input type="number" min="1" name="quantity" value="1" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"></label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">Unit Price (&#8377;)<input type="number" step="0.01" min="0" name="unit_price" value="0.00" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"></label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">Discount (&#8377;)<input type="number" step="0.01" min="0" name="discount_amount" value="0.00" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"></label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">Paid Amount (&#8377;)<input type="number" step="0.01" min="0" name="paid_amount" value="0.00" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"></label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">Payment Mode
+          <select name="payment_mode" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+            <option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option><option value="khata">Khata / Credit</option>
+          </select>
+        </label>
+        <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">Note<input type="text" name="note" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"></label>
+      </div>
+      <div class="brx-modal-footer">
+        <button type="button" class="brx-btn-text" onclick="document.getElementById('brxPosModal').hidden=true">Cancel</button>
+        <button type="submit" class="brx-btn-primary">Save Bill</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{# Auto-Close Khata Entry Modal #}
+<div id="brxPosKhataModal" class="brx-modal-backdrop" role="dialog" aria-modal="true" hidden>
+  <div class="brx-modal-card" style="width:min(600px,100%);">
+    <div class="brx-modal-header">
+      <h3 class="brx-modal-title">Add Khata Entry</h3>
+      <button type="button" class="brx-icon-btn" onclick="document.getElementById('brxPosKhataModal').hidden=true">&times;</button>
+    </div>
+    <form method="POST" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_khata">
+      <div class="brx-modal-body" style="display:grid;gap:14px;">
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">Party Name *<input type="text" name="party_name" required style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"></label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">Party Phone<input type="text" name="party_phone" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"></label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">Entry Type
+          <select name="entry_type" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+            <option value="credit">Credit (You Gave)</option><option value="payment">Payment (You Got)</option>
+          </select>
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">Amount (&#8377;) *<input type="number" step="0.01" min="0" name="amount" required style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"></label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">Note<input type="text" name="note" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"></label>
+      </div>
+      <div class="brx-modal-footer">
+        <button type="button" class="brx-btn-text" onclick="document.getElementById('brxPosKhataModal').hidden=true">Cancel</button>
+        <button type="submit" class="brx-btn-primary">Save Entry</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  var expandSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><polyline points="21 15 21 21 15 21"/><polyline points="3 9 3 3 9 3"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/><line x1="21" y1="21" x2="14" y2="14"/><line x1="3" y1="3" x2="10" y2="10"/></svg>';
+  var collapseSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+  var _posExp = false;
+  window.brxTogglePosSize = function () {
+    var bg = document.getElementById("brxPosModal"), card = document.getElementById("brxPosModalCard"), btn = document.getElementById("brxPosExpandBtn");
+    _posExp = !_posExp;
+    bg.style.padding = _posExp ? "0" : "16px";
+    card.style.width = _posExp ? "100vw" : "min(760px,100%)";
+    card.style.height = _posExp ? "100vh" : "";
+    card.style.borderRadius = _posExp ? "0" : "16px";
+    if (btn) btn.innerHTML = _posExp ? collapseSvg : expandSvg;
+  };
+  document.querySelectorAll("#brxPosCards [data-pos-tab]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var t = b.dataset.posTab;
+      document.querySelectorAll("#brxPosCards [data-pos-tab]").forEach(function (x) { x.classList.toggle("is-active", x.dataset.posTab === t); });
+      document.getElementById("brxPosBillsPanel").hidden = t !== "bills";
+      document.getElementById("brxPosItemsPanel").hidden = t !== "items";
+    });
+  });
+  function filterPos() {
+    var q = ((document.getElementById("brxPosSearch") || {}).value || "").trim().toLowerCase();
+    document.querySelectorAll(".brx-pos-row").forEach(function (r) { r.style.display = (!q || (r.dataset.search || "").indexOf(q) !== -1) ? "" : "none"; });
+  }
+  var si = document.getElementById("brxPosSearch");
+  if (si) si.addEventListener("input", filterPos);
+  document.addEventListener("brx:search", filterPos);
+  document.addEventListener("brx:add", function () { document.getElementById("brxPosModal").hidden = false; });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { document.getElementById("brxPosModal").hidden = true; document.getElementById("brxPosKhataModal").hidden = true; }
+  });
+  document.documentElement.classList.add("brx-ready");
+})();
+</script>
 {% endblock %}

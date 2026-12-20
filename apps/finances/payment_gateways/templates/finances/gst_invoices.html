@@ -1,243 +1,233 @@
 {% extends "master.html" %}
+{% load static %}
 
-{% block title %}Unified Billing &amp; GST Invoices | Brovex{% endblock %}
+{% block title %}GST Invoices &amp; Bills | Brovex{% endblock %}
+{% block topbar_title %}GST Invoices &amp; Bills{% endblock %}
+
+{% block master_top %}
+<div id="brxInvCards" role="tablist" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%;">
+  <button type="button" class="brx-smart-card is-active" data-inv-tab="tax">
+    <span class="brx-card-label">GST Invoices</span>
+    <span class="brx-card-count">{{ invoices|length }}</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-inv-tab="erp">
+    <span class="brx-card-label">Sales Documents</span>
+    <span class="brx-card-count">{{ erp_invoices|length }}</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-inv-tab="pos">
+    <span class="brx-card-label">POS Receipts</span>
+    <span class="brx-card-count">{{ pos_bills|length }}</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-inv-tab="dc">
+    <span class="brx-card-label">Open DCs</span>
+    <span class="brx-card-count">{{ open_dcs|length }}</span>
+  </button>
+</div>
+{% endblock %}
+
+{% block master_search %}
+{% include "search.html" with search_id="brxInvSearch" placeholder="Search invoice #, party, GST or use + to generate invoice, scan... (Press /)" add_label="Generate Invoice" upload_label="Upload Bill PDF / Photo" scan_label="Scan Invoice / QR" %}
+{% endblock %}
 
 {% block master_body %}
-<div class="brx-fluid py-3 space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-        <div>
-            <h2 class="text-2xl font-extrabold">Unified Billing &amp; Invoices</h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400">Marketplace GST Invoices, ERP Tax Invoices, Bills of Supply, POS Receipts &amp; DC Consolidation.</p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-            <a href="{% url 'finances:erp_workspace' %}" class="px-4 py-2 bg-indigo-50 text-indigo-700 font-bold text-xs rounded-xl">ERP Billing / POS</a>
-            <a href="{% url 'logistics:logistics_dashboard' %}" class="px-4 py-2 bg-amber-50 text-amber-800 font-bold text-xs rounded-xl">Delivery Challans</a>
-            <a href="{% url 'finances:escrow_dashboard' %}" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-xs font-bold rounded-xl">Finances</a>
-        </div>
-    </div>
-
-    {% if messages %}
-    <div class="space-y-2">
-        {% for message in messages %}
-        <div class="p-3 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">{{ message }}</div>
-        {% endfor %}
-    </div>
-    {% endif %}
-
-    {% if orders %}
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-        <h3 class="text-lg font-bold mb-3">Generate GST Invoice for Marketplace Order</h3>
-        <form method="POST" class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm items-center">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="generate_order_gst">
-            <select name="order_id" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                {% for ord in orders %}
-                <option value="{{ ord.pk }}">{{ ord.order_number }} (&#8377;{{ ord.total_amount }})</option>
-                {% endfor %}
-            </select>
-            <input type="text" name="place_of_supply" value="Tamil Nadu" placeholder="Place of Supply" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
-                <input type="checkbox" name="is_inter_state"> Inter-State (IGST)
-            </label>
-            <button type="submit" class="px-4 py-2 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold rounded-xl cursor-pointer">Generate Invoice</button>
-        </form>
-    </div>
-    {% endif %}
-
-    {% if open_dcs %}
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-indigo-200 dark:border-indigo-800/60">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h3 class="text-lg font-bold">Consolidate Open Delivery Challans &rarr; Tax Invoice</h3>
-            <span class="text-xs text-slate-500">1x Stock Deduction Guardrail Active</span>
-        </div>
-        <form method="POST" class="space-y-3">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="consolidate_dcs_to_invoice">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                {% for dc in open_dcs %}
-                <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-xs cursor-pointer">
-                    <input type="checkbox" name="dc_ids" value="{{ dc.pk }}">
-                    <div>
-                        <p class="font-mono font-bold">{{ dc.dc_number }} &middot; {{ dc.party_name }}</p>
-                        <p class="text-slate-500">{{ dc.get_dc_type_display }} &middot; &#8377;{{ dc.total_value }}</p>
-                    </div>
-                </label>
-                {% endfor %}
+<div class="brx-master-list-zone" style="padding:16px;">
+  {# Tax Invoices #}
+  <div id="brxInvPanelTax" style="overflow-x:auto;">
+    <h3 style="margin:0 0 12px 0;">GST Invoices ({{ invoices|length }})</h3>
+    {% if invoices %}
+    <table class="w-full text-left border-collapse">
+      <thead><tr><th>Invoice #</th><th>Amount</th><th>Status</th><th style="width:72px;text-align:center;">Manage</th></tr></thead>
+      <tbody>
+        {% for inv in invoices %}
+        <tr class="brx-inv-row" data-search="{{ inv.invoice_number|default:inv.pk|lower }} {{ inv.buyer_name|default:''|lower }} {{ inv.status|default:''|lower }}">
+          <td>
+            <div style="font-weight:700;">{{ inv.invoice_number|default:inv.pk }}</div>
+            <div style="color:var(--brx-muted);">{{ inv.buyer_name|default:"-" }}</div>
+          </td>
+          <td style="font-weight:700;">&#8377;{{ inv.total_amount|default:inv.grand_total|default:"0.00" }}</td>
+          <td>{{ inv.status|default:"Issued"|title }}</td>
+          <td style="text-align:center;position:relative;">
+            <div class="brx-menu-wrap" style="display:inline-block;position:relative;">
+              <button type="button" class="brx-icon-btn brx-kebab-trigger">&#8942;</button>
+              <div class="brx-row-menu" role="menu" hidden style="position:absolute;right:0;top:100%;min-width:220px;padding:6px;background:var(--brx-surface);border:1px solid var(--brx-border);border-radius:12px;box-shadow:var(--brx-shadow);z-index:1120;text-align:left;">
+                <a href="{% url 'finances:gst_invoice_print' inv.pk %}" class="brx-pop-item" role="menuitem" style="text-decoration:none;">Print GST Invoice</a>
+                <a href="{% url 'finances:escrow_dashboard' %}" class="brx-pop-item" role="menuitem" style="text-decoration:none;">Escrow Status</a>
+                <a href="{% url 'logistics:logistics_dashboard' %}" class="brx-pop-item" role="menuitem" style="text-decoration:none;">Logistics / DC</a>
+              </div>
             </div>
-            <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-xl cursor-pointer">Consolidate Selected DCs &rarr; Tax Invoice</button>
-        </form>
-    </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="brx-empty-state"><p class="brx-empty-title">No GST invoices issued yet.</p></div>
     {% endif %}
+  </div>
 
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-x-auto">
-        <h3 class="text-lg font-bold mb-3">ERP Invoices, Bills of Supply &amp; Credit Notes ({{ erp_invoices|length }})</h3>
-        <table class="w-full text-left text-xs border-collapse">
-            <thead>
-                <tr class="border-b border-slate-200 dark:border-slate-700 uppercase text-slate-500">
-                    <th class="py-2 px-3">Doc #</th>
-                    <th class="py-2 px-3">Type</th>
-                    <th class="py-2 px-3">Party</th>
-                    <th class="py-2 px-3">Date</th>
-                    <th class="py-2 px-3">GST Total</th>
-                    <th class="py-2 px-3">Grand Total</th>
-                    <th class="py-2 px-3">Status</th>
-                    <th class="py-2 px-3">Print</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                {% for doc in erp_invoices %}
-                <tr>
-                    <td class="py-3 px-3 font-mono font-bold"><a href="{% url 'finances:erp_sales_doc_print' doc.pk %}" target="_blank" class="text-indigo-700 hover:underline font-bold">{{ doc.doc_number }}</a></td>
-                    <td class="py-3 px-3 font-semibold">{{ doc.get_doc_type_display }}</td>
-                    <td class="py-3 px-3">{{ doc.party_name }}</td>
-                    <td class="py-3 px-3">{{ doc.doc_date }}</td>
-                    <td class="py-3 px-3">&#8377;{{ doc.cgst_total|add:doc.sgst_total|add:doc.igst_total }}</td>
-                    <td class="py-3 px-3 font-bold text-emerald-600">&#8377;{{ doc.grand_total }}</td>
-                    <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800">{{ doc.status }}</span></td>
-                    <td class="py-3 px-3">
-                        <div class="brx-row-actions"><a href="{% url 'finances:erp_sales_doc_print' doc.pk %}" target="_blank" class="px-3 py-1 bg-indigo-600 text-white font-bold rounded-lg">Print</a><button type="button" class="brx-kebab-btn" title="More Actions" onclick="openGstInvoiceRowMenu(this, 'sales_order', '{% url 'finances:erp_sales_doc_print' doc.pk %}', '{{ doc.doc_number|escapejs }}', '₹{{ doc.grand_total }}', '{% url 'finances:erp_workspace' %}')">&#8942;</button></div>
-                    </td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="8" class="py-4 text-center text-slate-400">No ERP invoices or bills of supply yet.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+  {# Sales Documents #}
+  <div id="brxInvPanelErp" hidden style="overflow-x:auto;">
+    <h3 style="margin:0 0 12px 0;">Sales Documents ({{ erp_invoices|length }})</h3>
+    {% if erp_invoices %}
+    <table class="w-full text-left border-collapse">
+      <thead><tr><th>Document # / Party</th><th>Total</th><th>Status</th><th style="width:72px;text-align:center;">Manage</th></tr></thead>
+      <tbody>
+        {% for doc in erp_invoices %}
+        <tr class="brx-inv-row" data-search="{{ doc.doc_number|default:doc.pk|lower }} {{ doc.party_name|default:''|lower }}">
+          <td>
+            <div style="font-weight:700;">{{ doc.doc_number|default:doc.pk }}</div>
+            <div style="color:var(--brx-muted);">{{ doc.party_name|default:"-" }}</div>
+          </td>
+          <td style="font-weight:700;">&#8377;{{ doc.grand_total|default:"0.00" }}</td>
+          <td>{{ doc.status|default:"Issued"|title }}</td>
+          <td style="text-align:center;position:relative;">
+            <div class="brx-menu-wrap" style="display:inline-block;position:relative;">
+              <button type="button" class="brx-icon-btn brx-kebab-trigger">&#8942;</button>
+              <div class="brx-row-menu" role="menu" hidden style="position:absolute;right:0;top:100%;min-width:220px;padding:6px;background:var(--brx-surface);border:1px solid var(--brx-border);border-radius:12px;box-shadow:var(--brx-shadow);z-index:1120;text-align:left;">
+                <a href="{% url 'finances:erp_sales_doc_print' doc.pk %}" class="brx-pop-item" role="menuitem" style="text-decoration:none;">Print Document</a>
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="brx-empty-state"><p class="brx-empty-title">No sales documents yet.</p></div>
+    {% endif %}
+  </div>
 
+  {# POS Receipts #}
+  <div id="brxInvPanelPos" hidden style="overflow-x:auto;">
+    <h3 style="margin:0 0 12px 0;">POS Receipts ({{ pos_bills|length }})</h3>
+    {% if pos_bills %}
+    <table class="w-full text-left border-collapse">
+      <thead><tr><th>Receipt # / Customer</th><th>Total</th><th style="width:72px;text-align:center;">Manage</th></tr></thead>
+      <tbody>
+        {% for b in pos_bills %}
+        <tr class="brx-inv-row" data-search="{{ b.bill_number|default:b.pk|lower }} {{ b.customer_name|default:''|lower }}">
+          <td>
+            <div style="font-weight:700;">{{ b.bill_number|default:b.pk }}</div>
+            <div style="color:var(--brx-muted);">{{ b.customer_name|default:"Walk-in" }}</div>
+          </td>
+          <td style="font-weight:700;">&#8377;{{ b.total_amount|default:b.grand_total|default:"0.00" }}</td>
+          <td style="text-align:center;position:relative;">
+            <div class="brx-menu-wrap" style="display:inline-block;position:relative;">
+              <button type="button" class="brx-icon-btn brx-kebab-trigger">&#8942;</button>
+              <div class="brx-row-menu" role="menu" hidden style="position:absolute;right:0;top:100%;min-width:220px;padding:6px;background:var(--brx-surface);border:1px solid var(--brx-border);border-radius:12px;box-shadow:var(--brx-shadow);z-index:1120;text-align:left;">
+                <a href="{% url 'finances:erp_pos_receipt_print' b.pk %}" class="brx-pop-item" role="menuitem" style="text-decoration:none;">Print POS Receipt</a>
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="brx-empty-state"><p class="brx-empty-title">No POS receipts yet.</p></div>
+    {% endif %}
+  </div>
 
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-x-auto">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h3 class="text-lg font-bold">POS Counter Bills &amp; Thermal Receipts ({{ pos_bills|length }})</h3>
-            <a href="{% url 'finances:erp_workspace' %}" class="px-3 py-1 bg-amber-500 text-slate-950 text-xs font-extrabold rounded-lg">Open POS Counter</a>
-        </div>
-        <table class="w-full text-left text-xs border-collapse">
-            <thead>
-                <tr class="border-b border-slate-200 dark:border-slate-700 uppercase text-slate-500">
-                    <th class="py-2 px-3">Bill #</th>
-                    <th class="py-2 px-3">Title</th>
-                    <th class="py-2 px-3">Customer</th>
-                    <th class="py-2 px-3">Pay Mode</th>
-                    <th class="py-2 px-3">Grand Total</th>
-                    <th class="py-2 px-3">80mm Receipt</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                {% for b in pos_bills %}
-                <tr>
-                    <td class="py-3 px-3 font-mono font-bold"><a href="{% url 'finances:erp_pos_receipt_print' b.pk %}" target="_blank" class="text-indigo-700 hover:underline font-bold">{{ b.bill_number }}</a></td>
-                    <td class="py-3 px-3">{{ b.bill_title }}</td>
-                    <td class="py-3 px-3">{{ b.customer_name }}</td>
-                    <td class="py-3 px-3">{{ b.payment_mode }}</td>
-                    <td class="py-3 px-3 font-bold text-emerald-600">&#8377;{{ b.grand_total }}</td>
-                    <td class="py-3 px-3">
-                        <div class="brx-row-actions"><a href="{% url 'finances:erp_pos_receipt_print' b.pk %}" target="_blank" class="px-3 py-1 bg-slate-900 text-amber-400 font-bold rounded-lg">80mm Print</a><button type="button" class="brx-kebab-btn" title="More Actions" onclick="openGstInvoiceRowMenu(this, 'pos', '{% url 'finances:erp_pos_receipt_print' b.pk %}', '{{ b.bill_number|escapejs }}', '₹{{ b.grand_total }}', '{% url 'finances:erp_workspace' %}')">&#8942;</button></div>
-                    </td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="6" class="py-4 text-center text-slate-400">No POS bills generated yet.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-x-auto">
-        <h3 class="text-lg font-bold mb-3">Marketplace GST Tax Invoices ({{ invoices|length }})</h3>
-        <table class="w-full text-left text-xs border-collapse">
-            <thead>
-                <tr class="border-b border-slate-200 dark:border-slate-700 uppercase text-slate-500">
-                    <th class="py-2 px-3">Invoice #</th>
-                    <th class="py-2 px-3">Type</th>
-                    <th class="py-2 px-3">Order</th>
-                    <th class="py-2 px-3">Taxable</th>
-                    <th class="py-2 px-3">GST (CGST/SGST/IGST)</th>
-                    <th class="py-2 px-3">Grand Total</th>
-                    <th class="py-2 px-3">Print</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                {% for inv in invoices %}
-                <tr>
-                    <td class="py-3 px-3 font-mono font-bold"><button type="button" class="text-indigo-700 hover:underline font-bold cursor-pointer bg-transparent border-0 p-0" onclick="openGstDetailDrawer({number:'{{ inv.invoice_number|escapejs }}', type:'{{ inv.get_invoice_type_display|escapejs }}', order:'{{ inv.order.order_number|escapejs }}', taxable:'₹{{ inv.taxable_amount }}', totalGst:'₹{{ inv.total_gst }}', cgst:'₹{{ inv.cgst_amount }}', sgst:'₹{{ inv.sgst_amount }}', igst:'₹{{ inv.igst_amount }}', grand:'₹{{ inv.grand_total }}', printUrl:'{% url 'finances:gst_invoice_print' inv.pk %}'})">{{ inv.invoice_number }}</button></td>
-                    <td class="py-3 px-3 font-semibold">{{ inv.get_invoice_type_display }}</td>
-                    <td class="py-3 px-3 font-mono">{{ inv.order.order_number }}</td>
-                    <td class="py-3 px-3">&#8377;{{ inv.taxable_amount }}</td>
-                    <td class="py-3 px-3">&#8377;{{ inv.total_gst }} ({{ inv.cgst_amount }}/{{ inv.sgst_amount }}/{{ inv.igst_amount }})</td>
-                    <td class="py-3 px-3 font-bold text-emerald-600">&#8377;{{ inv.grand_total }}</td>
-                    <td class="py-3 px-3">
-                        <div class="brx-row-actions"><a href="{% url 'finances:gst_invoice_print' inv.pk %}" target="_blank" class="px-3 py-1 bg-indigo-600 text-white font-bold rounded-lg">Print</a><button type="button" class="brx-kebab-btn" title="More Actions" onclick="openGstInvoiceRowMenu(this, 'tax_invoice', '{% url 'finances:gst_invoice_print' inv.pk %}', '{{ inv.invoice_number|escapejs }}', '₹{{ inv.grand_total }}', '{% url 'finances:erp_workspace' %}')">&#8942;</button></div>
-                    </td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="7" class="py-4 text-center text-slate-400">No marketplace GST invoices generated yet.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+  {# Open DCs ready to convert #}
+  <div id="brxInvPanelDc" hidden style="overflow-x:auto;">
+    <h3 style="margin:0 0 12px 0;">Open Delivery Challans ({{ open_dcs|length }})</h3>
+    {% if open_dcs %}
+    <table class="w-full text-left border-collapse">
+      <thead><tr><th>DC # / Party</th><th>Type</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for dc in open_dcs %}
+        <tr class="brx-inv-row" data-search="{{ dc.dc_number|default:dc.pk|lower }} {{ dc.party_name|default:''|lower }}">
+          <td style="font-weight:700;">{{ dc.dc_number|default:dc.pk }} &middot; {{ dc.party_name|default:"-" }}</td>
+          <td>{{ dc.dc_type|default:"Sample"|title }}</td>
+          <td>{{ dc.status|default:"Open"|title }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="brx-empty-state"><p class="brx-empty-title">No open DCs waiting for invoicing.</p></div>
+    {% endif %}
+  </div>
 </div>
 
-<script src="/static/js/brovex_erp_bridge.js?v=20261219.5" defer></script>
+{# Auto-Close Generate Invoice Modal (4-dir Full View) #}
+<div id="brxInvModal" class="brx-modal-backdrop" role="dialog" aria-modal="true" hidden>
+  <div id="brxInvModalCard" class="brx-modal-card" style="width:min(720px,100%);transition:width .15s ease,height .15s ease;">
+    <div class="brx-modal-header">
+      <h3 class="brx-modal-title">Generate Invoice</h3>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" id="brxInvExpandBtn" class="brx-icon-btn" onclick="brxToggleInvSize()" title="Full view">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><polyline points="21 15 21 21 15 21"/><polyline points="3 9 3 3 9 3"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/><line x1="21" y1="21" x2="14" y2="14"/><line x1="3" y1="3" x2="10" y2="10"/></svg>
+        </button>
+        <button type="button" class="brx-icon-btn" onclick="document.getElementById('brxInvModal').hidden=true">&times;</button>
+      </div>
+    </div>
+    <form method="POST" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="generate_invoice">
+      <div class="brx-modal-body" style="display:grid;gap:14px;">
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Select Order
+          <select name="order_id" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+            <option value="">Choose order</option>
+            {% for ord in orders %}<option value="{{ ord.pk }}">{{ ord.order_number|default:ord.pk }} — &#8377;{{ ord.total_amount|default:"0.00" }}</option>{% endfor %}
+          </select>
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Place of Supply
+          <input type="text" name="place_of_supply" placeholder="e.g. Tamil Nadu (33)" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-weight:600;">
+          <input type="checkbox" name="is_inter_state" value="1"> Inter-State Supply (IGST)
+        </label>
+      </div>
+      <div class="brx-modal-footer">
+        <button type="button" class="brx-btn-text" onclick="document.getElementById('brxInvModal').hidden=true">Cancel</button>
+        <button type="submit" class="brx-btn-primary">Generate</button>
+      </div>
+    </form>
+  </div>
+</div>
 
-<div id="brxInvDrawerBackdrop" class="brx-drawer-backdrop" onclick="window.BrovexActions && window.BrovexActions.closeDrawer('brxInvDrawer')"></div>
-<aside id="brxInvDrawer" class="brx-drawer" aria-label="Invoice Details">
-  <div class="brx-drawer-head">
-    <div>
-      <div class="text-xs font-semibold text-slate-500 uppercase">GST Tax Invoice</div>
-      <h3 id="brxInvTitle" class="text-lg font-black text-slate-900">Invoice</h3>
-    </div>
-    <button type="button" class="brx-btn" onclick="window.BrovexActions && window.BrovexActions.closeDrawer('brxInvDrawer')">&times; Close</button>
-  </div>
-  <div class="brx-drawer-body space-y-4 text-sm">
-    <div class="grid grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-      <div><div class="text-xs text-slate-500">Order #</div><div id="brxInvOrder" class="font-mono font-bold text-slate-900">-</div></div>
-      <div><div class="text-xs text-slate-500">Invoice Type</div><div id="brxInvType" class="font-semibold text-slate-900">-</div></div>
-      <div><div class="text-xs text-slate-500">Taxable Amount</div><div id="brxInvTaxable" class="font-bold text-slate-900">-</div></div>
-      <div><div class="text-xs text-slate-500">Total GST</div><div id="brxInvTotalGst" class="font-bold text-slate-900">-</div></div>
-    </div>
-    <div class="grid grid-cols-3 gap-2 text-center bg-white p-3 rounded-xl border border-slate-200">
-      <div><div class="text-[11px] text-slate-500">CGST</div><div id="brxInvCgst" class="font-bold text-slate-800">-</div></div>
-      <div><div class="text-[11px] text-slate-500">SGST</div><div id="brxInvSgst" class="font-bold text-slate-800">-</div></div>
-      <div><div class="text-[11px] text-slate-500">IGST</div><div id="brxInvIgst" class="font-bold text-slate-800">-</div></div>
-    </div>
-    <div class="flex items-center justify-between p-4 rounded-xl bg-emerald-50 border border-emerald-200">
-      <span class="text-sm font-bold text-emerald-900">Grand Total</span>
-      <span id="brxInvGrand" class="text-2xl font-black text-emerald-700">-</span>
-    </div>
-    <p class="text-xs text-slate-500">Tip: Finalized GST Tax Invoices should not be altered directly. Use <strong>Billing &amp; Finances</strong> to issue a Credit Note / Debit Note if an adjustment is needed.</p>
-  </div>
-  <div class="brx-form-bar">
-    <div class="brx-form-bar-left">
-      <button id="brxInvPrintBtn" type="button" class="brx-btn brx-btn-primary">Print / PDF</button>
-      <button id="brxInvEmailBtn" type="button" class="brx-btn">Email</button>
-      <button id="brxInvWaBtn" type="button" class="brx-btn">WhatsApp</button>
-      <button id="brxInvCopyBtn" type="button" class="brx-btn">Copy Link</button>
-    </div>
-    <div class="brx-form-bar-right">
-      <a href="{% url 'finances:erp_workspace' %}" class="brx-btn">Credit Note / Billing</a>
-    </div>
-  </div>
-</aside>
 <script>
-function openGstDetailDrawer(d) {
-  document.getElementById("brxInvTitle").textContent = d.number || "Invoice";
-  document.getElementById("brxInvOrder").textContent = d.order || "-";
-  document.getElementById("brxInvType").textContent = d.type || "-";
-  document.getElementById("brxInvTaxable").textContent = d.taxable || "-";
-  document.getElementById("brxInvTotalGst").textContent = d.totalGst || "-";
-  document.getElementById("brxInvCgst").textContent = d.cgst || "-";
-  document.getElementById("brxInvSgst").textContent = d.sgst || "-";
-  document.getElementById("brxInvIgst").textContent = d.igst || "-";
-  document.getElementById("brxInvGrand").textContent = d.grand || "-";
-  var fullUrl = d.printUrl && d.printUrl.indexOf("http") === 0 ? d.printUrl : window.location.origin + (d.printUrl || "");
-  var msg = "Brovex Invoice " + d.number + " (" + d.grand + ") - PDF/View: " + fullUrl;
-  document.getElementById("brxInvPrintBtn").onclick = function () { window.open(d.printUrl, "_blank"); };
-  document.getElementById("brxInvEmailBtn").onclick = function () { window.location.href = "mailto:?subject=" + encodeURIComponent("Brovex Invoice " + d.number) + "&body=" + encodeURIComponent(msg); };
-  document.getElementById("brxInvWaBtn").onclick = function () { window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank"); };
-  document.getElementById("brxInvCopyBtn").onclick = function () {
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(fullUrl).catch(function(){});
-    if (window.BrovexActions) window.BrovexActions.showUndoToast("Link copied");
+(function () {
+  var expandSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><polyline points="21 15 21 21 15 21"/><polyline points="3 9 3 3 9 3"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/><line x1="21" y1="21" x2="14" y2="14"/><line x1="3" y1="3" x2="10" y2="10"/></svg>';
+  var collapseSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+  var _invExp = false;
+  window.brxToggleInvSize = function () {
+    var bg = document.getElementById("brxInvModal"), card = document.getElementById("brxInvModalCard"), btn = document.getElementById("brxInvExpandBtn");
+    _invExp = !_invExp;
+    bg.style.padding = _invExp ? "0" : "16px";
+    card.style.width = _invExp ? "100vw" : "min(720px,100%)";
+    card.style.height = _invExp ? "100vh" : "";
+    card.style.borderRadius = _invExp ? "0" : "16px";
+    if (btn) btn.innerHTML = _invExp ? collapseSvg : expandSvg;
   };
-  if (window.BrovexActions) window.BrovexActions.openDrawer("brxInvDrawer");
-}
+  document.querySelectorAll("#brxInvCards [data-inv-tab]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var t = b.dataset.invTab;
+      document.querySelectorAll("#brxInvCards [data-inv-tab]").forEach(function (x) { x.classList.toggle("is-active", x.dataset.invTab === t); });
+      document.getElementById("brxInvPanelTax").hidden = t !== "tax";
+      document.getElementById("brxInvPanelErp").hidden = t !== "erp";
+      document.getElementById("brxInvPanelPos").hidden = t !== "pos";
+      document.getElementById("brxInvPanelDc").hidden = t !== "dc";
+    });
+  });
+  function filterInv() {
+    var q = ((document.getElementById("brxInvSearch") || {}).value || "").trim().toLowerCase();
+    document.querySelectorAll(".brx-inv-row").forEach(function (r) { r.style.display = (!q || (r.dataset.search || "").indexOf(q) !== -1) ? "" : "none"; });
+  }
+  var si = document.getElementById("brxInvSearch");
+  if (si) si.addEventListener("input", filterInv);
+  document.addEventListener("brx:search", filterInv);
+  document.addEventListener("brx:add", function () { document.getElementById("brxInvModal").hidden = false; });
+  document.addEventListener("click", function (e) {
+    var trig = e.target.closest(".brx-kebab-trigger");
+    if (trig) { e.stopPropagation(); var m = trig.parentElement.querySelector(".brx-row-menu"); var h = m.hidden; document.querySelectorAll(".brx-row-menu").forEach(function (x) { x.hidden = true; }); m.hidden = !h; return; }
+    if (!e.target.closest(".brx-row-menu")) document.querySelectorAll(".brx-row-menu").forEach(function (x) { x.hidden = true; });
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") document.getElementById("brxInvModal").hidden = true; });
+  document.documentElement.classList.add("brx-ready");
+})();
 </script>
 {% endblock %}
