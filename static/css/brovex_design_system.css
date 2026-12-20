@@ -791,3 +791,62 @@ html.dark.brx-text-comfort #textComfortBtn {
   }
 }
 /* BRX_BASE_MOBILE_SCALE_V75_END */
+
+/* BRX_PLACEHOLDER_V76_START */
+@media screen and (min-width: 768px) and (max-width: 1023px) {
+  input::placeholder,
+  textarea::placeholder,
+  input::-webkit-input-placeholder,
+  textarea::-webkit-input-placeholder {
+    font-size: var(--brx-fs-input) !important;
+    font-weight: 500 !important;
+    color: var(--brx-muted) !important;
+    opacity: 1 !important;
+    line-height: 1.35 !important;
+  }
+  select option {
+    font-size: var(--brx-fs-input) !important;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="color"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: var(--brx-fs-input) !important;
+    line-height: 1.35 !important;
+    min-height: 48px !important;
+  }
+  html.brx-text-comfort input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="color"]):not([type="range"]),
+  html.brx-text-comfort select,
+  html.brx-text-comfort textarea {
+    min-height: 52px !important;
+    font-weight: 600 !important;
+  }
+  input::placeholder,
+  textarea::placeholder,
+  input::-webkit-input-placeholder,
+  textarea::-webkit-input-placeholder,
+  input::-moz-placeholder,
+  textarea::-moz-placeholder,
+  [class*="placeholder:text-"]::placeholder {
+    font-size: var(--brx-fs-input) !important;
+    font-weight: 500 !important;
+    color: var(--brx-muted) !important;
+    opacity: 1 !important;
+    line-height: 1.35 !important;
+  }
+  html.brx-text-comfort input::placeholder,
+  html.brx-text-comfort textarea::placeholder,
+  html.brx-text-comfort input::-webkit-input-placeholder,
+  html.brx-text-comfort textarea::-webkit-input-placeholder,
+  html.brx-text-comfort input::-moz-placeholder,
+  html.brx-text-comfort textarea::-moz-placeholder {
+    font-size: var(--brx-fs-input) !important;
+    font-weight: 600 !important;
+  }
+  select option {
+    font-size: var(--brx-fs-input) !important;
+  }
+}
+/* BRX_PLACEHOLDER_V76_END */
