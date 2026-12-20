@@ -28,6 +28,7 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
           <button type="button" class="brx-icon-btn brx-modal-close" data-brx-modal-close aria-label="Close">&times;</button>
         </div>
       </div>
+      <div class="brx-popup-loader" id="brxPopupLoader" hidden><span class="brx-spinner"></span><span>Loading...</span></div>
       <div class="brx-modal-body" id="brxMasterModalBody">
         {% block master_modal_body %}{% endblock %}
       </div>
@@ -109,6 +110,8 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
     if (footerEl) footerEl.style.display = "none";
 
     bodyEl.classList.add("is-iframe-mode");
+    var loader = document.getElementById("brxPopupLoader");
+    if (loader) loader.hidden = false;
     bodyEl.innerHTML = '<iframe id="brxMasterPopupFrame" src="' + url + '" title="' + (title || "Popup") + '"></iframe>';
 
     var frame = document.getElementById("brxMasterPopupFrame");
@@ -117,6 +120,16 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
       frame.addEventListener("load", function () {
         loadCount++;
         // If user submitted/saved a form inside popup (2nd+ load), mark listing to refresh on close
+        if (loader) loader.hidden = true;
+        try {
+          var fd = frame.contentDocument;
+          if (fd && !fd.getElementById("brxIframeCleanStyle")) {
+            var s = fd.createElement("style");
+            s.id = "brxIframeCleanStyle";
+            s.textContent = "header, nav, footer, aside, .brx-sidebar, #brxSidebar, .topbar { display: none !important; } body, main { padding: 12px !important; margin: 0 !important; background: transparent !important; }";
+            fd.head.appendChild(s);
+          }
+        } catch (_) {}
         if (loadCount > 1) _dirtyReload = true;
       });
     }
