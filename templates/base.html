@@ -13,6 +13,8 @@
             const savedTheme = localStorage.getItem('hm_theme');
             if (savedTheme === 'dark') {
                 document.documentElement.classList.add('dark');
+/* BRX_COMFORT_INIT */if (localStorage.getItem('brx_text_comfort') === '1') { document.documentElement.classList.add('brx-text-comfort'); }/* /BRX_COMFORT_INIT */
+
             }
         })();
     </script>
@@ -22,7 +24,8 @@
             darkMode: 'class'
         };
     </script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"><link rel="stylesheet" href="{% static 'css/brovex_ui.css' %}?v=20261218.2"><link rel="stylesheet" href="{% static 'css/brovex_actions.css' %}?v=20261219.2"><link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css" rel="stylesheet">{% block extra_css %}{% endblock %}  <link rel="stylesheet" href="{% static 'css/brovex_master_ui.css' %}?v=20261220.13">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"><link rel="stylesheet" href="{% static 'css/brovex_ui.css' %}?v=20261218.2"><link rel="stylesheet" href="{% static 'css/brovex_actions.css' %}?v=20261219.2"><link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css" rel="stylesheet">{% block extra_css %}{% endblock %}  <link rel="stylesheet" href="{% static 'css/brovex_master_ui.css' %}?v=20261220.15">
+  <link rel="stylesheet" href="{% static 'css/brovex_design_system.css' %}?v=20261220.15">
 </head>
 <body data-brx-uid="{{ request.user.id|default:'' }}" data-brx-role="{% if request.user.is_authenticated %}{% if request.user.is_superuser or request.user.superuser_profile %}superuser{% elif request.user.executive_profile %}executive{% elif request.user.merchants_profile %}merchant{% elif request.user.seller_profile %}seller{% else %}member{% endif %}{% endif %}" data-brx-exec-sub="{% if request.user.is_authenticated and request.user.executive_profile %}{{ request.user.executive_profile.executive_type|default:'' }}{% endif %}" class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col justify-between transition-colors duration-200">
 
@@ -103,7 +106,8 @@
                 </a>
                 {% endif %}
 
-                <button id="themeToggleBtn" type="button" title="Toggle Dark / Normal Mode" aria-label="Toggle Dark / Normal Mode" class="p-2 w-9 h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-slate-700 transition-colors flex items-center justify-center cursor-pointer">
+                <!-- BRX_COMFORT_BTN --><button id="textComfortBtn" type="button" title="Toggle Standard / Bold &amp; Large Text" aria-label="Toggle Standard / Bold &amp; Large Text" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-slate-700 transition-colors font-extrabold text-sm cursor-pointer">Aa</button><!-- /BRX_COMFORT_BTN -->
+  <button id="themeToggleBtn" type="button" title="Toggle Dark / Normal Mode" aria-label="Toggle Dark / Normal Mode" class="p-2 w-9 h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-slate-700 transition-colors flex items-center justify-center cursor-pointer">
                     <i id="themeToggleIcon" class="fa-solid fa-moon text-sm"></i>
                 </button>
 
@@ -484,6 +488,25 @@
 </script>
 <script src="{% static 'js/brovex_offline_queue.js' %}?v=20261218.1" defer></script>
 <script src="{% static 'js/brovex_actions.js' %}?v=20261219.7" defer></script>
-  <script src="{% static 'js/brovex_master_ui.js' %}?v=20261220.13" defer></script>
+  <script src="{% static 'js/brovex_master_ui.js' %}?v=20261220.15" defer></script>
+<!-- BRX_COMFORT_JS -->
+<script>
+(function () {
+  var btn = document.getElementById("textComfortBtn");
+  if (!btn) return;
+  function sync() {
+    var on = document.documentElement.classList.contains("brx-text-comfort");
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.title = on ? "Text: Bold & Large (tap for Standard)" : "Text: Standard (tap for Bold & Large)";
+  }
+  sync();
+  btn.addEventListener("click", function () {
+    var on = document.documentElement.classList.toggle("brx-text-comfort");
+    try { localStorage.setItem("brx_text_comfort", on ? "1" : "0"); } catch (e) {}
+    sync();
+  });
+})();
+</script>
+<!-- /BRX_COMFORT_JS -->
 </body>
 </html>
