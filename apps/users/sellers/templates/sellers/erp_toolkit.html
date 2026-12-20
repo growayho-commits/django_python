@@ -1,8 +1,12 @@
-{% extends 'base.html' %}
+{% extends "master.html" %}
 
 {% block title %}Purchase ERP, Job-Card &amp; Dropship Toolkit | Brovex{% endblock %}
 
-{% block body_content %}
+{% block master_search %}
+{% include "search.html" with search_placeholder="Search job cards, purchase orders, dropships..." %}
+{% endblock %}
+
+{% block master_body %}
 <div id="brovexWorkspaceShell" class="max-w-[1440px] mx-auto px-3 sm:px-5 pt-3 pb-4">
   <div class="rounded-2xl shadow-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-950">
     <!-- Premium Header Bar -->

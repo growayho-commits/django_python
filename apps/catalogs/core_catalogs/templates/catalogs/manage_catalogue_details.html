@@ -1,8 +1,12 @@
-{% extends "base.html" %}
+{% extends "master.html" %}
 
 {% block title %}Manage {{ catalogue.name }} | Catalogue Details{% endblock %}
 
-{% block body_content %}
+{% block master_search %}
+{% include "search.html" with search_placeholder="Search variants, specs, media, stock..." %}
+{% endblock %}
+
+{% block master_body %}
 <div class="brx-fluid py-3 space-y-4">
 
     <!-- Header -->
