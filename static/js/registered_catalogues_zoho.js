@@ -256,7 +256,9 @@
     // Place cleanly right before the table's scroll wrapper
     const tableWrap = tbl.parentElement;
     if (tableWrap && tableWrap.parentElement) {
-      tableWrap.parentElement.insertBefore(wrap, tableWrap);
+      const _topSlot = document.getElementById("brxMasterTopSlot");
+    if (_topSlot) { _topSlot.innerHTML = ""; _topSlot.appendChild(wrap); }
+    else { tableWrap.parentElement.insertBefore(wrap, tableWrap); }
     }
   }
 

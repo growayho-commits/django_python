@@ -3,6 +3,14 @@
 {% block title %}Catalogue Workspace | Brovex{% endblock %}
 {% block topbar_title %}Add &amp; Manage Catalogues{% endblock %}
 
+{% block master_top %}
+<div id="brxMasterTopSlot" class="w-full"></div>
+{% endblock %}
+
+{% block master_search %}
+{% include "search.html" with search_id="brxCatGeminiSearch" placeholder="Search catalogues, SKU, brand or use + to add, upload, scan... (Press /)" add_label="Add Catalogue" upload_label="Upload Product Photo" scan_label="Scan Barcode / QR" %}
+{% endblock %}
+
 {% block master_body %}<link rel="stylesheet" href="{% static 'css/catalogue_workspace.css' %}?v=20261218.2"><script>
 async function runBarcodeLookup() {
     const inp = document.getElementById("barcodeGtinInput");
@@ -528,10 +536,6 @@ async function runBarcodeLookup() {
                     <i class="fa-solid fa-grip mr-1"></i> Grid
                 </button>
             </div>
-        </div>
-        <!-- BRX_V5_CAT_SEARCH -->
-        <div class="mb-3">
-          {% include "search.html" with search_id="brxCatGeminiSearch" placeholder="Search catalogues, SKU, brand or use + to add, upload, scan... (Press /)" add_label="Add Catalogue" upload_label="Upload Product Photo" scan_label="Scan Barcode / QR" %}
         </div>
         <div id="wsListView" class="space-y-3">
         {% if catalogues %}
