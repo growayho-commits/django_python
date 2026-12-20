@@ -65,6 +65,7 @@ def build_executive_modules(user) -> list[dict]:
                 {"title": "Commissions & Payouts", "url": "/api/v1/finances/portal/payouts/"},
                 {"title": "Escrow & Settlements", "url": "/api/v1/finances/portal/escrow/"},
                 {"title": "In-House GST Invoices", "url": "/api/v1/finances/portal/gst-invoices/"},
+                {"title": "Email & WhatsApp Settings", "url": "/api/v1/finances/portal/sender-settings/"},
             ],
         },
         "logistics": {
