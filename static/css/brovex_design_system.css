@@ -477,3 +477,104 @@ html.dark.brx-text-comfort #textComfortBtn {
   to   { opacity: 1; transform: translateY(0); }
 }
 /* BRX_STEP2_SHEET_END */
+
+/* BRX_STEP3_FINISH_START */
+/* #11 Adaptive Topbar Labeling (Groww / Gemini style on Mobile <= 767px) */
+@media screen and (max-width: 767px) {
+  header a[title="Catalogs"],
+  header a[title="Services"],
+  header a[title="My Cart"] {
+    width: 42px !important;
+    height: 42px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    font-size: 0 !important;
+    gap: 0 !important;
+  }
+  header a[title="Catalogs"] i,
+  header a[title="Services"] i,
+  header a[title="My Cart"] i {
+    font-size: 16px !important;
+    margin: 0 !important;
+  }
+}
+
+/* Container Query opt-in utility */
+.brx-container {
+  container-type: inline-size;
+}
+
+/* #12 GPay / Zoho-style 2-Line Mobile Card Layout for master.html tables */
+@media screen and (max-width: 767px) {
+  .brx-master-shell .table-responsive.brx-card-table-wrap {
+    overflow-x: visible !important;
+    border: 0 !important;
+  }
+  .brx-master-shell table.brx-mobile-cards,
+  .brx-master-shell table.brx-mobile-cards tbody {
+    display: block !important;
+    width: 100% !important;
+  }
+  .brx-master-shell table.brx-mobile-cards thead {
+    display: none !important;
+  }
+  .brx-master-shell table.brx-mobile-cards tbody tr {
+    display: block !important;
+    position: relative !important;
+    background: var(--brx-surface) !important;
+    border: 1px solid var(--brx-border) !important;
+    border-radius: 14px !important;
+    padding: 12px 52px 12px 14px !important;
+    margin: 10px 8px !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+  }
+  .brx-master-shell table.brx-mobile-cards tbody tr td {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    border: 0 !important;
+    padding: 4px 0 !important;
+    text-align: right !important;
+    font-size: var(--brx-fs-body) !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    word-break: break-word;
+  }
+  /* First cell = bold primary card title */
+  .brx-master-shell table.brx-mobile-cards tbody tr td:first-child {
+    display: block !important;
+    text-align: left !important;
+    font-size: var(--brx-fs-h3) !important;
+    font-weight: var(--brx-fw-strong) !important;
+    padding-bottom: 6px !important;
+    margin-bottom: 4px !important;
+    border-bottom: 1px dashed var(--brx-border) !important;
+  }
+  /* Auto label from thead text */
+  .brx-master-shell table.brx-mobile-cards tbody tr td[data-label]:not(:first-child):not(.brx-card-action-cell)::before {
+    content: attr(data-label);
+    font-size: var(--brx-fs-sub) !important;
+    font-weight: var(--brx-fw-ui) !important;
+    color: var(--brx-muted) !important;
+    text-align: left !important;
+    flex-shrink: 0;
+  }
+  /* Action cell (⋮) pinned cleanly at top-right — never jumps! */
+  .brx-master-shell table.brx-mobile-cards tbody tr td.brx-card-action-cell {
+    position: absolute !important;
+    top: 8px !important;
+    right: 6px !important;
+    width: auto !important;
+    padding: 0 !important;
+    border: 0 !important;
+    justify-content: flex-end !important;
+  }
+  .brx-master-shell table.brx-mobile-cards tbody tr td.brx-card-action-cell::before {
+    content: none !important;
+  }
+}
+/* BRX_STEP3_FINISH_END */

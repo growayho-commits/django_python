@@ -46,3 +46,38 @@
   document.addEventListener("shown.bs.dropdown", syncBackdrop);
   document.addEventListener("hidden.bs.dropdown", syncBackdrop);
 })();
+
+/* BRX_MOBILE_CARDS_INIT_START */
+(function () {
+  function tagMasterTables() {
+    document.querySelectorAll(".brx-master-shell table").forEach(function (tbl) {
+      if (tbl.classList.contains("brx-keep-table")) return;
+      var headers = Array.prototype.map.call(tbl.querySelectorAll("thead th"), function (th) {
+        return (th.textContent || "").replace(/[▲▼]/g, "").trim();
+      });
+      if (headers.length < 3) return;
+      var hasMenu = !!tbl.querySelector(".brx-row-menu");
+      tbl.classList.add("brx-mobile-cards");
+      var wrap = tbl.closest(".table-responsive");
+      if (wrap) wrap.classList.add("brx-card-table-wrap");
+      tbl.querySelectorAll("tbody tr").forEach(function (tr) {
+        var tds = tr.querySelectorAll("td");
+        if (tds.length < 2) return;
+        tds.forEach(function (td, idx) {
+          if (headers[idx] && !td.getAttribute("data-label")) {
+            td.setAttribute("data-label", headers[idx]);
+          }
+          if (hasMenu && td.querySelector(".brx-row-menu")) {
+            td.classList.add("brx-card-action-cell");
+          }
+        });
+      });
+    });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", tagMasterTables);
+  } else {
+    tagMasterTables();
+  }
+})();
+/* BRX_MOBILE_CARDS_INIT_END */
