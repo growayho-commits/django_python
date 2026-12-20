@@ -334,40 +334,52 @@
             const locText = document.getElementById("location-text");
             const locBadge = document.getElementById("geo-location-badge");
 
-            function applyLocation(label, postal, lat, lng) {
-                if (locText && label) locText.textContent = label;
-                if (postal) {
-                    document.cookie = `hm_pincode=${encodeURIComponent(postal)};path=/;max-age=2592000`;
-                    localStorage.setItem("hm_custom_pincode", postal);
+            function applyLocation(label, postal, lat, lng, source) {
+                const src = source || "gps";
+                const prevSrc = localStorage.getItem("hm_loc_source") || "";
+                // Never overwrite a verified GPS or manual pincode location with an approximate IP location
+                if (src === "ip" && (prevSrc === "gps" || prevSrc === "manual")) {
+                    return;
                 }
-                if (label) localStorage.setItem("hm_custom_loc", label);
-                if (lat && lng) {
-                    localStorage.setItem("hm_lat", String(lat));
-                    localStorage.setItem("hm_lng", String(lng));
-                    if (locBadge) locBadge.title = `${label} (${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}) — Click to refresh live GPS`;
+                if (locText && label) locText.textContent = label;
+                if (src === "gps" || src === "manual") {
+                    if (postal) {
+                        document.cookie = `hm_pincode=${encodeURIComponent(postal)};path=/;max-age=2592000`;
+                        localStorage.setItem("hm_custom_pincode", postal);
+                    }
+                    if (label) localStorage.setItem("hm_custom_loc", label);
+                    localStorage.setItem("hm_loc_source", src);
+                    if (lat && lng) {
+                        localStorage.setItem("hm_lat", String(lat));
+                        localStorage.setItem("hm_lng", String(lng));
+                        if (locBadge) locBadge.title = `${label} (${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}) — Click to refresh live GPS`;
+                    }
+                } else if (locBadge) {
+                    locBadge.title = `${label} (approx) — Click for exact GPS`;
                 }
             }
 
             async function detectIpFallback() {
-                try {
-                    const r1 = await fetch("https://ipwho.is/");
-                    const d1 = await r1.json();
-                    if (d1 && d1.success && d1.city) {
-                        const lbl = d1.postal ? `${d1.city} - ${d1.postal}` : d1.city;
-                        applyLocation(lbl, d1.postal || "", d1.latitude, d1.longitude);
-                        return;
-                    }
-                } catch (e) {}
-                try {
-                    const r2 = await fetch("https://ipapi.co/json/");
-                    const d2 = await r2.json();
-                    if (d2 && d2.city) {
-                        const lbl = d2.postal ? `${d2.city} - ${d2.postal}` : d2.city;
-                        applyLocation(lbl, d2.postal || "", d2.latitude, d2.longitude);
-                        return;
-                    }
-                } catch (e) {}
-                if (locText && locText.textContent === "Detecting...") locText.textContent = "India";
+                const prevSrc = localStorage.getItem("hm_loc_source") || "";
+                if (prevSrc === "gps" || prevSrc === "manual") return;
+                if (locText && (locText.textContent === "Detecting..." || locText.textContent === "Locating..." || locText.textContent === "India")) {
+                    locText.textContent = "Select Location";
+                }
+            }
+
+            async function reverseGeocode(latitude, longitude) {
+                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${latitude}&lon=${longitude}`);
+                const data = await res.json();
+                const addr = (data && data.address) || {};
+                const area = addr.suburb || addr.neighbourhood || addr.road || addr.village || addr.town || "";
+                const city = addr.city || addr.state_district || addr.county || addr.state || "";
+                const postal = addr.postcode || "";
+                const place = (area && city && area !== city) ? `${area}, ${city}` : (city || area || "");
+                if (!place) return null;
+                return {
+                    label: postal ? `${place} - ${postal}` : place,
+                    postal: postal,
+                };
             }
 
             function detectExactGps(isUserClick) {
@@ -375,53 +387,63 @@
                     detectIpFallback();
                     return;
                 }
-                if (isUserClick && locText) locText.textContent = "Locating...";
+                if (locText && (isUserClick || !localStorage.getItem("hm_loc_source"))) {
+                    locText.textContent = "Locating...";
+                }
                 navigator.geolocation.getCurrentPosition(
                     async function(pos) {
                         try {
                             const { latitude, longitude } = pos.coords;
-                            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${latitude}&lon=${longitude}`);
-                            const data = await res.json();
-                            const addr = (data && data.address) || {};
-                            const area = addr.suburb || addr.neighbourhood || addr.road || addr.village || addr.town || "";
-                            const city = addr.city || addr.state_district || addr.county || addr.state || "";
-                            const postal = addr.postcode || "";
-                            const place = (area && city && area !== city) ? `${area}, ${city}` : (city || area || "India");
-                            const label = postal ? `${place} - ${postal}` : place;
-                            applyLocation(label, postal, latitude, longitude);
+                            const geo = await reverseGeocode(latitude, longitude);
+                            if (geo) {
+                                applyLocation(geo.label, geo.postal, latitude, longitude, "gps");
+                            } else {
+                                detectIpFallback();
+                            }
                         } catch (e) {
                             detectIpFallback();
                         }
                     },
-                    async function() {
+                    async function(err) {
                         if (isUserClick) {
-                            const val = prompt("Browser Location is blocked. Enter 6-digit Pincode (e.g. 641001):", "");
+                            const val = prompt("Browser Location is blocked or timed out. Enter 6-digit Pincode (e.g. 641001):", "");
                             if (val && /^\d{6}$/.test(val.trim())) {
                                 const clean = val.trim();
                                 try {
                                     const res = await fetch(`https://api.postalpincode.in/pincode/${clean}`);
                                     const data = await res.json();
                                     if (data && data[0] && data[0].Status === "Success" && data[0].PostOffice && data[0].PostOffice.length) {
-                                        applyLocation(`${data[0].PostOffice[0].Name} - ${clean}`, clean);
+                                        applyLocation(`${data[0].PostOffice[0].Name} - ${clean}`, clean, null, null, "manual");
                                         return;
                                     }
                                 } catch (e) {}
-                                applyLocation(clean, clean);
+                                applyLocation(clean, clean, null, null, "manual");
                                 return;
                             }
                         }
                         detectIpFallback();
                     },
-                    { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+                    { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
                 );
             }
 
             const savedLoc = localStorage.getItem("hm_custom_loc");
-            if (savedLoc && savedLoc !== "India" && locText) {
+            const savedSrc = localStorage.getItem("hm_loc_source") || "";
+            if (savedLoc && savedLoc !== "India" && (savedSrc === "gps" || savedSrc === "manual") && locText) {
                 locText.textContent = savedLoc;
+            } else if (locText) {
+                // Clear stale inaccurate IP-based cached location so wrong city never flashes
+                locText.textContent = "Select Location";
             }
             if (locText) {
-                detectExactGps(false);
+                const startGpsAfterLoad = function() {
+                    setTimeout(function() { detectExactGps(false); }, 800);
+                };
+                if (document.readyState === "complete") {
+                    startGpsAfterLoad();
+                } else {
+                    window.addEventListener("load", startGpsAfterLoad, { once: true });
+                }
             }
             if (locBadge) {
                 locBadge.addEventListener("click", function() {
