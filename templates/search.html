@@ -1,14 +1,8 @@
 {% comment %}
-Brovex Master UI V5 — templates/search.html
-Reusable Gemini-Style Command/Search Bar (usable inside master.html OR standalone).
-Strictly for: Add · Upload · Scan Barcode / QR · Search (NO Edit / Print / Convert here).
-Parameters (all optional):
-  search_id, search_name, search_value, placeholder,
-  show_add (default True), add_label, add_target,
-  show_upload (default True), upload_label, upload_accept,
-  show_scan (default True), scan_label,
-  show_mic (default True), show_send (default True),
-  search_form_action, search_method
+Brovex Master UI V5.1 — templates/search.html
+Reusable Gemini-Style Command/Search Bar (inside master.html OR standalone).
+Popover order: [Add Info FIRST] Add · Upload · Add URL Link · Scan Barcode / QR | [Search Info SECOND] Search
+Mic/Send behavior: Empty input = Mic only; After typing or speaking = Mic + Send appear.
 {% endcomment %}
 <div class="brx-gemini-wrap" data-brx-gemini-bar="{{ search_id|default:'brxSearchBar' }}" data-add-target="{{ add_target|default:'' }}">
   <form
@@ -25,31 +19,57 @@ Parameters (all optional):
         type="button"
         class="brx-icon-btn brx-plus-btn"
         data-brx-plus-toggle
-        aria-label="More create and input options"
+        aria-label="Add, Upload, URL, Scan or Search"
         aria-expanded="false"
-        title="Add / Upload / Scan / Search"
-      >+</button>
+        title="Add / Upload / URL / Scan / Search"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+
       <div class="brx-plus-popover" data-brx-plus-menu role="menu" hidden>
+        {# Group 1: Add Info FIRST #}
         {% if show_add|default:True %}
         <button type="button" class="brx-pop-item" role="menuitem" data-brx-action="add">
-          <span class="brx-pop-ico" aria-hidden="true">+</span>
+          <span class="brx-pop-ico" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </span>
           <span>{{ add_label|default:"Add" }}</span>
         </button>
         {% endif %}
+
         {% if show_upload|default:True %}
         <button type="button" class="brx-pop-item" role="menuitem" data-brx-action="upload" data-accept="{{ upload_accept|default:'image/*,.pdf,.csv,.xlsx' }}">
-          <span class="brx-pop-ico" aria-hidden="true">&#8679;</span>
+          <span class="brx-pop-ico" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </span>
           <span>{{ upload_label|default:"Upload" }}</span>
         </button>
         {% endif %}
+
+        <button type="button" class="brx-pop-item" role="menuitem" data-brx-action="url">
+          <span class="brx-pop-ico" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </span>
+          <span>{{ url_label|default:"Add URL Link" }}</span>
+        </button>
+
         {% if show_scan|default:True %}
         <button type="button" class="brx-pop-item" role="menuitem" data-brx-action="scan">
-          <span class="brx-pop-ico" aria-hidden="true">&#9635;</span>
+          <span class="brx-pop-ico" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+          </span>
           <span>{{ scan_label|default:"Scan Barcode / QR" }}</span>
         </button>
         {% endif %}
+
+        {# Subtle Divider between Add Info & Search Info #}
+        <div class="brx-pop-divider" role="separator"></div>
+
+        {# Group 2: Search Info SECOND #}
         <button type="button" class="brx-pop-item" role="menuitem" data-brx-action="search">
-          <span class="brx-pop-ico" aria-hidden="true">&#8981;</span>
+          <span class="brx-pop-ico" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </span>
           <span>Search</span>
         </button>
       </div>
@@ -62,19 +82,24 @@ Parameters (all optional):
       name="{{ search_name|default:'q' }}"
       value="{{ search_value|default:'' }}"
       class="brx-gemini-input"
-      placeholder="{{ placeholder|default:'Search records or use + to add, upload, scan... (Press /)' }}"
+      placeholder="{{ placeholder|default:'Search or use + to add, upload, paste URL, scan... (Press /)' }}"
       aria-label="Search records"
       data-brx-search-input
     >
 
     <button type="button" class="brx-icon-btn brx-clear-btn" data-brx-clear-btn aria-label="Clear search" title="Clear" hidden>&times;</button>
 
+    {# Gemini-style right controls: Empty = Mic only; Typed/Spoken = Mic + Send #}
     {% if show_mic|default:True %}
-    <button type="button" class="brx-icon-btn brx-mic-btn" data-brx-mic-btn aria-label="Voice search" title="Voice Search">&#127908;</button>
+    <button type="button" class="brx-icon-btn brx-mic-btn" data-brx-mic-btn aria-label="Voice input" title="Voice input">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+    </button>
     {% endif %}
 
     {% if show_send|default:True %}
-    <button type="submit" class="brx-send-btn" data-brx-send-btn aria-label="Search" title="Search">&#10148;</button>
+    <button type="submit" class="brx-send-btn" data-brx-send-btn aria-label="Send / Search" title="Search" hidden>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+    </button>
     {% endif %}
 
     <input type="file" class="brx-sr-only" data-brx-upload-input accept="{{ upload_accept|default:'image/*,.pdf,.csv,.xlsx' }}" hidden>

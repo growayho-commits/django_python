@@ -338,3 +338,80 @@
     UI.initGeminiBars();
   }
 })();
+
+/* BRX_V5_1_GEMINI_BEHAVIOR */
+(function () {
+  const UI = (window.BrovexMasterUI = window.BrovexMasterUI || {});
+
+  UI.openUrlPopup = function (onUrl) {
+    if (typeof UI.openModal !== "function") return;
+    UI.openModal({
+      title: "Add URL Link",
+      subtitle: "Paste a product, document, or reference link. Auto-closes after applying.",
+      saveLabel: "Apply Link",
+      showDraft: false,
+      html: '<input type="url" id="brxUrlLinkInput" class="brx-gemini-input" style="width:100%;border:1px solid var(--brx-border);border-radius:10px;padding:12px;" placeholder="https://..." autofocus>',
+      onSave: function () {
+        const val = ((document.getElementById("brxUrlLinkInput") || {}).value || "").trim();
+        if (val) {
+          if (typeof onUrl === "function") onUrl(val);
+          document.dispatchEvent(new CustomEvent("brx:url", { detail: { url: val } }));
+        }
+      },
+      saveToast: "URL link applied"
+    });
+    setTimeout(function () {
+      const inp = document.getElementById("brxUrlLinkInput");
+      if (inp) inp.focus();
+    }, 40);
+  };
+
+  function enhanceGeminiState() {
+    document.querySelectorAll("[data-brx-gemini-bar]").forEach(function (bar) {
+      if (bar.dataset.brxV51Ready) return;
+      bar.dataset.brxV51Ready = "1";
+      const input = bar.querySelector("[data-brx-search-input]");
+      const sendBtn = bar.querySelector("[data-brx-send-btn]");
+      const clearBtn = bar.querySelector("[data-brx-clear-btn]");
+      const menu = bar.querySelector("[data-brx-plus-menu]");
+      const toggle = bar.querySelector("[data-brx-plus-toggle]");
+
+      function syncButtons() {
+        const hasText = !!(input && input.value && input.value.trim().length > 0);
+        // Gemini rule: empty = Mic only; typed/spoken = Mic + Send appear
+        if (sendBtn) sendBtn.hidden = !hasText;
+        if (clearBtn) clearBtn.hidden = !hasText;
+      }
+
+      if (input) {
+        input.addEventListener("input", syncButtons);
+        input.addEventListener("keyup", syncButtons);
+        input.addEventListener("change", syncButtons);
+        syncButtons();
+      }
+      if (clearBtn) {
+        clearBtn.addEventListener("click", function () {
+          setTimeout(syncButtons, 0);
+        });
+      }
+
+      bar.querySelectorAll('[data-brx-action="url"]').forEach(function (btn) {
+        btn.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          if (menu) menu.hidden = true;
+          if (toggle) toggle.setAttribute("aria-expanded", "false");
+          UI.openUrlPopup(function (url) {
+            if (input) {
+              input.value = url;
+              input.dispatchEvent(new Event("input", { bubbles: true }));
+              syncButtons();
+            }
+          });
+        });
+      });
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", enhanceGeminiState);
+  else enhanceGeminiState();
+})();

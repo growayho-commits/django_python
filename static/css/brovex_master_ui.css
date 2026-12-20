@@ -660,3 +660,22 @@ tbody tr:hover { background: var(--brx-bg) !important; }
 html:not(.brx-cat-ready) #mainCreateForm {
   display: none !important;
 }
+
+/* BRX_V5_1_GEMINI_BAR */
+.brx-pop-divider {
+  height: 1px;
+  margin: 6px 8px;
+  background: var(--brx-border, #E2E8F0);
+}
+.brx-pop-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  color: var(--brx-muted, #64748B);
+}
+.brx-pop-item:hover .brx-pop-ico {
+  color: var(--brx-accent, #2563EB);
+}
+.brx-send-btn[hidden], .brx-clear-btn[hidden] { display: none !important; }
+.brx-gemini-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
