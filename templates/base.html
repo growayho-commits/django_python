@@ -13,11 +13,25 @@
             const savedTheme = localStorage.getItem('hm_theme');
             if (savedTheme === 'dark') {
                 document.documentElement.classList.add('dark');
-/* BRX_COMFORT_INIT */if (localStorage.getItem('brx_text_comfort') === '1') { document.documentElement.classList.add('brx-text-comfort'); }/* /BRX_COMFORT_INIT */
-
-            }
+}
         })();
     </script>
+    <!-- BRX_COMFORT_INIT -->
+    <script>
+        (function() {
+            try {
+                var val = localStorage.getItem('brx_text_comfort');
+                if (val !== '1' && val !== '0') {
+                    var m = document.cookie.match(/(?:^|; )brx_text_comfort=([01])/);
+                    if (m) val = m[1];
+                }
+                if (val === '1') {
+                    document.documentElement.classList.add('brx-text-comfort');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <!-- /BRX_COMFORT_INIT -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -494,15 +508,37 @@
 (function () {
   var btn = document.getElementById("textComfortBtn");
   if (!btn) return;
+  function readSaved() {
+    var val = null;
+    try { val = localStorage.getItem("brx_text_comfort"); } catch (e) {}
+    if (val !== "1" && val !== "0") {
+      var m = document.cookie.match(/(?:^|; )brx_text_comfort=([01])/);
+      if (m) val = m[1];
+    }
+    return val === "1";
+  }
+  function save(on) {
+    var v = on ? "1" : "0";
+    try { localStorage.setItem("brx_text_comfort", v); } catch (e) {}
+    try {
+      document.cookie = "brx_text_comfort=" + v + "; path=/; max-age=31536000; SameSite=Lax";
+    } catch (e) {}
+  }
+  function applySaved() {
+    var on = readSaved();
+    document.documentElement.classList.toggle("brx-text-comfort", on);
+    sync();
+  }
   function sync() {
     var on = document.documentElement.classList.contains("brx-text-comfort");
     btn.setAttribute("aria-pressed", on ? "true" : "false");
     btn.title = on ? "Text: Bold & Large (tap for Standard)" : "Text: Standard (tap for Bold & Large)";
   }
-  sync();
+  applySaved();
+  window.addEventListener("pageshow", applySaved);
   btn.addEventListener("click", function () {
     var on = document.documentElement.classList.toggle("brx-text-comfort");
-    try { localStorage.setItem("brx_text_comfort", on ? "1" : "0"); } catch (e) {}
+    save(on);
     sync();
   });
 })();
