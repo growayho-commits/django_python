@@ -578,3 +578,92 @@ html.dark.brx-text-comfort #textComfortBtn {
   }
 }
 /* BRX_STEP3_FINISH_END */
+
+/* BRX_BASE_MOBILE_SCALE_V71_START */
+/* Proportional Mobile Readability for base.html (a = Standard, A = Bold & Large) */
+@media screen and (max-width: 767px) {
+  :root {
+    --brx-fs-h1: 24px;
+    --brx-fs-h2: 20px;
+    --brx-fs-h3: 18px;
+    --brx-fs-kpi: 24px;
+    --brx-fs-body: 16.5px;
+    --brx-fs-input: 16.5px;
+    --brx-fs-btn: 16px;
+    --brx-fs-sub: 15px;
+  }
+
+  /* A = Comfortable Large Mode (scales base.html + body together proportionally) */
+  html.brx-text-comfort {
+    --brx-fs-h1: 27px;
+    --brx-fs-h2: 23px;
+    --brx-fs-h3: 20px;
+    --brx-fs-kpi: 27px;
+    --brx-fs-body: 19px;
+    --brx-fs-input: 19px;
+    --brx-fs-btn: 18px;
+    --brx-fs-sub: 16.5px;
+    --brx-fw-body: 500;
+    --brx-fw-ui: 600;
+    --brx-fw-strong: 700;
+    --brx-fw-head: 800;
+  }
+
+  /* base.html Header, Brand, Subtitle & Pills */
+  header h1 {
+    font-size: var(--brx-fs-h2) !important;
+    font-weight: 800 !important;
+    line-height: 1.15 !important;
+  }
+  header span[class*="tracking-wider"],
+  header .text-\[11px\] {
+    font-size: calc(var(--brx-fs-sub) - 1px) !important;
+    line-height: 1.25 !important;
+  }
+  #globalTopbarTitle {
+    font-size: var(--brx-fs-h2) !important;
+    font-weight: var(--brx-fw-head) !important;
+    line-height: 1.25 !important;
+  }
+  header a:not([title="Catalogs"]):not([title="Services"]):not([title="My Cart"]),
+  header button:not(#mainMenuBtn):not(#themeToggleBtn):not(#textComfortBtn),
+  header span[title] {
+    font-size: var(--brx-fs-sub) !important;
+    font-weight: var(--brx-fw-strong) !important;
+  }
+
+  /* base.html Left Navigation Menu (#zohoLeftDropdown) scales cleanly with a / A */
+  #zohoLeftDropdown .menu-trigger,
+  #zohoLeftDropdown > a,
+  #zohoLeftDropdown > div > a {
+    font-size: var(--brx-fs-btn) !important;
+    font-weight: var(--brx-fw-strong) !important;
+    min-height: 48px !important;
+    line-height: 1.35 !important;
+  }
+  #zohoLeftDropdown .submenu-flyout a {
+    font-size: var(--brx-fs-sub) !important;
+    font-weight: var(--brx-fw-ui) !important;
+    min-height: 46px !important;
+    line-height: 1.35 !important;
+  }
+
+  /* base.html Footer & App Install Banner */
+  footer,
+  footer a {
+    font-size: var(--brx-fs-sub) !important;
+    line-height: 1.45 !important;
+  }
+  #brovexAppBanner,
+  #brovexAppBanner a,
+  #brovexAppBanner div {
+    font-size: var(--brx-fs-sub) !important;
+  }
+
+  /* Make Aa toggle button clear & unmistakable */
+  #textComfortBtn {
+    font-size: 16px !important;
+    font-weight: 800 !important;
+  }
+}
+/* BRX_BASE_MOBILE_SCALE_V71_END */
