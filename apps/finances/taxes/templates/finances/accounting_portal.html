@@ -1,6 +1,10 @@
-{% extends "base.html" %}
+{% extends "master.html" %}
 {% block title %}Double-Entry Accounts, P&amp;L &amp; Balance Sheet | Brovex{% endblock %}
-{% block body_content %}
+{% block master_search %}
+{% include "search.html" with search_placeholder="Search accounts, ledger heads, sellers..." %}
+{% endblock %}
+
+{% block master_body %}
 <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>

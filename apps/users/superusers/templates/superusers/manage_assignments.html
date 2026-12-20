@@ -1,8 +1,12 @@
-{% extends "base.html" %}
+{% extends "master.html" %}
 
 {% block title %}User Hierarchy &amp; Activity Assignments | Brovex{% endblock %}
 
-{% block body_content %}
+{% block master_search %}
+{% include "search.html" with search_placeholder="Search executives, sellers, merchants, members..." %}
+{% endblock %}
+
+{% block master_body %}
 <div class="brx-fluid py-3 space-y-4">
 
     <!-- Header -->

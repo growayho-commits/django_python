@@ -1,6 +1,11 @@
-{% extends 'base.html' %}
+{% extends "master.html" %}
+{% block title %}Manage Role Requests · Brovex{% endblock %}
 
-{% block body_content %}
+{% block master_search %}
+{% include "search.html" with search_placeholder="Search role requests by user, role, status..." %}
+{% endblock %}
+
+{% block master_body %}
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
     <div class="mb-6 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
