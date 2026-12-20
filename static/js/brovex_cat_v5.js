@@ -287,3 +287,12 @@
   else wireSearch();
   setTimeout(wireSearch, 400);
 })();
+/* BRX_V5_REVEAL */
+(function () {
+  function revealNow() { document.documentElement.classList.add("brx-ready"); }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(revealNow, 40); });
+  } else {
+    setTimeout(revealNow, 40);
+  }
+})();

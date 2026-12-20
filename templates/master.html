@@ -9,6 +9,14 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
 {% endcomment %}
 
 {% block body_content %}
+<style id="brx-fouc-guard">
+  html:not(.brx-ready) [data-brx-master-root] { opacity: 0; }
+  [data-brx-master-root] { transition: opacity .12s ease-out; }
+</style>
+<script>
+  // Safety guarantee: always reveal page within 500ms even on slow network
+  setTimeout(function () { document.documentElement.classList.add("brx-ready"); }, 500);
+</script>
 <section class="brx-master-shell" data-brx-master-root>
   {% block master_top %}{% endblock %}
   {% block master_search %}{% endblock %}
