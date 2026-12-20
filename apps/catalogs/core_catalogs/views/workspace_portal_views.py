@@ -287,6 +287,9 @@ def catalogue_workspace_view(request):
             else:
                 messages.success(request, f"Catalogue '{catalogue.name}' submitted ({catalogue.get_approval_status_display()}).")
             return redirect("catalogs:core_catalogs:catalogue_workspace")
+        else:
+            err_parts = [f"{k}: {', '.join(str(x) for x in v)}" for k, v in form.errors.items()]
+            messages.error(request, "Could not save catalogue — " + (" | ".join(err_parts) or "Please check required fields."))
     else:
         form = CoreCatalogForm()
 
