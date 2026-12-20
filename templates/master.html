@@ -15,7 +15,7 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
 </style>
 <script>
   // Safety guarantee: always reveal page within 500ms even on slow network
-  setTimeout(function () { document.documentElement.classList.add("brx-ready"); }, 500);
+  document.documentElement.classList.add("brx-ready");
 </script>
 <section class="brx-master-shell" data-brx-master-root>
   {% block master_top %}{% endblock %}
