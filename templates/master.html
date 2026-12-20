@@ -2,7 +2,10 @@
 {% comment %}
 Brovex Master UI V5 — templates/master.html (True Parent Shell)
 Inherits Page Title, Brand Mantra ("Connect · Collaborate · Thrive"), Navbar, Footer, CSS/JS from base.html.
-Any change made here AUTOMATICALLY updates every child workspace that uses {% extends "master.html" %}.
+Any change made here AUTOMATICALLY updates EVERY child workspace using {% extends "master.html" %}:
+  - Global Full-View / Half-View Auto-Close Popup (#brxMasterModal)
+  - Intercepts ⋮ Three-Dot Menu & row action links so users never lose the listing view
+  - Global 3-Second Auto Toast (#brxMasterToast)
 {% endcomment %}
 
 {% block body_content %}
@@ -11,15 +14,19 @@ Any change made here AUTOMATICALLY updates every child workspace that uses {% ex
   {% block master_search %}{% endblock %}
   {% block master_body %}{% endblock %}
 
-  {# Global Auto-Close Popup Modal (Add / Edit / Scan / Print Properties) #}
+  {# Global Auto-Close Popup Modal (Add / Edit / Scan / Print / Full-View Page Popup) #}
   <div class="brx-modal-backdrop" id="brxMasterModal" role="dialog" aria-modal="true" aria-labelledby="brxMasterModalTitle" hidden>
-    <div class="brx-modal-card">
+    <div class="brx-modal-card" id="brxMasterModalCard">
       <div class="brx-modal-header">
-        <div>
+        <div style="min-width:0">
           <h3 id="brxMasterModalTitle" class="brx-modal-title">Record</h3>
           <p id="brxMasterModalSub" class="brx-modal-sub" hidden></p>
         </div>
-        <button type="button" class="brx-icon-btn brx-modal-close" data-brx-modal-close aria-label="Close">&times;</button>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <a id="brxMasterModalExt" href="#" target="_blank" rel="noopener" class="brx-icon-btn" title="Open in new tab" aria-label="Open in new tab" hidden style="text-decoration:none;font-size:15px;">&#8599;</a>
+          <button type="button" id="brxMasterModalSize" class="brx-icon-btn" title="Toggle Full / Half view" aria-label="Toggle size" hidden style="font-size:15px;">&#9974;</button>
+          <button type="button" class="brx-icon-btn brx-modal-close" data-brx-modal-close aria-label="Close">&times;</button>
+        </div>
       </div>
       <div class="brx-modal-body" id="brxMasterModalBody">
         {% block master_modal_body %}{% endblock %}
@@ -37,4 +44,147 @@ Any change made here AUTOMATICALLY updates every child workspace that uses {% ex
   {# Global 3-Second Auto Toast #}
   <div class="brx-toast" id="brxMasterToast" role="status" aria-live="polite" hidden></div>
 </section>
+
+<style>
+  #brxMasterModalCard.is-full-popup {
+    width: min(95vw, 1380px) !important;
+    height: 90vh !important;
+    max-height: 90vh !important;
+  }
+  #brxMasterModalCard.is-half-popup {
+    width: min(680px, 95vw) !important;
+    height: 85vh !important;
+    max-height: 85vh !important;
+  }
+  #brxMasterModalBody.is-iframe-mode {
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: var(--brx-bg, #F8FAFC);
+  }
+  #brxMasterPopupFrame {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: var(--brx-surface, #FFFFFF);
+  }
+</style>
+
+<script>
+(function () {
+  var UI = (window.BrovexMasterUI = window.BrovexMasterUI || {});
+  var _dirtyReload = false;
+
+  // Open any same-origin page URL (Edit/Stock, Pricing, View, History, etc.) INSIDE master.html Popup!
+  UI.openPagePopup = function (url, title, opts) {
+    opts = opts || {};
+    var modal = document.getElementById("brxMasterModal");
+    var card = document.getElementById("brxMasterModalCard");
+    var titleEl = document.getElementById("brxMasterModalTitle");
+    var subEl = document.getElementById("brxMasterModalSub");
+    var bodyEl = document.getElementById("brxMasterModalBody");
+    var footerEl = document.getElementById("brxMasterModalFooter");
+    var extEl = document.getElementById("brxMasterModalExt");
+    var sizeBtn = document.getElementById("brxMasterModalSize");
+    if (!modal || !card || !bodyEl) return;
+
+    _dirtyReload = false;
+    card.classList.remove("is-half-popup");
+    card.classList.add(opts.half ? "is-half-popup" : "is-full-popup");
+    if (titleEl) titleEl.textContent = title || "Details";
+    if (subEl) { subEl.textContent = ""; subEl.hidden = true; }
+    if (extEl) { extEl.href = url; extEl.hidden = false; }
+    if (sizeBtn) {
+      sizeBtn.hidden = false;
+      sizeBtn.onclick = function () {
+        if (card.classList.contains("is-full-popup")) {
+          card.classList.remove("is-full-popup");
+          card.classList.add("is-half-popup");
+        } else {
+          card.classList.remove("is-half-popup");
+          card.classList.add("is-full-popup");
+        }
+      };
+    }
+    if (footerEl) footerEl.style.display = "none";
+
+    bodyEl.classList.add("is-iframe-mode");
+    bodyEl.innerHTML = '<iframe id="brxMasterPopupFrame" src="' + url + '" title="' + (title || "Popup") + '"></iframe>';
+
+    var frame = document.getElementById("brxMasterPopupFrame");
+    if (frame) {
+      var loadCount = 0;
+      frame.addEventListener("load", function () {
+        loadCount++;
+        // If user submitted/saved a form inside popup (2nd+ load), mark listing to refresh on close
+        if (loadCount > 1) _dirtyReload = true;
+      });
+    }
+    modal.hidden = false;
+  };
+
+  function resetPopupState() {
+    var modal = document.getElementById("brxMasterModal");
+    var card = document.getElementById("brxMasterModalCard");
+    var bodyEl = document.getElementById("brxMasterModalBody");
+    var footerEl = document.getElementById("brxMasterModalFooter");
+    var extEl = document.getElementById("brxMasterModalExt");
+    var sizeBtn = document.getElementById("brxMasterModalSize");
+    if (modal) modal.hidden = true;
+    if (card) card.classList.remove("is-full-popup", "is-half-popup");
+    if (bodyEl && bodyEl.classList.contains("is-iframe-mode")) {
+      bodyEl.classList.remove("is-iframe-mode");
+      bodyEl.innerHTML = "";
+    }
+    if (footerEl) footerEl.style.display = "";
+    if (extEl) extEl.hidden = true;
+    if (sizeBtn) sizeBtn.hidden = true;
+    if (_dirtyReload) {
+      _dirtyReload = false;
+      window.location.reload();
+    }
+  }
+
+  UI.closeModal = resetPopupState;
+
+  // Bind close buttons, backdrop click, and Escape key
+  function bindMasterPopup() {
+    document.querySelectorAll("[data-brx-modal-close]").forEach(function (btn) {
+      btn.addEventListener("click", resetPopupState);
+    });
+    var modal = document.getElementById("brxMasterModal");
+    if (modal) {
+      modal.addEventListener("click", function (e) {
+        if (e.target === modal) resetPopupState();
+      });
+    }
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && modal && !modal.hidden) resetPopupState();
+    });
+
+    // Global interceptor: any same-origin <a> clicked inside ⋮ Three-Dot Menu or table Manage column opens in Popup!
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest("a[href]");
+      if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (a.id === "brxMasterModalExt" || a.hasAttribute("data-no-popup")) return;
+      var inMenu = a.closest('[role="menu"], .brx-action-menu, .brx-kebab-menu, [data-brx-menu]');
+      var inTable = a.closest("table tbody td");
+      if (!inMenu && !inTable) return;
+      var href = a.getAttribute("href") || "";
+      if (!href || href.startsWith("#") || href.startsWith("javascript:") || href.startsWith("mailto:") || href.startsWith("tel:")) return;
+      try {
+        var resolved = new URL(href, window.location.origin);
+        if (resolved.origin !== window.location.origin) return;
+      } catch (_) { return; }
+      e.preventDefault();
+      e.stopPropagation();
+      var lbl = (a.textContent || "").replace(/\s+/g, " ").trim() || "Details";
+      UI.openPagePopup(href, lbl);
+    }, true);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindMasterPopup);
+  else bindMasterPopup();
+})();
+</script>
 {% endblock %}
