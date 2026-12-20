@@ -579,36 +579,35 @@ html.dark.brx-text-comfort #textComfortBtn {
 }
 /* BRX_STEP3_FINISH_END */
 
-/* BRX_BASE_MOBILE_SCALE_V72_START */
+/* BRX_BASE_MOBILE_SCALE_V73_START */
 @media screen and (max-width: 767px) {
-  /* Root rem boost lifts Tailwind + base.html + body together cleanly */
   html {
-    font-size: 18px !important;
+    font-size: 20px !important;
   }
   html.brx-text-comfort {
-    font-size: 21px !important;
+    font-size: 23px !important;
   }
 
   :root {
-    --brx-fs-h1: 26px;
-    --brx-fs-h2: 22px;
-    --brx-fs-h3: 20px;
-    --brx-fs-kpi: 26px;
-    --brx-fs-body: 19px;
-    --brx-fs-input: 19px;
-    --brx-fs-btn: 18px;
-    --brx-fs-sub: 17px;
+    --brx-fs-h1: 28px;
+    --brx-fs-h2: 24px;
+    --brx-fs-h3: 22px;
+    --brx-fs-kpi: 28px;
+    --brx-fs-body: 20px;
+    --brx-fs-input: 20px;
+    --brx-fs-btn: 20px;
+    --brx-fs-sub: 18px;
   }
 
   html.brx-text-comfort {
-    --brx-fs-h1: 30px;
-    --brx-fs-h2: 26px;
-    --brx-fs-h3: 23px;
-    --brx-fs-kpi: 30px;
-    --brx-fs-body: 22px;
-    --brx-fs-input: 22px;
-    --brx-fs-btn: 21px;
-    --brx-fs-sub: 19px;
+    --brx-fs-h1: 32px;
+    --brx-fs-h2: 27px;
+    --brx-fs-h3: 25px;
+    --brx-fs-kpi: 32px;
+    --brx-fs-body: 23px;
+    --brx-fs-input: 23px;
+    --brx-fs-btn: 23px;
+    --brx-fs-sub: 20px;
     --brx-fw-body: 500;
     --brx-fw-ui: 600;
     --brx-fw-strong: 700;
@@ -642,7 +641,7 @@ html.dark.brx-text-comfort #textComfortBtn {
   #zohoLeftDropdown > div > a {
     font-size: var(--brx-fs-btn) !important;
     font-weight: var(--brx-fw-strong) !important;
-    min-height: 50px !important;
+    min-height: 52px !important;
     line-height: 1.35 !important;
   }
   #zohoLeftDropdown .submenu-flyout a {
@@ -663,8 +662,8 @@ html.dark.brx-text-comfort #textComfortBtn {
     font-size: var(--brx-fs-sub) !important;
   }
   #textComfortBtn {
-    font-size: 17px !important;
+    font-size: 18px !important;
     font-weight: 800 !important;
   }
 }
-/* BRX_BASE_MOBILE_SCALE_V72_END */
+/* BRX_BASE_MOBILE_SCALE_V73_END */
