@@ -291,3 +291,100 @@ html.dark.brx-text-comfort #textComfortBtn {
     min-height: 46px;
   }
 }
+
+/* BRX_NON_MASTER_TYPE_START */
+/* Pure typography lift for ALL non-master.html pages (screen only — print untouched).
+   Uses existing fluid V7.0 tokens & respects the 1-tap Aa Bold & Large toggle
+   without altering layout, widths, or master.html scoping. */
+@media screen {
+  body {
+    font-size: var(--brx-fs-body);
+    line-height: var(--brx-lh-body);
+  }
+
+  /* Lift tiny Tailwind text sizes globally */
+  .text-xs,
+  .text-\[10px\],
+  .text-\[11px\],
+  .text-\[12px\] {
+    font-size: var(--brx-fs-sub) !important;
+    line-height: 1.4 !important;
+  }
+
+  .text-sm {
+    font-size: var(--brx-fs-body) !important;
+    line-height: 1.45 !important;
+  }
+
+  /* Headings on standard Tailwind pages */
+  body main h1,
+  body h1.text-xl,
+  body h1.text-2xl {
+    font-size: var(--brx-fs-h1);
+    font-weight: var(--brx-fw-head);
+    line-height: 1.25;
+  }
+  body main h2 {
+    font-size: var(--brx-fs-h2);
+    font-weight: var(--brx-fw-strong);
+    line-height: 1.3;
+  }
+  body main h3 {
+    font-size: var(--brx-fs-h3);
+    font-weight: var(--brx-fw-strong);
+    line-height: 1.35;
+  }
+
+  /* Readable form controls & tables on non-master pages */
+  body main input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  body main select,
+  body main textarea {
+    font-size: var(--brx-fs-input);
+    font-weight: var(--brx-fw-ui);
+    min-height: var(--brx-tap);
+  }
+
+  body main td,
+  body main p,
+  body main li {
+    font-size: var(--brx-fs-body);
+    line-height: var(--brx-lh-body);
+  }
+
+  body main th {
+    font-size: var(--brx-fs-sub);
+    font-weight: var(--brx-fw-strong);
+  }
+
+  body main label,
+  body main small,
+  body main .small {
+    font-size: var(--brx-fs-sub);
+    font-weight: var(--brx-fw-ui);
+  }
+
+  /* Ensure topbar brand subtitle never stays microscopic on mobile */
+  header .text-\[11px\] {
+    font-size: clamp(0.8125rem, 0.78rem + 0.15vw, 0.875rem) !important;
+  }
+
+  /* Footer readability */
+  footer {
+    font-size: var(--brx-fs-sub) !important;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  body main input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  body main select,
+  body main textarea {
+    min-height: 46px;
+  }
+  /* Keep topbar text buttons readable & un-crushed */
+  header a.text-xs,
+  header button.text-xs,
+  header span.text-xs {
+    font-size: clamp(0.875rem, 3.4vw, 0.9375rem) !important;
+  }
+}
+/* BRX_NON_MASTER_TYPE_END */
