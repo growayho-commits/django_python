@@ -205,10 +205,13 @@
 
 {# Clean Auto-Close Add / Quick Edit Modal (opens strictly from + Add Catalogue or ⋮ Quick Edit) #}
 <div id="brxFreshCatModal" class="brx-modal-backdrop" role="dialog" aria-modal="true" hidden>
-  <div class="brx-modal-card" style="width:min(760px,100%);">
+  <div id="brxFreshCatModalCard" class="brx-modal-card" style="width:min(760px,100%);transition:width .15s ease,height .15s ease;">
     <div class="brx-modal-header">
       <h3 id="brxFreshCatModalTitle" class="brx-modal-title">Add Catalogue</h3>
-      <button type="button" class="brx-icon-btn" onclick="brxCloseCatModal()" aria-label="Close">&times;</button>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" id="brxCatExpandBtn" class="brx-icon-btn" onclick="brxToggleCatModalSize()" title="Expand / Compact" aria-label="Expand / Compact" style="font-size:17px;">&#10530;</button>
+        <button type="button" class="brx-icon-btn" onclick="brxCloseCatModal()" aria-label="Close">&times;</button>
+      </div>
     </div>
     <form id="brxFreshCatForm" method="POST" enctype="multipart/form-data" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
       {% csrf_token %}
@@ -256,10 +259,70 @@
           <input type="text" name="hsn_sac_code" id="fcHsn" placeholder="e.g. 1905"
                  style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
         </label>
-        <label style="grid-column:1/-1;display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;">
-          <input type="checkbox" id="fcOnlineToggle" onchange="document.getElementById('fcMode').value=this.checked?'both':'pos_only'">
+        <label style="grid-column:1/-1;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface-2);">
+          <input type="checkbox" id="fcOnlineToggle" onchange="brxSyncOnlineFields(this.checked)" style="width:18px;height:18px;">
           Sell Online on Brovex Marketplace (Unchecked = POS Only)
         </label>
+
+        <div id="fcOnlineDetailsBox" hidden style="grid-column:1/-1;display:none;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;padding:14px;border:1px dashed var(--brx-accent);border-radius:12px;background:var(--brx-accent-soft);">
+          <div style="grid-column:1/-1;font-weight:700;color:var(--brx-accent);">Online Marketplace Details</div>
+          <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+            Brand Name
+            <input type="text" name="brand_name" id="fcBrand" placeholder="e.g. Britannia / Generic"
+                   style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+            Unit
+            <select name="unit" id="fcUnit"
+                    style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              <option value="Unit">Unit</option>
+              <option value="Piece">Piece</option>
+              <option value="Kg">Kg</option>
+              <option value="g">g</option>
+              <option value="L">L</option>
+              <option value="ml">ml</option>
+              <option value="Pack">Pack</option>
+              <option value="Box">Box</option>
+              <option value="Set">Set</option>
+              <option value="Meter">Meter</option>
+            </select>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+            Weight (grams)
+            <input type="number" min="0" name="weight_grams" id="fcWeight" value="500"
+                   style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+            Min Order Qty (MOQ)
+            <input type="number" min="1" name="min_order_quantity" id="fcMoq" value="1"
+                   style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+            Delivery Scope
+            <select name="delivery_scope" id="fcScope"
+                    style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              <option value="all_india">All Over India</option>
+              <option value="state">Selected State</option>
+              <option value="city">Selected City</option>
+              <option value="local">Local Area Only</option>
+            </select>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+            Delivery Locations (Optional)
+            <input type="text" name="delivery_locations" id="fcLocs" placeholder="e.g. Coimbatore, Chennai"
+                   style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+          </label>
+          <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">
+            Description
+            <textarea name="description" id="fcDesc" rows="3" placeholder="Short product description for online buyers..."
+                      style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"></textarea>
+          </label>
+          <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">
+            Product Photo (Optional)
+            <input type="file" name="media_file" id="fcPhoto" accept="image/*"
+                   style="padding:8px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+          </label>
+        </div>
       </div>
       <div class="brx-modal-footer">
         <button type="button" class="brx-btn-text" onclick="brxCloseCatModal()">Cancel</button>
@@ -345,6 +408,7 @@
     document.getElementById("brxFreshCatForm").reset();
     document.getElementById("fcEditId").value = "";
     document.getElementById("fcMode").value = "pos_only";
+    window.brxSyncOnlineFields(false);
     document.getElementById("brxFreshCatModalTitle").textContent = "Add Catalogue";
     document.getElementById("brxFreshCatModal").hidden = false;
   };
@@ -361,9 +425,38 @@
     document.getElementById("fcHsn").value = btn.dataset.hsn || "";
     var isOn = btn.dataset.mode === "both" || btn.dataset.mode === "website_only";
     document.getElementById("fcOnlineToggle").checked = isOn;
+    window.brxSyncOnlineFields(isOn);
     document.getElementById("fcMode").value = btn.dataset.mode || "pos_only";
     document.getElementById("brxFreshCatModalTitle").textContent = "Quick Edit Catalogue";
     document.getElementById("brxFreshCatModal").hidden = false;
+  };
+
+  var _catExpanded = false;
+  window.brxToggleCatModalSize = function () {
+    var card = document.getElementById("brxFreshCatModalCard");
+    var btn = document.getElementById("brxCatExpandBtn");
+    if (!card) return;
+    _catExpanded = !_catExpanded;
+    if (_catExpanded) {
+      card.style.width = "min(95vw, 1320px)";
+      card.style.height = "90vh";
+      card.style.maxHeight = "90vh";
+      if (btn) btn.title = "Compact view";
+    } else {
+      card.style.width = "min(760px, 100%)";
+      card.style.height = "";
+      card.style.maxHeight = "90vh";
+      if (btn) btn.title = "Expand full view";
+    }
+  };
+
+  window.brxSyncOnlineFields = function (checked) {
+    document.getElementById("fcMode").value = checked ? "both" : "pos_only";
+    var box = document.getElementById("fcOnlineDetailsBox");
+    if (box) {
+      box.hidden = !checked;
+      box.style.display = checked ? "grid" : "none";
+    }
   };
 
   window.brxCloseCatModal = function () {
