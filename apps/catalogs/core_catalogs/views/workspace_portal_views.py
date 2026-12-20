@@ -166,6 +166,8 @@ def catalogue_workspace_view(request):
             "height_cm": "10",
             "master_carton_qty": "1",
             "subscription_discount_pct": "0.00",
+            "lead_time_days": "2",
+            "unit": "unit",
         }
         for _fname, _dval in _defaults.items():
             if not (post_data.get(_fname) or "").strip():
@@ -186,6 +188,14 @@ def catalogue_workspace_view(request):
                 post_data["dietary_type"] = str(_dchoices[0] if _dchoices else "na")
             except Exception:
                 post_data["dietary_type"] = "na"
+        # Normalize unit label (e.g. "Piece") -> choice code ("pc")
+        _raw_unit = (post_data.get("unit") or "").strip().lower()
+        if _raw_unit:
+            _unit_choices = list(CoreCatalogProfile._meta.get_field("unit").choices or [])
+            for _code, _label in _unit_choices:
+                if _raw_unit in (str(_code).lower(), str(_label).lower()):
+                    post_data["unit"] = str(_code)
+                    break
         form = CoreCatalogForm(post_data, instance=edit_instance)
         if form.is_valid():
             catalogue = form.save(commit=False)
