@@ -1,1490 +1,425 @@
 {% extends "master.html" %}
 {% load static %}
-{% block title %}Catalogue Workspace | Brovex{% endblock %}
+
+{% block title %}Catalogues | Brovex{% endblock %}
 {% block topbar_title %}Add &amp; Manage Catalogues{% endblock %}
 
 {% block master_top %}
-<div id="brxMasterTopSlot" class="w-full"></div>
+<div id="brxCatTopClean" class="space-y-2.5 w-full">
+  {# Smart Action Strip (populated once cleanly without jumping) #}
+  <div id="brxCatWhatsNext" hidden
+       style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:9px 14px;border-radius:12px;border:1px solid #fde68a;background:#fffbeb;color:#78350f;font-size:13.75px;">
+    <div id="brxCatWhatsNextText"></div>
+    <a href="/api/v1/catalogs/core_catalogs/hygiene/"
+       style="padding:4px 12px;border-radius:8px;background:#1e3a8a;color:#fff;font-weight:700;font-size:12px;text-decoration:none;white-space:nowrap;">
+      Check Duplicates / GS1 Queue
+    </a>
+  </div>
+
+  {# Single Clean 5-Card Filter Strip (100% native working, zero duplicates) #}
+  <div id="brxCatFilters" role="tablist" aria-label="Catalogue Filters"
+       style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;width:100%;">
+    <button type="button" class="brx-smart-card is-active" data-cat-filter="all">
+      <span class="brx-card-label">All Catalogues</span>
+      <span class="brx-card-count" data-cnt="all">{{ catalogues|length }}</span>
+    </button>
+    <button type="button" class="brx-smart-card" data-cat-filter="online">
+      <span class="brx-card-label">POS + Online</span>
+      <span class="brx-card-count" data-cnt="online">0</span>
+    </button>
+    <button type="button" class="brx-smart-card" data-cat-filter="pos_only">
+      <span class="brx-card-label">POS Only</span>
+      <span class="brx-card-count" data-cnt="pos_only">0</span>
+    </button>
+    <button type="button" class="brx-smart-card" data-cat-filter="zero_price">
+      <span class="brx-card-label">Needs Price</span>
+      <span class="brx-card-count" data-cnt="zero_price">0</span>
+    </button>
+    <button type="button" class="brx-smart-card" data-cat-filter="low_stock">
+      <span class="brx-card-label">Out / Low Stock</span>
+      <span class="brx-card-count" data-cnt="low_stock">0</span>
+    </button>
+  </div>
+</div>
 {% endblock %}
 
 {% block master_search %}
-{% include "search.html" with search_id="brxCatGeminiSearch" placeholder="Search catalogues, SKU, brand or use + to add, upload, scan... (Press /)" add_label="Add Catalogue" upload_label="Upload Product Photo" scan_label="Scan Barcode / QR" %}
+{% include "search.html" with search_id="brxCatSearch" placeholder="Search catalogues, SKU, barcode or use + to add, upload, scan... (Press /)" add_label="Add Catalogue" upload_label="Upload Product Photo" scan_label="Scan Barcode / QR" %}
 {% endblock %}
 
-{% block master_body %}<link rel="stylesheet" href="{% static 'css/catalogue_workspace.css' %}?v=20261218.2"><script>
-async function runBarcodeLookup() {
-    const inp = document.getElementById("barcodeGtinInput");
-    const badge = document.getElementById("barcodeLookupStatus");
-    const code = (inp && inp.value || "").trim();
-    if (!code) return;
-    badge.classList.remove("hidden");
-    badge.textContent = "Checking...";
-    const nameEl = document.querySelector('input[name="name"]');
-    const hint = nameEl ? nameEl.value.trim() : "";
-    try {
-        const res = await fetch(`/api/v1/catalogs/core_catalogs/barcode-lookup/?code=${encodeURIComponent(code)}&hint=${encodeURIComponent(hint)}`);
-        const d = await res.json();
-        const p = d.product || {};
-        if (p.name && nameEl && !nameEl.value.trim()) nameEl.value = p.name;
-        const brandEl = document.querySelector('input[name="brand"]');
-        if (p.brand && brandEl && !brandEl.value.trim()) brandEl.value = p.brand;
-        const hsnEl = document.querySelector('input[name="hsn_sac_code"]');
-        if (p.hsn_sac_code && hsnEl && !hsnEl.value.trim()) hsnEl.value = p.hsn_sac_code;
-        const descEl = document.querySelector('textarea[name="description"]');
-        if (p.description && descEl && !descEl.value.trim()) descEl.value = p.description;
-        const country = d.gs1_info && d.gs1_info.country ? ` (${d.gs1_info.country})` : "";
-        badge.textContent = `${d.source}${country}${d.needs_seller_confirmation ? " · Confirm MRP/GST/Stock" : ""}`;
-    } catch (e) {
-        badge.textContent = "Lookup failed";
-    }
-}
-</script>
-<div class="brx-fluid py-2.5 space-y-3">
+{% block master_body %}
+<div class="brx-master-list-zone" style="padding:16px;">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+    <h3 style="margin:0;font-size:18.75px;font-weight:700;color:var(--brx-text);">
+      Registered Catalogues (<span id="brxCatVisibleCnt">{{ catalogues|length }}</span>)
+    </h3>
+    <div style="display:inline-flex;border:1px solid var(--brx-border);border-radius:10px;overflow:hidden;background:var(--brx-surface-2);">
+      <button type="button" id="brxViewListBtn" class="brx-btn-text" style="background:var(--brx-surface);color:var(--brx-text);border-radius:0;min-height:34px;padding:0 14px;">List</button>
+      <button type="button" id="brxViewGridBtn" class="brx-btn-text" style="border-radius:0;min-height:34px;padding:0 14px;">Grid</button>
+    </div>
+  </div>
 
-    {% if messages %}
-    <div class="space-y-2">
-        {% for message in messages %}
-        <div class="p-4 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-            {{ message }}
-        </div>
+  {# LIST VIEW (100% Full-Width, clickable header sort from master.html, ⋮ only) #}
+  <div id="brxCatListWrap" style="overflow-x:auto;">
+    {% if catalogues %}
+    <table id="brxCatTable" class="w-full text-left border-collapse">
+      <thead>
+        <tr>
+          <th>Catalogue &amp; Barcode/SKU</th>
+          <th>Price &amp; GST</th>
+          <th>Stock</th>
+          <th>Mode / Status</th>
+          <th style="width:72px;text-align:center;">Manage</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cat in catalogues %}
+        {% with stk=cat.inventory.stock_quantity|default:0 %}
+        <tr class="brx-cat-row"
+            data-search="{{ cat.name|lower }} {{ cat.sku|default:''|lower }} {{ cat.barcode_gtin|default:''|lower }}"
+            data-mode="{{ cat.listing_mode|default:'pos_only' }}"
+            data-price="{{ cat.base_price|default:0 }}"
+            data-stock="{{ stk }}">
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;min-width:220px;">
+              {% with pm=cat.media_files.first %}
+              {% if pm and pm.media_url %}
+              <img src="{{ pm.media_url }}" alt="{{ cat.name }}" loading="lazy"
+                   style="width:40px;height:40px;border-radius:10px;object-fit:cover;border:1px solid var(--brx-border);flex-shrink:0;">
+              {% else %}
+              <div style="width:40px;height:40px;border-radius:10px;background:var(--brx-surface-2);border:1px solid var(--brx-border);display:flex;align-items:center;justify-content:center;color:var(--brx-muted);flex-shrink:0;">
+                <i class="fa-solid fa-box"></i>
+              </div>
+              {% endif %}
+              {% endwith %}
+              <div style="min-width:0;">
+                <div style="font-weight:700;color:var(--brx-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px;">{{ cat.name }}</div>
+                <div style="font-size:12px;color:var(--brx-muted);font-family:monospace;">
+                  {{ cat.sku }}{% if cat.barcode_gtin %} &middot; {{ cat.barcode_gtin }}{% endif %}
+                  <span style="margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--brx-surface-2);font-family:sans-serif;font-weight:600;font-size:11px;">{{ cat.get_delivery_scope_display|default:"All Over India" }}</span>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div style="font-weight:700;">&#8377;{{ cat.base_price }}</div>
+            <div style="font-size:12px;color:var(--brx-muted);">GST {{ cat.gst_percentage|default:0 }}%</div>
+            {% if cat.base_price == 0 %}
+            <span style="display:inline-block;margin-top:2px;padding:1px 7px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:11px;font-weight:700;">Needs Price</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="font-weight:700;">{{ stk }}</div>
+            {% if stk == 0 %}
+            <span style="display:inline-block;margin-top:2px;padding:1px 7px;border-radius:999px;background:#fee2e2;color:#991b1b;font-size:11px;font-weight:700;">Out of Stock</span>
+            {% elif stk <= 5 %}
+            <span style="display:inline-block;margin-top:2px;padding:1px 7px;border-radius:999px;background:#ffedd5;color:#9a3412;font-size:11px;font-weight:700;">Low Stock</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if cat.listing_mode == 'pos_only' %}
+            <span style="padding:3px 9px;border-radius:999px;background:#dcfce7;color:#166534;font-size:11.75px;font-weight:700;">POS Only</span>
+            {% elif cat.listing_mode == 'website_only' %}
+            <span style="padding:3px 9px;border-radius:999px;background:#e0f2fe;color:#075985;font-size:11.75px;font-weight:700;">Online</span>
+            {% else %}
+            <span style="padding:3px 9px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:11.75px;font-weight:700;">POS + Online</span>
+            {% endif %}
+            <div style="margin-top:4px;font-size:12px;font-weight:600;color:{% if cat.approval_status == 'approved' %}#059669{% elif cat.approval_status == 'pending' %}#d97706{% else %}var(--brx-muted){% endif %};">
+              {{ cat.get_approval_status_display }}
+            </div>
+          </td>
+          <td style="text-align:center;position:relative;">
+            <div class="brx-menu-wrap" style="display:inline-block;position:relative;">
+              <button type="button" class="brx-icon-btn brx-kebab-trigger" aria-label="More actions" title="Actions"
+                      style="font-size:20px;font-weight:700;">&#8942;</button>
+              <div class="brx-row-menu" role="menu" hidden
+                   style="position:absolute;right:0;top:100%;min-width:190px;padding:6px;background:var(--brx-surface);border:1px solid var(--brx-border);border-radius:12px;box-shadow:var(--brx-shadow);z-index:1080;text-align:left;">
+                <button type="button" class="brx-pop-item" role="menuitem"
+                        onclick="brxOpenQuickEdit(this)"
+                        data-id="{{ cat.pk }}"
+                        data-name="{{ cat.name|escapejs }}"
+                        data-price="{{ cat.base_price }}"
+                        data-mrp="{{ cat.mrp_price|default:'' }}"
+                        data-gst="{{ cat.gst_percentage|default:'5.00' }}"
+                        data-stock="{{ stk }}"
+                        data-barcode="{{ cat.barcode_gtin|default:''|escapejs }}"
+                        data-hsn="{{ cat.hsn_sac_code|default:''|escapejs }}"
+                        data-mode="{{ cat.listing_mode|default:'pos_only' }}">
+                  <span class="brx-pop-ico">&#9998;</span><span>Quick Edit</span>
+                </button>
+                <a href="{% url 'catalogs:core_catalogs:manage_catalogue_details' cat.pk %}" class="brx-pop-item" role="menuitem" style="text-decoration:none;">
+                  <span class="brx-pop-ico">&#9881;</span><span>Edit / Stock</span>
+                </a>
+                <a href="{% url 'catalogs:core_catalogs:configure_catalogue_pricing' cat.pk %}" class="brx-pop-item" role="menuitem" style="text-decoration:none;">
+                  <span class="brx-pop-ico">&#8377;</span><span>Pricing</span>
+                </a>
+                <a href="/api/v1/catalogs/core_catalogs/marketplace/{{ cat.pk }}/" class="brx-pop-item" role="menuitem" style="text-decoration:none;">
+                  <span class="brx-pop-ico">&#128065;</span><span>View</span>
+                </a>
+                <button type="button" class="brx-pop-item" role="menuitem" onclick="if(window.BrovexMasterUI) window.BrovexMasterUI.openPrintPopup({title:'Print Catalogue'});">
+                  <span class="brx-pop-ico">&#128424;</span><span>Print</span>
+                </button>
+                {% if can_commission and cat.approval_status != 'approved' %}
+                <form method="POST" action="{% url 'catalogs:core_catalogs:approve_catalogue' cat.pk %}" style="margin:0;">
+                  {% csrf_token %}
+                  <input type="hidden" name="approval_status" value="approved">
+                  <button type="submit" class="brx-pop-item" role="menuitem" style="color:#059669;font-weight:700;">
+                    <span class="brx-pop-ico">&#10003;</span><span>Approve</span>
+                  </button>
+                </form>
+                {% endif %}
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endwith %}
         {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="brx-empty-state">
+      <p class="brx-empty-title">No catalogues added yet. Use <strong>+ &rarr; Add Catalogue</strong> above to add your first item.</p>
     </div>
     {% endif %}
+  </div>
 
-    <!-- Add New Catalogue Form (Seller / Merchant / Superuser) -->
-    {% if can_create %}
-    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
-
-        <!-- Hidden / Expandable Option: Map Existing Marketplace Catalogue -->
-        <form id="onboardClonePanel" method="POST" class="hidden p-3 rounded-xl bg-emerald-50/70 dark:bg-slate-800 border border-emerald-200 dark:border-slate-700 space-y-2 text-xs">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="clone_existing">
-            <div class="flex items-center justify-between">
-                <strong class="text-emerald-900 dark:text-emerald-300">Map Existing Catalogue</strong>
-                <button type="button" onclick="document.getElementById('onboardClonePanel').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 font-bold cursor-pointer">&times;</button>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
-                <select name="source_catalogue_id" required class="lg:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold">
-                    <option value="">-- Select Catalogue to Map --</option>
-                    {% for mc in mappable_catalogues %}
-                    <option value="{{ mc.id }}">{{ mc.name }} (&#8377;{{ mc.base_price }} | {{ mc.sku }})</option>
-                    {% endfor %}
-                </select>
-                <input type="number" step="0.01" name="clone_base_price" placeholder="Your Price (&#8377;)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
-                <input type="number" step="0.01" name="clone_mrp_price" placeholder="MRP" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
-                <input type="number" name="clone_stock" value="25" min="0" placeholder="Stock" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
-            </div>
-            <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">1-Click Map &amp; List</button>
-        </form>
-
-        <form id="mainCreateForm" method="POST" enctype="multipart/form-data" class="space-y-3">
-            {% csrf_token %}
-            {% if form.errors %}
-            <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">{{ form.errors }}</div>
-            {% endif %}
-
-            <!-- Hidden inputs wired to existing JS helpers -->
-            <input type="file" id="aiPhotoInput" accept="image/*" class="hidden" onchange="onSmartPhotoSelected(this)">
-            <input type="file" id="aiCameraPhotoInput" accept="image/*" capture="environment" class="hidden" onchange="onSmartPhotoSelected(this)">
-            <input type="file" id="brxUnifiedUploadInput" accept="image/*,.csv,.xlsx,.xls,.pdf" class="hidden" onchange="var f=this.files&&this.files[0]; if(!f)return; if((f.type||'').startsWith('image/')){onSmartPhotoSelected(this);} else{window.location.href='/api/v1/catalogs/core_catalogs/categories/';}">
-                        <input type="hidden" id="extImportUrlInput" value="">
-            <input type="hidden" id="voiceCmdInput" value="">
-
-            {% if can_commission %}
-            <div class="flex flex-wrap items-center gap-2 text-xs">
-                <label class="font-bold text-slate-600 dark:text-slate-300 shrink-0"><i class="fa-solid fa-user-tie mr-1"></i>Owner:</label>
-                <select name="owner_id" class="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
-                    <option value="">Own ({{ request.user.email }})</option>
-                    {% if merchant_owners %}
-                    <optgroup label="Merchants">{% for m in merchant_owners %}<option value="{{ m.user_id }}">{{ m.label }}</option>{% endfor %}</optgroup>
-                    {% endif %}
-                    {% if seller_owners %}
-                    <optgroup label="Sellers">{% for s in seller_owners %}<option value="{{ s.user_id }}">{{ s.label }}</option>{% endfor %}</optgroup>
-                    {% endif %}
-                </select>
-            </div>
-            {% endif %}
-
-            <!-- Gemini-Style Single Pill Smart Entry Bar (+ | Input | Mic | Up-Arrow) -->
-            <div class="relative">
-                <div class="flex items-center gap-1.5 px-2 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 shadow-inner focus-within:ring-2 focus-within:ring-indigo-500/40">
-                    <button type="button" onclick="toggleSmartPlusMenu()" title="More options (Photo, Map Existing, URL, Barcode)" class="w-9 h-9 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-amber-400 text-lg font-bold flex items-center justify-center shrink-0 hover:bg-slate-50 cursor-pointer">+</button>
-                    <input type="text" id="smartAddInput" onkeydown="if(event.key==='Enter'){event.preventDefault(); smartAddSubmit();}" placeholder="Ask, type item, barcode, or paste URL..." class="flex-1 min-w-0 bg-transparent px-2 py-1.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none">
-                    <button type="button" onclick="startSmartVoiceMic()" title="Speak to add" class="w-9 h-9 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0 cursor-pointer"><i class="fa-solid fa-microphone"></i></button>
-                    <button type="button" id="smartSubmitBtn" onclick="smartAddSubmit()" title="Auto-Fill" class="w-9 h-9 rounded-full bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 flex items-center justify-center shrink-0 hover:opacity-90 cursor-pointer"><i class="fa-solid fa-arrow-up"></i></button>
-                </div>
-
-                <!-- Live Existing Catalogue Suggestions Dropdown -->
-                <div id="smartSuggestBox" class="hidden absolute left-0 right-0 top-14 z-50 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden max-h-64 overflow-y-auto text-xs"></div>
-
-                <!-- + Popover Menu -->
-                <div id="smartPlusMenu" class="hidden absolute left-0 top-14 z-50 w-48 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 text-sm font-bold space-y-0.5">
-                    <button type="button" onclick="toggleSmartPlusMenu(); document.getElementById('aiCameraPhotoInput').click();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-3 cursor-pointer text-slate-800 dark:text-slate-100"><i class="fa-solid fa-camera text-indigo-600 w-4"></i> Take Photo</button>
-                    <button type="button" onclick="toggleSmartPlusMenu(); if(window.openWsBarcodeScanner){openWsBarcodeScanner();}else if(typeof openWsBarcodeScanner==='function'){openWsBarcodeScanner();}" class="w-full text-left px-3 py-2 rounded-xl hover:bg-amber-50 dark:hover:bg-slate-800 flex items-center gap-3 cursor-pointer text-slate-800 dark:text-slate-100"><i class="fa-solid fa-qrcode text-amber-600 w-4"></i> Scan Code</button>
-                    <button type="button" onclick="toggleSmartPlusMenu(); document.getElementById('brxUnifiedUploadInput').click();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-3 cursor-pointer text-slate-800 dark:text-slate-100"><i class="fa-solid fa-file-arrow-up text-emerald-600 w-4"></i> Upload File</button>
-                </div>
-
-                <!-- Tiny status row (only visible when active) -->
-                <div class="flex flex-wrap items-center gap-2 mt-1.5 px-2 empty:hidden">
-                    <img id="aiPreviewThumb" src="" alt="Preview" class="hidden w-8 h-8 rounded-lg object-cover border border-slate-300">
-                    <span id="aiStatusBadge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800"></span>
-                    <span id="barcodeLookupStatus" class="hidden px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800"></span>
-                </div>
-            </div>
-
-            <!-- Single Unified Sell Online Toggle -->
-            <input type="hidden" name="listing_mode" id="listingModeSelect" value="pos_only">
-            <input type="hidden" name="edit_catalogue_id" id="editCatalogueIdInput" value="">
-            
-
-            <!-- Core Department Store / Retail POS Fields (2-Line Priority Grid · Instant Auto-Approved) -->
-            <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 text-sm">
-                <!-- Line 1: Core Entry & Pricing (5+2+2+3 = 12) -->
-                <div class="col-span-2 sm:col-span-5">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">1. Item / Product Name *</label>
-                    <input type="text" name="name" required value="{{ form.name.value|default:'' }}" placeholder="e.g. Britannia Good Day 200g" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-                </div>
-                <div class="col-span-1 sm:col-span-2">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">2. Selling Price (&#8377;) *</label>
-                    <input type="number" step="0.01" name="base_price" required value="{{ form.base_price.value|default:'' }}" placeholder="0.00" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-                </div>
-                <div class="col-span-1 sm:col-span-2">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">3. MRP (&#8377;)</label>
-                    <input type="number" step="0.01" name="mrp_price" value="{{ form.mrp_price.value|default:'' }}" placeholder="0.00" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-                </div>
-                <div class="col-span-1 sm:col-span-3">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">4. GST (%)</label>
-                    <select name="gst_percentage" class="w-full px-2 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-                        <option value="0.00">0% (Exempt)</option>
-                        <option value="5.00" selected>5% GST</option>
-                        <option value="12.00">12% GST</option>
-                        <option value="18.00">18% GST</option>
-                        <option value="28.00">28% GST</option>
-                    </select>
-                </div>
-
-                <!-- Line 2: Stock, Barcode & Compliance (2+4+3+3 = 12) -->
-                <div class="col-span-1 sm:col-span-2">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">5. Initial Stock</label>
-                    <input type="number" name="initial_stock" value="100" min="0" placeholder="100" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-                </div>
-                <div class="col-span-1 sm:col-span-4">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">6. Barcode / SKU</label>
-                    <div class="flex items-center gap-1">
-                        <input type="text" name="barcode_gtin" id="barcodeGtinInput" value="" placeholder="Scan or auto" onkeydown="if(event.key==='Enter'){event.preventDefault(); if(window.runBarcodeLookup) runBarcodeLookup();}" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-xs">
-                        <button type="button" onclick="openWsBarcodeScanner()" title="Scan Barcode / QR with Camera" class="px-2.5 py-1.5 rounded-xl bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 text-xs shrink-0 hover:opacity-90 cursor-pointer"><i class="fa-solid fa-camera"></i></button>
-                    </div>
-                </div>
-                <div class="col-span-1 sm:col-span-3">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">7. HSN / SAC (Optional)</label>
-                    <input id="hsnSacInput" type="text" name="hsn_sac_code" value="{{ form.hsn_sac_code.value|default:'' }}" placeholder="e.g. 1905" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-                </div>
-                <div class="col-span-1 sm:col-span-3">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">8. Expiry (Optional)</label>
-                    <input type="date" name="expiry_date" class="w-full px-2 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
-                </div>
-            </div>
-
-            <!-- Always-Visible POS-Optional / Marketplace-Mandatory Category Row -->
-            <div id="posCategoryRow" class="grid grid-cols-1 sm:grid-cols-12 gap-2 text-sm">
-                <div class="sm:col-span-5">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">9. Category (Optional for POS)</label>
-                    <div class="relative">
-                        <input type="hidden" name="category" id="categorySelect" value="{{ form.category.value|default:'' }}">
-                        <input type="text" id="categorySearchInput" autocomplete="off" placeholder="Search 5,600+ categories..." class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-                        <div id="categorySuggestBox" class="hidden absolute left-0 right-0 top-9 z-40 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-lg max-h-48 overflow-y-auto text-xs"></div>
-                    </div>
-                </div>
-                <div class="sm:col-span-7 flex items-end">
-                    <span class="text-[11px] text-slate-500 dark:text-slate-400 pb-1.5">Optional for POS quick billing &middot; <strong>Mandatory (*) when Sell Online is ticked</strong>.</span>
-                </div>
-            </div>
-
-            <!-- Online Marketplace Mandatory Fields (Compact 2-Line Priority Grid · Shown Only When "Sell Online" is Ticked) -->
-            
-<!-- Action Line after Field 9: Save POS (Left) + Sell Online Tick (Right) -->
-<div id="posActionLine" class="flex flex-wrap items-center justify-between gap-3 py-2 my-1 border-t border-b border-slate-200 dark:border-slate-700">
-    <div class="flex items-center gap-2"><button type="submit" id="mainSubmitBtn" name="submit_mode" value="submit" class="px-6 py-2.5 bg-slate-900 dark:bg-amber-500 hover:bg-black dark:hover:bg-amber-400 text-amber-400 dark:text-slate-950 font-bold text-sm rounded-xl transition cursor-pointer">Submit for Approval</button></div>
-    <div class="flex items-center"><label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-emerald-50/70 dark:bg-slate-800 border border-emerald-200 dark:border-slate-700 text-xs cursor-pointer">
-                <input type="checkbox" id="sellOnlineToggle" onchange="onSellOnlineToggle(this.checked)" class="mt-0.5 w-4 h-4 accent-indigo-600 rounded">
-                <div>
-                    <span class="font-extrabold text-slate-900 dark:text-white block">Sell Online on Brovex Marketplace</span>
-                    <span id="listingModeHint" class="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold">Unchecked = Minimal entry (Auto-Approved). Tick to expand all mandatory online details for approval.</span>
-                </div>
-            </label></div>
-</div>
-<div class="pos-hide-when-pos-only hidden space-y-2.5 text-sm">
-                <!-- Line 3: Mandatory Marketplace Details (4+3+3+2 = 12) -->
-                <div class="grid grid-cols-2 sm:grid-cols-12 gap-2">
-                    <div class="col-span-2 sm:col-span-4">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">10. Brand Name *</label>
-                        <input type="text" name="brand_name" value="{{ form.brand_name.value|default:'' }}" placeholder="e.g. Britannia" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-                    </div>
-                    <div class="col-span-1 sm:col-span-3">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">11. Weight (g) *</label>
-                        <input type="number" name="weight_grams" value="{{ form.weight_grams.value|default:'500' }}" placeholder="500" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-                    </div>
-                    <div class="col-span-1 sm:col-span-3">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">12. Unit</label>
-                        <input type="text" name="unit" value="{{ form.unit.value|default:'Unit' }}" placeholder="Unit / Kg" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-                    </div>
-                    <div class="col-span-1 sm:col-span-2">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">13. Min Qty</label>
-                        <input type="number" name="min_order_quantity" value="{{ form.min_order_quantity.value|default:'1' }}" min="1" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-                    </div>
-                </div>
-
-                <!-- Line 4: Media & Description (4+4+4 = 12) -->
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-slate-50/70 dark:bg-slate-800/40 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
-                    <div class="sm:col-span-4">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">14. Photos / 360&deg; Angles</label>
-                        <input type="file" name="media_files" multiple accept="image/*" class="w-full text-[11px] file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-800 file:text-amber-400 cursor-pointer">
-                    </div>
-                    <div class="sm:col-span-4">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">15. Image / 360&deg; URLs (1/line)</label>
-                        <textarea name="media_urls_text" id="mediaUrlsInput" rows="1" placeholder="https://..." class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"></textarea>
-                    </div>
-                    <div class="sm:col-span-4">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">16. Description</label>
-                        <textarea name="description" rows="1" placeholder="Short product specs &amp; highlights" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">{{ form.description.value|default:'' }}</textarea>
-                    </div>
-                </div>
-
-                <!-- Line 5: Delivery Geo-Scope (Mandatory for Marketplace) -->
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                    <div class="sm:col-span-5">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">17. Delivery Scope (Area) *</label>
-                        <select name="delivery_scope" id="deliveryScopeSelect" onchange="toggleDeliveryLocField()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-                            <option value="all_india">All Over India (Mobiles, Apparel, etc.)</option>
-                            <option value="pincode">Specific Pincode(s) (Milk, Fresh Food)</option>
-                            <option value="taluk">Taluk Based</option>
-                            <option value="district">Single District (Grocery)</option>
-                            <option value="multi_district">Multiple Districts</option>
-                            <option value="state">Single State</option>
-                            <option value="multi_state">Multiple States</option>
-                        </select>
-                    </div>
-                    <div class="sm:col-span-7" id="deliveryLocationsWrap">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate font-extrabold">18. Covered Pincodes / Districts / States (comma separated)</label>
-                        <input type="text" name="delivery_locations_text" id="deliveryLocationsInput" placeholder="e.g. 641001, 641002 or Coimbatore" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-                    </div>
-                </div>
-
-                <!-- Line 6: 3 Transport Modes + Live Open Payout Preview (Seller Only — Never Shown to Customer) -->
-                <div class="p-3 rounded-xl bg-indigo-50/60 dark:bg-slate-800/70 border border-indigo-200 dark:border-slate-700 space-y-2.5 text-xs">
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
-                        <div class="sm:col-span-5">
-                            <label class="block font-bold text-slate-800 dark:text-indigo-300 text-[11px] mb-0.5 font-extrabold">19. Transport Mode *</label>
-                            <select name="transport_mode" id="transportModeSelect" onchange="recalcSellerPayout()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
-                                <option value="seller_free">1. Seller Free Delivery (Own Vehicle / Risk)</option>
-                                <option value="customer_pickup">2. Customer Self-Pickup (Store Collection)</option>
-                                <option value="brovex_nimbuspost_free" selected>3a. Brovex NimbusPost (Free Delivery — Seller Pays)</option>
-                                <option value="brovex_nimbuspost_extra">3b. Brovex NimbusPost (+ Delivery Extra at Checkout)</option>
-                            </select>
-                        </div>
-                        
-<!-- 20-23: Indian E-Commerce Compliance & Volumetric Shipping (Amazon / Flipkart / Meesho Standard) -->
-
-<!-- Complete Royal Bottom Action Bar -->
-
-<!-- 20-23: Indian E-Commerce Compliance & Volumetric Shipping (Amazon / Flipkart / Meesho Standard) -->
-
-<div class="sm:col-span-4">
-                            <label class="block font-bold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5">Preview Payment Mode</label>
-                            <select id="previewPayMode" onchange="recalcSellerPayout()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
-                                <option value="upi">Dynamic UPI QR (0% Gateway Fee)</option>
-                                <option value="razorpay">Razorpay Card / NB (~2% Gateway Fee)</option>
-                            </select>
-                        </div>
-                        <div class="sm:col-span-3">
-                            <label class="inline-flex items-center gap-1.5 cursor-pointer py-1.5">
-                                <input type="checkbox" id="previewWithoutGst" onchange="recalcSellerPayout()" class="w-3.5 h-3.5 accent-amber-600 rounded">
-                                <span class="font-semibold text-slate-700 dark:text-slate-300 text-[11px]">Without-GST Seller</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <div id="sellerPayoutPreviewBox" class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-1 text-[11px]">
-                        <div class="flex flex-wrap items-center justify-between gap-2 font-bold text-slate-800 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-1">
-                            <span>Online Price (POS Price Hidden): <span id="pvOnlinePrice" class="text-indigo-700 dark:text-indigo-300">&#8377;0.00</span></span>
-                            <span id="pvMrpWarn" class="hidden text-rose-600 font-extrabold">Warning: Online Price exceeds MRP!</span>
-                        </div>
-                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-slate-600 dark:text-slate-300 pt-0.5">
-                            <div>Brovex Fee (5%): <strong id="pvComm" class="text-slate-900 dark:text-white">-&#8377;0.00</strong></div>
-                            <div>Gateway Fee: <strong id="pvGw" class="text-slate-900 dark:text-white">-&#8377;0.00</strong></div>
-                            <div>NimbusPost Est.: <strong id="pvShip" class="text-slate-900 dark:text-white">-&#8377;0.00</strong></div>
-                            <div>GST on Fees (18%): <strong id="pvFeeGst" class="text-slate-900 dark:text-white">-&#8377;0.00</strong> <span id="pvGstNote" class="text-[10px] text-emerald-600">(ITC)</span></div>
-                            <div>TCS/TDS: <strong id="pvTcs" class="text-slate-900 dark:text-white">-&#8377;0.00</strong></div>
-                        </div>
-                        <div class="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800 text-xs font-extrabold">
-                            <span class="text-slate-700 dark:text-slate-200">Estimated Net Seller Payout (T+7 Safe Window):</span>
-                            <span id="pvNetPayout" class="text-emerald-700 dark:text-emerald-400 text-sm">&#8377;0.00</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <button type="button" id="mktPreviewBtn" onclick="toggleMktCustomerPreview()" class="px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 dark:bg-sky-900/40 text-sky-900 dark:text-sky-200 text-xs font-bold cursor-pointer">
-                        <i class="fa-solid fa-eye mr-1"></i> Preview Customer View
-                    </button>
-                    <span class="text-[11px] text-slate-500">Customer sees Online Price only — POS price &amp; fees stay private.</span>
-                </div>
-                <div id="mktCustomerPreviewCard" class="hidden p-3 rounded-2xl bg-white dark:bg-slate-900 border-2 border-indigo-200 dark:border-indigo-700 shadow-sm max-w-sm space-y-1.5 text-xs">
-                    <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-600">Live Marketplace Preview (What Customer Sees)</div>
-                    <div id="mcpBrand" class="text-[11px] font-bold text-slate-500">Brand</div>
-                    <div id="mcpName" class="text-sm font-black text-slate-900 dark:text-white">Product Name</div>
-                    <div class="flex flex-wrap items-baseline gap-2">
-                        <span id="mcpPrice" class="text-lg font-black text-emerald-700 dark:text-emerald-400">&#8377;0.00</span>
-                        <span id="mcpMrp" class="text-xs text-slate-400 line-through"></span>
-                        <span id="mcpOff" class="hidden px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-black"></span>
-                    </div>
-                    <div class="flex flex-wrap gap-1.5 pt-0.5 text-[10px] font-bold">
-                        <span id="mcpDelivery" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Free Delivery</span>
-                        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Extra 1% OFF on UPI</span>
-                        <span id="mcpScope" class="px-2 py-0.5 rounded bg-sky-100 text-sky-800">All Over India</span>
-                    </div>
-                </div>
-
-                <!-- Line 5: Compact Inline Flags -->
-                
-<!-- 20-23 Full-Width Row: Shipping Dimensions, Origin, Return Policy, SLA -->
-<div id="compliance20_23Box" class="pos-hide-when-pos-only bg-slate-50/70 dark:bg-slate-800/40 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
-    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-        <div class="sm:col-span-4">
-            <div class="flex items-center justify-between gap-1 mb-0.5">
-                <label class="block font-extrabold text-[11px] truncate">20. Package L &times; W &times; H (cm)</label>
-                <span id="volWeightBadge" class="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 px-1.5 py-0.5 rounded-full whitespace-nowrap">Vol: 0.00 kg</span>
-            </div>
-            <div class="grid grid-cols-3 gap-1.5">
-                <input type="number" step="0.1" min="0" name="length_cm" id="pkgLenCm" placeholder="L" oninput="calcVolWeight()" class="w-full min-w-0 px-2 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-                <input type="number" step="0.1" min="0" name="width_cm" id="pkgWidCm" placeholder="W" oninput="calcVolWeight()" class="w-full min-w-0 px-2 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-                <input type="number" step="0.1" min="0" name="height_cm" id="pkgHgtCm" placeholder="H" oninput="calcVolWeight()" class="w-full min-w-0 px-2 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-            </div>
-        </div>
-        <div class="sm:col-span-2">
-            <label class="block font-extrabold text-[11px] mb-0.5 truncate">21. Country *</label>
-            <select name="country_of_origin" class="w-full min-w-0 px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-                <option value="India" selected>India</option>
-                <option value="China">China</option>
-                <option value="Vietnam">Vietnam</option>
-                <option value="Germany">Germany</option>
-                <option value="USA">USA</option>
-                <option value="Japan">Japan</option>
-                <option value="Other">Other</option>
-            </select>
-        </div>
-        <div class="sm:col-span-3">
-            <label class="block font-extrabold text-[11px] mb-0.5 truncate">22. Return Policy</label>
-            <select name="return_policy" class="w-full min-w-0 px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-                <option value="7_replace" selected>7 Days Replacement</option>
-                <option value="7_return">7 Days Easy Return</option>
-                <option value="15_warranty">15 Days Warranty Only</option>
-                <option value="non_returnable">Non-Returnable</option>
-            </select>
-        </div>
-        <div class="sm:col-span-3">
-            <label class="block font-extrabold text-[11px] mb-0.5 truncate">23. Dispatch Time (SLA)</label>
-            <select name="lead_time_days" class="w-full min-w-0 px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm">
-                <option value="1">Same Day / 1 Day</option>
-                <option value="2" selected>1&ndash;2 Working Days</option>
-                <option value="4">3&ndash;5 Working Days</option>
-                <option value="7">Made to Order (7+ Days)</option>
-            </select>
-        </div>
+  {# GRID VIEW #}
+  <div id="brxCatGridWrap" hidden style="display:none;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;">
+    {% for cat in catalogues %}
+    <div class="brx-cat-grid-card"
+         data-search="{{ cat.name|lower }} {{ cat.sku|default:''|lower }} {{ cat.barcode_gtin|default:''|lower }}"
+         data-mode="{{ cat.listing_mode|default:'pos_only' }}"
+         data-price="{{ cat.base_price|default:0 }}"
+         data-stock="{{ cat.inventory.stock_quantity|default:0 }}"
+         style="padding:14px;border:1px solid var(--brx-border);border-radius:14px;background:var(--brx-surface);">
+      <div style="font-weight:700;margin-bottom:4px;">{{ cat.name }}</div>
+      <div style="font-size:12px;color:var(--brx-muted);font-family:monospace;margin-bottom:8px;">{{ cat.sku }}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:16px;">&#8377;{{ cat.base_price }}</strong>
+        <a href="{% url 'catalogs:core_catalogs:manage_catalogue_details' cat.pk %}" class="brx-btn-outline" style="min-height:30px;padding:0 10px;display:inline-flex;align-items:center;text-decoration:none;font-size:12.75px;">Manage</a>
+      </div>
     </div>
-</div>
-<div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 text-xs">
-
-                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                        <input type="checkbox" name="is_active" checked class="w-3.5 h-3.5 text-emerald-600 rounded">
-                        <span class="font-semibold text-slate-700 dark:text-slate-300">Active Catalogue</span>
-                    </label>
-                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                        <input type="checkbox" name="sample_available" class="w-3.5 h-3.5 rounded">
-                        <span class="font-semibold text-slate-700 dark:text-slate-300">B2B Sample Order (1 Pc)</span>
-                    </label>
-                </div>
-
-                <!-- Optional Accordion 1: Technical Specifications -->
-                <details class="bg-slate-50/70 dark:bg-slate-800/40 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700">
-                    <summary class="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer">
-                        <span><i class="fa-solid fa-table-list text-amber-500 mr-1"></i> Technical Specifications (Optional &middot; AI or Manual)</span>
-                        <span class="text-[11px] font-semibold text-slate-500">Expand &darr;</span>
-                    </summary>
-                    <div class="mt-2.5 space-y-2">
-                        <div class="flex justify-end">
-                            <button type="button" onclick="addSpecRow()" class="px-2.5 py-1 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 text-[11px] font-bold rounded-lg cursor-pointer">+ Add Spec</button>
-                        </div>
-                        <div id="specsContainer" class="space-y-1.5">
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                <input type="text" name="spec_group[]" placeholder="Group (e.g. General)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
-                                <input type="text" name="spec_key[]" placeholder="Attribute (e.g. Material)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
-                                <input type="text" name="spec_value[]" placeholder="Value (e.g. 100% Cotton)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
-                            </div>
-                        </div>
-                    </div>
-                </details>
-
-                <!-- Optional Accordion 3: Variants (Size / Color / Pack) -->
-                <details class="bg-amber-50/60 dark:bg-slate-800/50 px-3 py-2 rounded-xl border border-amber-200 dark:border-slate-700">
-                    <summary class="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-amber-300 cursor-pointer">
-                        <span><i class="fa-solid fa-layer-group text-amber-500 mr-1"></i> Variants — Size / Color / Pack (Optional)</span>
-                        <span class="text-[11px] font-semibold text-slate-500">Expand &darr;</span>
-                    </summary>
-                    <div class="mt-2.5 space-y-2">
-                        <div class="flex items-center justify-between text-[11px] text-slate-500">
-                            <span>Add options like <strong>100g / 200g / 500g</strong> or <strong>S / M / L / XL</strong></span>
-                            <button type="button" onclick="addVariantRow()" class="px-2.5 py-1 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 text-[11px] font-bold rounded-lg cursor-pointer">+ Add Variant</button>
-                        </div>
-                        <div id="variantsContainer" class="space-y-1.5">
-                            <div class="grid grid-cols-3 gap-2">
-                                <input type="text" name="variant_name[]" placeholder="e.g. 500g Pack / Size L" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
-                                <input type="number" step="0.01" name="variant_price_adj[]" placeholder="+/- Price (0)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
-                                <input type="number" min="0" name="variant_stock[]" placeholder="Stock (e.g. 20)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
-                            </div>
-                        </div>
-                    </div>
-                </details>
-
-                <!-- Optional Accordion 2: Key Features, Warranty & Global B2B/B2C Details -->
-                <details class="bg-slate-50 dark:bg-slate-800/60 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
-                    <summary class="flex items-center justify-between font-bold text-slate-800 dark:text-amber-300 cursor-pointer">
-                        <span><i class="fa-solid fa-award mr-1"></i> Highlights, Warranty &amp; B2B/B2C Details (Optional)</span>
-                        <span class="text-[11px] font-semibold text-slate-500">Expand &darr;</span>
-                    </summary>
-                    <div class="mt-2.5 space-y-2">
-                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                            <div class="sm:col-span-4">
-                                <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5">Key Features (1/line)</label>
-                                <textarea name="key_features_text" id="keyFeaturesInput" rows="2" placeholder="100% Breathable&#10;6 Months Warranty" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"></textarea>
-                            </div>
-                            <div class="sm:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                <div>
-                                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">In the Box</label>
-                                    <input type="text" name="in_box_contents" id="inBoxInput" placeholder="1 Unit" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
-                                </div>
-                                <div>
-                                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">Warranty</label>
-                                    <input type="text" name="warranty_summary" id="warrantyInput" value="6 Months Standard Warranty" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
-                                </div>
-                                <div>
-                                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">Return Policy</label>
-                                    <input type="text" name="return_policy" id="returnPolicyInput" value="7 Days Replacement" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
-                                </div>
-                                <div>
-                                    <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-0.5 truncate">Origin</label>
-                                    <input type="text" name="country_of_origin" value="India" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
-                                </div>
-                                <input type="text" name="certifications" placeholder="Certifications (ISO, BIS)" class="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
-                                <input type="number" name="lead_time_days" value="2" min="1" title="Dispatch Lead Time (Days)" placeholder="Lead Days" class="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
-                                <input type="text" name="search_tags" id="searchTagsInput" placeholder="Search Tags" class="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
-                                <input type="url" name="external_source_url" id="externalSourceUrlInput" placeholder="External Sync URL" class="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
-                            </div>
-                        </div>
-                    </div>
-                </details>
-            </div>
-
-            <div class="flex flex-wrap gap-2">
-                <button type="button" id="cancelEditBtn" onclick="cancelInlineEdit()" class="hidden px-4 py-2.5 bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 font-bold text-sm rounded-xl cursor-pointer">Cancel Edit</button>
-                
-
-<!-- Complete Royal Bottom Action Bar -->
-<div id="mktBottomActionBar" class="pos-hide-when-pos-only flex flex-wrap items-center justify-between gap-2.5 pt-3 mt-3 border-t-2 border-indigo-200 dark:border-indigo-800">
-    <div class="flex flex-wrap items-center gap-2">
-        <button type="submit" name="submit_mode" value="submit"
-                class="px-5 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-sm shadow-sm transition cursor-pointer">
-            Submit for Approval
-        </button>
-        <button type="submit" name="submit_mode" value="submit" onclick="sessionStorage.setItem('brovex_add_next','1');"
-                class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition cursor-pointer">
-            Save &amp; Add Next
-        </button>
-        <button type="submit" id="saveDraftBtn" name="submit_mode" value="draft" class="px-5 py-2.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 font-bold text-sm rounded-xl transition cursor-pointer">Save as Draft</button>
-    </div>
-    <div class="flex flex-wrap items-center gap-2 ml-auto">
-        <button type="button" id="quickActiveStatusBtn" onclick="toggleQuickActiveStatus()"
-                class="px-3.5 py-2 rounded-xl border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-extrabold text-xs cursor-pointer transition">
-            Status: Active &#10003;
-        </button>
-        <button type="button" onclick="if (typeof openCustomerPreview==='function') openCustomerPreview(); else document.querySelector('[onclick*=Preview],[onclick*=preview]')?.click();"
-                class="px-4 py-2 rounded-xl border border-indigo-300 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 font-bold text-sm hover:bg-indigo-100 transition cursor-pointer">
-            Preview
-        </button>
-        <button type="button" onclick="if(confirm('Clear all entered fields and reset the form?')){ this.form?.reset(); const t=document.getElementById('sellOnlineToggle'); if(t){t.checked=false; if(typeof onSellOnlineToggle==='function') onSellOnlineToggle(false);} calcVolWeight(); syncQuickActiveUI(); window.scrollTo({top:0,behavior:'smooth'}); }"
-                class="px-4 py-2 rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 font-bold text-sm hover:bg-rose-100 transition cursor-pointer">
-            Reset
-        </button>
-    </div>
-</div>
-
-                
-            </div>
-        </form>
-    </div>
-    {% endif %}
-
-    <!-- Catalogue List / Grid Toggle -->
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h3 class="text-lg font-bold text-slate-900 dark:text-slate-100">Registered Catalogues ({{ catalogues|length }})</h3>
-            <div class="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-1">
-                <button type="button" id="wsListBtn" onclick="setWsView('list')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 transition cursor-pointer">
-                    <i class="fa-solid fa-list mr-1"></i> List
-                </button>
-                <button type="button" id="wsGridBtn" onclick="setWsView('grid')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 transition cursor-pointer">
-                    <i class="fa-solid fa-grip mr-1"></i> Grid
-                </button>
-            </div>
-        </div>
-        <div id="wsListView" class="space-y-3">
-        {% if catalogues %}
-            <input type="text" id="catListSearchInput" style="display:none !important" oninput="filterOwnCatalogues(this.value)" placeholder="Search your catalogues by name, SKU, or barcode..." class="w-full sm:w-96 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
-            <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-sm">
-                <thead><tr class="border-b border-slate-200 dark:border-slate-700 text-slate-500 text-xs uppercase">
-                    <th class="py-2.5 px-3">Catalogue &amp; Barcode/SKU</th>
-                    <th class="py-2.5 px-3">Price &amp; GST</th>
-                    <th class="py-2.5 px-3">Stock</th>
-                    <th class="py-2.5 px-3">Mode / Status</th>
-                    <th class="py-2.5 px-3">Manage</th>
-                </tr></thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">{% for cat in catalogues %}
-                    <tr class="own-cat-row hover:bg-slate-50 dark:hover:bg-slate-800/50 transition" data-search="{{ cat.name|lower }} {{ cat.sku|default:''|lower }} {{ cat.barcode_gtin|default:''|lower }}">
-                        <td class="py-2.5 px-3">
-                            <div class="flex items-center gap-2.5">
-                                {% with pm=cat.media_files.first %}
-                                {% if pm and pm.media_url %}
-                                <img src="{{ pm.media_url }}" alt="{{ cat.name }}" class="w-9 h-9 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0" loading="lazy">
-                                {% else %}
-                                <div class="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-400 text-xs shrink-0"><i class="fa-solid fa-box"></i></div>
-                                {% endif %}
-                                {% endwith %}
-                                <div class="min-w-0">
-                                    <span class="font-bold block truncate max-w-[240px]">{{ cat.name }}</span>
-                                    <p class="text-[11px] text-slate-500 font-mono flex flex-wrap items-center gap-1">
-                                        <span>{{ cat.sku }}{% if cat.barcode_gtin %} &middot; {{ cat.barcode_gtin }}{% endif %}</span>
-                                        <span class="px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-sans font-bold text-[10px]">{{ cat.get_delivery_scope_display|default:"All Over India" }}</span>
-                                    </p>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="py-2.5 px-3 text-xs">
-                            <span class="font-bold">&#8377;{{ cat.base_price }}</span>
-                            <span class="block text-[11px] text-slate-500">GST {{ cat.gst_percentage|default:0 }}%</span>
-                        </td>
-                        <td class="py-2.5 px-3 text-xs font-bold">{{ cat.inventory.stock_quantity|default:0 }}</td>
-                        <td class="py-2.5 px-3 text-[11px]">
-                            {% if cat.listing_mode == 'pos_only' %}<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">POS Only</span>{% elif cat.listing_mode == 'website_only' %}<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold">Online</span>{% else %}<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold">POS + Online</span>{% endif %}
-                            <span class="block mt-1 font-semibold {% if cat.approval_status == 'approved' %}text-emerald-600{% elif cat.approval_status == 'pending' %}text-amber-600{% else %}text-slate-500{% endif %}">{{ cat.get_approval_status_display }}</span>
-                        </td>
-                        <td class="py-2.5 px-3 text-xs"><div class="flex flex-wrap gap-1.5">
-                            <button type="button" onclick="loadCatalogueForEdit(this)"
-                                data-id="{{ cat.pk }}"
-                                data-name="{{ cat.name|escapejs }}"
-                                data-price="{{ cat.base_price }}"
-                                data-mrp="{{ cat.mrp_price|default:'' }}"
-                                data-gst="{{ cat.gst_percentage|default:'5.00' }}"
-                                data-stock="{{ cat.inventory.stock_quantity|default:0 }}"
-                                data-barcode="{{ cat.barcode_gtin|default:''|escapejs }}"
-                                data-hsn="{{ cat.hsn_sac_code|default:''|escapejs }}"
-                                data-cat="{{ cat.category_id|default:'' }}"
-                                data-cat-name="{{ cat.category.name|default:''|escapejs }}"
-                                data-transport="{{ cat.transport_included|yesno:'brovex_nimbuspost_free,brovex_nimbuspost_extra' }}"
-                                data-brand="{{ cat.brand_name|default:''|escapejs }}"
-                                data-weight="{{ cat.weight_grams|default:'500' }}"
-                                data-unit="{{ cat.unit|default:'Unit'|escapejs }}"
-                                data-moq="{{ cat.min_order_quantity|default:'1' }}"
-                                data-desc="{{ cat.description|default:''|escapejs }}"
-                                data-scope="{{ cat.delivery_scope|default:'all_india' }}"
-                                data-locs="{{ cat.delivery_locations|join:', '|escapejs }}"
-                                data-mode="{{ cat.listing_mode|default:'pos_only' }}"
-                                class="px-2 py-1 rounded-lg bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-300 font-bold cursor-pointer">Quick Edit</button>
-                            <a href="{% url 'catalogs:core_catalogs:manage_catalogue_details' cat.pk %}" class="px-2.5 py-1 bg-slate-800 text-amber-400 font-bold rounded-lg">Edit/Stock</a>
-                            <a href="{% url 'catalogs:core_catalogs:configure_catalogue_pricing' cat.pk %}" class="px-2.5 py-1 bg-indigo-600 text-white font-bold rounded-lg">Pricing</a>
-                            <!-- marketplace_detail_btn_added -->
-                            <a href="/api/v1/catalogs/core_catalogs/marketplace/{{ cat.pk }}/" target="_blank" class="px-2 py-1 rounded-lg bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300 font-bold">View</a>
-                            {% if can_commission and cat.approval_status != 'approved' %}
-                            <form method="POST" action="{% url 'catalogs:core_catalogs:approve_catalogue' cat.pk %}" class="inline-flex items-center gap-1 m-0">
-                                {% csrf_token %}
-                                <input type="hidden" name="approval_status" value="approved">
-                                <input type="number" step="0.1" min="0" max="50" name="superuser_commission_value" value="{{ cat.commission_pricing.superuser_commission_value|default:'5' }}" title="Commission %" class="w-12 px-1 py-0.5 rounded border border-slate-300 text-[10px]">
-                                <button type="submit" class="px-2 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px] cursor-pointer">Approve</button>
-                            </form>
-                            {% endif %}
-                            <button type="button" onclick="toggleCatThread('{{ cat.pk }}')" class="px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold rounded-lg cursor-pointer">Thread ({{ cat.thread_messages|length }})</button>
-                        </div></td>
-                    </tr>
-                    <tr id="catThreadRow-{{ cat.pk }}" class="hidden bg-slate-50/80 dark:bg-slate-950/50"><td colspan="5" class="p-4"><div class="max-w-3xl">{% include "partials/approval_thread_box.html" with item=cat status_val=cat.approval_status reply_action="catalogue_thread_reply" is_reviewer=can_commission %}</div></td></tr>
-                    {% endfor %}</tbody></table></div>
-        {% else %}
-            <p class="text-sm text-slate-500 py-4 text-center">No catalogues added yet. Use the form above to add your first catalogue.</p>
-        {% endif %}
-        </div>
-        <script>
-        function filterOwnCatalogues(val) {
-            const q = (val || '').trim().toLowerCase();
-            document.querySelectorAll('.own-cat-row').forEach(row => {
-                const hay = (row.dataset.search || '').toLowerCase();
-                row.style.display = (!q || hay.includes(q)) ? '' : 'none';
-            });
-        }
-        </script>
-        <div id="wsGridView" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {% for cat in catalogues %}
-            <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 flex flex-col justify-between gap-3">
-                <div>
-                    <div class="flex items-center justify-between gap-2 mb-1">
-                        <span class="font-mono text-[11px] text-slate-500">{{ cat.sku }}</span> <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-sky-100 text-sky-800">Health {{ cat.health_info.score }}%</span>
-                        <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full {% if cat.approval_status == 'approved' %}bg-emerald-100 text-emerald-700{% elif cat.approval_status == 'rejected' %}bg-rose-100 text-rose-700{% else %}bg-amber-100 text-amber-800{% endif %}">
-                            {{ cat.approval_status }}
-                        </span>
-                    </div>
-                    <h4 class="font-bold text-slate-900 dark:text-slate-100">{{ cat.name }}</h4>
-                    <p class="text-xs text-slate-500">{{ cat.brand_name|default:"No Brand" }} &middot; {{ cat.owner.email|default:"Platform" }}</p>
-                    <p class="text-base font-extrabold text-amber-600 dark:text-amber-400 mt-1">&#8377;{{ cat.base_price }}</p>
-                </div>
-                <div class="flex flex-wrap gap-1.5">
-                    <a href="{% url 'catalogs:core_catalogs:configure_catalogue_pricing' cat.pk %}" class="px-2.5 py-1.5 bg-indigo-600 text-white text-xs font-bold rounded-lg">Pricing</a>
-                    <a href="{% url 'catalogs:core_catalogs:manage_catalogue_details' cat.pk %}" class="px-2.5 py-1.5 bg-slate-800 text-amber-400 text-xs font-bold rounded-lg">Stock &amp; Media</a>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-
-    </div>
-</div>
-<script>
-window.setWsView = function(mode) {
-    const lv = document.getElementById('wsListView');
-    const gv = document.getElementById('wsGridView');
-    const lb = document.getElementById('wsListBtn');
-    const gb = document.getElementById('wsGridBtn');
-    if (!lv || !gv) return;
-    if (mode === 'grid') {
-        lv.classList.add('hidden');
-        gv.classList.remove('hidden');
-        gb.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 transition cursor-pointer';
-        lb.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 transition cursor-pointer';
-    } else {
-        gv.classList.add('hidden');
-        lv.classList.remove('hidden');
-        lb.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 transition cursor-pointer';
-        gb.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 transition cursor-pointer';
-    }
-    localStorage.setItem('hm_ws_view', mode);
-};
-document.addEventListener('DOMContentLoaded', function() {
-    if (localStorage.getItem('hm_ws_view') === 'grid') window.setWsView('grid');
-});
-
-window.switchOnboardTab = function(tab) {
-    document.getElementById("onboardUrlPanel").classList.toggle("hidden", tab !== "url");
-    document.getElementById("onboardClonePanel").classList.toggle("hidden", tab !== "clone");
-    document.getElementById("mainCreateForm").classList.toggle("hidden", tab === "clone");
-    ["Ai", "Url", "Clone"].forEach(k => {
-        const b = document.getElementById("tabBtn" + k);
-        if (!b) return;
-        const active = k.toLowerCase() === tab;
-        b.className = active ? "px-3 py-1.5 rounded-lg bg-slate-900 text-amber-400 cursor-pointer" : "px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 cursor-pointer";
-    });
-};
-
-window.runExternalUrlImport = async function() {
-    const url = (document.getElementById("extImportUrlInput").value || "").trim();
-    if (!url) return alert("Enter an external website URL.");
-    const btn = document.getElementById("extImportBtn");
-    btn.disabled = true; btn.textContent = "Fetching...";
-    try {
-        const res = await fetch(`{% url 'catalogs:core_catalogs:external_url_import_api' %}?url=${encodeURIComponent(url)}`);
-        const data = await res.json();
-        if (!res.ok) return alert(data.error || "Import failed");
-        const setVal = (sel, v) => { const el = document.querySelector(sel); if (el && v) el.value = v; };
-        setVal('input[name="name"]', data.name);
-        setVal('input[name="hsn_sac_code"]', data.hsn_sac_code);
-        setVal('input[name="gst_percentage"]', data.gst_percentage);
-        setVal('textarea[name="description"]', data.description);
-        if (data.price) setVal('input[name="base_price"]', data.price);
-        if (data.external_source_url) document.getElementById("externalSourceUrlInput").value = data.external_source_url;
-        if (data.image_url) document.getElementById("mediaUrlsInput").value = data.image_url;
-        if (Array.isArray(data.key_features)) document.getElementById("keyFeaturesInput").value = data.key_features.join("\n");
-        if (data.in_box_contents) document.getElementById("inBoxInput").value = data.in_box_contents;
-        if (data.search_tags) document.getElementById("searchTagsInput").value = data.search_tags;
-        if (Array.isArray(data.specifications) && data.specifications.length) {
-            const c = document.getElementById("specsContainer");
-            c.innerHTML = "";
-            data.specifications.forEach(s => addSpecRow(s.group || "General", s.key || "", s.value || ""));
-        }
-        switchOnboardTab("ai");
-    } finally {
-        btn.disabled = false; btn.textContent = "Fetch & Auto-Fill";
-    }
-};
-function toggleCatThread(id) { const r = document.getElementById('catThreadRow-' + id); if (r) r.classList.toggle('hidden'); }
-</script>
-{% endblock %}
-
-{% block extra_js %}
-{{ india_locations|json_script:"india-locations-data" }}
-<script src="{% static 'js/catalogue_workspace_core.js' %}?v=20261218.1"></script>
-
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script>
-window.togglePosOnlyForm = function(isPosOnly) {
-    document.querySelectorAll('.pos-hide-when-pos-only').forEach(el => el.classList.toggle('hidden', isPosOnly));
-    const d = document.getElementById('saveDraftBtn'), s = document.getElementById('mainSubmitBtn');
-    if (d) d.classList.toggle('hidden', isPosOnly);
-    if (s) s.textContent = isPosOnly ? 'Save POS Item (Instant Approved)' : 'Submit for Approval';
-};
-(function() {
-    const isGstReg = {{ pos_summary.tax_info.is_gst_registered|yesno:"true,false" }};
-    const storeName = "{{ seller_store_name|escapejs }}";
-    const OFFLINE_KEY = "brovex_offline_pos_queue_v1";
-    let lvQr = null;
-    function playBeep() { try { const c = new (window.AudioContext||window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.frequency.value=1040; g.gain.value=0.08; o.connect(g); g.connect(c.destination); o.start(); setTimeout(()=>{o.stop();c.close();},90); } catch(e){} }
-    function flashRow(id) { const r = document.getElementById('lvRow-' + id); if (!r) return; r.classList.add('bg-emerald-100'); setTimeout(() => r.classList.remove('bg-emerald-100'), 500); }
-    window.stepLvQty = function(id, d) { const i = document.getElementById('lvQty-' + id); if (!i) return; i.value = Math.max(0, (parseInt(i.value||'0',10)||0)+d); if (d>0){playBeep();flashRow(id);} recalcLvPos(); };
-    window.clearLvPosQty = function() { document.querySelectorAll('.lv-qty-input').forEach(e => e.value = 0); recalcLvPos(); };
-    window.onLvMemberChange = function(sel) {
-        const o = sel.options[sel.selectedIndex]; if (!o || !o.value) return;
-        if (o.dataset.name) document.getElementById('lvCustomerName').value = o.dataset.name;
-        if (o.dataset.phone) document.getElementById('lvCustomerPhone').value = o.dataset.phone;
-    };
-    window.recalcLvPos = function() {
-        let cnt = 0, sub = 0, rawTax = 0;
-        document.querySelectorAll('.lv-pos-row').forEach(r => {
-            const id = r.dataset.catId, p = parseFloat(r.dataset.price||'0')||0, g = parseFloat(r.dataset.gst||'0')||0;
-            const q = Math.max(0, parseInt(document.getElementById('lvQty-'+id)?.value||'0',10)||0), ln = p*q;
-            const el = document.getElementById('lvLine-'+id); if (el) el.textContent = ln.toFixed(2);
-            if (q > 0) { cnt += q; sub += ln; if (isGstReg) rawTax += ln * (g/100); }
-        });
-        const mode = document.getElementById('lvPaymentMode')?.value || 'cash';
-        document.getElementById('lvUpiQrBox')?.classList.toggle('hidden', mode !== 'upi');
-        const useUpi = mode === 'upi' && document.getElementById('lvUpiDiscCheck')?.checked !== false;
-        const uDisc = useUpi ? sub * 0.01 : 0, mDisc = parseFloat(document.getElementById('lvManualDiscount')?.value||'0')||0;
-        const totDisc = uDisc + mDisc, ratio = sub > totDisc && sub > 0 ? (sub - totDisc)/sub : 0;
-        const tax = isGstReg ? rawTax * ratio : 0, grand = Math.max(0, sub - totDisc + tax);
-        document.getElementById('lvApplyUpiDiscInput').value = useUpi ? '1' : '0';
-        document.getElementById('lvTotalItems').textContent = cnt;
-        document.getElementById('lvSubTotal').textContent = sub.toFixed(2);
-        document.getElementById('lvUpiDiscAmt').textContent = uDisc.toFixed(2);
-        document.getElementById('lvTaxAmt').textContent = tax.toFixed(2);
-        document.getElementById('lvGrandTotal').textContent = grand.toFixed(2);
-        if (mode === 'upi') renderLvUpiQr(grand);
-    };
-    window.renderLvUpiQr = function(forced) {
-        const el = document.getElementById('lvUpiQrCanvas'), upi = (document.getElementById('lvSellerUpiInput')?.value||'').trim();
-        const amt = forced !== undefined ? forced : (parseFloat(document.getElementById('lvGrandTotal')?.textContent||'0')||0);
-        if (!el) return; el.innerHTML = '';
-        if (!upi || amt <= 0 || typeof QRCode === 'undefined') { el.innerHTML = '<span class="text-[10px] text-slate-500 px-2">Enter UPI ID &amp; add items</span>'; return; }
-        new QRCode(el, { text: `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(storeName)}&am=${amt.toFixed(2)}&cu=INR&tn=BrovexPOS`, width: 108, height: 108 });
-    };
-    function collectLvItems() {
-        const arr = [];
-        document.querySelectorAll('.lv-pos-row').forEach(r => {
-            const id = parseInt(r.dataset.catId, 10), q = Math.max(0, parseInt(document.getElementById('lvQty-'+id)?.value||'0',10)||0);
-            if (q > 0) arr.push({ catalogue_id: id, item_name: r.dataset.name, unit_price: parseFloat(r.dataset.price||'0')||0, gst_pct: parseFloat(r.dataset.gst||'0')||0, quantity: q });
-        });
-        return arr;
-    }
-    function updateOfflineUi() {
-        const b = document.getElementById('lvOfflineBadge'), btn = document.getElementById('lvSyncOfflineBtn'), c = document.getElementById('lvOfflineCount');
-        const q = JSON.parse(localStorage.getItem(OFFLINE_KEY) || '[]');
-        if (b) { b.textContent = navigator.onLine ? 'Online' : 'Offline Mode'; b.className = navigator.onLine ? 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold' : 'px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 font-bold'; }
-        if (btn && c) { c.textContent = q.length; btn.classList.toggle('hidden', q.length === 0); }
-    }
-    window.handleLvPosSubmit = function(e) {
-        const items = collectLvItems();
-        if (!items.length) { alert('Please enter Qty > 0 for at least one item.'); e.preventDefault(); return false; }
-        document.getElementById('lvPosItemsJson').value = JSON.stringify(items);
-        if (!navigator.onLine) {
-            e.preventDefault();
-            const q = JSON.parse(localStorage.getItem(OFFLINE_KEY) || '[]');
-            q.push(Object.fromEntries(new FormData(document.getElementById('lvPosCheckoutForm')).entries()));
-            localStorage.setItem(OFFLINE_KEY, JSON.stringify(q)); clearLvPosQty(); updateOfflineUi();
-            alert('Offline: Bill queued locally and will auto-sync when online!'); return false;
-        }
-        return true;
-    };
-    window.syncOfflinePosQueue = async function() {
-        if (!navigator.onLine) return;
-        const q = JSON.parse(localStorage.getItem(OFFLINE_KEY) || '[]'), rem = [];
-        if (!q.length) return;
-        for (const p of q) {
-            try {
-                const r = await fetch(window.location.href, { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(p).toString() });
-                if (!r.ok) rem.push(p);
-            } catch (err) { rem.push(p); }
-        }
-        localStorage.setItem(OFFLINE_KEY, JSON.stringify(rem)); updateOfflineUi();
-        if (rem.length === 0) location.reload();
-    };
-    window.toggleLvQrScanner = function() {
-        const w = document.getElementById('lvQrReaderWrap'); if (!w) return;
-        if (!w.classList.contains('hidden')) { stopLvQrScanner(); return; }
-        w.classList.remove('hidden'); if (typeof Html5Qrcode === 'undefined') return;
-        lvQr = new Html5Qrcode('lvQrReader');
-        lvQr.start({ facingMode: 'environment' }, { fps: 10, qrbox: 200 }, (d) => {
-            const code = (d||'').trim().toLowerCase();
-            const m = Array.from(document.querySelectorAll('.lv-pos-row')).find(r => r.dataset.barcode === code || r.dataset.sku === code || r.dataset.catId === code);
-            if (m) { stepLvQty(parseInt(m.dataset.catId, 10), 1); stopLvQrScanner(); }
-        }).catch(() => {});
-    };
-    window.stopLvQrScanner = function() { document.getElementById('lvQrReaderWrap')?.classList.add('hidden'); if (lvQr) { lvQr.stop().catch(()=>{}); lvQr = null; } };
-    const s = document.getElementById('lvPosSearchInput');
-    if (s) {
-        s.addEventListener('input', function() {
-            const q = this.value.trim().toLowerCase();
-            document.querySelectorAll('.lv-pos-row').forEach(r => r.classList.toggle('hidden', !(!q || r.dataset.name.includes(q) || r.dataset.sku.includes(q) || r.dataset.barcode.includes(q))));
-        });
-        s.addEventListener('keydown', function(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault(); const c = this.value.trim().toLowerCase(); if (!c) return;
-                const m = Array.from(document.querySelectorAll('.lv-pos-row')).find(r => r.dataset.barcode === c || r.dataset.sku === c || r.dataset.name === c);
-                if (m) { stepLvQty(parseInt(m.dataset.catId, 10), 1); this.value = ''; document.querySelectorAll('.lv-pos-row').forEach(r => r.classList.remove('hidden')); }
-            }
-        });
-    }
-    window.addEventListener('online', () => { updateOfflineUi(); syncOfflinePosQueue(); });
-    window.addEventListener('offline', updateOfflineUi);
-    document.addEventListener('DOMContentLoaded', updateOfflineUi);
-})();
-</script>
-
-<script>
-window.togglePosOnlyForm = function(isPosOnly) {
-    document.querySelectorAll('.pos-hide-when-pos-only').forEach(el => {
-        el.classList.toggle('hidden', isPosOnly);
-        el.querySelectorAll('input, select, textarea').forEach(inp => {
-            if (isPosOnly) {
-                if (inp.hasAttribute('required')) { inp.dataset.wasRequired = '1'; inp.removeAttribute('required'); }
-            } else if (inp.dataset.wasRequired === '1') {
-                inp.setAttribute('required', 'required');
-            }
-        });
-    });
-    ['brand', 'hsn_code', 'mrp_price', 'description', 'weight_grams'].forEach(name => {
-        const fld = document.querySelector(`[name="${name}"]`);
-        if (fld) {
-            if (isPosOnly) fld.removeAttribute('required');
-            else fld.setAttribute('required', 'required');
-        }
-    });
-    const draftBtn = document.getElementById('saveDraftBtn');
-    const subBtn = document.getElementById('mainSubmitBtn');
-    if (draftBtn) draftBtn.classList.toggle('hidden', isPosOnly);
-    if (subBtn) subBtn.textContent = isPosOnly ? 'Save POS Item (Instant Approved)' : 'Submit for Online Marketplace Approval';
-};
-
-(function() {
-    const isGstReg = {{ pos_summary.tax_info.is_gst_registered|yesno:"true,false" }};
-    const storeName = "{{ seller_store_name|escapejs }}";
-    const OFFLINE_KEY = "brovex_offline_pos_queue_v1";
-    let lvQrScanner = null;
-
-    function playBeep() {
-        try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = "sine"; osc.frequency.value = 1040;
-            gain.gain.value = 0.08;
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(); setTimeout(() => { osc.stop(); ctx.close(); }, 90);
-        } catch (e) {}
-    }
-
-    function flashRow(catId) {
-        const row = document.getElementById('lvRow-' + catId);
-        if (!row) return;
-        row.classList.add('bg-emerald-100', 'dark:bg-emerald-900/50');
-        setTimeout(() => row.classList.remove('bg-emerald-100', 'dark:bg-emerald-900/50'), 500);
-    }
-
-    window.stepLvQty = function(catId, delta) {
-        const inp = document.getElementById('lvQty-' + catId);
-        if (!inp) return;
-        inp.value = Math.max(0, (parseInt(inp.value || '0', 10) || 0) + delta);
-        if (delta > 0) { playBeep(); flashRow(catId); }
-        recalcLvPos();
-    };
-
-    window.clearLvPosQty = function() {
-        document.querySelectorAll('.lv-qty-input').forEach(el => { el.value = 0; });
-        recalcLvPos();
-    };
-
-    window.onLvMemberChange = function(sel) {
-        const opt = sel.options[sel.selectedIndex];
-        if (!opt || !opt.value) return;
-        const nameEl = document.getElementById('lvCustomerName');
-        const phoneEl = document.getElementById('lvCustomerPhone');
-        if (nameEl && opt.dataset.name) nameEl.value = opt.dataset.name;
-        if (phoneEl && opt.dataset.phone) phoneEl.value = opt.dataset.phone;
-    };
-
-    window.recalcLvPos = function() {
-        let totalItems = 0, sub = 0, rawTax = 0;
-        const rows = document.querySelectorAll('.lv-pos-row');
-        rows.forEach(r => {
-            const id = r.dataset.catId;
-            const price = parseFloat(r.dataset.price || '0') || 0;
-            const gst = parseFloat(r.dataset.gst || '0') || 0;
-            const qty = Math.max(0, parseInt(document.getElementById('lvQty-' + id)?.value || '0', 10) || 0);
-            const line = price * qty;
-            const lineEl = document.getElementById('lvLine-' + id);
-            if (lineEl) lineEl.textContent = line.toFixed(2);
-            if (qty > 0) {
-                totalItems += qty;
-                sub += line;
-                if (isGstReg) rawTax += line * (gst / 100);
-            }
-        });
-        const mode = document.getElementById('lvPaymentMode')?.value || 'cash';
-        const upiBox = document.getElementById('lvUpiQrBox');
-        if (upiBox) upiBox.classList.toggle('hidden', mode !== 'upi');
-        const useUpiDisc = (mode === 'upi') && (document.getElementById('lvUpiDiscCheck')?.checked !== false);
-        const upiDisc = useUpiDisc ? (sub * 0.01) : 0;
-        const manDisc = parseFloat(document.getElementById('lvManualDiscount')?.value || '0') || 0;
-        const totalDisc = upiDisc + manDisc;
-        const discRatio = sub > totalDisc && sub > 0 ? (sub - totalDisc) / sub : 0;
-        const tax = isGstReg ? (rawTax * discRatio) : 0;
-        const grand = Math.max(0, (sub - totalDisc + tax));
-
-        document.getElementById('lvApplyUpiDiscInput').value = useUpiDisc ? '1' : '0';
-        document.getElementById('lvTotalItems').textContent = totalItems;
-        document.getElementById('lvSubTotal').textContent = sub.toFixed(2);
-        document.getElementById('lvUpiDiscAmt').textContent = upiDisc.toFixed(2);
-        document.getElementById('lvTaxAmt').textContent = tax.toFixed(2);
-        document.getElementById('lvGrandTotal').textContent = grand.toFixed(2);
-        if (mode === 'upi') renderLvUpiQr(grand);
-    };
-
-    window.renderLvUpiQr = function(forcedTotal) {
-        const qrEl = document.getElementById('lvUpiQrCanvas');
-        const upi = (document.getElementById('lvSellerUpiInput')?.value || '').trim();
-        const amt = forcedTotal !== undefined ? forcedTotal : (parseFloat(document.getElementById('lvGrandTotal')?.textContent || '0') || 0);
-        if (!qrEl) return;
-        qrEl.innerHTML = '';
-        if (!upi || amt <= 0 || typeof QRCode === 'undefined') {
-            qrEl.innerHTML = '<span class="text-[10px] text-slate-500 px-2">Enter UPI ID &amp; add items</span>';
-            return;
-        }
-        const upiUri = `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(storeName)}&am=${amt.toFixed(2)}&cu=INR&tn=${encodeURIComponent('Brovex POS Bill')}`;
-        new QRCode(qrEl, { text: upiUri, width: 108, height: 108 });
-    };
-
-    function collectLvItems() {
-        const items = [];
-        document.querySelectorAll('.lv-pos-row').forEach(r => {
-            const id = parseInt(r.dataset.catId, 10);
-            const qty = Math.max(0, parseInt(document.getElementById('lvQty-' + id)?.value || '0', 10) || 0);
-            if (qty > 0) {
-                items.push({
-                    catalogue_id: id,
-                    item_name: r.dataset.name,
-                    unit_price: parseFloat(r.dataset.price || '0') || 0,
-                    gst_pct: parseFloat(r.dataset.gst || '0') || 0,
-                    quantity: qty
-                });
-            }
-        });
-        return items;
-    }
-
-    function updateOfflineUi() {
-        const badge = document.getElementById('lvOfflineBadge');
-        const btn = document.getElementById('lvSyncOfflineBtn');
-        const cntEl = document.getElementById('lvOfflineCount');
-        const q = JSON.parse(localStorage.getItem(OFFLINE_KEY) || '[]');
-        if (badge) {
-            badge.textContent = navigator.onLine ? 'Online' : 'Offline Mode';
-            badge.className = navigator.onLine ? 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold' : 'px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 font-bold';
-        }
-        if (btn && cntEl) {
-            cntEl.textContent = q.length;
-            btn.classList.toggle('hidden', q.length === 0);
-        }
-    }
-
-    window.handleLvPosSubmit = function(e) {
-        const items = collectLvItems();
-        if (!items.length) {
-            alert('Please enter Qty > 0 for at least one catalogue.');
-            e.preventDefault();
-            return false;
-        }
-        document.getElementById('lvPosItemsJson').value = JSON.stringify(items);
-        if (!navigator.onLine) {
-            e.preventDefault();
-            const form = document.getElementById('lvPosCheckoutForm');
-            const fd = new FormData(form);
-            const payload = Object.fromEntries(fd.entries());
-            const q = JSON.parse(localStorage.getItem(OFFLINE_KEY) || '[]');
-            q.push(payload);
-            localStorage.setItem(OFFLINE_KEY, JSON.stringify(q));
-            clearLvPosQty();
-            updateOfflineUi();
-            alert('Offline mode: POS bill queued locally and will auto-sync when online!');
-            return false;
-        }
-        return true;
-    };
-
-    window.syncOfflinePosQueue = async function() {
-        if (!navigator.onLine) return;
-        const q = JSON.parse(localStorage.getItem(OFFLINE_KEY) || '[]');
-        if (!q.length) return;
-        const remaining = [];
-        for (const payload of q) {
-            try {
-                const body = new URLSearchParams(payload);
-                const res = await fetch(window.location.href, {
-                    method: 'POST',
-                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: body.toString()
-                });
-                if (!res.ok) remaining.push(payload);
-            } catch (err) {
-                remaining.push(payload);
-            }
-        }
-        localStorage.setItem(OFFLINE_KEY, JSON.stringify(remaining));
-        updateOfflineUi();
-        if (remaining.length === 0) location.reload();
-    };
-
-    window.toggleLvQrScanner = function() {
-        const wrap = document.getElementById('lvQrReaderWrap');
-        if (!wrap) return;
-        if (!wrap.classList.contains('hidden')) { stopLvQrScanner(); return; }
-        wrap.classList.remove('hidden');
-        if (typeof Html5Qrcode === 'undefined') return;
-        lvQrScanner = new Html5Qrcode('lvQrReader');
-        lvQrScanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 200 }, (decoded) => {
-            const code = (decoded || '').trim().toLowerCase();
-            const match = Array.from(document.querySelectorAll('.lv-pos-row')).find(r =>
-                r.dataset.barcode === code || r.dataset.sku === code || r.dataset.catId === code
-            );
-            if (match) {
-                stepLvQty(parseInt(match.dataset.catId, 10), 1);
-                stopLvQrScanner();
-            }
-        }).catch(() => {});
-    };
-
-    window.stopLvQrScanner = function() {
-        const wrap = document.getElementById('lvQrReaderWrap');
-        if (wrap) wrap.classList.add('hidden');
-        if (lvQrScanner) { lvQrScanner.stop().catch(() => {}); lvQrScanner = null; }
-    };
-
-    const lvSearch = document.getElementById('lvPosSearchInput');
-    if (lvSearch) {
-        lvSearch.addEventListener('input', function() {
-            const q = this.value.trim().toLowerCase();
-            document.querySelectorAll('.lv-pos-row').forEach(r => {
-                const hit = !q || r.dataset.name.includes(q) || r.dataset.sku.includes(q) || r.dataset.barcode.includes(q);
-                r.classList.toggle('hidden', !hit);
-            });
-        });
-        lvSearch.addEventListener('keydown', function(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                const code = this.value.trim().toLowerCase();
-                if (!code) return;
-                const match = Array.from(document.querySelectorAll('.lv-pos-row')).find(r =>
-                    r.dataset.barcode === code || r.dataset.sku === code || r.dataset.name === code
-                );
-                if (match) {
-                    stepLvQty(parseInt(match.dataset.catId, 10), 1);
-                    this.value = '';
-                    document.querySelectorAll('.lv-pos-row').forEach(r => r.classList.remove('hidden'));
-                }
-            }
-        });
-    }
-
-    window.addEventListener('online', () => { updateOfflineUi(); syncOfflinePosQueue(); });
-    window.addEventListener('offline', updateOfflineUi);
-    document.addEventListener('DOMContentLoaded', updateOfflineUi);
-})();
-</script>
-<script>
-(function() {
-    const posCatalogues = {{ pos_catalogues_json|safe|default:"[]" }};
-    const isGstRegistered = {{ pos_summary.tax_info.is_gst_registered|yesno:"true,false" }};
-    const posCart = {};
-    let html5Qr = null;
-
-    window.toggleWorkspacePOS = function() {
-        const panel = document.getElementById('workspacePosPanel');
-        if (panel) {
-            panel.classList.toggle('hidden');
-            renderPosCatalogues();
-        }
-    };
-
-    window.renderPosCatalogues = function() {
-        const box = document.getElementById('posCatalogueList');
-        const q = (document.getElementById('posSearchInput')?.value || '').trim().toLowerCase();
-        if (!box) return;
-        const filtered = posCatalogues.filter(c => !q || c.name.toLowerCase().includes(q) || c.sku.toLowerCase().includes(q));
-        box.innerHTML = filtered.slice(0, 20).map(c => `
-            <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-1.5 text-xs">
-                <div>
-                    <p class="font-bold text-slate-900 dark:text-white line-clamp-1">${c.name}</p>
-                    <p class="text-[11px] text-slate-500">SKU: ${c.sku} &middot; Stock: ${c.stock} &middot; &#8377;${c.price.toFixed(2)}</p>
-                </div>
-                <div class="flex items-center gap-1.5">
-                    <input type="number" id="posQty_${c.id}" value="1" min="1" class="w-14 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
-                    <button type="button" onclick="addToPosCart(${c.id})" class="flex-1 py-1 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">+ Add</button>
-                </div>
-            </div>
-        `).join('') || '<p class="text-xs text-slate-400">No matching catalogues.</p>';
-    };
-
-    window.addToPosCart = function(catId, forceQty) {
-        const cat = posCatalogues.find(c => c.id === catId);
-        if (!cat) return;
-        const qtyInput = document.getElementById('posQty_' + catId);
-        const qty = forceQty || Math.max(1, parseInt(qtyInput ? qtyInput.value : 1, 10) || 1);
-        if (posCart[catId]) {
-            posCart[catId].quantity += qty;
-        } else {
-            posCart[catId] = { catalogue_id: cat.id, item_name: cat.name, unit_price: cat.price, quantity: qty };
-        }
-        renderPosCart();
-    };
-
-    window.changePosQty = function(catId, delta) {
-        if (!posCart[catId]) return;
-        posCart[catId].quantity += delta;
-        if (posCart[catId].quantity <= 0) delete posCart[catId];
-        renderPosCart();
-    };
-
-    window.clearPosCart = function() {
-        Object.keys(posCart).forEach(k => delete posCart[k]);
-        renderPosCart();
-    };
-
-    window.renderPosCart = function() {
-        const box = document.getElementById('posCartItems');
-        const items = Object.values(posCart);
-        if (!box) return;
-        if (!items.length) {
-            box.innerHTML = '<p class="text-slate-400 italic">Click + Add on any catalogue to start billing.</p>';
-            document.getElementById('posSubTotal').textContent = '0.00';
-            document.getElementById('posTaxAmt').textContent = '0.00';
-            document.getElementById('posGrandTotal').textContent = '0.00';
-            return;
-        }
-        let sub = 0;
-        box.innerHTML = items.map(it => {
-            const line = it.unit_price * it.quantity;
-            sub += line;
-            return `<div class="flex items-center justify-between gap-2 text-xs">
-                <span class="font-semibold truncate flex-1">${it.item_name}</span>
-                <div class="flex items-center gap-1">
-                    <button type="button" onclick="changePosQty(${it.catalogue_id}, -1)" class="px-1.5 rounded bg-slate-200 dark:bg-slate-700 font-bold cursor-pointer">-</button>
-                    <span class="w-5 text-center font-bold">${it.quantity}</span>
-                    <button type="button" onclick="changePosQty(${it.catalogue_id}, 1)" class="px-1.5 rounded bg-slate-200 dark:bg-slate-700 font-bold cursor-pointer">+</button>
-                </div>
-                <span class="font-bold w-16 text-right">&#8377;${line.toFixed(2)}</span>
-            </div>`;
-        }).join('');
-        const disc = parseFloat(document.getElementById('posDiscountInput')?.value || '0') || 0;
-        const taxable = Math.max(0, sub - disc);
-        const tax = isGstRegistered ? (taxable * 0.18) : 0;
-        document.getElementById('posSubTotal').textContent = sub.toFixed(2);
-        document.getElementById('posTaxAmt').textContent = tax.toFixed(2);
-        document.getElementById('posGrandTotal').textContent = (taxable + tax).toFixed(2);
-    };
-
-    window.preparePosSubmit = function() {
-        const items = Object.values(posCart);
-        if (!items.length) {
-            alert('Please add at least one item to the POS cart.');
-            return false;
-        }
-        document.getElementById('posItemsJsonInput').value = JSON.stringify(items);
-        return true;
-    };
-
-    window.toggleQrScanner = function() {
-        const wrap = document.getElementById('posQrReaderWrap');
-        if (!wrap) return;
-        if (!wrap.classList.contains('hidden')) { stopQrScanner(); return; }
-        wrap.classList.remove('hidden');
-        if (typeof Html5Qrcode === 'undefined') return;
-        html5Qr = new Html5Qrcode("posQrReader");
-        html5Qr.start({ facingMode: "environment" }, { fps: 10, qrbox: 200 }, (decoded) => {
-            const code = (decoded || '').trim().toLowerCase();
-            const match = posCatalogues.find(c => c.sku.toLowerCase() === code || String(c.id) === code);
-            if (match) {
-                addToPosCart(match.id, 1);
-                stopQrScanner();
-            }
-        }).catch(() => {});
-    };
-
-    window.stopQrScanner = function() {
-        const wrap = document.getElementById('posQrReaderWrap');
-        if (wrap) wrap.classList.add('hidden');
-        if (html5Qr) { html5Qr.stop().catch(() => {}); html5Qr = null; }
-    };
-
-    const searchEl = document.getElementById('posSearchInput');
-    if (searchEl) {
-        searchEl.addEventListener('input', renderPosCatalogues);
-        searchEl.addEventListener('keydown', function(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                const code = this.value.trim().toLowerCase();
-                const exact = posCatalogues.find(c => c.sku.toLowerCase() === code);
-                if (exact) { addToPosCart(exact.id, 1); this.value = ''; renderPosCatalogues(); }
-            }
-        });
-    }
-})();
-</script>
-
-<script>
-window._lastBillExtracted = null;
-async function previewBillSnap() {
-    const fd = new FormData();
-    const f = document.getElementById("billSnapFile")?.files?.[0];
-    const t = (document.getElementById("billSnapText")?.value || "").trim();
-    if (f) fd.append("bill_file", f);
-    if (t) fd.append("bill_text", t);
-    const box = document.getElementById("billSnapPreview");
-    box.classList.remove("hidden");
-    box.innerHTML = '<span class="text-amber-700 font-bold">Extracting supplier bill...</span>';
-    const res = await fetch("{% url 'catalogs:core_catalogs:purchase_bill_snap_api' %}", {
-        method: "POST",
-        headers: {"X-CSRFToken": "{{ csrf_token }}"},
-        body: fd
-    });
-    const d = await res.json();
-    if (!d.ok) { box.innerHTML = `<span class="text-rose-600 font-bold">${d.error || "Failed"}</span>`; return; }
-    window._lastBillExtracted = d.preview;
-    const itemsHtml = (d.preview.items || []).map(i => `<li>${i.name} &times; ${i.qty} @ &#8377;${i.unit_price}</li>`).join("");
-    box.innerHTML = `
-        <div class="flex flex-wrap justify-between items-center gap-2">
-            <div><strong>${d.preview.vendor_name}</strong> (${d.preview.bill_number}) &middot; Total &#8377;${d.preview.total_amount}</div>
-            <button type="button" onclick="confirmBillSnap()" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">Confirm &amp; Create POS Items + Stock</button>
-        </div>
-        <ul class="list-disc pl-5 text-[11px] text-slate-600">${itemsHtml || '<li>No items detected</li>'}</ul>
-    `;
-}
-async function confirmBillSnap() {
-    if (!window._lastBillExtracted) return;
-    const fd = new FormData();
-    fd.append("confirm_create", "1");
-    fd.append("listing_mode", "pos_only");
-    fd.append("extracted_json", JSON.stringify(window._lastBillExtracted));
-    const res = await fetch("{% url 'catalogs:core_catalogs:purchase_bill_snap_api' %}", {
-        method: "POST",
-        headers: {"X-CSRFToken": "{{ csrf_token }}"},
-        body: fd
-    });
-    const d = await res.json();
-    if (d.ok) {
-        alert(`Bill ${d.bill_number} saved! Created: ${d.created_items.length}, Stock Updated: ${d.updated_items.length}`);
-        location.reload();
-    }
-}
-</script>
-
-<script>
-function startVoiceMic() {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { alert("Speech recognition not supported in this browser; please type your command."); return; }
-    const rec = new SR();
-    rec.lang = "en-IN";
-    rec.onresult = (e) => {
-        const txt = e.results[0][0].transcript;
-        document.getElementById("voiceCmdInput").value = txt;
-        runVoiceEntry(false);
-    };
-    rec.start();
-}
-async function runVoiceEntry(autoCreate) {
-    const cmd = (document.getElementById("voiceCmdInput")?.value || "").trim();
-    const badge = document.getElementById("aiStatusBadge");
-    if (!cmd) return;
-    if (badge) { badge.classList.remove("hidden"); badge.textContent = "Auto-filling from text..."; }
-    try {
-        const res = await fetch("{% url 'catalogs:core_catalogs:voice_catalogue_entry_api' %}", {
-            method: "POST",
-            headers: {"Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token }}"},
-            body: JSON.stringify({command_text: cmd, auto_create: autoCreate ? 1 : 0})
-        });
-        const d = await res.json();
-        if (autoCreate && d.ok) { alert(`POS Item '${d.name}' created & auto-approved!`); location.reload(); return; }
-        if (!d.ok) {
-            if (badge) badge.textContent = d.error || "Could not parse input";
-            return;
-        }
-        const f = d.fields || {};
-        const setVal = (sel, val) => { const el = document.querySelector(sel); if (el && val !== undefined && val !== "" && val !== null) el.value = val; };
-        setVal('input[name="name"]', f.name);
-        setVal('input[name="brand"]', f.brand);
-        setVal('input[name="brand_name"]', f.brand);
-        setVal('input[name="base_price"]', f.base_price);
-        setVal('input[name="mrp_price"]', f.mrp_price);
-        setVal('select[name="gst_percentage"], input[name="gst_percentage"]', f.gst_percentage !== undefined ? Number(f.gst_percentage).toFixed(2) : '');
-        setVal('input[name="initial_stock"]', f.initial_stock);
-        setVal('input[name="hsn_code"]', f.hsn_code);
-        setVal('input[name="hsn_sac_code"]', f.hsn_code);
-        if (f.listing_mode) {
-            const isOnline = f.listing_mode !== "pos_only";
-            const cb = document.getElementById("sellOnlineToggle");
-            if (cb) cb.checked = isOnline;
-            if (window.onSellOnlineToggle) window.onSellOnlineToggle(isOnline);
-        }
-        if (badge) badge.textContent = f.name ? `Auto-filled: ${f.name}` : "Done! Please review fields below.";
-    } catch (e) {
-        if (badge) badge.textContent = "Auto-fill failed. Please try again.";
-    }
-}
-</script>
-
-<script src="{% static 'js/catalogue_workspace.js' %}?v=20261219.3"></script>
-
-<!-- Camera Barcode / QR Scanner Modal for Field 6 -->
-<div id="wsBarcodeScanModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
-  <div class="w-full max-w-xs bg-white dark:bg-slate-900 rounded-2xl p-4 space-y-3 border border-slate-200 dark:border-slate-700 shadow-2xl">
-    <div class="flex items-center justify-between">
-      <strong class="text-sm text-slate-900 dark:text-white"><i class="fa-solid fa-barcode mr-1 text-amber-500"></i> Scan Barcode / QR</strong>
-      <button type="button" onclick="closeWsBarcodeScanner()" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
-    </div>
-    <div id="wsBarcodeReader" class="w-full rounded-xl overflow-hidden bg-slate-100 min-h-[200px]"></div>
-    <p id="wsBarcodeScanMsg" class="text-[11px] text-center text-slate-500">Point camera at product barcode or QR</p>
+    {% endfor %}
   </div>
 </div>
 
-<script src="{% static 'js/shared_reference_ui.js' %}?v=20261218.1"></script>
-<script src="{% static 'js/registered_catalogues_zoho.js' %}?v=20261218.3"></script>
+{# Clean Auto-Close Add / Quick Edit Modal (opens strictly from + Add Catalogue or ⋮ Quick Edit) #}
+<div id="brxFreshCatModal" class="brx-modal-backdrop" role="dialog" aria-modal="true" hidden>
+  <div class="brx-modal-card" style="width:min(760px,100%);">
+    <div class="brx-modal-header">
+      <h3 id="brxFreshCatModalTitle" class="brx-modal-title">Add Catalogue</h3>
+      <button type="button" class="brx-icon-btn" onclick="brxCloseCatModal()" aria-label="Close">&times;</button>
+    </div>
+    <form id="brxFreshCatForm" method="POST" enctype="multipart/form-data" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+      {% csrf_token %}
+      <input type="hidden" name="edit_catalogue_id" id="fcEditId" value="">
+      <input type="hidden" name="listing_mode" id="fcMode" value="pos_only">
+      <div class="brx-modal-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
+        <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Item / Product Name *
+          <input type="text" name="name" id="fcName" required placeholder="e.g. Britannia Good Day 200g"
+                 style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Selling Price (&#8377;) *
+          <input type="number" step="0.01" min="0" name="base_price" id="fcPrice" required value="0.00"
+                 style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          MRP (&#8377;)
+          <input type="number" step="0.01" min="0" name="mrp_price" id="fcMrp" placeholder="0.00"
+                 style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          GST (%)
+          <select name="gst_percentage" id="fcGst"
+                  style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+            <option value="0.00">0% GST</option>
+            <option value="5.00" selected>5% GST</option>
+            <option value="12.00">12% GST</option>
+            <option value="18.00">18% GST</option>
+            <option value="28.00">28% GST</option>
+          </select>
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Stock Quantity
+          <input type="number" min="0" name="stock_quantity" id="fcStock" value="100"
+                 style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Barcode / SKU
+          <input type="text" name="barcode_gtin" id="fcBarcode" placeholder="Scan or auto"
+                 style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          HSN / SAC (Optional)
+          <input type="text" name="hsn_sac_code" id="fcHsn" placeholder="e.g. 1905"
+                 style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="grid-column:1/-1;display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;">
+          <input type="checkbox" id="fcOnlineToggle" onchange="document.getElementById('fcMode').value=this.checked?'both':'pos_only'">
+          Sell Online on Brovex Marketplace (Unchecked = POS Only)
+        </label>
+      </div>
+      <div class="brx-modal-footer">
+        <button type="button" class="brx-btn-text" onclick="brxCloseCatModal()">Cancel</button>
+        <button type="submit" class="brx-btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
 
-<!-- BRX_CAT_MASTER_V4 -->
-<style>
-  /* Brovex Master UI V4 — Catalogue Workspace (reuses CSS vars from brovex_master_ui.css) */
-  body { background: var(--brx-bg, #F8FAFC) !important; font-size: var(--brx-fs-body, 14.75px) !important; }
-  h2 { font-size: var(--brx-fs-h2, 25.75px) !important; letter-spacing: -0.02em; }
-  h3 { font-size: var(--brx-fs-h3, 18.75px) !important; }
-  table, td, input, select, textarea, button { font-size: var(--brx-fs-body, 14.75px); }
-  thead th {
-    position: sticky; top: 0; z-index: 5;
-    background: #F1F5F9 !important; color: #475569 !important;
-    font-size: var(--brx-fs-th, 12.75px) !important; font-weight: 700 !important;
-    border-bottom: 1px solid #CBD5E1 !important;
-  }
-
-  /* Continuous Full-Flow Table (no inner scroll trap on laptop/desktop) */
-  @media (min-width: 768px) {
-    main .overflow-y-auto,
-    main .overflow-auto,
-    main [class*="max-h-"] {
-      max-height: none !important;
-      height: auto !important;
-      overflow-y: visible !important;
-    }
-  }
-
-  /* Clean Gemini-style rounded polish for main search input */
-  .brx-cat-search-pill {
-    border-radius: 999px !important;
-    padding-left: 16px !important;
-    padding-right: 16px !important;
-    border: 1px solid #CBD5E1 !important;
-    background: #FFFFFF !important;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05) !important;
-  }
-  .brx-cat-search-pill:focus {
-    border-color: #4F46E5 !important;
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14) !important;
-    outline: none !important;
-  }
-  tbody tr { transition: background .12s ease; }
-  tbody tr:hover { background: #F8FAFC !important; }
-</style>
-<script>
-(function() {
-  function enhanceCatalogue() {
-    document.querySelectorAll('input[type="search"], input[placeholder*="Search" i]').forEach(function(inp) {
-      inp.classList.add('brx-cat-search-pill');
-    });
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', enhanceCatalogue);
-  } else {
-    enhanceCatalogue();
-  }
-})();
-</script>
-<!-- /BRX_CAT_MASTER_V4 -->
-
-
-<!-- BRX_V5_CAT_SEARCH_JS -->
 <script>
 (function () {
-  function syncCatSearch(q) {
-    ['lvPosSearchInput', 'posSearchInput'].forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el && el.value !== q) {
-        el.value = q;
-        el.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-    });
+  var activeFilter = "all";
+
+  function rowInfo(el) {
+    var mode = (el.dataset.mode || "pos_only").toLowerCase();
+    var price = parseFloat(el.dataset.price || "0") || 0;
+    var stock = parseInt(el.dataset.stock || "0", 10) || 0;
+    return {
+      isOnline: mode === "both" || mode === "website_only",
+      isPosOnly: mode === "pos_only",
+      isZeroPrice: price <= 0,
+      isLowOrOut: stock <= 5
+    };
   }
-  function bind() {
-    var g = document.getElementById('brxCatGeminiSearch');
-    if (g) {
-      g.addEventListener('input', function () { syncCatSearch(g.value); });
-    }
-    document.addEventListener('brx:search', function (e) {
-      if (e.detail && typeof e.detail.query === 'string') syncCatSearch(e.detail.query);
+
+  function updateCountsAndWhatsNext() {
+    var rows = Array.from(document.querySelectorAll(".brx-cat-row"));
+    var c = { all: rows.length, online: 0, pos_only: 0, zero_price: 0, low_stock: 0 };
+    rows.forEach(function (r) {
+      var info = rowInfo(r);
+      if (info.isOnline) c.online++;
+      if (info.isPosOnly) c.pos_only++;
+      if (info.isZeroPrice) c.zero_price++;
+      if (info.isLowOrOut) c.low_stock++;
     });
-    var bar = document.querySelector('[data-brx-gemini-bar="brxCatGeminiSearch"]');
-    if (bar) {
-      bar.querySelectorAll('[data-brx-action]').forEach(function (btn) {
-        var act = btn.getAttribute('data-brx-action');
-        if (act === 'add') {
-          btn.addEventListener('click', function (ev) {
-            ev.stopImmediatePropagation();
-            var form = document.getElementById('mainCreateForm');
-            if (form) {
-              form.classList.remove('hidden');
-              form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              var firstInp = form.querySelector('input:not([type="hidden"]):not([type="file"])');
-              if (firstInp) setTimeout(function () { firstInp.focus(); }, 250);
-            }
-          }, true);
-        } else if (act === 'upload') {
-          btn.addEventListener('click', function (ev) {
-            var aiInp = document.getElementById('aiPhotoInput');
-            if (aiInp) {
-              ev.stopImmediatePropagation();
-              aiInp.click();
-            }
-          }, true);
-        } else if (act === 'scan') {
-          btn.addEventListener('click', function (ev) {
-            var scanModal = document.getElementById('wsBarcodeScanModal');
-            if (scanModal) {
-              ev.stopImmediatePropagation();
-              scanModal.classList.remove('hidden');
-            }
-          }, true);
-        }
+    Object.keys(c).forEach(function (k) {
+      var el = document.querySelector('[data-cnt="' + k + '"]');
+      if (el) el.textContent = c[k];
+    });
+    var wn = document.getElementById("brxCatWhatsNext");
+    var wt = document.getElementById("brxCatWhatsNextText");
+    if (wn && wt && (c.zero_price > 0 || c.low_stock > 0)) {
+      var parts = [];
+      if (c.zero_price > 0) parts.push('<button type="button" data-cat-jump="zero_price" style="background:none;border:0;padding:0;color:#b45309;font-weight:800;text-decoration:underline;cursor:pointer;">' + c.zero_price + ' item(s) need price (&#8377;0.00)</button>');
+      if (c.low_stock > 0) parts.push('<button type="button" data-cat-jump="low_stock" style="background:none;border:0;padding:0;color:#b91c1c;font-weight:800;text-decoration:underline;cursor:pointer;">' + c.low_stock + ' item(s) out/low stock</button>');
+      wt.innerHTML = '<strong style="margin-right:8px;">WHAT\'S NEXT?</strong>' + parts.join(" &middot; ");
+      wn.hidden = false;
+      wt.querySelectorAll("[data-cat-jump]").forEach(function (b) {
+        b.onclick = function () { setFilter(b.dataset.catJump); };
       });
     }
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
-  else bind();
+
+  function applyFilterAndSearch() {
+    var q = ((document.getElementById("brxCatSearch") || {}).value || "").trim().toLowerCase();
+    var visible = 0;
+    document.querySelectorAll(".brx-cat-row, .brx-cat-grid-card").forEach(function (el) {
+      var info = rowInfo(el);
+      var okFilter =
+        activeFilter === "all" ||
+        (activeFilter === "online" && info.isOnline) ||
+        (activeFilter === "pos_only" && info.isPosOnly) ||
+        (activeFilter === "zero_price" && info.isZeroPrice) ||
+        (activeFilter === "low_stock" && info.isLowOrOut);
+      var okSearch = !q || (el.dataset.search || "").indexOf(q) !== -1;
+      var show = okFilter && okSearch;
+      el.style.display = show ? "" : "none";
+      if (show && el.classList.contains("brx-cat-row")) visible++;
+    });
+    var vc = document.getElementById("brxCatVisibleCnt");
+    if (vc) vc.textContent = visible;
+  }
+
+  function setFilter(key) {
+    activeFilter = key;
+    document.querySelectorAll("#brxCatFilters [data-cat-filter]").forEach(function (b) {
+      b.classList.toggle("is-active", b.dataset.catFilter === key);
+    });
+    applyFilterAndSearch();
+  }
+
+  window.brxOpenAddCatModal = function () {
+    document.getElementById("brxFreshCatForm").reset();
+    document.getElementById("fcEditId").value = "";
+    document.getElementById("fcMode").value = "pos_only";
+    document.getElementById("brxFreshCatModalTitle").textContent = "Add Catalogue";
+    document.getElementById("brxFreshCatModal").hidden = false;
+  };
+
+  window.brxOpenQuickEdit = function (btn) {
+    document.querySelectorAll(".brx-row-menu").forEach(function (m) { m.hidden = true; });
+    document.getElementById("fcEditId").value = btn.dataset.id || "";
+    document.getElementById("fcName").value = btn.dataset.name || "";
+    document.getElementById("fcPrice").value = btn.dataset.price || "0.00";
+    document.getElementById("fcMrp").value = btn.dataset.mrp || "";
+    document.getElementById("fcGst").value = btn.dataset.gst || "5.00";
+    document.getElementById("fcStock").value = btn.dataset.stock || "0";
+    document.getElementById("fcBarcode").value = btn.dataset.barcode || "";
+    document.getElementById("fcHsn").value = btn.dataset.hsn || "";
+    var isOn = btn.dataset.mode === "both" || btn.dataset.mode === "website_only";
+    document.getElementById("fcOnlineToggle").checked = isOn;
+    document.getElementById("fcMode").value = btn.dataset.mode || "pos_only";
+    document.getElementById("brxFreshCatModalTitle").textContent = "Quick Edit Catalogue";
+    document.getElementById("brxFreshCatModal").hidden = false;
+  };
+
+  window.brxCloseCatModal = function () {
+    document.getElementById("brxFreshCatModal").hidden = true;
+  };
+
+  // Filter chips
+  document.querySelectorAll("#brxCatFilters [data-cat-filter]").forEach(function (btn) {
+    btn.addEventListener("click", function () { setFilter(btn.dataset.catFilter); });
+  });
+
+  // Search bar sync (search.html)
+  var searchInp = document.getElementById("brxCatSearch");
+  if (searchInp) searchInp.addEventListener("input", applyFilterAndSearch);
+  document.addEventListener("brx:search", applyFilterAndSearch);
+  document.addEventListener("brx:add", window.brxOpenAddCatModal);
+
+  // List / Grid toggle
+  var listBtn = document.getElementById("brxViewListBtn");
+  var gridBtn = document.getElementById("brxViewGridBtn");
+  var listWrap = document.getElementById("brxCatListWrap");
+  var gridWrap = document.getElementById("brxCatGridWrap");
+  if (listBtn && gridBtn && listWrap && gridWrap) {
+    listBtn.onclick = function () {
+      listWrap.style.display = ""; gridWrap.style.display = "none"; gridWrap.hidden = true;
+      listBtn.style.background = "var(--brx-surface)"; gridBtn.style.background = "transparent";
+    };
+    gridBtn.onclick = function () {
+      listWrap.style.display = "none"; gridWrap.style.display = "grid"; gridWrap.hidden = false;
+      gridBtn.style.background = "var(--brx-surface)"; listBtn.style.background = "transparent";
+    };
+  }
+
+  // Row ⋮ kebab menus
+  document.addEventListener("click", function (e) {
+    var trig = e.target.closest(".brx-kebab-trigger");
+    if (trig) {
+      e.stopPropagation();
+      var menu = trig.parentElement.querySelector(".brx-row-menu");
+      var wasHidden = menu.hidden;
+      document.querySelectorAll(".brx-row-menu").forEach(function (m) { m.hidden = true; });
+      menu.hidden = !wasHidden;
+      return;
+    }
+    if (!e.target.closest(".brx-row-menu")) {
+      document.querySelectorAll(".brx-row-menu").forEach(function (m) { m.hidden = true; });
+    }
+  });
+
+  // Escape closes Add/Edit modal
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") window.brxCloseCatModal();
+  });
+
+  updateCountsAndWhatsNext();
+  document.documentElement.classList.add("brx-ready");
 })();
 </script>
-
-<script src="/static/js/brovex_cat_v5.js?v=20261220.7" defer></script>
 {% endblock %}
