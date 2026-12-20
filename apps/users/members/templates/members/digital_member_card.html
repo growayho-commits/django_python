@@ -1,10 +1,11 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Digital Member ID Card | Brovex</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="{% static 'css/brovex_tailwind.css' %}?v=20261220.1">
 </head>
 <body class="bg-slate-100 min-h-screen flex flex-col items-center justify-center p-4 gap-4">
   <div class="w-full max-w-sm rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white shadow-2xl p-6 space-y-4 border border-slate-700">
