@@ -199,88 +199,91 @@
 (function () {
   var currentFilter = "all";
 
-  function rowMatchesFilter(tr, key) {
-    var txt = (tr.textContent || "").toLowerCase();
+  function getFilterKeyFromEl(el) {
+    if (!el) return null;
+    var t = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+    if (!t || t.length > 40) return null;
+    if (t.indexOf("pos + online") !== -1) return "online";
+    if (t.indexOf("pos only") !== -1) return "pos";
+    if (t.indexOf("needs price") !== -1) return "price";
+    if (t.indexOf("out/low stock") !== -1 || t.indexOf("out of stock") !== -1 || t.indexOf("low stock") !== -1) return "stock";
+    if (/^all\s*\(\d+\)$/.test(t) || t === "all") return "all";
+    return null;
+  }
+
+  function rowMatches(tr, key) {
+    var txt = (tr.textContent || "").replace(/\s+/g, " ").toLowerCase();
     if (key === "all") return true;
     if (key === "online") return txt.indexOf("pos + online") !== -1;
     if (key === "pos") return txt.indexOf("pos only") !== -1;
-    if (key === "price") {
-      return txt.indexOf("needs price") !== -1 || txt.indexOf("₹0.00") !== -1 || txt.indexOf("₹0 ") !== -1;
-    }
+    if (key === "price") return txt.indexOf("needs price") !== -1 || /₹\s*0(\.0+)?\b/.test(txt);
     if (key === "stock") {
       if (txt.indexOf("out of stock") !== -1 || txt.indexOf("low stock") !== -1) return true;
       var tds = tr.querySelectorAll("td");
-      var stockTd = tds.length >= 3 ? tds[2] : null;
-      if (stockTd) {
-        var m = (stockTd.textContent || "").match(/\d+/);
-        if (m && parseInt(m[0], 10) <= 5) return true;
+      // Stock column is index 2 (or 3 if checkbox column exists)
+      for (var i = 2; i <= 3 && i < tds.length; i++) {
+        var c = (tds[i].textContent || "").trim();
+        if (/^\d+$/.test(c) && parseInt(c, 10) <= 5) return true;
       }
       return false;
     }
     return true;
   }
 
-  function applyCatFilters() {
+  function applyFilters() {
     var q = ((document.getElementById("brxCatGeminiSearch") || {}).value || "").trim().toLowerCase();
-    var rows = document.querySelectorAll("#wsListView table tbody tr.own-cat-row, #wsListView table tbody tr");
+    var rows = document.querySelectorAll("#wsListView table tbody tr");
     rows.forEach(function (tr) {
       if (tr.id && tr.id.indexOf("catThreadRow-") === 0) return;
       if (tr.querySelectorAll("td").length < 3) return;
       var hay = ((tr.getAttribute("data-search") || "") + " " + (tr.textContent || "")).toLowerCase();
-      var okSearch = !q || hay.indexOf(q) !== -1;
-      var okFilter = rowMatchesFilter(tr, currentFilter);
-      tr.style.display = (okSearch && okFilter) ? "" : "none";
+      var ok = (!q || hay.indexOf(q) !== -1) && rowMatches(tr, currentFilter);
+      if (ok) {
+        tr.classList.remove("hidden", "brx-cat-hide");
+        tr.style.setProperty("display", "", "important");
+      } else {
+        tr.style.setProperty("display", "none", "important");
+      }
     });
   }
 
-  function detectKey(text) {
-    var t = (text || "").toLowerCase();
-    if (t.indexOf("pos + online") !== -1) return "online";
-    if (t.indexOf("pos only") !== -1) return "pos";
-    if (t.indexOf("needs price") !== -1) return "price";
-    if (t.indexOf("out/low stock") !== -1 || t.indexOf("low stock") !== -1) return "stock";
-    if (/^all\s*\(\d+\)/.test(t.trim())) return "all";
-    return null;
-  }
-
-  function wireFilterButtons() {
-    var buttons = [];
-    document.querySelectorAll("#brxCatTopZone button, button").forEach(function (btn) {
-      if (btn.closest("#brxCatModalCard") || btn.closest("[data-brx-gemini-bar]")) return;
-      var k = detectKey((btn.textContent || "").replace(/\s+/g, " ").trim());
+  function paintActive(activeKey) {
+    document.querySelectorAll("button, a").forEach(function (el) {
+      if (el.closest("#wsListView table") || el.closest("#brxCatModalCard") || el.closest("[data-brx-gemini-bar]")) return;
+      var k = getFilterKeyFromEl(el);
       if (!k) return;
-      buttons.push({ btn: btn, key: k });
-      if (btn.dataset.brxFilterBound) return;
-      btn.dataset.brxFilterBound = "1";
-      btn.addEventListener("click", function (ev) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        currentFilter = k;
-        buttons.forEach(function (item) {
-          var active = item.key === k;
-          item.btn.classList.toggle("is-active", active);
-          item.btn.style.borderColor = active ? "var(--brx-accent, #2563EB)" : "";
-          item.btn.style.background = active ? "var(--brx-accent-soft, #EFF6FF)" : "";
-          item.btn.style.color = active ? "var(--brx-accent, #2563EB)" : "";
-        });
-        applyCatFilters();
-      }, true);
+      var on = (k === activeKey);
+      el.classList.toggle("is-active", on);
+      el.style.setProperty("border-color", on ? "var(--brx-accent, #2563EB)" : "", "important");
+      el.style.setProperty("background", on ? "var(--brx-accent-soft, #EFF6FF)" : "", "important");
+      el.style.setProperty("color", on ? "var(--brx-accent, #2563EB)" : "", "important");
     });
+  }
 
+  // Single capture-phase delegator: catches EVERY click on any of the 5 filter buttons regardless of when it rendered
+  document.addEventListener("click", function (ev) {
+    var btn = ev.target.closest("button, a");
+    if (!btn) return;
+    if (btn.closest("#wsListView table") || btn.closest("#brxCatModalCard") || btn.closest("[data-brx-gemini-bar]")) return;
+    var k = getFilterKeyFromEl(btn);
+    if (!k) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    currentFilter = k;
+    paintActive(k);
+    applyFilters();
+  }, true);
+
+  function wireSearch() {
     var g = document.getElementById("brxCatGeminiSearch");
-    if (g && !g.dataset.brxFilterSync) {
-      g.dataset.brxFilterSync = "1";
-      g.addEventListener("input", applyCatFilters);
+    if (g && !g.dataset.brxV5Flt) {
+      g.dataset.brxV5Flt = "1";
+      g.addEventListener("input", applyFilters);
     }
+    paintActive(currentFilter);
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () {
-      wireFilterButtons();
-      setTimeout(wireFilterButtons, 400);
-    });
-  } else {
-    wireFilterButtons();
-    setTimeout(wireFilterButtons, 400);
-  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wireSearch);
+  else wireSearch();
+  setTimeout(wireSearch, 400);
 })();
