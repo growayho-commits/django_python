@@ -130,3 +130,211 @@
   window.BrovexMasterUI.enhanceAllSearchBars = enhanceAllSearchBars;
 
 })(window, document);
+
+/* BRX_V5_MASTER_JS */
+(function () {
+  const UI = (window.BrovexMasterUI = window.BrovexMasterUI || {});
+
+  UI.showToast = function (message, durationMs) {
+    let el = document.getElementById("brxMasterToast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "brxMasterToast";
+      el.className = "brx-toast";
+      el.setAttribute("role", "status");
+      document.body.appendChild(el);
+    }
+    el.textContent = message;
+    el.hidden = false;
+    clearTimeout(UI._toastTimer);
+    UI._toastTimer = setTimeout(() => { el.hidden = true; }, durationMs || 3000);
+  };
+
+  UI.openModal = function (opts) {
+    opts = opts || {};
+    const modal = document.getElementById("brxMasterModal");
+    if (!modal) return;
+    const titleEl = document.getElementById("brxMasterModalTitle");
+    const subEl = document.getElementById("brxMasterModalSub");
+    const bodyEl = document.getElementById("brxMasterModalBody");
+    const draftBtn = modal.querySelector("[data-brx-modal-draft]");
+    const saveBtn = modal.querySelector("[data-brx-modal-save]");
+    if (titleEl) titleEl.textContent = opts.title || "Record";
+    if (subEl) {
+      subEl.textContent = opts.subtitle || "";
+      subEl.hidden = !opts.subtitle;
+    }
+    if (bodyEl && opts.html !== undefined) bodyEl.innerHTML = opts.html;
+    if (draftBtn) {
+      draftBtn.hidden = !opts.showDraft;
+      draftBtn.onclick = function () {
+        if (typeof opts.onDraft === "function") opts.onDraft();
+        UI.closeModal();
+        UI.showToast(opts.draftToast || "Saved as Draft");
+      };
+    }
+    if (saveBtn) {
+      saveBtn.textContent = opts.saveLabel || "Save";
+      saveBtn.onclick = function () {
+        if (typeof opts.onSave === "function") opts.onSave();
+        UI.closeModal();
+        UI.showToast(opts.saveToast || "Saved to listing");
+      };
+    }
+    modal.hidden = false;
+  };
+
+  UI.closeModal = function () {
+    const modal = document.getElementById("brxMasterModal");
+    if (modal) modal.hidden = true;
+  };
+
+  UI.openScanPopup = function (onScan) {
+    UI.openModal({
+      title: "Scan Barcode / QR",
+      subtitle: "Use camera or USB/Bluetooth scanner. Auto-closes after scan.",
+      saveLabel: "Apply Code",
+      showDraft: false,
+      html: '<input type="text" id="brxScanCodeInput" class="brx-gemini-input" style="width:100%;border:1px solid var(--brx-border);border-radius:10px;padding:12px;" placeholder="Scan or enter barcode / QR..." autofocus>',
+      onSave: function () {
+        const val = (document.getElementById("brxScanCodeInput") || {}).value || "";
+        if (val && typeof onScan === "function") onScan(val.trim());
+      },
+      saveToast: "Code applied"
+    });
+    setTimeout(() => {
+      const inp = document.getElementById("brxScanCodeInput");
+      if (inp) inp.focus();
+    }, 40);
+  };
+
+  UI.openPrintPopup = function (opts) {
+    opts = opts || {};
+    UI.openModal({
+      title: opts.title || "Print Properties",
+      subtitle: "Select layout and print. Auto-closes afterwards.",
+      saveLabel: "Print",
+      showDraft: false,
+      html: '<div style="display:grid;gap:12px;"><label>Paper Size <select id="brxPrintSize" style="width:100%;padding:10px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"><option value="a4">A4 Standard</option><option value="thermal80">Thermal 80mm</option><option value="a5">A5 Compact</option></select></label></div>',
+      onSave: function () { window.print(); },
+      saveToast: "Print dialog opened"
+    });
+  };
+
+  UI.handleGeminiSubmit = function (evt, form) {
+    const inp = form.querySelector("[data-brx-search-input]");
+    if (inp) {
+      document.dispatchEvent(new CustomEvent("brx:search", { detail: { query: inp.value.trim() } }));
+    }
+    if (!form.getAttribute("action")) {
+      evt.preventDefault();
+      return false;
+    }
+    return true;
+  };
+
+  UI.initGeminiBars = function () {
+    document.querySelectorAll("[data-brx-gemini-bar]").forEach((bar) => {
+      if (bar.dataset.brxReady) return;
+      bar.dataset.brxReady = "1";
+      const toggle = bar.querySelector("[data-brx-plus-toggle]");
+      const menu = bar.querySelector("[data-brx-plus-menu]");
+      const input = bar.querySelector("[data-brx-search-input]");
+      const clearBtn = bar.querySelector("[data-brx-clear-btn]");
+      const micBtn = bar.querySelector("[data-brx-mic-btn]");
+      const uploadInp = bar.querySelector("[data-brx-upload-input]");
+
+      if (toggle && menu) {
+        toggle.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const open = menu.hidden;
+          menu.hidden = !open;
+          toggle.setAttribute("aria-expanded", String(open));
+        });
+      }
+
+      bar.querySelectorAll("[data-brx-action]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const action = btn.dataset.brxAction;
+          if (menu) menu.hidden = true;
+          if (toggle) toggle.setAttribute("aria-expanded", "false");
+          if (action === "search" && input) {
+            input.focus();
+          } else if (action === "upload" && uploadInp) {
+            if (btn.dataset.accept) uploadInp.accept = btn.dataset.accept;
+            uploadInp.click();
+          } else if (action === "scan") {
+            UI.openScanPopup((code) => {
+              if (input) {
+                input.value = code;
+                input.dispatchEvent(new Event("input", { bubbles: true }));
+              }
+            });
+          } else if (action === "add") {
+            const target = bar.dataset.addTarget;
+            if (target && document.querySelector(target)) {
+              document.querySelector(target).click();
+            } else {
+              document.dispatchEvent(new CustomEvent("brx:add", { detail: { barId: bar.dataset.brxGeminiBar } }));
+            }
+          }
+        });
+      });
+
+      if (input && clearBtn) {
+        const syncClear = () => { clearBtn.hidden = !input.value; };
+        input.addEventListener("input", syncClear);
+        clearBtn.addEventListener("click", () => {
+          input.value = "";
+          syncClear();
+          input.focus();
+          document.dispatchEvent(new CustomEvent("brx:search", { detail: { query: "" } }));
+        });
+        syncClear();
+      }
+
+      if (micBtn && input) {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          micBtn.hidden = true;
+        } else {
+          micBtn.addEventListener("click", () => {
+            const rec = new SR();
+            rec.lang = "en-IN";
+            micBtn.classList.add("is-listening");
+            rec.onresult = (e) => {
+              const text = (e.results[0] && e.results[0][0] && e.results[0][0].transcript) || "";
+              input.value = text;
+              input.dispatchEvent(new Event("input", { bubbles: true }));
+            };
+            rec.onend = () => micBtn.classList.remove("is-listening");
+            rec.onerror = () => micBtn.classList.remove("is-listening");
+            rec.start();
+          });
+        }
+      }
+    });
+
+    document.addEventListener("click", () => {
+      document.querySelectorAll("[data-brx-plus-menu]").forEach((m) => { m.hidden = true; });
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        document.querySelectorAll("[data-brx-plus-menu]").forEach((m) => { m.hidden = true; });
+        UI.closeModal();
+      } else if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || "")) {
+        const first = document.querySelector("[data-brx-search-input]");
+        if (first) { e.preventDefault(); first.focus(); }
+      }
+    });
+    document.querySelectorAll("[data-brx-modal-close]").forEach((btn) => {
+      btn.addEventListener("click", () => UI.closeModal());
+    });
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", UI.initGeminiBars);
+  } else {
+    UI.initGeminiBars();
+  }
+})();

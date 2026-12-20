@@ -1,0 +1,82 @@
+{% comment %}
+Brovex Master UI V5 — templates/search.html
+Reusable Gemini-Style Command/Search Bar (usable inside master.html OR standalone).
+Strictly for: Add · Upload · Scan Barcode / QR · Search (NO Edit / Print / Convert here).
+Parameters (all optional):
+  search_id, search_name, search_value, placeholder,
+  show_add (default True), add_label, add_target,
+  show_upload (default True), upload_label, upload_accept,
+  show_scan (default True), scan_label,
+  show_mic (default True), show_send (default True),
+  search_form_action, search_method
+{% endcomment %}
+<div class="brx-gemini-wrap" data-brx-gemini-bar="{{ search_id|default:'brxSearchBar' }}" data-add-target="{{ add_target|default:'' }}">
+  <form
+    class="brx-gemini-pill"
+    action="{{ search_form_action|default:'' }}"
+    method="{{ search_method|default:'get' }}"
+    role="search"
+    autocomplete="off"
+    onsubmit="return window.BrovexMasterUI && window.BrovexMasterUI.handleGeminiSubmit ? window.BrovexMasterUI.handleGeminiSubmit(event, this) : true;"
+  >
+    {% if show_add|default:True or show_upload|default:True or show_scan|default:True %}
+    <div class="brx-plus-wrap">
+      <button
+        type="button"
+        class="brx-icon-btn brx-plus-btn"
+        data-brx-plus-toggle
+        aria-label="More create and input options"
+        aria-expanded="false"
+        title="Add / Upload / Scan / Search"
+      >+</button>
+      <div class="brx-plus-popover" data-brx-plus-menu role="menu" hidden>
+        {% if show_add|default:True %}
+        <button type="button" class="brx-pop-item" role="menuitem" data-brx-action="add">
+          <span class="brx-pop-ico" aria-hidden="true">+</span>
+          <span>{{ add_label|default:"Add" }}</span>
+        </button>
+        {% endif %}
+        {% if show_upload|default:True %}
+        <button type="button" class="brx-pop-item" role="menuitem" data-brx-action="upload" data-accept="{{ upload_accept|default:'image/*,.pdf,.csv,.xlsx' }}">
+          <span class="brx-pop-ico" aria-hidden="true">&#8679;</span>
+          <span>{{ upload_label|default:"Upload" }}</span>
+        </button>
+        {% endif %}
+        {% if show_scan|default:True %}
+        <button type="button" class="brx-pop-item" role="menuitem" data-brx-action="scan">
+          <span class="brx-pop-ico" aria-hidden="true">&#9635;</span>
+          <span>{{ scan_label|default:"Scan Barcode / QR" }}</span>
+        </button>
+        {% endif %}
+        <button type="button" class="brx-pop-item" role="menuitem" data-brx-action="search">
+          <span class="brx-pop-ico" aria-hidden="true">&#8981;</span>
+          <span>Search</span>
+        </button>
+      </div>
+    </div>
+    {% endif %}
+
+    <input
+      type="search"
+      id="{{ search_id|default:'brxSearchInput' }}"
+      name="{{ search_name|default:'q' }}"
+      value="{{ search_value|default:'' }}"
+      class="brx-gemini-input"
+      placeholder="{{ placeholder|default:'Search records or use + to add, upload, scan... (Press /)' }}"
+      aria-label="Search records"
+      data-brx-search-input
+    >
+
+    <button type="button" class="brx-icon-btn brx-clear-btn" data-brx-clear-btn aria-label="Clear search" title="Clear" hidden>&times;</button>
+
+    {% if show_mic|default:True %}
+    <button type="button" class="brx-icon-btn brx-mic-btn" data-brx-mic-btn aria-label="Voice search" title="Voice Search">&#127908;</button>
+    {% endif %}
+
+    {% if show_send|default:True %}
+    <button type="submit" class="brx-send-btn" data-brx-send-btn aria-label="Search" title="Search">&#10148;</button>
+    {% endif %}
+
+    <input type="file" class="brx-sr-only" data-brx-upload-input accept="{{ upload_accept|default:'image/*,.pdf,.csv,.xlsx' }}" hidden>
+  </form>
+</div>
