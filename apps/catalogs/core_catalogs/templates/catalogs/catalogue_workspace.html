@@ -1714,4 +1714,59 @@ async function runVoiceEntry(autoCreate) {
 })();
 </script>
 
+<!-- BRX_V5_CAT_DEDUP -->
+<script>
+(function () {
+  function dedupCatalogue() {
+    // 1. Hide old duplicate filter pill row (All (24) / POS + Online (21) / POS Only (3) / Needs Price / Out/Low Stock)
+    document.querySelectorAll('button').forEach(function (btn) {
+      if (btn.closest('#brxCatSmartCards') || btn.closest('#brxCatModalCard')) return;
+      var t = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+      if (/^(All|POS \+ Online|POS Only|Needs Price|Out\/Low Stock)\s*\(\d+\)$/i.test(t)) {
+        btn.style.display = 'none';
+        var row = btn.parentElement;
+        if (row && row.id !== 'wsListView') {
+          var visibleBtns = Array.from(row.querySelectorAll('button')).filter(function (b) {
+            return b.style.display !== 'none';
+          });
+          if (visibleBtns.length === 0) row.style.display = 'none';
+        }
+      }
+    });
+
+    // 2. Hide ANY old search input outside our V5 search.html Gemini bar & modal
+    document.querySelectorAll('input[type="search"], input[placeholder*="Search your catalogues" i], input[placeholder*="Ask, type item" i]').forEach(function (inp) {
+      if (inp.id === 'brxCatGeminiSearch' || inp.closest('[data-brx-gemini-bar]') || inp.closest('#brxCatModalCard')) return;
+      var parent = inp.parentElement;
+      if (parent && parent.querySelectorAll('input:not([type="hidden"])').length === 1 && !parent.querySelector('#brxCatGeminiSearch')) {
+        parent.style.display = 'none';
+      } else {
+        inp.style.display = 'none';
+      }
+    });
+
+    // 3. Hide any duplicate "Edit" text button next to ⋮ on every row
+    document.querySelectorAll('#wsListView table button, #wsListView table a').forEach(function (el) {
+      var t = (el.textContent || '').trim().toLowerCase();
+      if (t === 'edit' && !el.closest('[role="menu"], .brx-action-menu')) {
+        el.style.display = 'none';
+      }
+    });
+
+    // 4. Hide duplicate "Registered Catalogues (N)" sub-bar heading if duplicated right above Smart 4 Cards
+    document.querySelectorAll('#wsListView > div').forEach(function (div) {
+      if (div.querySelector('#brxCatSmartCards') || div.querySelector('[data-brx-gemini-bar]') || div.querySelector('table')) return;
+      var txt = (div.textContent || '').replace(/\s+/g, ' ').trim();
+      if (/^Registered Catalogues\s*\(\d+\)/i.test(txt) && txt.length < 120) {
+        div.style.display = 'none';
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', dedupCatalogue);
+  else dedupCatalogue();
+  setTimeout(dedupCatalogue, 200);
+})();
+</script>
+
 {% endblock %}

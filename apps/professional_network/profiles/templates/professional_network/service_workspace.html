@@ -1440,3 +1440,27 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
   else bind();
 })();
 </script>
+<!-- BRX_V5_SVC_DEDUP -->
+<script>
+(function () {
+  function dedupService() {
+    // Keep strictly the V5 search.html Gemini bar; hide older .brx-lovable-bar
+    document.querySelectorAll('.brx-lovable-bar').forEach(function (b) { b.style.display = 'none'; });
+    // Hide duplicate #brxAgSearch if still visible outside search.html
+    var ag = document.getElementById('brxAgSearch');
+    if (ag && !ag.closest('[data-brx-gemini-bar]')) {
+      var p = ag.parentElement;
+      if (p && p.querySelectorAll('input:not([type="hidden"])').length === 1) p.style.display = 'none';
+      else ag.style.display = 'none';
+    }
+    // Keep strictly ONE nav strip if both .brx-kpi-strip and #brxSmartNav exist
+    var strips = document.querySelectorAll('.brx-kpi-strip, .brx-nav-strip');
+    if (strips.length > 1) {
+      for (var i = 1; i < strips.length; i++) strips[i].style.display = 'none';
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', dedupService);
+  else dedupService();
+  setTimeout(dedupService, 200);
+})();
+</script>
