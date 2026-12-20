@@ -717,6 +717,236 @@ window.runExternalUrlImport = async function() {
 };
 function toggleCatThread(id) { const r = document.getElementById('catThreadRow-' + id); if (r) r.classList.toggle('hidden'); }
 </script>
+
+<!-- BRX_V5_CAT_CLEANUP -->
+<style>
+  .brx-cat-dup-hidden { display: none !important; }
+  .brx-cat-form-docked { display: none !important; }
+
+  #brxCatSmartCards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .brx-cat-card {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+    padding: 12px 16px;
+    background: var(--brx-surface, #FFFFFF);
+    color: var(--brx-text, #1E293B);
+    border: 1px solid var(--brx-border, #E2E8F0);
+    border-radius: 14px;
+    cursor: pointer; text-align: left;
+  }
+  .brx-cat-card:hover { background: var(--brx-hover, #F1F5F9); }
+  .brx-cat-card.is-active {
+    border-color: var(--brx-accent, #2563EB);
+    background: var(--brx-accent-soft, #EFF6FF);
+  }
+  .brx-cat-card-lbl { font-size: 12.75px; color: var(--brx-muted, #64748B); font-weight: 500; }
+  .brx-cat-card-val { font-size: 21.75px; font-weight: 700; color: var(--brx-text, #1E293B); line-height: 1.2; }
+
+  #brxCatModalBg {
+    position: fixed; inset: 0; z-index: 1250;
+    background: rgba(15, 23, 42, 0.55);
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  #brxCatModalBg.is-open { display: flex; }
+  #brxCatModalCard {
+    width: min(980px, 100%); max-height: 90vh;
+    display: flex; flex-direction: column;
+    background: var(--brx-surface, #FFFFFF);
+    color: var(--brx-text, #1E293B);
+    border: 1px solid var(--brx-border, #E2E8F0);
+    border-radius: 16px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);
+    overflow: hidden;
+  }
+  #brxCatModalHdr {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--brx-border, #E2E8F0);
+    background: var(--brx-surface-2, #F8FAFC);
+  }
+  #brxCatModalTitle { margin: 0; font-size: 18.75px; font-weight: 700; color: var(--brx-text, #1E293B); }
+  #brxCatModalClose {
+    width: 34px; height: 34px; border: 0; border-radius: 999px;
+    background: transparent; color: var(--brx-muted, #64748B); font-size: 22px; cursor: pointer;
+  }
+  #brxCatModalBody { padding: 18px 20px; overflow-y: auto; flex: 1; }
+
+  @media (max-width: 767px) {
+    #brxCatSmartCards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .brx-cat-card-lbl { font-size: 13.25px; }
+    .brx-cat-card-val { font-size: 22.25px; }
+  }
+</style>
+
+<div id="brxCatModalBg" role="dialog" aria-modal="true" aria-labelledby="brxCatModalTitle">
+  <div id="brxCatModalCard">
+    <div id="brxCatModalHdr">
+      <h3 id="brxCatModalTitle">Add Catalogue</h3>
+      <button type="button" id="brxCatModalClose" aria-label="Close">&times;</button>
+    </div>
+    <div id="brxCatModalBody"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var formSlot = null, activeFormWrap = null;
+
+  function openCatModal(title) {
+    var modalBg = document.getElementById('brxCatModalBg');
+    var modalBody = document.getElementById('brxCatModalBody');
+    var modalTitle = document.getElementById('brxCatModalTitle');
+    var form = document.getElementById('mainCreateForm');
+    if (!modalBg || !modalBody || !form) return;
+    if (!activeFormWrap) activeFormWrap = form.closest('div.bg-white, div.rounded-2xl, section') || form;
+    if (!formSlot) {
+      formSlot = document.createComment('brx-cat-form-slot');
+      activeFormWrap.parentNode.insertBefore(formSlot, activeFormWrap);
+    }
+    activeFormWrap.classList.remove('brx-cat-form-docked', 'hidden');
+    modalBody.appendChild(activeFormWrap);
+    if (modalTitle) modalTitle.textContent = title || 'Add Catalogue';
+    modalBg.classList.add('is-open');
+  }
+
+  function closeCatModal() {
+    var modalBg = document.getElementById('brxCatModalBg');
+    if (modalBg) modalBg.classList.remove('is-open');
+    if (activeFormWrap && formSlot && formSlot.parentNode) {
+      activeFormWrap.classList.add('brx-cat-form-docked');
+      formSlot.parentNode.insertBefore(activeFormWrap, formSlot.nextSibling);
+    }
+  }
+
+  function safeHideIfNoTable(el) {
+    if (!el || el.id === 'wsListView' || el.querySelector('table') || el.querySelector('#brxCatGeminiSearch')) return;
+    el.classList.add('brx-cat-dup-hidden');
+  }
+
+  function applySafeCatalogue() {
+    // 1. Always guarantee #wsListView and its table remain visible
+    var listView = document.getElementById('wsListView');
+    if (listView) listView.classList.remove('hidden', 'brx-cat-dup-hidden');
+
+    // 2. Dock #mainCreateForm off the canvas (opens only via + Add Catalogue or Edit)
+    var form = document.getElementById('mainCreateForm');
+    if (form && !activeFormWrap) {
+      activeFormWrap = form.closest('div.bg-white, div.rounded-2xl, section') || form;
+      if (activeFormWrap && !activeFormWrap.querySelector('#wsListView')) {
+        activeFormWrap.classList.add('brx-cat-form-docked');
+      }
+    }
+
+    // 3. Hide ONLY old search input element itself (NEVER its container if it holds a table!)
+    var lvInp = document.getElementById('lvPosSearchInput');
+    if (lvInp) {
+      safeHideIfNoTable(lvInp);
+      if (lvInp.parentElement && lvInp.parentElement.querySelectorAll('input:not([type="hidden"])').length === 1) {
+        safeHideIfNoTable(lvInp.parentElement);
+      }
+    }
+
+    // 4. Hide ONLY old duplicate filter pill buttons individually
+    document.querySelectorAll('button').forEach(function (btn) {
+      if (btn.closest('#brxCatSmartCards') || btn.closest('#brxCatModalCard')) return;
+      var t = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+      if (/^(All|POS \+ Online|POS Only|Needs Price|Out\/Low Stock)\s*\(\d+\)$/i.test(t)) {
+        btn.classList.add('brx-cat-dup-hidden');
+      }
+    });
+
+    // 5. Hide ONLY inline "Edit" text button next to ⋮ in table rows
+    document.querySelectorAll('#wsListView table td button, #wsListView table td a').forEach(function (el) {
+      var t = (el.textContent || '').trim().toLowerCase();
+      if (t === 'edit' && !el.closest('[role="menu"], .brx-action-menu')) {
+        el.classList.add('brx-cat-dup-hidden');
+      }
+    });
+
+    // 6. Smart 4-Card Navigation Strip with EXACT unique row count (never 48!)
+    var mainTable = document.querySelector('#wsListView table');
+    var rows = mainTable ? Array.from(mainTable.querySelectorAll('tbody tr')).filter(function (r) {
+      return r.querySelectorAll('td').length >= 3;
+    }) : [];
+
+    var searchHost = document.querySelector('[data-brx-gemini-bar="brxCatGeminiSearch"]');
+    var oldStrip = document.getElementById('brxCatSmartCards');
+    if (oldStrip) oldStrip.remove();
+
+    if (searchHost && rows.length >= 0) {
+      var total = rows.length;
+      var online = 0, posOnly = 0, attn = 0;
+      rows.forEach(function (r) {
+        var rtxt = (r.textContent || '').toLowerCase();
+        if (rtxt.indexOf('pos + online') !== -1) online++;
+        else if (rtxt.indexOf('pos only') !== -1) posOnly++;
+        if (rtxt.indexOf('needs price') !== -1 || rtxt.indexOf('out of stock') !== -1 || rtxt.indexOf('low stock') !== -1) attn++;
+      });
+      var strip = document.createElement('div');
+      strip.id = 'brxCatSmartCards';
+      strip.innerHTML = [
+        ['all', 'All Catalogues', total],
+        ['online', 'POS + Online', online],
+        ['pos', 'POS Only', posOnly],
+        ['attn', 'Needs Price / Stock', attn]
+      ].map(function (c, i) {
+        return '<button type="button" class="brx-cat-card' + (i === 0 ? ' is-active' : '') + '" data-cat-card="' + c[0] + '">' +
+          '<span class="brx-cat-card-lbl">' + c[1] + '</span>' +
+          '<span class="brx-cat-card-val">' + c[2] + '</span></button>';
+      }).join('');
+      var targetParent = searchHost.parentNode;
+      targetParent.parentNode.insertBefore(strip, targetParent);
+
+      strip.addEventListener('click', function (e) {
+        var btn = e.target.closest('.brx-cat-card');
+        if (!btn) return;
+        strip.querySelectorAll('.brx-cat-card').forEach(function (b) { b.classList.remove('is-active'); });
+        btn.classList.add('is-active');
+        var k = btn.getAttribute('data-cat-card');
+        rows.forEach(function (r) {
+          var rtxt = (r.textContent || '').toLowerCase();
+          var show = (k === 'all') ||
+            (k === 'online' && rtxt.indexOf('pos + online') !== -1) ||
+            (k === 'pos' && rtxt.indexOf('pos only') !== -1) ||
+            (k === 'attn' && (rtxt.indexOf('needs price') !== -1 || rtxt.indexOf('out of stock') !== -1 || rtxt.indexOf('low stock') !== -1));
+          r.style.display = show ? '' : 'none';
+        });
+      });
+    }
+
+    // 7. Wire + Add Catalogue inside search.html to open Modal
+    if (searchHost) {
+      var addBtn = searchHost.querySelector('[data-brx-action="add"]');
+      if (addBtn && !addBtn.dataset.brxCatModalWired) {
+        addBtn.dataset.brxCatModalWired = '1';
+        addBtn.addEventListener('click', function (ev) {
+          ev.stopImmediatePropagation();
+          var menu = searchHost.querySelector('[data-brx-plus-menu]');
+          if (menu) menu.hidden = true;
+          openCatModal('Add Catalogue');
+        }, true);
+      }
+    }
+
+    var closeBtn = document.getElementById('brxCatModalClose');
+    if (closeBtn) closeBtn.onclick = closeCatModal;
+    var modalBg = document.getElementById('brxCatModalBg');
+    if (modalBg) modalBg.addEventListener('click', function (e) { if (e.target === modalBg) closeCatModal(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeCatModal(); });
+  }
+
+  window.BrovexOpenCatModal = openCatModal;
+  window.BrovexCloseCatModal = closeCatModal;
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applySafeCatalogue);
+  else applySafeCatalogue();
+})();
+</script>
+
 {% endblock %}
 
 {% block extra_js %}
@@ -1481,292 +1711,3 @@ async function runVoiceEntry(autoCreate) {
   else bind();
 })();
 </script>
-
-<!-- BRX_V5_CAT_CLEANUP -->
-<style>
-  /* Hide old duplicate inline search bar & redundant row Edit button */
-  .brx-cat-dup-hidden { display: none !important; }
-
-  /* Full-width popup modal mode for Add / Edit Catalogue form */
-  #brxCatModalBg {
-    position: fixed; inset: 0; z-index: 1250;
-    background: rgba(15, 23, 42, 0.55);
-    display: none; align-items: center; justify-content: center;
-    padding: 16px;
-  }
-  #brxCatModalBg.is-open { display: flex; }
-  #brxCatModalCard {
-    width: min(980px, 100%);
-    max-height: 90vh;
-    display: flex; flex-direction: column;
-    background: var(--brx-surface, #FFFFFF);
-    color: var(--brx-text, #1E293B);
-    border: 1px solid var(--brx-border, #E2E8F0);
-    border-radius: 16px;
-    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);
-    overflow: hidden;
-  }
-  #brxCatModalHdr {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 14px 20px;
-    border-bottom: 1px solid var(--brx-border, #E2E8F0);
-    background: var(--brx-surface-2, #F8FAFC);
-  }
-  #brxCatModalTitle { margin: 0; font-size: 18.75px; font-weight: 700; color: var(--brx-text, #1E293B); }
-  #brxCatModalClose {
-    width: 34px; height: 34px; border: 0; border-radius: 999px;
-    background: transparent; color: var(--brx-muted, #64748B);
-    font-size: 22px; cursor: pointer;
-  }
-  #brxCatModalClose:hover { background: var(--brx-hover, #E2E8F0); }
-  #brxCatModalBody { padding: 18px 20px; overflow-y: auto; flex: 1; }
-
-  /* Hide form card on page until + Add Catalogue or Edit opens popup */
-  .brx-cat-form-docked { display: none !important; }
-
-  /* Smart 4-Card Nav Strip at top of Catalogue listing */
-  #brxCatSmartCards {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    margin-bottom: 14px;
-  }
-  .brx-cat-card {
-    display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
-    padding: 12px 16px;
-    background: var(--brx-surface, #FFFFFF);
-    color: var(--brx-text, #1E293B);
-    border: 1px solid var(--brx-border, #E2E8F0);
-    border-radius: 14px;
-    cursor: pointer; text-align: left;
-  }
-  .brx-cat-card:hover { background: var(--brx-hover, #F1F5F9); }
-  .brx-cat-card.is-active {
-    border-color: var(--brx-accent, #2563EB);
-    background: var(--brx-accent-soft, #EFF6FF);
-  }
-  .brx-cat-card-lbl { font-size: 12.75px; color: var(--brx-muted, #64748B); font-weight: 500; }
-  .brx-cat-card-val { font-size: 21.75px; font-weight: 700; color: var(--brx-text, #1E293B); line-height: 1.2; }
-
-  @media (max-width: 767px) {
-    #brxCatSmartCards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .brx-cat-card-lbl { font-size: 13.25px; }
-    .brx-cat-card-val { font-size: 22.25px; }
-  }
-</style>
-
-<div id="brxCatModalBg" role="dialog" aria-modal="true" aria-labelledby="brxCatModalTitle">
-  <div id="brxCatModalCard">
-    <div id="brxCatModalHdr">
-      <h3 id="brxCatModalTitle">Add Catalogue</h3>
-      <button type="button" id="brxCatModalClose" aria-label="Close">&times;</button>
-    </div>
-    <div id="brxCatModalBody"></div>
-  </div>
-</div>
-
-<script>
-(function () {
-  var formSlot = null;
-  var activeFormWrap = null;
-
-  function openCatModal(title) {
-    var modalBg = document.getElementById('brxCatModalBg');
-    var modalBody = document.getElementById('brxCatModalBody');
-    var modalTitle = document.getElementById('brxCatModalTitle');
-    var form = document.getElementById('mainCreateForm');
-    if (!modalBg || !modalBody || !form) return;
-
-    if (!activeFormWrap) {
-      activeFormWrap = form.closest('div.bg-white, div.rounded-2xl, section') || form;
-    }
-    if (!formSlot) {
-      formSlot = document.createComment('brx-cat-form-slot');
-      activeFormWrap.parentNode.insertBefore(formSlot, activeFormWrap);
-    }
-    activeFormWrap.classList.remove('brx-cat-form-docked', 'hidden');
-    modalBody.appendChild(activeFormWrap);
-    if (modalTitle) modalTitle.textContent = title || 'Add Catalogue';
-    modalBg.classList.add('is-open');
-    setTimeout(function () {
-      var inp = form.querySelector('input:not([type="hidden"]):not([type="file"])');
-      if (inp) inp.focus();
-    }, 60);
-  }
-
-  function closeCatModal() {
-    var modalBg = document.getElementById('brxCatModalBg');
-    if (modalBg) modalBg.classList.remove('is-open');
-    if (activeFormWrap && formSlot && formSlot.parentNode) {
-      activeFormWrap.classList.add('brx-cat-form-docked');
-      formSlot.parentNode.insertBefore(activeFormWrap, formSlot.nextSibling);
-    }
-  }
-
-  function applyCatCleanup() {
-    // 1. Dock #mainCreateForm off the main canvas so listing is 100% full-width
-    var form = document.getElementById('mainCreateForm');
-    if (form && !activeFormWrap) {
-      activeFormWrap = form.closest('div.bg-white, div.rounded-2xl, section') || form;
-      activeFormWrap.classList.add('brx-cat-form-docked');
-    }
-
-    // 2. Hide old duplicate #lvPosSearchInput bar (keep only V5 search.html)
-    var oldSearch = document.getElementById('lvPosSearchInput');
-    if (oldSearch) {
-      var wrap = oldSearch.closest('div.flex, div.relative, div.mb-3') || oldSearch;
-      if (wrap && !wrap.querySelector('#brxCatGeminiSearch')) {
-        wrap.classList.add('brx-cat-dup-hidden');
-      } else {
-        oldSearch.classList.add('brx-cat-dup-hidden');
-      }
-    }
-
-    // 3. Hide redundant inline "Edit" text button next to ⋮ on every row
-    document.querySelectorAll('#wsListView table button, #wsListView table a').forEach(function (el) {
-      var t = (el.textContent || '').trim().toLowerCase();
-      if (t === 'edit' && !el.closest('[role="menu"], .brx-action-menu')) {
-        el.classList.add('brx-cat-dup-hidden');
-      }
-    });
-
-    // 4. Add Smart 4-Card Navigation Strip right above V5 search.html host
-    var searchHost = document.querySelector('[data-brx-gemini-bar="brxCatGeminiSearch"]');
-    if (searchHost && !document.getElementById('brxCatSmartCards')) {
-      var rows = Array.from(document.querySelectorAll('#wsListView table tbody tr'));
-      var total = rows.length;
-      var online = 0, posOnly = 0, attn = 0;
-      rows.forEach(function (r) {
-        var rtxt = (r.textContent || '').toLowerCase();
-        if (rtxt.indexOf('pos + online') !== -1) online++;
-        else if (rtxt.indexOf('pos only') !== -1) posOnly++;
-        if (rtxt.indexOf('needs price') !== -1 || rtxt.indexOf('out of stock') !== -1) attn++;
-      });
-      var strip = document.createElement('div');
-      strip.id = 'brxCatSmartCards';
-      strip.innerHTML = [
-        ['all', 'All Catalogues', total],
-        ['online', 'POS + Online', online],
-        ['pos', 'POS Only', posOnly],
-        ['attn', 'Needs Price / Stock', attn]
-      ].map(function (c, i) {
-        return '<button type="button" class="brx-cat-card' + (i === 0 ? ' is-active' : '') + '" data-cat-card="' + c[0] + '">' +
-          '<span class="brx-cat-card-lbl">' + c[1] + '</span>' +
-          '<span class="brx-cat-card-val">' + c[2] + '</span></button>';
-      }).join('');
-      var targetParent = searchHost.parentNode;
-      targetParent.parentNode.insertBefore(strip, targetParent);
-
-      strip.addEventListener('click', function (e) {
-        var btn = e.target.closest('.brx-cat-card');
-        if (!btn) return;
-        strip.querySelectorAll('.brx-cat-card').forEach(function (b) { b.classList.remove('is-active'); });
-        btn.classList.add('is-active');
-        var k = btn.getAttribute('data-cat-card');
-        rows.forEach(function (r) {
-          var rtxt = (r.textContent || '').toLowerCase();
-          var show = (k === 'all') ||
-            (k === 'online' && rtxt.indexOf('pos + online') !== -1) ||
-            (k === 'pos' && rtxt.indexOf('pos only') !== -1) ||
-            (k === 'attn' && (rtxt.indexOf('needs price') !== -1 || rtxt.indexOf('out of stock') !== -1));
-          r.style.display = show ? '' : 'none';
-        });
-      });
-    }
-
-    // 5. Re-wire + Add Catalogue button inside search.html to open Modal
-    if (searchHost) {
-      var addBtn = searchHost.querySelector('[data-brx-action="add"]');
-      if (addBtn && !addBtn.dataset.brxCatModalWired) {
-        addBtn.dataset.brxCatModalWired = '1';
-        addBtn.addEventListener('click', function (ev) {
-          ev.stopImmediatePropagation();
-          var menu = searchHost.querySelector('[data-brx-plus-menu]');
-          if (menu) menu.hidden = true;
-          openCatModal('Add Catalogue');
-        }, true);
-      }
-    }
-
-    // 6. Wire modal close controls & Esc key
-    var closeBtn = document.getElementById('brxCatModalClose');
-    if (closeBtn) closeBtn.onclick = closeCatModal;
-    var modalBg = document.getElementById('brxCatModalBg');
-    if (modalBg) {
-      modalBg.addEventListener('click', function (e) {
-        if (e.target === modalBg) closeCatModal();
-      });
-    }
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') closeCatModal();
-    });
-
-    // If page opened in Edit mode (edit_catalogue_id has value), pop modal open
-    var editId = document.getElementById('editCatalogueIdInput');
-    if (editId && editId.value) openCatModal('Edit Catalogue');
-  }
-
-  window.BrovexOpenCatModal = openCatModal;
-  window.BrovexCloseCatModal = closeCatModal;
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyCatCleanup);
-  else applyCatCleanup();
-})();
-</script>
-
-<!-- BRX_V5_CAT_DEDUP -->
-<script>
-(function () {
-  function dedupCatalogue() {
-    // 1. Hide old duplicate filter pill row (All (24) / POS + Online (21) / POS Only (3) / Needs Price / Out/Low Stock)
-    document.querySelectorAll('button').forEach(function (btn) {
-      if (btn.closest('#brxCatSmartCards') || btn.closest('#brxCatModalCard')) return;
-      var t = (btn.textContent || '').replace(/\s+/g, ' ').trim();
-      if (/^(All|POS \+ Online|POS Only|Needs Price|Out\/Low Stock)\s*\(\d+\)$/i.test(t)) {
-        btn.style.display = 'none';
-        var row = btn.parentElement;
-        if (row && row.id !== 'wsListView') {
-          var visibleBtns = Array.from(row.querySelectorAll('button')).filter(function (b) {
-            return b.style.display !== 'none';
-          });
-          if (visibleBtns.length === 0) row.style.display = 'none';
-        }
-      }
-    });
-
-    // 2. Hide ANY old search input outside our V5 search.html Gemini bar & modal
-    document.querySelectorAll('input[type="search"], input[placeholder*="Search your catalogues" i], input[placeholder*="Ask, type item" i]').forEach(function (inp) {
-      if (inp.id === 'brxCatGeminiSearch' || inp.closest('[data-brx-gemini-bar]') || inp.closest('#brxCatModalCard')) return;
-      var parent = inp.parentElement;
-      if (parent && parent.querySelectorAll('input:not([type="hidden"])').length === 1 && !parent.querySelector('#brxCatGeminiSearch')) {
-        parent.style.display = 'none';
-      } else {
-        inp.style.display = 'none';
-      }
-    });
-
-    // 3. Hide any duplicate "Edit" text button next to ⋮ on every row
-    document.querySelectorAll('#wsListView table button, #wsListView table a').forEach(function (el) {
-      var t = (el.textContent || '').trim().toLowerCase();
-      if (t === 'edit' && !el.closest('[role="menu"], .brx-action-menu')) {
-        el.style.display = 'none';
-      }
-    });
-
-    // 4. Hide duplicate "Registered Catalogues (N)" sub-bar heading if duplicated right above Smart 4 Cards
-    document.querySelectorAll('#wsListView > div').forEach(function (div) {
-      if (div.querySelector('#brxCatSmartCards') || div.querySelector('[data-brx-gemini-bar]') || div.querySelector('table')) return;
-      var txt = (div.textContent || '').replace(/\s+/g, ' ').trim();
-      if (/^Registered Catalogues\s*\(\d+\)/i.test(txt) && txt.length < 120) {
-        div.style.display = 'none';
-      }
-    });
-  }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', dedupCatalogue);
-  else dedupCatalogue();
-  setTimeout(dedupCatalogue, 200);
-})();
-</script>
-
-{% endblock %}
