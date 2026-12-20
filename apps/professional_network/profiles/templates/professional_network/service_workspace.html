@@ -258,6 +258,10 @@
     </div>
 
     {% if can_approve %}
+    <!-- BRX_V5_SVC_SEARCH -->
+    <div id="brxSvcGeminiHost" class="mb-2">
+      {% include "search.html" with search_id="brxSvcGeminiSearch" placeholder="Search service or email, or use + to add, upload, scan... (Press /)" add_label="Add Service" upload_label="Upload Service Photo / Doc" scan_label="Scan Service QR" %}
+    </div>
     <div id="brxApprovalGateSection" class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
         <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-800/40">
             <div>
@@ -1389,3 +1393,50 @@ function openServiceEnquiryMenu(btn, enqId, skillTitle, senderEmail, bookingStat
 {% endblock %}
 
 
+
+<!-- BRX_V5_SVC_SEARCH_JS -->
+<script>
+(function () {
+  function syncSvcSearch(q) {
+    var el = document.getElementById('brxAgSearch');
+    if (el && el.value !== q) {
+      el.value = q;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }
+  function bind() {
+    var g = document.getElementById('brxSvcGeminiSearch');
+    if (g) {
+      g.addEventListener('input', function () { syncSvcSearch(g.value); });
+    }
+    document.addEventListener('brx:search', function (e) {
+      if (e.detail && typeof e.detail.query === 'string') syncSvcSearch(e.detail.query);
+    });
+    var bar = document.querySelector('[data-brx-gemini-bar="brxSvcGeminiSearch"]');
+    if (bar) {
+      bar.querySelectorAll('[data-brx-action]').forEach(function (btn) {
+        if (btn.getAttribute('data-brx-action') === 'add') {
+          btn.addEventListener('click', function (ev) {
+            ev.stopImmediatePropagation();
+            var oldPlus = document.querySelector('.brx-lovable-plus');
+            if (oldPlus) { oldPlus.click(); return; }
+            var reg = document.getElementById('brxRegServicePanel');
+            if (reg) {
+              reg.classList.remove('hidden');
+              reg.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          }, true);
+        }
+      });
+    }
+    // Hide the older single-pill bar so only the V5 search.html Gemini bar is shown
+    setTimeout(function () {
+      document.querySelectorAll('.brx-lovable-bar').forEach(function (oldBar) {
+        oldBar.style.display = 'none';
+      });
+    }, 150);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+  else bind();
+})();
+</script>

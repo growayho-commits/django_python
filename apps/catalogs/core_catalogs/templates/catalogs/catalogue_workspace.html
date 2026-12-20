@@ -529,6 +529,10 @@ async function runBarcodeLookup() {
                 </button>
             </div>
         </div>
+        <!-- BRX_V5_CAT_SEARCH -->
+        <div class="mb-3">
+          {% include "search.html" with search_id="brxCatGeminiSearch" placeholder="Search catalogues, SKU, brand or use + to add, upload, scan... (Press /)" add_label="Add Catalogue" upload_label="Upload Product Photo" scan_label="Scan Barcode / QR" %}
+        </div>
         <div id="wsListView" class="space-y-3">
         {% if catalogues %}
             <input type="text" id="catListSearchInput" oninput="filterOwnCatalogues(this.value)" placeholder="Search your catalogues by name, SKU, or barcode..." class="w-full sm:w-96 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
@@ -1416,5 +1420,66 @@ async function runVoiceEntry(autoCreate) {
 })();
 </script>
 <!-- /BRX_CAT_MASTER_V4 -->
+
+
+<!-- BRX_V5_CAT_SEARCH_JS -->
+<script>
+(function () {
+  function syncCatSearch(q) {
+    ['lvPosSearchInput', 'posSearchInput'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && el.value !== q) {
+        el.value = q;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+  }
+  function bind() {
+    var g = document.getElementById('brxCatGeminiSearch');
+    if (g) {
+      g.addEventListener('input', function () { syncCatSearch(g.value); });
+    }
+    document.addEventListener('brx:search', function (e) {
+      if (e.detail && typeof e.detail.query === 'string') syncCatSearch(e.detail.query);
+    });
+    var bar = document.querySelector('[data-brx-gemini-bar="brxCatGeminiSearch"]');
+    if (bar) {
+      bar.querySelectorAll('[data-brx-action]').forEach(function (btn) {
+        var act = btn.getAttribute('data-brx-action');
+        if (act === 'add') {
+          btn.addEventListener('click', function (ev) {
+            ev.stopImmediatePropagation();
+            var form = document.getElementById('mainCreateForm');
+            if (form) {
+              form.classList.remove('hidden');
+              form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              var firstInp = form.querySelector('input:not([type="hidden"]):not([type="file"])');
+              if (firstInp) setTimeout(function () { firstInp.focus(); }, 250);
+            }
+          }, true);
+        } else if (act === 'upload') {
+          btn.addEventListener('click', function (ev) {
+            var aiInp = document.getElementById('aiPhotoInput');
+            if (aiInp) {
+              ev.stopImmediatePropagation();
+              aiInp.click();
+            }
+          }, true);
+        } else if (act === 'scan') {
+          btn.addEventListener('click', function (ev) {
+            var scanModal = document.getElementById('wsBarcodeScanModal');
+            if (scanModal) {
+              ev.stopImmediatePropagation();
+              scanModal.classList.remove('hidden');
+            }
+          }, true);
+        }
+      });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+  else bind();
+})();
+</script>
 
 {% endblock %}
