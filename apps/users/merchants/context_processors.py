@@ -38,6 +38,7 @@ def merchants_navigation_context(request):
                 {"title": "Commissions & Payouts", "url": "/api/v1/finances/portal/payouts/"},
                 {"title": "Escrow & Settlements", "url": "/api/v1/finances/portal/escrow/"},
                 {"title": "Billing & GST Invoices", "url": "/api/v1/finances/portal/gst-invoices/"},
+                {"title": "Email & WhatsApp Settings", "url": "/api/v1/finances/portal/sender-settings/"},
                             ], key=lambda x: x["title"]),
         },
         {

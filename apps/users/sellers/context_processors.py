@@ -50,6 +50,7 @@ def seller_navigation_context(request):
                 {"title": "Bank Accounts", "url": "/api/v1/finances/portal/bank-accounts/"},
                 {"title": "Commissions & Payouts", "url": "/api/v1/finances/portal/payouts/"},
                 {"title": "Billing & GST Invoices", "url": "/api/v1/finances/portal/gst-invoices/"},
+                {"title": "Email & WhatsApp Settings", "url": "/api/v1/finances/portal/sender-settings/"},
                 {"title": "Referral & Loyalty Wallet", "url": "/api/v1/finances/portal/wallet/"},
                             ], key=lambda x: x["title"]),
         },
