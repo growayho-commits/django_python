@@ -1,238 +1,160 @@
-{% extends "base.html" %}
+{% extends "master.html" %}
+{% load static %}
 
-{% block title %}B2B RFQ & Customer Leads | Brovex{% endblock %}
+{% block title %}RFQ &amp; B2B Leads | Brovex{% endblock %}
+{% block topbar_title %}RFQ &amp; B2B Leads{% endblock %}
 
-{% block body_content %}
-<div class="brx-fluid py-3 space-y-4">
-    <div class="flex items-center justify-between bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-        <div>
-            <h2 class="text-2xl font-extrabold">B2B RFQ Quotes &amp; Customer Leads</h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400">Request bulk custom quotes or manage incoming buyer leads.</p>
-        </div>
-        <a href="{% url 'catalogs:core_catalogs:catalogue_marketplace' %}" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-xs font-bold rounded-xl">Marketplace</a>
-    </div>
-
-    {% if messages %}
-    <div class="space-y-2">
-        {% for message in messages %}
-        <div class="p-3 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">{{ message }}</div>
-        {% endfor %}
-    </div>
-    {% endif %}
-
-    <!-- Submit B2B RFQ Form -->
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-        <h3 class="text-lg font-bold mb-4">Request a Bulk B2B Quote (RFQ)</h3>
-        <form method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="submit_rfq">
-            <select name="catalogue_id" class="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <option value="">General Requirement (No specific catalogue)</option>
-                {% for cat in catalogues %}
-                <option value="{{ cat.pk }}">{{ cat.name }} ({{ cat.sku }})</option>
-                {% endfor %}
-            </select>
-            <input type="number" name="requested_quantity" value="10" min="1" required placeholder="Requested Quantity" class="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <input type="number" step="0.01" name="target_unit_price" placeholder="Target Unit Price (INR, optional)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <input type="text" name="full_name" value="{{ request.user.get_full_name|default:request.user.email }}" placeholder="Contact Name" class="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <input type="text" name="phone_number" value="{{ request.user.phone_number|default:'' }}" placeholder="Phone Number" class="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <input type="text" name="notes" placeholder="Delivery timeline or custom specs..." class="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <div class="md:col-span-3">
-                <button type="submit" class="px-6 py-2.5 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold rounded-xl cursor-pointer">Submit RFQ Quote</button>
-            </div>
-        </form>
-    </div>
-
-    {% if incoming_leads %}
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
-        <h3 class="text-lg font-bold">Incoming B2B Leads ({{ incoming_leads|length }})</h3>
-        {% for lead in incoming_leads %}
-        <div class="p-4 rounded-xl border border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-sm">
-            <div>
-                <p class="font-bold">{{ lead.full_name }} <span class="text-xs text-slate-400">({{ lead.email }})</span></p>
-                <p class="text-xs text-slate-500">{{ lead.catalogue.name|default:"General RFQ" }} &middot; Qty: {{ lead.requested_quantity }}{% if lead.target_unit_price %} &middot; Target: &#8377;{{ lead.target_unit_price }}{% endif %}</p>
-                {% if lead.notes %}<p class="text-xs text-slate-400 mt-1">{{ lead.notes }}</p>{% endif %}
-            </div>
-            <form method="POST" class="flex items-center gap-2 m-0">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="update_status">
-                <input type="hidden" name="lead_id" value="{{ lead.pk }}">
-                <select name="status" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold">
-                    {% for val, label in status_choices %}
-                    <option value="{{ val }}" {% if lead.status == val %}selected{% endif %}>{{ label }}</option>
-                    {% endfor %}
-                </select>
-                <button type="submit" class="px-3 py-1.5 bg-indigo-600 text-white text-xs font-bold rounded-xl cursor-pointer">Update</button><button type="button" class="brx-kebab-btn" title="More actions" aria-label="More actions" onclick="openRfqMenu(this, 'sales', 'LEAD-{{ lead.pk }}', '{{ lead.status|escapejs }}', 'Qty: {{ lead.requested_quantity|default:0 }}')">&#8942;</button>
-            </form>
-        </div>
-        {% endfor %}
-    </div>
-    {% endif %}
-
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
-        <h3 class="text-lg font-bold">My Submitted RFQs ({{ my_rfqs|length }})</h3>
-        {% for rfq in my_rfqs %}
-        <div class="p-4 rounded-xl border border-slate-100 dark:border-slate-800 flex items-center justify-between text-sm">
-            <div>
-                <p class="font-bold">{{ rfq.catalogue.name|default:"General Requirement" }} &mdash; Qty: {{ rfq.requested_quantity }}</p>
-                <p class="text-xs text-slate-400">{{ rfq.created_at|date:"d M Y, H:i" }}</p>
-            {% if rfq.catalogue and rfq.status != "converted" and rfq.status != "lost" %}
-            <form method="POST" class="mt-2">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="convert_to_cart">
-                <input type="hidden" name="lead_id" value="{{ rfq.pk }}">
-                <button type="submit" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
-                    <i class="fa-solid fa-cart-plus mr-1"></i> Convert RFQ to Cart &amp; Order
-                </button>
-            </form>
-            {% endif %}
-        </div>
-            <div class="flex items-center gap-2 shrink-0"><span class="px-3 py-1 rounded-full text-xs font-bold uppercase bg-indigo-50 text-indigo-700">{{ rfq.get_status_display }}</span><button type="button" class="brx-kebab-btn" title="More actions" aria-label="More actions" onclick="openRfqMenu(this, 'purchase', 'RFQ-{{ rfq.pk }}', '{{ rfq.status|escapejs }}', '{{ rfq.catalogue.name|default:"General Requirement"|escapejs }} (Qty: {{ rfq.requested_quantity }})')">&#8942;</button></div>
-        </div>
-        {% empty %}
-        <p class="text-sm text-slate-500">No RFQs submitted yet.</p>
-        {% endfor %}
-    </div>
+{% block master_top %}
+<div id="brxRfqCards" role="tablist" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;">
+  <button type="button" class="brx-smart-card is-active" data-rfq-tab="leads">
+    <span class="brx-card-label">Incoming B2B Leads</span>
+    <span class="brx-card-count">{{ incoming_leads|length }}</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-rfq-tab="my">
+    <span class="brx-card-label">My Submitted RFQs</span>
+    <span class="brx-card-count">{{ my_rfqs|length }}</span>
+  </button>
+  <a href="{% url 'catalogs:core_catalogs:catalogue_marketplace' %}" class="brx-smart-card" style="text-decoration:none;">
+    <span class="brx-card-label">Browse Marketplace</span>
+    <span class="brx-card-count" style="color:var(--brx-accent);">&#8599;</span>
+  </a>
 </div>
+{% endblock %}
+
+{% block master_search %}
+{% include "search.html" with search_id="brxRfqSearch" placeholder="Search leads, RFQs, buyer name or use + to submit Bulk RFQ... (Press /)" add_label="Submit Bulk RFQ" upload_label="Upload Requirement Doc" scan_label="Scan QR" %}
+{% endblock %}
+
+{% block master_body %}
+<div class="brx-master-list-zone" style="padding:16px;">
+  <div id="brxRfqLeadsPanel" style="overflow-x:auto;">
+    <h3 style="margin:0 0 12px 0;">Incoming B2B Leads ({{ incoming_leads|length }})</h3>
+    {% if incoming_leads %}
+    <table class="w-full text-left border-collapse">
+      <thead><tr><th>Buyer / Contact</th><th>Qty / Target Price</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for lead in incoming_leads %}
+        <tr class="brx-rfq-row" data-search="{{ lead.full_name|default:''|lower }} {{ lead.notes|default:''|lower }} {{ lead.status|default:''|lower }}">
+          <td>
+            <div style="font-weight:700;">{{ lead.full_name|default:"Buyer" }}</div>
+            <div style="color:var(--brx-muted);">{{ lead.phone_number|default:"-" }}</div>
+          </td>
+          <td>{{ lead.requested_quantity|default:"-" }} &middot; &#8377;{{ lead.target_unit_price|default:"-" }}</td>
+          <td>{{ lead.status|default:"New"|title }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="brx-empty-state"><p class="brx-empty-title">No incoming B2B leads yet.</p></div>
+    {% endif %}
+  </div>
+
+  <div id="brxRfqMyPanel" hidden style="overflow-x:auto;">
+    <h3 style="margin:0 0 12px 0;">My Submitted RFQs ({{ my_rfqs|length }})</h3>
+    {% if my_rfqs %}
+    <table class="w-full text-left border-collapse">
+      <thead><tr><th>Item / Notes</th><th>Qty / Target Price</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for rfq in my_rfqs %}
+        <tr class="brx-rfq-row" data-search="{{ rfq.notes|default:''|lower }} {{ rfq.status|default:''|lower }}">
+          <td style="font-weight:700;">{{ rfq.catalogue.name|default:rfq.notes|default:"RFQ" }}</td>
+          <td>{{ rfq.requested_quantity|default:"-" }} &middot; &#8377;{{ rfq.target_unit_price|default:"-" }}</td>
+          <td>{{ rfq.status|default:"Submitted"|title }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="brx-empty-state"><p class="brx-empty-title">No submitted RFQs yet. Click <strong>+ &rarr; Submit Bulk RFQ</strong>.</p></div>
+    {% endif %}
+  </div>
+</div>
+
+{# Auto-Close Submit Bulk RFQ Modal with 4-Direction Full View #}
+<div id="brxRfqModal" class="brx-modal-backdrop" role="dialog" aria-modal="true" hidden>
+  <div id="brxRfqModalCard" class="brx-modal-card" style="width:min(760px,100%);transition:width .15s ease,height .15s ease;">
+    <div class="brx-modal-header">
+      <h3 class="brx-modal-title">Submit Bulk RFQ</h3>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" id="brxRfqExpandBtn" class="brx-icon-btn" onclick="brxToggleRfqSize()" title="Full view" aria-label="Full view">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><polyline points="21 15 21 21 15 21"/><polyline points="3 9 3 3 9 3"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/><line x1="21" y1="21" x2="14" y2="14"/><line x1="3" y1="3" x2="10" y2="10"/></svg>
+        </button>
+        <button type="button" class="brx-icon-btn" onclick="document.getElementById('brxRfqModal').hidden=true" aria-label="Close">&times;</button>
+      </div>
+    </div>
+    <form method="POST" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="submit_rfq">
+      <div class="brx-modal-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
+        <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Catalogue Item
+          <select name="catalogue_id" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+            <option value="">Select catalogue (optional)</option>
+            {% for cat in catalogues %}<option value="{{ cat.pk }}">{{ cat.name }}</option>{% endfor %}
+          </select>
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Full Name *
+          <input type="text" name="full_name" required style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Phone Number *
+          <input type="text" name="phone_number" required style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Requested Quantity *
+          <input type="number" min="1" name="requested_quantity" value="10" required style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Target Unit Price (&#8377;)
+          <input type="number" step="0.01" min="0" name="target_unit_price" placeholder="0.00" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Notes
+          <textarea name="notes" rows="3" placeholder="Delivery city, custom specs..." style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"></textarea>
+        </label>
+      </div>
+      <div class="brx-modal-footer">
+        <button type="button" class="brx-btn-text" onclick="document.getElementById('brxRfqModal').hidden=true">Cancel</button>
+        <button type="submit" class="brx-btn-primary">Submit RFQ</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script>
-function openRfqMenu(btn, perspective, docNo, status, summary) {
-  if (!window.BrovexActions) return;
-  window.BrovexActions.openMenu(btn, {
-    status: String(status || "open").toLowerCase(),
-    docType: "quote",
-    perspective: perspective
-  }, function (key) {
-    if (key === "view" && window.BrovexActions.openDetailDrawer) {
-      window.BrovexActions.openDetailDrawer({
-        title: docNo,
-        badge: String(status || "").toUpperCase(),
-        subtitle: perspective === "sales" ? "Sales View (B2B Lead)" : "Purchase View (My RFQ)",
-        fields: [
-          { label: "Reference", value: docNo },
-          { label: "Requirement", value: summary || "-" },
-          { label: "Status", value: String(status || "").toUpperCase() }
-        ],
-        actions: [
-          { label: "Open Billing", primary: true, onClick: function () { window.location.href = "/api/v1/finances/portal/erp/"; } },
-          { label: "Close", closeOnClick: true }
-        ]
-      });
-    } else if (key === "copy_link") {
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(window.location.href).catch(function () {});
-      window.BrovexActions.showUndoToast("Link copied");
-    } else if (key === "convert") {
-      window.location.href = "/api/v1/marketing_leads/carts/portal/";
-    } else {
-      window.BrovexActions.showUndoToast(docNo + " — " + window.BrovexActions.resolveLabel(key, "quote", "", perspective));
-    }
-  });
-}
-</script>
-
-
-
-
-<!-- BRX_RFQ_SMART_V6 -->
-<style>
-  .brx-rfq-hidden { display: none !important; }
-  .brx-rfq-clear {
-    border: none; background: #F1F5F9; color: #475569;
-    width: 24px; height: 24px; min-width: 24px; border-radius: 999px;
-    font-size: 13px; font-weight: 700; cursor: pointer;
-    display: none; align-items: center; justify-content: center;
-  }
-  .brx-rfq-clear.show { display: inline-flex; }
-</style>
-<script>
-(function() {
-  function norm(s) { return (s || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
-  function findCardByHeading(kw) {
-    var hs = Array.from(document.querySelectorAll('h2, h3, h4'));
-    for (var i = 0; i < hs.length; i++) {
-      if (norm(hs[i].textContent).indexOf(kw) !== -1) {
-        return hs[i].closest('div.rounded-2xl, div.rounded-xl, section, div.border') || hs[i].parentElement;
-      }
-    }
-    return null;
-  }
-  function getCount(sec) {
-    if (!sec) return '0';
-    var h = sec.querySelector('h2, h3, h4');
-    var m = h ? (h.textContent || '').match(/\((\d+)\)/) : null;
-    return m ? m[1] : '0';
-  }
-
-  var secForm = findCardByHeading('request a bulk b2b quote');
-  var secInc  = findCardByHeading('incoming b2b leads');
-  var secMy   = findCardByHeading('my submitted rfqs');
-  var anchor  = secForm || secInc || secMy;
-  if (!anchor || !anchor.parentNode || document.getElementById('brxRfqNavStrip')) return;
-
-  var cInc = getCount(secInc), cMy = getCount(secMy);
-  var nav = document.createElement('div');
-  nav.id = 'brxRfqNavStrip';
-  nav.className = 'brx-master-nav-strip';
-  nav.style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
-  nav.innerHTML = [
-    { id: 'inc', label: 'Incoming B2B Leads', val: cInc, color: '#4F46E5' },
-    { id: 'my',  label: 'My Submitted RFQs',  val: cMy,  color: '#10B981' }
-  ].map(function(c, i) {
-    return '<button type="button" class="brx-master-nav-card' + (i === 0 ? ' active' : '') + '" data-rfq-nav="' + c.id + '">' +
-      '<span class="brx-master-nav-label"><span class="brx-master-nav-dot" style="background:' + c.color + '"></span>' + c.label + '</span>' +
-      '<div class="brx-master-nav-val">' + c.val + '</div></button>';
-  }).join('');
-  anchor.parentNode.insertBefore(nav, anchor);
-
-  var bar = document.createElement('div');
-  bar.className = 'brx-master-bar';
-  var plusBtn = document.createElement('button');
-  plusBtn.type = 'button'; plusBtn.className = 'brx-master-plus';
-  plusBtn.title = 'Request Bulk B2B Quote (RFQ)'; plusBtn.textContent = '+';
-  plusBtn.addEventListener('click', function() {
-    if (secForm && window.BrovexMasterUI && window.BrovexMasterUI.openModal) {
-      window.BrovexMasterUI.openModal(secForm, 'Request a Bulk B2B Quote (RFQ)', {
-        savedMessage: 'RFQ submitted successfully!'
-      });
-    } else if (secForm) {
-      secForm.classList.toggle('brx-rfq-hidden');
-    }
-  });
-  var inp = document.createElement('input');
-  inp.type = 'search'; inp.placeholder = 'Search RFQ, buyer, product, or status...';
-  var clr = document.createElement('button');
-  clr.type = 'button'; clr.className = 'brx-rfq-clear'; clr.textContent = '×';
-
-  function filterRows() {
-    var q = norm(inp.value);
-    clr.classList.toggle('show', q.length > 0);
-    [secInc, secMy].forEach(function(sec) {
-      if (!sec || sec.classList.contains('brx-rfq-hidden')) return;
-      sec.querySelectorAll('tbody tr').forEach(function(tr) {
-        tr.style.display = (!q || norm(tr.textContent).indexOf(q) !== -1) ? '' : 'none';
-      });
+(function () {
+  var expandSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><polyline points="21 15 21 21 15 21"/><polyline points="3 9 3 3 9 3"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/><line x1="21" y1="21" x2="14" y2="14"/><line x1="3" y1="3" x2="10" y2="10"/></svg>';
+  var collapseSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+  var _rfqExp = false;
+  window.brxToggleRfqSize = function () {
+    var bg = document.getElementById("brxRfqModal"), card = document.getElementById("brxRfqModalCard"), btn = document.getElementById("brxRfqExpandBtn");
+    _rfqExp = !_rfqExp;
+    bg.style.padding = _rfqExp ? "0" : "16px";
+    card.style.width = _rfqExp ? "100vw" : "min(760px,100%)";
+    card.style.height = _rfqExp ? "100vh" : "";
+    card.style.borderRadius = _rfqExp ? "0" : "16px";
+    if (btn) btn.innerHTML = _rfqExp ? collapseSvg : expandSvg;
+  };
+  document.querySelectorAll("#brxRfqCards [data-rfq-tab]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var t = b.dataset.rfqTab;
+      document.querySelectorAll("#brxRfqCards [data-rfq-tab]").forEach(function (x) { x.classList.toggle("is-active", x.dataset.rfqTab === t); });
+      document.getElementById("brxRfqLeadsPanel").hidden = t !== "leads";
+      document.getElementById("brxRfqMyPanel").hidden = t !== "my";
     });
-  }
-  inp.addEventListener('input', filterRows);
-  clr.addEventListener('click', function() { inp.value = ''; filterRows(); inp.focus(); });
-  bar.appendChild(plusBtn); bar.appendChild(inp); bar.appendChild(clr);
-  nav.parentNode.insertBefore(bar, nav.nextSibling);
-
-  function setView(v) {
-    nav.querySelectorAll('.brx-master-nav-card').forEach(function(b) {
-      b.classList.toggle('active', b.getAttribute('data-rfq-nav') === v);
-    });
-    if (secInc) secInc.classList.toggle('brx-rfq-hidden', v !== 'inc');
-    if (secMy)  secMy.classList.toggle('brx-rfq-hidden',  v !== 'my');
-    if (secForm && !secForm.closest('#brxMasterModalBody')) secForm.classList.add('brx-rfq-hidden');
-    filterRows();
-  }
-  nav.addEventListener('click', function(e) {
-    var b = e.target.closest('.brx-master-nav-card');
-    if (b) setView(b.getAttribute('data-rfq-nav'));
   });
-  setView('inc');
+  function filterRfq() {
+    var q = ((document.getElementById("brxRfqSearch") || {}).value || "").trim().toLowerCase();
+    document.querySelectorAll(".brx-rfq-row").forEach(function (r) { r.style.display = (!q || (r.dataset.search || "").indexOf(q) !== -1) ? "" : "none"; });
+  }
+  var si = document.getElementById("brxRfqSearch");
+  if (si) si.addEventListener("input", filterRfq);
+  document.addEventListener("brx:search", filterRfq);
+  document.addEventListener("brx:add", function () { document.getElementById("brxRfqModal").hidden = false; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") document.getElementById("brxRfqModal").hidden = true; });
+  document.documentElement.classList.add("brx-ready");
 })();
 </script>
-<!-- /BRX_RFQ_SMART_V6 -->
-
 {% endblock %}

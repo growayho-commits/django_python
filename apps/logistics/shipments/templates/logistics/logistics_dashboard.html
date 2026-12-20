@@ -1,460 +1,199 @@
-{% extends "base.html" %}
+{% extends "master.html" %}
+{% load static %}
 
-{% block title %}Unified Logistics &amp; Delivery Challans | Brovex{% endblock %}
+{% block title %}Logistics &amp; Delivery Challans | Brovex{% endblock %}
+{% block topbar_title %}Logistics &amp; Delivery Challans{% endblock %}
 
-{% block body_content %}
-<div class="brx-fluid py-3 space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-        <div>
-            <div class="flex items-center gap-2.5 flex-wrap">
-                <h2 class="text-2xl font-extrabold">Unified Logistics, Dispatch &amp; Delivery Challans</h2>
-                {% if not courier_live_enabled %}
-                <span class="px-2.5 py-0.5 text-[10px] font-extrabold uppercase rounded-full bg-amber-100 text-amber-800">Courier Demo Simulator Active</span>
+{% block master_top %}
+<div id="brxLogCards" role="tablist" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%;">
+  <button type="button" class="brx-smart-card is-active" data-log-tab="dc">
+    <span class="brx-card-label">Delivery Challans</span>
+    <span class="brx-card-count">{{ challans|length }}</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-log-tab="ship">
+    <span class="brx-card-label">Shipments</span>
+    <span class="brx-card-count">{{ shipments|length }}</span>
+  </button>
+  <a href="{% url 'logistics:logistics_returns_portal' %}" class="brx-smart-card" style="text-decoration:none;">
+    <span class="brx-card-label">Returns</span>
+    <span class="brx-card-count" style="color:var(--brx-accent);">&#8599;</span>
+  </a>
+  <a href="{% url 'logistics:warehouse_transfers_portal' %}" class="brx-smart-card" style="text-decoration:none;">
+    <span class="brx-card-label">Warehouse Transfers</span>
+    <span class="brx-card-count" style="color:var(--brx-accent);">&#8599;</span>
+  </a>
+</div>
+{% endblock %}
+
+{% block master_search %}
+{% include "search.html" with search_id="brxLogSearch" placeholder="Search DC, party, tracking # or use + to create DC, scan AWB... (Press /)" add_label="Create Delivery Challan" upload_label="Upload Shipping Doc" scan_label="Scan AWB / QR" %}
+{% endblock %}
+
+{% block master_body %}
+<div class="brx-master-list-zone" style="padding:16px;">
+  <div id="brxLogPanelDC" style="overflow-x:auto;">
+    <h3 style="margin:0 0 12px 0;">Delivery Challans ({{ challans|length }})</h3>
+    {% if challans %}
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr>
+          <th>DC / Party</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th style="width:72px;text-align:center;">Manage</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for dc in challans %}
+        <tr class="brx-log-dc-row" data-search="{{ dc.party_name|default:''|lower }} {{ dc.dc_number|default:''|lower }} {{ dc.dc_type|default:''|lower }}">
+          <td>
+            <div style="font-weight:700;">{{ dc.party_name|default:"-" }}</div>
+            <div style="color:var(--brx-muted);">{{ dc.dc_number|default:dc.pk }}</div>
+          </td>
+          <td>{{ dc.dc_type|default:"Sample"|title }}</td>
+          <td>{{ dc.status|default:"Issued"|title }}</td>
+          <td style="text-align:center;position:relative;">
+            <div class="brx-menu-wrap" style="display:inline-block;position:relative;">
+              <button type="button" class="brx-icon-btn brx-kebab-trigger" aria-label="More actions">&#8942;</button>
+              <div class="brx-row-menu" role="menu" hidden
+                   style="position:absolute;right:0;top:100%;min-width:220px;padding:6px;background:var(--brx-surface);border:1px solid var(--brx-border);border-radius:12px;box-shadow:var(--brx-shadow);z-index:1120;text-align:left;">
+                <a href="{% url 'finances:erp_challan_print' dc.pk %}" class="brx-pop-item" role="menuitem" style="text-decoration:none;">Print DC</a>
+                {% if dc.converted_invoice %}
+                <a href="{% url 'finances:erp_sales_doc_print' dc.converted_invoice.pk %}" class="brx-pop-item" role="menuitem" style="text-decoration:none;">View Invoice</a>
                 {% endif %}
+                <a href="{% url 'finances:gst_invoices' %}" class="brx-pop-item" role="menuitem" style="text-decoration:none;">GST Invoices</a>
+              </div>
             </div>
-            <p class="text-sm text-slate-500 dark:text-slate-400">NimbusPost AWB, Sample/Test DC (Before Quote), Job Work DC, Branch Transfer &amp; Live Tracking.</p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-            <a href="{% url 'finances:gst_invoices' %}" class="px-4 py-2 bg-emerald-50 text-emerald-700 font-bold text-xs rounded-xl">Billing &amp; Invoices</a>
-            <a href="{% url 'logistics:warehouse_transfers_portal' %}" class="px-4 py-2 bg-indigo-50 text-indigo-700 font-bold text-xs rounded-xl">Warehouse Transfers</a>
-            <a href="{% url 'logistics:logistics_returns_portal' %}" class="px-4 py-2 bg-rose-50 text-rose-700 font-bold text-xs rounded-xl">Return Pickups</a>
-        </div>
-    </div>
-
-    {% if messages %}
-    <div class="space-y-2">
-        {% for message in messages %}
-        <div class="p-3 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">{{ message }}</div>
+          </td>
+        </tr>
         {% endfor %}
-    </div>
+      </tbody>
+    </table>
+    {% else %}
+    <div class="brx-empty-state"><p class="brx-empty-title">No Delivery Challans issued yet. Click <strong>+ &rarr; Create Delivery Challan</strong>.</p></div>
     {% endif %}
+  </div>
 
-    <!-- Live Tracking Search -->
-    <div id="brxLogTrack" class="brx-log-panel brx-log-hidden bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
-        <h3 class="text-lg font-bold">Live Shipment Tracking</h3>
-        <form method="GET" class="flex flex-wrap gap-3 text-sm">
-            <input type="text" name="track" value="{{ track_query }}" placeholder="Enter Tracking # or Order # (e.g. AWB-DEMO-... or ORD-...)" class="flex-grow px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <button type="submit" class="px-5 py-2 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold rounded-xl cursor-pointer">Track Now</button>
-        </form>
-        {% if track_query %}
-            {% if tracked_shipment %}
-            <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs flex flex-wrap justify-between items-center gap-3">
-                <div>
-                    <p class="font-bold text-sm">Tracking: {{ tracked_shipment.tracking_number }} (Order: {{ tracked_shipment.order_id }})</p>
-                    <p>Partner: {{ tracked_shipment.partner.partner_name|default:"Direct" }} &middot; Status: <strong>{{ tracked_shipment.get_status_display }}</strong></p>
-                </div>
-                {% if tracked_shipment.partner and tracked_shipment.partner.tracking_url_template %}
-                <a href="{{ tracked_shipment.partner.tracking_url_template }}" target="_blank" class="px-3 py-1.5 bg-indigo-600 text-white font-bold rounded-lg">Open Carrier Tracker</a>
-                {% endif %}
-            </div>
-            {% else %}
-            <p class="text-xs font-bold text-rose-600">No shipment found for "{{ track_query }}".</p>
-            {% endif %}
-        {% endif %}
-    </div>
-
-    {% if can_manage %}
-    <!-- Unified Delivery Challan Creator (Sample/Test Before Quote, Job Work, Approval, Branch Transfer) -->
-    <div id="brxLogCreateDC" class="brx-log-panel brx-log-hidden bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-indigo-200 dark:border-indigo-800/60 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-lg font-extrabold"><i class="fa-solid fa-file-invoice text-indigo-500 mr-1.5"></i>Create Delivery Challan (Sample / Job Work / Approval / Transfer)</h3>
-            <span class="text-[11px] font-bold text-indigo-600">CGST Rule 55 &middot; 1x Stock Guardrail</span>
-        </div>
-        <form method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="create_dc">
-            <select name="dc_type" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                {% for val, label in dc_types %}
-                <option value="{{ val }}">{{ label }}</option>
-                {% endfor %}
-            </select>
-            <input type="text" name="party_name" required placeholder="Customer / Job Worker / Branch Name" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            {% if erp_items %}
-            <select name="item_id" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <option value="">-- Custom Item Below --</option>
-                {% for it in erp_items %}
-                <option value="{{ it.pk }}">{{ it.name }} (Stock: {{ it.stock_qty }})</option>
-                {% endfor %}
-            </select>
-            {% endif %}
-            <input type="text" name="item_name" placeholder="Item / Sample Description" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <input type="number" step="0.01" min="0.01" name="qty" value="1" placeholder="Qty" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <input type="number" step="0.01" min="0" name="rate" value="0" placeholder="Approx Rate (&#8377;)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <input type="text" name="vehicle_no" placeholder="Vehicle / Courier AWB (optional)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold rounded-xl cursor-pointer">Issue Delivery Challan</button>
-        </form>
-    </div>
-
-    <div id="brxLogDC" class="brx-log-panel bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-x-auto">
-        <h3 class="text-lg font-bold mb-3">Delivery Challans ({{ challans|length }})</h3>
-        <table class="w-full text-left text-xs border-collapse">
-            <thead>
-                <tr class="border-b border-slate-200 dark:border-slate-700 uppercase text-slate-500">
-                    <th class="py-2 px-3">DC #</th>
-                    <th class="py-2 px-3">Purpose</th>
-                    <th class="py-2 px-3">Party</th>
-                    <th class="py-2 px-3">Value</th>
-                    <th class="py-2 px-3">Status</th>
-                    <th class="py-2 px-3">1-Click Convert / Return</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                {% for dc in challans %}
-                <tr>
-                    <td class="py-3 px-3 font-mono font-bold"><div class="brx-row-actions"><span>{{ dc.dc_number }}</span><a href="{% url 'finances:erp_challan_print' dc.pk %}" target="_blank" class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 text-[10px] rounded">Print</a><button type="button" class="brx-kebab-btn" title="More Actions" onclick="openLogisticsDcMenu(this, '{% url 'finances:erp_challan_print' dc.pk %}', '{{ dc.dc_number|escapejs }}', '{{ dc.dc_type|escapejs }}', '₹{{ dc.total_value }}', '{{ dc.status|escapejs }}')">&#8942;</button></div></td>
-                    <td class="py-3 px-3">{{ dc.get_dc_type_display }}</td>
-                    <td class="py-3 px-3">{{ dc.party_name }}</td>
-                    <td class="py-3 px-3 font-bold">&#8377;{{ dc.total_value }}</td>
-                    <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 dark:bg-slate-800">{{ dc.status }}</span></td>
-                    <td class="py-3 px-3">
-                        {% if dc.status == 'OPEN' or dc.status == 'PARTIAL' %}
-                        <div class="flex flex-wrap gap-1.5">
-                            <form method="POST" class="m-0">{% csrf_token %}<input type="hidden" name="dc_id" value="{{ dc.pk }}"><button type="submit" name="action" value="dc_to_quote" class="px-2 py-1 bg-sky-600 text-white font-bold rounded-lg cursor-pointer">&rarr; Quote</button></form>
-                            <form method="POST" class="m-0">{% csrf_token %}<input type="hidden" name="dc_id" value="{{ dc.pk }}"><button type="submit" name="action" value="dc_to_so" class="px-2 py-1 bg-indigo-600 text-white font-bold rounded-lg cursor-pointer">&rarr; Sales Order</button></form>
-                            <form method="POST" class="m-0">{% csrf_token %}<input type="hidden" name="dc_id" value="{{ dc.pk }}"><button type="submit" name="action" value="dc_to_invoice" class="px-2 py-1 bg-emerald-600 text-white font-bold rounded-lg cursor-pointer">&rarr; Invoice</button></form>
-                            <form method="POST" class="m-0">{% csrf_token %}<input type="hidden" name="dc_id" value="{{ dc.pk }}"><button type="submit" name="action" value="dc_return" class="px-2 py-1 bg-amber-500 text-slate-950 font-bold rounded-lg cursor-pointer">Return Stock</button></form>
-                        </div>
-                        {% elif dc.converted_invoice %}
-                        <a href="{% url 'finances:erp_sales_doc_print' dc.converted_invoice.pk %}" target="_blank" class="px-2.5 py-1 bg-indigo-50 text-indigo-700 font-bold rounded-lg">View {{ dc.converted_invoice.doc_number }}</a>
-                        {% else %}
-                        <span class="text-slate-400">Settled</span>
-                        {% endif %}
-                    </td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="6" class="py-4 text-center text-slate-400">No Delivery Challans issued yet.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-
-    <div id="brxLogDispatchGrid" class="brx-log-panel brx-log-hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="bg-gradient-to-br from-amber-50 to-white dark:from-slate-900 dark:to-slate-900 p-6 rounded-2xl shadow-sm border border-amber-200 dark:border-amber-800/60">
-            <h3 class="text-base font-extrabold mb-1"><i class="fa-solid fa-truck-fast text-amber-500 mr-1.5"></i>1-Click Demo AWB Dispatch</h3>
-            <p class="text-[11px] text-slate-500 mb-3">Simulate NimbusPost AWB booking &amp; dispatch in one click.</p>
-            <form method="POST" class="space-y-3 text-sm">
-                {% csrf_token %}
-                <div class="grid grid-cols-2 gap-2 mb-2"><input type="text" name="origin_pin" value="641001" placeholder="Origin Pin" class="px-2.5 py-1.5 rounded-lg border text-xs dark:bg-slate-800"><input type="text" name="dest_pin" value="600001" placeholder="Dest Pin" class="px-2.5 py-1.5 rounded-lg border text-xs dark:bg-slate-800"></div><button type="submit" name="action" value="nimbus_create_awb" class="w-full py-2 mb-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold cursor-pointer">Book NimbusPost AWB (29,000+ Pins)</button><input type="hidden" name="action" value="simulate_awb">
-                <select name="order_id" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
-                    <option value="">Select Order to Dispatch...</option>
-                    {% for ord in orders %}
-                    <option value="{{ ord.order_number }}">{{ ord.order_number }} - &#8377;{{ ord.total_amount }} ({{ ord.get_status_display }})</option>
-                    {% endfor %}
-                </select>
-                <select name="demo_carrier" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
-                    <option value="Delhivery [Demo]">Delhivery [Demo]</option>
-                    <option value="BlueDart [Demo]">BlueDart [Demo]</option>
-                    <option value="Xpressbees [Demo]">Xpressbees [Demo]</option>
-                </select>
-                <button type="submit" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs uppercase rounded-xl cursor-pointer">
-                    Generate Demo AWB &amp; Dispatch
-                </button>
-            </form>
-        </div>
-
-        <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-            <h3 class="text-base font-extrabold mb-3">Manual Order Shipment</h3>
-            <form method="POST" class="space-y-3 text-xs">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="create_shipment">
-                <select name="order_id" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                    <option value="">Select Order to Ship...</option>
-                    {% for ord in orders %}
-                    <option value="{{ ord.order_number }}">{{ ord.order_number }} - &#8377;{{ ord.total_amount }} ({{ ord.get_status_display }})</option>
-                    {% endfor %}
-                </select>
-                <select name="partner_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                    <option value="">Self / Direct Delivery</option>
-                    {% for p in partners %}<option value="{{ p.pk }}">{{ p.partner_name }}</option>{% endfor %}
-                </select>
-                <input type="text" name="tracking_number" placeholder="Tracking # (auto if blank)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <button type="submit" class="w-full py-2.5 bg-slate-900 dark:bg-indigo-600 text-white font-bold rounded-xl cursor-pointer">Create Shipment</button>
-            </form>
-        </div>
-
-        {% if is_admin %}
-        <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-            <h3 class="text-base font-extrabold mb-3">Add Logistics Partner</h3>
-            <form method="POST" class="space-y-3 text-xs">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="add_partner">
-                <input type="text" name="partner_name" required placeholder="Partner Name (e.g., NimbusPost, BlueDart)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <input type="url" name="tracking_url_template" placeholder="Tracking URL (optional)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                <button type="submit" class="w-full py-2.5 bg-indigo-600 text-white font-bold rounded-xl cursor-pointer">Add Partner</button>
-            </form>
-        </div>
-        {% endif %}
-    </div>
+  <div id="brxLogPanelShip" hidden style="overflow-x:auto;">
+    <h3 style="margin:0 0 12px 0;">Shipments ({{ shipments|length }})</h3>
+    {% if shipments %}
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr>
+          <th>Tracking #</th>
+          <th>Partner / Route</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in shipments %}
+        <tr class="brx-log-ship-row" data-search="{{ s.tracking_number|default:''|lower }} {{ s.status|default:''|lower }}">
+          <td style="font-weight:700;">{{ s.tracking_number|default:s.pk }}</td>
+          <td>{{ s.origin_pin|default:"-" }} &rarr; {{ s.dest_pin|default:"-" }}</td>
+          <td>{{ s.status|default:"Pending"|title }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="brx-empty-state"><p class="brx-empty-title">No shipments found yet.</p></div>
     {% endif %}
+  </div>
+</div>
 
-    <div id="brxLogShip" class="brx-log-panel brx-log-hidden bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-x-auto">
-        <h3 class="text-lg font-bold mb-3">Shipments ({{ shipments|length }})</h3>
-        <table class="w-full text-left text-xs border-collapse">
-            <thead>
-                <tr class="border-b border-slate-200 dark:border-slate-700 uppercase text-slate-500">
-                    <th class="py-2 px-3">Tracking #</th>
-                    <th class="py-2 px-3">Order #</th>
-                    <th class="py-2 px-3">Partner</th>
-                    <th class="py-2 px-3">Status</th>
-                    {% if can_manage %}<th class="py-2 px-3">1-Click Next Step &amp; Manual Update</th>{% endif %}
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                {% for s in shipments %}
-                <tr>
-                    <td class="py-3 px-3 font-mono font-bold"><div class="brx-row-actions"><span>{{ s.tracking_number }}</span><button type="button" class="brx-kebab-btn" title="Share Tracking" onclick="openShipmentShareMenu(this, '{{ s.tracking_number|escapejs }}', '{{ s.order_id|escapejs }}', '{{ s.get_status_display|escapejs }}')">&#8942;</button></div></td>
-                    <td class="py-3 px-3 font-mono">{{ s.order_id }}</td>
-                    <td class="py-3 px-3">{{ s.partner.partner_name|default:"Direct" }}</td>
-                    <td class="py-3 px-3">
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase {% if s.status == 'delivered' %}bg-emerald-100 text-emerald-700{% elif s.status == 'in_transit' %}bg-indigo-100 text-indigo-700{% else %}bg-amber-100 text-amber-800{% endif %}">
-                            {{ s.get_status_display }}
-                        </span>
-                    </td>
-                    {% if can_manage %}
-                    <td class="py-3 px-3">
-                        <div class="flex flex-wrap items-center gap-2">
-                            {% if s.status in 'pending,dispatched,in_transit' %}
-                            <form method="POST" class="m-0">
-                                {% csrf_token %}
-                                <input type="hidden" name="action" value="advance_step">
-                                <input type="hidden" name="shipment_id" value="{{ s.pk }}">
-                                <button type="submit" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg cursor-pointer">
-                                    {% if s.status == 'pending' %}Dispatch &rarr;{% elif s.status == 'dispatched' %}In Transit &rarr;{% else %}Mark Delivered &amp; Release Escrow{% endif %}
-                                </button>
-                            </form>
-                            {% endif %}
-                            <form method="POST" class="flex gap-1.5 m-0">
-                                {% csrf_token %}
-                                <input type="hidden" name="action" value="update_shipment_status">
-                                <input type="hidden" name="shipment_id" value="{{ s.pk }}">
-                                <select name="status" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                                    {% for val, label in status_choices %}
-                                    <option value="{{ val }}" {% if s.status == val %}selected{% endif %}>{{ label }}</option>
-                                    {% endfor %}
-                                </select>
-                                <button type="submit" class="px-2.5 py-1 bg-indigo-600 text-white font-bold rounded-lg cursor-pointer">Save</button>
-                            </form>
-                        </div>
-                    </td>
-                    {% endif %}
-                </tr>
-                {% empty %}
-                <tr><td colspan="5" class="py-4 text-center text-slate-400">No shipments recorded yet.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
+{# Auto-Close Create Delivery Challan Modal with 4-Direction Full View #}
+<div id="brxDcModal" class="brx-modal-backdrop" role="dialog" aria-modal="true" hidden>
+  <div id="brxDcModalCard" class="brx-modal-card" style="width:min(760px,100%);transition:width .15s ease,height .15s ease;">
+    <div class="brx-modal-header">
+      <h3 class="brx-modal-title">Create Delivery Challan</h3>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" id="brxDcExpandBtn" class="brx-icon-btn" onclick="brxToggleDcSize()" title="Full view" aria-label="Full view">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><polyline points="21 15 21 21 15 21"/><polyline points="3 9 3 3 9 3"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/><line x1="21" y1="21" x2="14" y2="14"/><line x1="3" y1="3" x2="10" y2="10"/></svg>
+        </button>
+        <button type="button" class="brx-icon-btn" onclick="document.getElementById('brxDcModal').hidden=true" aria-label="Close">&times;</button>
+      </div>
     </div>
+    <form method="POST" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create_dc">
+      <div class="brx-modal-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Party Name *
+          <input type="text" name="party_name" required placeholder="Customer / Job-work party" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          DC Type
+          <select name="dc_type" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+            <option value="sample">Sample</option>
+            <option value="job_work">Job Work</option>
+            <option value="approval">Approval</option>
+            <option value="transfer">Stock Transfer</option>
+          </select>
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Item Name *
+          <input type="text" name="item_name" required placeholder="Item description" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Quantity *
+          <input type="number" min="1" name="qty" value="1" required style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Rate (&#8377;)
+          <input type="number" step="0.01" min="0" name="rate" value="0.00" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Vehicle No (Optional)
+          <input type="text" name="vehicle_no" placeholder="e.g. TN-38-AB-1234" style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+      </div>
+      <div class="brx-modal-footer">
+        <button type="button" class="brx-btn-text" onclick="document.getElementById('brxDcModal').hidden=true">Cancel</button>
+        <button type="submit" class="brx-btn-primary">Save DC</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <script>
-function openLogisticsDcMenu(btn, printUrl, dcNo, dcType, valueText, status) {
-  if (!window.BrovexActions) return;
-  var purpose = String(dcType || "").toLowerCase().indexOf("job") !== -1 ? "job_work"
-    : (String(dcType || "").toLowerCase().indexOf("transfer") !== -1 ? "transfer"
-    : (String(dcType || "").toLowerCase().indexOf("sample") !== -1 ? "sample"
-    : (String(dcType || "").toLowerCase().indexOf("return") !== -1 ? "returnable" : "sale")));
-  var st = (status === "OPEN" || status === "PARTIAL") ? "open" : "closed";
-  var fullUrl = printUrl.indexOf("http") === 0 ? printUrl : window.location.origin + printUrl;
-  var msg = "Brovex DC " + dcNo + " (" + valueText + ") - PDF/View: " + fullUrl;
-  window.BrovexActions.openMenu(btn, { status: st, docType: "dc", purpose: purpose }, function (key) {
-    if (key === "print_doc" || key === "download_pdf") window.open(printUrl, "_blank");
-    else if (key === "view" && window.BrovexActions.openDetailDrawer) {
-      window.BrovexActions.openDetailDrawer({
-        title: dcNo,
-        badge: String(status || "").toUpperCase(),
-        subtitle: "Delivery Challan (" + purpose.replace("_", " ").toUpperCase() + ")",
-        fields: [
-          { label: "DC Number", value: dcNo },
-          { label: "Type", value: dcType || purpose },
-          { label: "Value", value: valueText || "-" },
-          { label: "Status", value: String(status || "").toUpperCase() }
-        ],
-        actions: [
-          { label: "Print / PDF", primary: true, onClick: function () { window.open(printUrl, "_blank"); } },
-          { label: "Email", onClick: function () { window.location.href = "mailto:?subject=" + encodeURIComponent("Brovex DC " + dcNo) + "&body=" + encodeURIComponent(msg); } },
-          { label: "WhatsApp", onClick: function () { window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank"); } },
-          { label: "Copy Link", onClick: function () { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(fullUrl).catch(function(){}); window.BrovexActions.showUndoToast("Link copied"); } }
-        ]
-      });
-    } else if (key === "view") {
-      window.open(printUrl, "_blank");
-    }
-    else if (key === "copy_link") {
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(fullUrl).catch(function(){});
-      window.BrovexActions.showUndoToast("Link copied");
-    } else if (key === "send_email") {
-      window.location.href = "mailto:?subject=" + encodeURIComponent("Brovex DC " + dcNo) + "&body=" + encodeURIComponent(msg);
-    } else if (key === "send_whatsapp") {
-      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
-    } else if (key === "archive" || key === "void_doc") {
-      var mId = String(printUrl || "").match(/challans\/(\d+)\//);
-      var act = key === "void_doc" ? "void" : "archive";
-      var csrfM = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
-      var csrf = csrfM ? decodeURIComponent(csrfM[1]) : "";
-      if (mId) {
-        fetch("/api/v1/finances/erp/docs/status/", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
-          credentials: "same-origin",
-          body: JSON.stringify({ doc_type: "dc", doc_id: mId[1], action: act })
-        }).then(function(r){ return r.json(); }).then(function(d){
-          if (!d || !d.ok) { window.BrovexActions.showUndoToast((d && d.error) || "Update failed"); return; }
-          window.BrovexActions.showUndoToast((act === "void" ? "Marked Void: " : "Archived: ") + dcNo, function(){
-            fetch("/api/v1/finances/erp/docs/status/", {
-              method: "POST",
-              headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
-              credentials: "same-origin",
-              body: JSON.stringify({ doc_type: "dc", doc_id: mId[1], action: "restore", restore_status: d.previous_status })
-            }).then(function(){ window.BrovexActions.showUndoToast("Restored"); });
-          });
-        }).catch(function(){ window.BrovexActions.showUndoToast("Network error"); });
-      } else {
-        window.BrovexActions.showUndoToast("DC ID unavailable");
-      }
-    } else {
-      window.BrovexActions.showUndoToast("Action ready: " + window.BrovexActions.resolveLabel(key, "dc", purpose));
-    }
+(function () {
+  var expandSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><polyline points="21 15 21 21 15 21"/><polyline points="3 9 3 3 9 3"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/><line x1="21" y1="21" x2="14" y2="14"/><line x1="3" y1="3" x2="10" y2="10"/></svg>';
+  var collapseSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+  var _dcExp = false;
+  window.brxToggleDcSize = function () {
+    var bg = document.getElementById("brxDcModal"), card = document.getElementById("brxDcModalCard"), btn = document.getElementById("brxDcExpandBtn");
+    _dcExp = !_dcExp;
+    bg.style.padding = _dcExp ? "0" : "16px";
+    card.style.width = _dcExp ? "100vw" : "min(760px,100%)";
+    card.style.height = _dcExp ? "100vh" : "";
+    card.style.borderRadius = _dcExp ? "0" : "16px";
+    if (btn) btn.innerHTML = _dcExp ? collapseSvg : expandSvg;
+  };
+  document.querySelectorAll("#brxLogCards [data-log-tab]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var t = b.dataset.logTab;
+      document.querySelectorAll("#brxLogCards [data-log-tab]").forEach(function (x) { x.classList.toggle("is-active", x.dataset.logTab === t); });
+      document.getElementById("brxLogPanelDC").hidden = t !== "dc";
+      document.getElementById("brxLogPanelShip").hidden = t !== "ship";
+    });
   });
-}
-function openShipmentShareMenu(btn, trackingNo, orderId, statusText) {
-  if (!window.BrovexActions) return;
-  var msg = "Brovex Shipment Update | Tracking: " + trackingNo + " | Order: " + orderId + " | Status: " + statusText;
-  window.BrovexActions.openMenu(btn, { status: "open", docType: "dc", keys: ["view", "send_email", "send_whatsapp", "copy_link"] }, function (key) {
-    if (key === "view" && window.BrovexActions.openDetailDrawer) {
-      window.BrovexActions.openDetailDrawer({
-        title: trackingNo || "Shipment",
-        badge: String(statusText || "").toUpperCase(),
-        subtitle: "Order: " + orderId,
-        fields: [
-          { label: "Tracking No", value: trackingNo || "-" },
-          { label: "Order ID", value: orderId || "-" },
-          { label: "Status", value: statusText || "-" }
-        ],
-        actions: [
-          { label: "Copy Tracking", primary: true, onClick: function () { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(trackingNo).catch(function(){}); window.BrovexActions.showUndoToast("Tracking copied: " + trackingNo); } },
-          { label: "Email", onClick: function () { window.location.href = "mailto:?subject=" + encodeURIComponent("Brovex Shipment " + trackingNo) + "&body=" + encodeURIComponent(msg); } },
-          { label: "WhatsApp", onClick: function () { window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank"); } }
-        ]
-      });
-    } else if (key === "copy_link") {
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(trackingNo).catch(function(){});
-      window.BrovexActions.showUndoToast("Tracking copied: " + trackingNo);
-    } else if (key === "send_email") {
-      window.location.href = "mailto:?subject=" + encodeURIComponent("Brovex Shipment " + trackingNo) + "&body=" + encodeURIComponent(msg);
-    } else if (key === "send_whatsapp") {
-      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
-    }
-  });
-}
-</script>
-
-
-
-
-
-
-
-<!-- BRX_LOGISTICS_SMART_V6 -->
-<style>
-  .brx-log-hidden { display: none !important; }
-  .brx-log-clear {
-    border: none; background: #F1F5F9; color: #475569;
-    width: 24px; height: 24px; min-width: 24px; border-radius: 999px;
-    font-size: 13px; font-weight: 700; cursor: pointer;
-    display: none; align-items: center; justify-content: center;
-  }
-  .brx-log-clear.show { display: inline-flex; }
-</style>
-<script>
-(function() {
-  var secTrack   = document.getElementById('brxLogTrack');
-  var secCreate  = document.getElementById('brxLogCreateDC');
-  var secDC      = document.getElementById('brxLogDC');
-  var secDisp    = document.getElementById('brxLogDispatchGrid');
-  var secShip    = document.getElementById('brxLogShip');
-  var anchor     = secTrack || secDC || secShip;
-  if (!anchor || !anchor.parentNode || document.getElementById('brxLogNavStrip')) return;
-
-  var dcCount   = (secDC && secDC.querySelector('h3') && (secDC.querySelector('h3').textContent.match(/\((\d+)\)/) || [])[1]) || (secDC ? secDC.querySelectorAll('tbody tr').length : 0);
-  var shipCount = secShip ? secShip.querySelectorAll('tbody tr').length : 0;
-
-  var nav = document.createElement('div');
-  nav.id = 'brxLogNavStrip';
-  nav.className = 'brx-master-nav-strip';
-  nav.innerHTML = [
-    { id: 'dc',       label: 'Delivery Challans', val: String(dcCount),   color: '#4F46E5' },
-    { id: 'ship',     label: 'Shipments',         val: String(shipCount), color: '#10B981' },
-    { id: 'track',    label: 'Track Shipment',    val: 'Live',            color: '#0EA5E9' },
-    { id: 'dispatch', label: 'Dispatch & Tools',  val: '3',               color: '#F59E0B' }
-  ].map(function(c, i) {
-    return '<button type="button" class="brx-master-nav-card' + (i === 0 ? ' active' : '') + '" data-log-nav="' + c.id + '">' +
-      '<span class="brx-master-nav-label"><span class="brx-master-nav-dot" style="background:' + c.color + '"></span>' + c.label + '</span>' +
-      '<div class="brx-master-nav-val">' + c.val + '</div></button>';
-  }).join('');
-  anchor.parentNode.insertBefore(nav, anchor);
-
-  var bar = document.createElement('div');
-  bar.className = 'brx-master-bar';
-
-  var plusBtn = document.createElement('button');
-  plusBtn.type = 'button';
-  plusBtn.className = 'brx-master-plus';
-  plusBtn.title = 'Create Delivery Challan';
-  plusBtn.textContent = '+';
-  plusBtn.addEventListener('click', function() {
-    if (secCreate && window.BrovexMasterUI && window.BrovexMasterUI.openModal) {
-      window.BrovexMasterUI.openModal(secCreate, 'Create Delivery Challan', {
-        savedMessage: 'Delivery Challan saved!'
-      });
-    } else if (secCreate) {
-      secCreate.classList.toggle('brx-log-hidden');
-    }
-  });
-
-  var inp = document.createElement('input');
-  inp.type = 'search';
-  inp.placeholder = 'Search challan, AWB, order, or partner...';
-
-  var clr = document.createElement('button');
-  clr.type = 'button';
-  clr.className = 'brx-log-clear';
-  clr.textContent = '×';
-
-  function filterRows() {
-    var q = (inp.value || '').trim().toLowerCase();
-    clr.classList.toggle('show', q.length > 0);
-    [secDC, secShip].forEach(function(sec) {
-      if (!sec || sec.classList.contains('brx-log-hidden')) return;
-      sec.querySelectorAll('tbody tr').forEach(function(tr) {
-        tr.style.display = (!q || (tr.textContent || '').toLowerCase().indexOf(q) !== -1) ? '' : 'none';
-      });
+  function filterLog() {
+    var q = ((document.getElementById("brxLogSearch") || {}).value || "").trim().toLowerCase();
+    document.querySelectorAll(".brx-log-dc-row,.brx-log-ship-row").forEach(function (r) {
+      r.style.display = (!q || (r.dataset.search || "").indexOf(q) !== -1) ? "" : "none";
     });
   }
-  inp.addEventListener('input', filterRows);
-  clr.addEventListener('click', function() { inp.value = ''; filterRows(); inp.focus(); });
-
-  bar.appendChild(plusBtn);
-  bar.appendChild(inp);
-  bar.appendChild(clr);
-  nav.parentNode.insertBefore(bar, nav.nextSibling);
-
-  function setView(v) {
-    nav.querySelectorAll('.brx-master-nav-card').forEach(function(b) {
-      b.classList.toggle('active', b.getAttribute('data-log-nav') === v);
-    });
-    if (secDC)    secDC.classList.toggle('brx-log-hidden', v !== 'dc');
-    if (secShip)  secShip.classList.toggle('brx-log-hidden', v !== 'ship');
-    if (secTrack) secTrack.classList.toggle('brx-log-hidden', v !== 'track');
-    if (secDisp)  secDisp.classList.toggle('brx-log-hidden', v !== 'dispatch');
-    filterRows();
-  }
-
-  nav.addEventListener('click', function(e) {
-    var btn = e.target.closest('.brx-master-nav-card');
-    if (btn) setView(btn.getAttribute('data-log-nav'));
+  var si = document.getElementById("brxLogSearch");
+  if (si) si.addEventListener("input", filterLog);
+  document.addEventListener("brx:search", filterLog);
+  document.addEventListener("brx:add", function () { document.getElementById("brxDcModal").hidden = false; });
+  document.addEventListener("click", function (e) {
+    var trig = e.target.closest(".brx-kebab-trigger");
+    if (trig) { e.stopPropagation(); var m = trig.parentElement.querySelector(".brx-row-menu"); var h = m.hidden; document.querySelectorAll(".brx-row-menu").forEach(function (x) { x.hidden = true; }); m.hidden = !h; return; }
+    if (!e.target.closest(".brx-row-menu")) document.querySelectorAll(".brx-row-menu").forEach(function (x) { x.hidden = true; });
   });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") document.getElementById("brxDcModal").hidden = true; });
+  document.documentElement.classList.add("brx-ready");
 })();
 </script>
-<!-- /BRX_LOGISTICS_SMART_V6 -->
-
 {% endblock %}

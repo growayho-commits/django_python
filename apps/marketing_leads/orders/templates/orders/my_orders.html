@@ -1,257 +1,139 @@
-{% extends "base.html" %}
+{% extends "master.html" %}
+{% load static %}
 
-{% block title %}Orders & Sales Orders | Brovex{% endblock %}
+{% block title %}Orders | Brovex{% endblock %}
+{% block topbar_title %}Orders{% endblock %}
 
-{% block body_content %}
-<div class="brx-fluid py-3 space-y-4">
-    <div class="flex items-center justify-between bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-        <div>
-            <h2 class="text-2xl font-extrabold">Orders &amp; Sales Orders</h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400">Track your purchases and manage incoming supplier orders.</p>
-        </div>
-        <div class="flex flex-wrap gap-2"><a href="{% url 'marketing_leads:carts:my_cart' %}" class="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 text-xs font-bold rounded-xl">Cart &amp; Quotes</a><a href="{% url 'logistics:logistics_dashboard' %}" class="px-3.5 py-2 bg-indigo-50 text-indigo-700 text-xs font-bold rounded-xl">Logistics &amp; DCs</a><a href="{% url 'finances:gst_invoices' %}" class="px-3.5 py-2 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-xl">Billing</a><a href="{% url 'catalogs:core_catalogs:catalogue_marketplace' %}" class="px-4 py-2 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold text-xs rounded-xl">Marketplace</a></div>
-    </div>
-
-    <!-- My Purchases -->
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-x-auto">
-        <h3 class="text-lg font-extrabold mb-4">My Placed Orders ({{ my_orders|length }})</h3>
-        {% if my_orders %}
-        <table class="w-full text-left text-sm border-collapse">
-            <thead>
-                <tr class="border-b border-slate-200 dark:border-slate-700 text-xs uppercase text-slate-500">
-                    <th class="py-2.5 px-3">Order #</th>
-                    <th class="py-2.5 px-3">Date</th>
-                    <th class="py-2.5 px-3">Total</th>
-                    <th class="py-2.5 px-3">Status</th>
-                    <th class="py-2.5 px-3">Action</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                {% for ord in my_orders %}
-                <tr>
-                    <td class="py-3 px-3 font-mono font-bold">{{ ord.order_number }}</td>
-                    <td class="py-3 px-3 text-xs text-slate-500">{{ ord.created_at|date:"d M Y, H:i" }}</td>
-                    <td class="py-3 px-3 font-bold text-emerald-600">&#8377;{{ ord.total_amount }}</td>
-                    <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-indigo-50 text-indigo-700">{{ ord.get_status_display }}</span></td>
-                    <td class="py-3 px-3"><div class="flex items-center gap-2"><a href="{% url 'marketing_leads:orders:order_detail' ord.pk %}" class="text-xs font-bold text-amber-600 hover:underline">View Receipt</a><button type="button" class="brx-kebab-btn" title="More actions" aria-label="More actions" onclick="openOrderMenu(this, 'purchase', 'purchase', '{{ ord.order_number|escapejs }}', '{{ ord.status|escapejs }}', '{% url 'marketing_leads:orders:order_detail' ord.pk %}')">&#8942;</button></div></td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        {% else %}
-        <p class="text-sm text-slate-500">You have not placed any orders yet.</p>
-        {% endif %}
-    </div>
-
-    {% if incoming_orders %}
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-x-auto">
-        <h3 class="text-lg font-extrabold mb-4">Incoming Orders to Fulfill ({{ incoming_orders|length }})</h3>
-        <table class="w-full text-left text-sm border-collapse">
-            <thead>
-                <tr class="border-b border-slate-200 dark:border-slate-700 text-xs uppercase text-slate-500">
-                    <th class="py-2.5 px-3">Order #</th>
-                    <th class="py-2.5 px-3">Buyer</th>
-                    <th class="py-2.5 px-3">Total</th>
-                    <th class="py-2.5 px-3">Status</th>
-                    <th class="py-2.5 px-3">Action</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                {% for ord in incoming_orders %}
-                <tr>
-                    <td class="py-3 px-3 font-mono font-bold">{{ ord.order_number }}</td>
-                    <td class="py-3 px-3 text-xs">{{ ord.user.email }}</td>
-                    <td class="py-3 px-3 font-bold text-emerald-600">&#8377;{{ ord.total_amount }}</td>
-                    <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-amber-50 text-amber-700">{{ ord.get_status_display }}</span></td>
-                    <td class="py-3 px-3"><div class="flex items-center gap-2"><a href="{% url 'marketing_leads:orders:order_detail' ord.pk %}" class="text-xs font-bold text-indigo-600 hover:underline">Manage Order</a><button type="button" class="brx-kebab-btn" title="More actions" aria-label="More actions" onclick="openOrderMenu(this, 'sales_order', 'sales', '{{ ord.order_number|escapejs }}', '{{ ord.status|escapejs }}', '{% url 'marketing_leads:orders:order_detail' ord.pk %}')">&#8942;</button></div></td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    {% endif %}
-
-    <!-- Unified Direct Sales Orders -->
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-x-auto">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <h3 class="text-lg font-extrabold">Direct Sales Orders ({{ erp_sales_orders|length }})</h3>
-            <a href="{% url 'marketing_leads:carts:my_cart' %}" class="px-3.5 py-2 bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-xs font-bold rounded-xl">View Quotes / Cart</a>
-        </div>
-        {% if erp_sales_orders %}
-        <table class="w-full text-left text-sm border-collapse">
-            <thead>
-                <tr class="border-b border-slate-200 dark:border-slate-700 text-xs uppercase text-slate-500">
-                    <th class="py-2.5 px-3">Sales Order #</th>
-                    <th class="py-2.5 px-3">Party</th>
-                    <th class="py-2.5 px-3">Date</th>
-                    <th class="py-2.5 px-3">Total</th>
-                    <th class="py-2.5 px-3">Status</th>
-                    <th class="py-2.5 px-3">Action</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                {% for so in erp_sales_orders %}
-                <tr>
-                    <td class="py-3 px-3 font-mono font-bold">{{ so.doc_number }}</td>
-                    <td class="py-3 px-3">{{ so.party_name|default:"Walk-in" }}</td>
-                    <td class="py-3 px-3 text-xs text-slate-500">{{ so.doc_date|date:"d M Y" }}</td>
-                    <td class="py-3 px-3 font-bold text-emerald-600">&#8377;{{ so.grand_total }}</td>
-                    <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-emerald-50 text-emerald-700">{{ so.status }}</span></td>
-                    <td class="py-3 px-3 flex flex-wrap gap-2"><a href="/api/v1/finances/erp/sales-docs/{{ so.id }}/print/" target="_blank" class="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-xs font-bold rounded-lg">Print</a><a href="{% url 'logistics:logistics_dashboard' %}" class="px-2.5 py-1 bg-indigo-50 text-indigo-700 text-xs font-bold rounded-lg">Dispatch / DC</a><button type="button" class="brx-kebab-btn" title="More actions" aria-label="More actions" onclick="openOrderMenu(this, 'sales_order', 'sales', 'SO-{{ so.id }}', '{{ so.status|escapejs }}', '/api/v1/finances/erp/sales-docs/{{ so.id }}/print/', '&#8377;{{ so.grand_total|escapejs }}')">&#8942;</button></td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        {% else %}
-        <p class="text-sm text-slate-500">No Direct Sales Orders yet.</p>
-        {% endif %}
-    </div>
+{% block master_top %}
+<div id="brxOrdCards" role="tablist" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;">
+  <button type="button" class="brx-smart-card is-active" data-ord-tab="purchase">
+    <span class="brx-card-label">2. PURCHASE VIEW</span>
+    <span class="brx-card-count">{{ my_orders|length }}</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-ord-tab="sales">
+    <span class="brx-card-label">4. SALES VIEW</span>
+    <span class="brx-card-count">{{ incoming_orders|length }}</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-ord-tab="direct">
+    <span class="brx-card-label">Direct Sales Orders</span>
+    <span class="brx-card-count">{{ erp_sales_orders|length }}</span>
+  </button>
 </div>
+{% endblock %}
+
+{% block master_search %}
+{% include "search.html" with search_id="brxOrdSearch" placeholder="Search order #, status or use + to browse marketplace, scan... (Press /)" add_label="New Order (Browse)" upload_label="Upload Order Doc" scan_label="Scan Order / AWB QR" %}
+{% endblock %}
+
+{% block master_body %}
+<div class="brx-master-list-zone" style="padding:16px;">
+  <div id="brxOrdPurchase" style="overflow-x:auto;">
+    <h3 style="margin:0 0 12px 0;">2. PURCHASE VIEW ({{ my_orders|length }})</h3>
+    {% if my_orders %}
+    <table class="w-full text-left border-collapse">
+      <thead><tr><th>Order</th><th>Total</th><th>Status</th><th style="width:72px;text-align:center;">Manage</th></tr></thead>
+      <tbody>
+        {% for ord in my_orders %}
+        <tr class="brx-ord-row" data-search="{{ ord.order_number|default:ord.pk|lower }} {{ ord.status|default:''|lower }}">
+          <td style="font-weight:700;">{{ ord.order_number|default:ord.pk }}</td>
+          <td style="font-weight:700;">&#8377;{{ ord.total_amount|default:"0.00" }}</td>
+          <td>{{ ord.get_status_display|default:ord.status|title }}</td>
+          <td style="text-align:center;position:relative;">
+            <div class="brx-menu-wrap" style="display:inline-block;position:relative;">
+              <button type="button" class="brx-icon-btn brx-kebab-trigger">&#8942;</button>
+              <div class="brx-row-menu" role="menu" hidden style="position:absolute;right:0;top:100%;min-width:220px;padding:6px;background:var(--brx-surface);border:1px solid var(--brx-border);border-radius:12px;box-shadow:var(--brx-shadow);z-index:1120;text-align:left;">
+                <a href="{% url 'marketing_leads:orders:order_detail' ord.pk %}" class="brx-pop-item" role="menuitem" style="text-decoration:none;">View Order</a>
+                <a href="{% url 'finances:gst_invoices' %}" class="brx-pop-item" role="menuitem" style="text-decoration:none;">Invoices</a>
+                <a href="{% url 'logistics:logistics_dashboard' %}" class="brx-pop-item" role="menuitem" style="text-decoration:none;">Logistics</a>
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="brx-empty-state"><p class="brx-empty-title">No purchase orders yet.</p></div>
+    {% endif %}
+  </div>
+
+  <div id="brxOrdSales" hidden style="overflow-x:auto;">
+    <h3 style="margin:0 0 12px 0;">4. SALES VIEW ({{ incoming_orders|length }})</h3>
+    {% if incoming_orders %}
+    <table class="w-full text-left border-collapse">
+      <thead><tr><th>Order</th><th>Total</th><th>Status</th><th style="width:72px;text-align:center;">Manage</th></tr></thead>
+      <tbody>
+        {% for ord in incoming_orders %}
+        <tr class="brx-ord-row" data-search="{{ ord.order_number|default:ord.pk|lower }} {{ ord.status|default:''|lower }}">
+          <td style="font-weight:700;">{{ ord.order_number|default:ord.pk }}</td>
+          <td style="font-weight:700;">&#8377;{{ ord.total_amount|default:"0.00" }}</td>
+          <td>{{ ord.get_status_display|default:ord.status|title }}</td>
+          <td style="text-align:center;position:relative;">
+            <div class="brx-menu-wrap" style="display:inline-block;position:relative;">
+              <button type="button" class="brx-icon-btn brx-kebab-trigger">&#8942;</button>
+              <div class="brx-row-menu" role="menu" hidden style="position:absolute;right:0;top:100%;min-width:220px;padding:6px;background:var(--brx-surface);border:1px solid var(--brx-border);border-radius:12px;box-shadow:var(--brx-shadow);z-index:1120;text-align:left;">
+                <a href="{% url 'marketing_leads:orders:order_detail' ord.pk %}" class="brx-pop-item" role="menuitem" style="text-decoration:none;">View Order</a>
+                <a href="{% url 'logistics:logistics_dashboard' %}" class="brx-pop-item" role="menuitem" style="text-decoration:none;">Dispatch / Logistics</a>
+                <a href="{% url 'finances:gst_invoices' %}" class="brx-pop-item" role="menuitem" style="text-decoration:none;">Invoices</a>
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="brx-empty-state"><p class="brx-empty-title">No incoming sales orders yet.</p></div>
+    {% endif %}
+  </div>
+
+  <div id="brxOrdDirect" hidden style="overflow-x:auto;">
+    <h3 style="margin:0 0 12px 0;">Direct Sales Orders ({{ erp_sales_orders|length }})</h3>
+    {% if erp_sales_orders %}
+    <table class="w-full text-left border-collapse">
+      <thead><tr><th>Order #</th><th>Party</th><th>Total</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for so in erp_sales_orders %}
+        <tr class="brx-ord-row" data-search="{{ so.doc_number|default:so.pk|lower }} {{ so.party_name|default:''|lower }}">
+          <td style="font-weight:700;">{{ so.doc_number|default:so.pk }}</td>
+          <td>{{ so.party_name|default:"-" }}</td>
+          <td style="font-weight:700;">&#8377;{{ so.grand_total|default:"0.00" }}</td>
+          <td>{{ so.status|default:"Open"|title }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="brx-empty-state"><p class="brx-empty-title">No direct sales orders yet.</p></div>
+    {% endif %}
+  </div>
+</div>
+
 <script>
-function openOrderMenu(btn, docType, perspective, docNo, status, detailUrl, amount) {
-  if (!window.BrovexActions) return;
-  window.BrovexActions.openMenu(btn, {
-    status: String(status || "open").toLowerCase(),
-    docType: docType,
-    perspective: perspective
-  }, function (key) {
-    if (key === "view") {
-      if (window.BrovexActions.openDetailDrawer) {
-        var fields = [
-          { label: "Document", value: docNo },
-          { label: "View", value: perspective === "sales" ? "Sales View" : "Purchase View" },
-          { label: "Status", value: String(status || "").toUpperCase() }
-        ];
-        if (amount) fields.push({ label: "Total", value: amount });
-        window.BrovexActions.openDetailDrawer({
-          title: docNo,
-          badge: String(status || "").toUpperCase(),
-          subtitle: perspective === "sales" ? "Sales View" : "Purchase View",
-          fields: fields,
-          actions: [
-            { label: "Open Full Page", primary: true, onClick: function () { window.location.href = detailUrl; } },
-            { label: "Logistics / Track", onClick: function () { window.location.href = "/api/v1/logistics/portal/"; } }
-          ]
-        });
-      } else {
-        window.location.href = detailUrl;
-      }
-    } else if (key === "print_doc" || key === "download_pdf") {
-      window.open(detailUrl, "_blank");
-    } else if (key === "track_delivery") {
-      window.location.href = "/api/v1/logistics/portal/";
-    } else if (key === "copy_link") {
-      var full = detailUrl.indexOf("http") === 0 ? detailUrl : window.location.origin + detailUrl;
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(full).catch(function () {});
-      window.BrovexActions.showUndoToast("Link copied");
-    } else if (key === "accept_pack" || key === "edit") {
-      window.location.href = detailUrl;
-    } else if (key === "raise_dispute") {
-      window.location.href = "/api/v1/customer_supports/portal/";
-    } else {
-      window.BrovexActions.showUndoToast(docNo + " — " + window.BrovexActions.resolveLabel(key, docType, "", perspective));
-    }
-  });
-}
-</script>
-
-
-
-
-<!-- BRX_ORDERS_SMART_V6 -->
-<style>
-  .brx-ord-hidden { display: none !important; }
-  .brx-ord-clear {
-    border: none; background: #F1F5F9; color: #475569;
-    width: 24px; height: 24px; min-width: 24px; border-radius: 999px;
-    font-size: 13px; font-weight: 700; cursor: pointer;
-    display: none; align-items: center; justify-content: center;
-  }
-  .brx-ord-clear.show { display: inline-flex; }
-</style>
-<script>
-(function() {
-  function norm(s) { return (s || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
-  function findCardByHeading(kw) {
-    var hs = Array.from(document.querySelectorAll('h2, h3, h4'));
-    for (var i = 0; i < hs.length; i++) {
-      if (norm(hs[i].textContent).indexOf(kw) !== -1) {
-        return hs[i].closest('div.rounded-2xl, div.rounded-xl, section, div.border') || hs[i].parentElement;
-      }
-    }
-    return null;
-  }
-  function getCount(sec) {
-    if (!sec) return '0';
-    var h = sec.querySelector('h2, h3, h4');
-    var m = h ? (h.textContent || '').match(/\((\d+)\)/) : null;
-    return m ? m[1] : '0';
-  }
-
-  var secMy   = findCardByHeading('my placed orders');
-  var secInc  = findCardByHeading('incoming orders to fulfill');
-  var secDir  = findCardByHeading('direct sales orders');
-  var anchor  = secMy || secInc || secDir;
-  if (!anchor || !anchor.parentNode || document.getElementById('brxOrdNavStrip')) return;
-
-  var cMy = getCount(secMy), cInc = getCount(secInc), cDir = getCount(secDir);
-  var cAll = String(Number(cMy) + Number(cInc) + Number(cDir));
-
-  var nav = document.createElement('div');
-  nav.id = 'brxOrdNavStrip';
-  nav.className = 'brx-master-nav-strip';
-  nav.innerHTML = [
-    { id: 'my',  label: 'My Placed Orders',    val: cMy,  color: '#4F46E5' },
-    { id: 'inc', label: 'Incoming Orders',     val: cInc, color: '#10B981' },
-    { id: 'dir', label: 'Direct Sales Orders', val: cDir, color: '#0EA5E9' },
-    { id: 'all', label: 'All Orders',          val: cAll, color: '#F59E0B' }
-  ].map(function(c, i) {
-    return '<button type="button" class="brx-master-nav-card' + (i === 0 ? ' active' : '') + '" data-ord-nav="' + c.id + '">' +
-      '<span class="brx-master-nav-label"><span class="brx-master-nav-dot" style="background:' + c.color + '"></span>' + c.label + '</span>' +
-      '<div class="brx-master-nav-val">' + c.val + '</div></button>';
-  }).join('');
-  anchor.parentNode.insertBefore(nav, anchor);
-
-  var bar = document.createElement('div');
-  bar.className = 'brx-master-bar';
-  var inp = document.createElement('input');
-  inp.type = 'search';
-  inp.placeholder = 'Search order, customer, status, or amount...';
-  inp.style.paddingLeft = '16px';
-  var clr = document.createElement('button');
-  clr.type = 'button'; clr.className = 'brx-ord-clear'; clr.textContent = '×';
-
-  function filterRows() {
-    var q = norm(inp.value);
-    clr.classList.toggle('show', q.length > 0);
-    [secMy, secInc, secDir].forEach(function(sec) {
-      if (!sec || sec.classList.contains('brx-ord-hidden')) return;
-      sec.querySelectorAll('tbody tr').forEach(function(tr) {
-        tr.style.display = (!q || norm(tr.textContent).indexOf(q) !== -1) ? '' : 'none';
-      });
+(function () {
+  document.querySelectorAll("#brxOrdCards [data-ord-tab]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var t = b.dataset.ordTab;
+      document.querySelectorAll("#brxOrdCards [data-ord-tab]").forEach(function (x) { x.classList.toggle("is-active", x.dataset.ordTab === t); });
+      document.getElementById("brxOrdPurchase").hidden = t !== "purchase";
+      document.getElementById("brxOrdSales").hidden = t !== "sales";
+      document.getElementById("brxOrdDirect").hidden = t !== "direct";
     });
-  }
-  inp.addEventListener('input', filterRows);
-  clr.addEventListener('click', function() { inp.value = ''; filterRows(); inp.focus(); });
-  bar.appendChild(inp); bar.appendChild(clr);
-  nav.parentNode.insertBefore(bar, nav.nextSibling);
-
-  function setView(v) {
-    nav.querySelectorAll('.brx-master-nav-card').forEach(function(b) {
-      b.classList.toggle('active', b.getAttribute('data-ord-nav') === v);
-    });
-    if (secMy)  secMy.classList.toggle('brx-ord-hidden',  !(v === 'my'  || v === 'all'));
-    if (secInc) secInc.classList.toggle('brx-ord-hidden', !(v === 'inc' || v === 'all'));
-    if (secDir) secDir.classList.toggle('brx-ord-hidden', !(v === 'dir' || v === 'all'));
-    filterRows();
-  }
-  nav.addEventListener('click', function(e) {
-    var b = e.target.closest('.brx-master-nav-card');
-    if (b) setView(b.getAttribute('data-ord-nav'));
   });
-  setView('my');
+  function filterOrd() {
+    var q = ((document.getElementById("brxOrdSearch") || {}).value || "").trim().toLowerCase();
+    document.querySelectorAll(".brx-ord-row").forEach(function (r) { r.style.display = (!q || (r.dataset.search || "").indexOf(q) !== -1) ? "" : "none"; });
+  }
+  var si = document.getElementById("brxOrdSearch");
+  if (si) si.addEventListener("input", filterOrd);
+  document.addEventListener("brx:search", filterOrd);
+  document.addEventListener("brx:add", function () { window.location.href = "{% url 'catalogs:core_catalogs:catalogue_marketplace' %}"; });
+  document.addEventListener("click", function (e) {
+    var trig = e.target.closest(".brx-kebab-trigger");
+    if (trig) { e.stopPropagation(); var m = trig.parentElement.querySelector(".brx-row-menu"); var h = m.hidden; document.querySelectorAll(".brx-row-menu").forEach(function (x) { x.hidden = true; }); m.hidden = !h; return; }
+    if (!e.target.closest(".brx-row-menu")) document.querySelectorAll(".brx-row-menu").forEach(function (x) { x.hidden = true; });
+  });
+  document.documentElement.classList.add("brx-ready");
 })();
 </script>
-<!-- /BRX_ORDERS_SMART_V6 -->
-
 {% endblock %}
