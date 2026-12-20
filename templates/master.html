@@ -315,4 +315,26 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
 })();
 </script>
 
+<!-- BRX_V5_3_MENU_FLIP -->
+<script>
+(function () {
+  document.addEventListener("click", function (e) {
+    var trig = e.target.closest(".brx-kebab-trigger, .brx-kebab-btn");
+    if (!trig) return;
+    // Close any open + search popover when a row ⋮ menu opens
+    document.querySelectorAll("[data-brx-plus-menu]").forEach(function (pm) { pm.hidden = true; });
+    setTimeout(function () {
+      var wrap = trig.closest(".brx-menu-wrap") || trig.parentElement;
+      var menu = wrap && wrap.querySelector(".brx-row-menu");
+      if (!menu || menu.hidden) return;
+      menu.classList.remove("open-up");
+      var rect = menu.getBoundingClientRect();
+      if (rect.bottom > window.innerHeight - 16) {
+        menu.classList.add("open-up");
+      }
+    }, 0);
+  });
+})();
+</script>
+
 {% endblock %}

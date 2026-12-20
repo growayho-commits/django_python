@@ -731,3 +731,34 @@ html:not(.brx-cat-ready) #mainCreateForm {
 .brx-modal-title { font-size: var(--brx-t-modal) !important; font-weight: 700 !important; }
 .brx-kebab-trigger { font-size: 20px !important; }
 .brx-row-menu { min-width: 220px !important; }
+
+/* BRX_V5_3_MENU_ZINDEX_FIX */
+/* Keep search bar BELOW open ⋮ row menus unless its own + popover is open */
+.brx-gemini-wrap {
+  z-index: 40 !important;
+}
+.brx-gemini-wrap:has(.brx-plus-popover:not([hidden])) {
+  z-index: 1090 !important;
+}
+
+/* Raise ⋮ Three-Dot Menu cleanly above search bar & sticky headers */
+.brx-row-menu,
+.brx-action-menu,
+.brx-kebab-menu,
+[role="menu"].brx-row-menu {
+  z-index: 1120 !important;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.20) !important;
+}
+.brx-row-menu.open-up {
+  top: auto !important;
+  bottom: 100% !important;
+  margin-bottom: 6px;
+}
+
+/* Prevent table wrapper from clipping open ⋮ dropdown on desktop */
+@media (min-width: 768px) {
+  .brx-master-list-zone,
+  #brxCatListWrap {
+    overflow: visible !important;
+  }
+}
