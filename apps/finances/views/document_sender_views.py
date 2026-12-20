@@ -1,3 +1,6 @@
+from django.shortcuts import redirect, render
+from django.core.mail import get_connection
+from django.contrib import messages
 import json
 import re
 from urllib.parse import quote
@@ -195,7 +198,7 @@ def erp_send_document_api(request):
     )
     share_url = request.build_absolute_uri(f"/api/v1/finances/d/{log.share_token}/")
     full_body = f"{body}\n\nView / Download PDF: {share_url}\n"
-    base_from = getattr(settings, "DEFAULT_FROM_EMAIL", None) or "docs@brovex.in"
+    connection, base_from, active_tier = _resolve_sender_connection(profile)
     from_email = _format_from_email(profile.sender_display_name or seller_name, base_from)
     reply_to = [profile.reply_to_email] if profile.reply_to_email else None
 
@@ -207,6 +210,7 @@ def erp_send_document_api(request):
             to=to_list,
             reply_to=reply_to,
             cc=cc_list or None,
+            connection=connection,
         )
         msg.send(fail_silently=False)
         return JsonResponse({
@@ -265,3 +269,129 @@ def erp_document_share_logs_api(request):
         "last_whatsapp_mode": profile.last_whatsapp_mode if profile else "LINK",
         "logs": items,
     })
+
+
+def _resolve_sender_connection(profile):
+    """Return (connection, base_from_email, active_tier). Falls back to Brovex Tier 1 SMTP."""
+    default_from = (
+        getattr(settings, "DEFAULT_FROM_EMAIL", None)
+        or getattr(settings, "EMAIL_HOST_USER", None)
+        or "docs@brovex.in"
+    )
+    if (
+        profile
+        and profile.tier == "tier2"
+        and profile.custom_smtp_host
+        and profile.custom_smtp_user
+        and profile.custom_smtp_password
+    ):
+        port = int(profile.custom_smtp_port or 587)
+        conn = get_connection(
+            backend="django.core.mail.backends.smtp.EmailBackend",
+            host=profile.custom_smtp_host.strip(),
+            port=port,
+            username=profile.custom_smtp_user.strip(),
+            password=profile.custom_smtp_password,
+            use_tls=(port != 465),
+            use_ssl=(port == 465),
+            timeout=15,
+        )
+        return conn, profile.custom_smtp_user.strip(), "tier2"
+    return None, default_from, "tier1"
+
+
+@login_required
+def sender_settings_portal(request):
+    """Optional Zoho-style Email & WhatsApp sender settings for Seller / Merchant / Superuser."""
+    profile, _ = SenderEmailProfile.objects.get_or_create(
+        owner=request.user,
+        defaults={
+            "sender_display_name": (request.user.get_full_name() or request.user.email or "").strip()[:120],
+            "reply_to_email": (getattr(request.user, "email", "") or "").strip(),
+            "last_whatsapp_mode": "LINK",
+        },
+    )
+
+    if request.method == "POST":
+        action = (request.POST.get("action") or "save").strip()
+
+        if action == "clear_smtp":
+            profile.tier = "tier1"
+            profile.custom_smtp_host = ""
+            profile.custom_smtp_port = 587
+            profile.custom_smtp_user = ""
+            profile.custom_smtp_password = ""
+            profile.save()
+            messages.success(request, "Switched back to Brovex Default Email (Tier 1).")
+            return redirect("finances:sender_settings_portal")
+
+        if action == "test_email":
+            target_email = (request.POST.get("test_to") or profile.reply_to_email or getattr(request.user, "email", "")).strip()
+            if not target_email:
+                messages.error(request, "Please enter a valid test recipient email.")
+                return redirect("finances:sender_settings_portal")
+            conn, base_from, active_tier = _resolve_sender_connection(profile)
+            from_email = _format_from_email(profile.sender_display_name or "Brovex", base_from)
+            reply_to = [profile.reply_to_email] if profile.reply_to_email else None
+            try:
+                EmailMessage(
+                    subject="Brovex Sender Test Email",
+                    body=(
+                        f"Your Brovex Email Sender ({active_tier.upper()}) is working!\n"
+                        f"From: {from_email}\n"
+                        f"Reply-To: {profile.reply_to_email or base_from}\n"
+                    ),
+                    from_email=from_email,
+                    to=[target_email],
+                    reply_to=reply_to,
+                    connection=conn,
+                ).send(fail_silently=False)
+                messages.success(request, f"Test email sent to {target_email} via {active_tier.upper()}.")
+            except Exception as exc:
+                messages.error(request, f"Test email failed: {str(exc)[:180]}")
+            return redirect("finances:sender_settings_portal")
+
+        # Save settings (optional Tier 2 SMTP)
+        profile.sender_display_name = (request.POST.get("sender_display_name") or "").strip()[:120]
+        profile.reply_to_email = (request.POST.get("reply_to_email") or "").strip()
+        wa_mode = (request.POST.get("last_whatsapp_mode") or "LINK").upper()
+        profile.last_whatsapp_mode = wa_mode if wa_mode in ("LINK", "PDF") else "LINK"
+        profile.cc_owner_email = request.POST.get("cc_owner_email") == "on"
+
+        requested_tier = (request.POST.get("tier") or "tier1").strip().lower()
+        host = (request.POST.get("custom_smtp_host") or "").strip()[:150]
+        user = (request.POST.get("custom_smtp_user") or "").strip()[:150]
+        raw_port = (request.POST.get("custom_smtp_port") or "587").strip()
+        try:
+            port = int(raw_port) if 1 <= int(raw_port) <= 65535 else 587
+        except ValueError:
+            port = 587
+        new_pass = request.POST.get("custom_smtp_password") or ""
+
+        profile.custom_smtp_host = host
+        profile.custom_smtp_port = port
+        profile.custom_smtp_user = user
+        if new_pass:
+            profile.custom_smtp_password = new_pass.replace(" ", "")
+
+        if requested_tier == "tier2" and profile.custom_smtp_host and profile.custom_smtp_user and profile.custom_smtp_password:
+            profile.tier = "tier2"
+        else:
+            profile.tier = "tier1"
+            if requested_tier == "tier2":
+                messages.warning(request, "Saved as Tier 1 (Brovex Default). Fill Host, Email & Password to activate Own SMTP.")
+
+        profile.save()
+        messages.success(request, "Email & WhatsApp sender settings saved.")
+        return redirect("finances:sender_settings_portal")
+
+    has_saved_password = bool(profile.custom_smtp_password)
+    return render(
+        request,
+        "finances/sender_settings.html",
+        {
+            "profile": profile,
+            "has_saved_password": has_saved_password,
+            "default_from_email": getattr(settings, "DEFAULT_FROM_EMAIL", None) or getattr(settings, "EMAIL_HOST_USER", None) or "docs@brovex.in",
+        },
+    )

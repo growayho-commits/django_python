@@ -1,0 +1,137 @@
+{% extends "master.html" %}
+{% block title %}Email & WhatsApp Sender Settings · Brovex{% endblock %}
+{% block topbar_title %}Email & WhatsApp Settings{% endblock %}
+
+{% block master_top %}
+{% if messages %}
+<div class="mb-3">
+  {% for message in messages %}
+  <div class="p-3 rounded-xl mb-2 border text-sm font-medium {% if 'error' in message.tags %}bg-red-50 border-red-200 text-red-800 dark:bg-red-950/40 dark:border-red-800 dark:text-red-200{% elif 'warning' in message.tags %}bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-200{% else %}bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200{% endif %}">
+    {{ message }}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+  <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+    <div class="text-xs text-slate-500 dark:text-slate-400">Active Email Mode</div>
+    <div class="font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+      {% if profile.tier == "tier2" %}Own SMTP (Tier 2){% else %}Brovex Default (Tier 1 · ₹0){% endif %}
+    </div>
+  </div>
+  <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+    <div class="text-xs text-slate-500 dark:text-slate-400">Reply-To Inbox</div>
+    <div class="font-bold text-slate-900 dark:text-slate-100 mt-0.5 truncate">{{ profile.reply_to_email|default:"Not set" }}</div>
+  </div>
+  <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+    <div class="text-xs text-slate-500 dark:text-slate-400">WhatsApp Share Default</div>
+    <div class="font-bold text-slate-900 dark:text-slate-100 mt-0.5">{{ profile.last_whatsapp_mode|default:"LINK" }}</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block master_body %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+  <form method="post" class="lg:col-span-2 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 space-y-4">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="save">
+
+    <div>
+      <h2 class="font-bold text-slate-900 dark:text-slate-100">1. Branded Sender (Default · ₹0)</h2>
+      <p class="text-xs text-slate-500 dark:text-slate-400">Works immediately through Brovex verified mail server ({{ default_from_email }}). Customer replies go straight to your Reply-To email.</p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Business Display Name</label>
+        <input type="text" name="sender_display_name" value="{{ profile.sender_display_name }}" placeholder="e.g., Sri Murugan Traders" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Reply-To Email</label>
+        <input type="email" name="reply_to_email" value="{{ profile.reply_to_email }}" placeholder="sales@yourbusiness.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">WhatsApp Default Mode (₹0 Instant)</label>
+        <select name="last_whatsapp_mode" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+          <option value="LINK" {% if profile.last_whatsapp_mode != "PDF" %}selected{% endif %}>Share Link (Fastest)</option>
+          <option value="PDF" {% if profile.last_whatsapp_mode == "PDF" %}selected{% endif %}>PDF Print Link</option>
+        </select>
+      </div>
+      <label class="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 mt-4 sm:mt-5 cursor-pointer">
+        <input type="checkbox" name="cc_owner_email" {% if profile.cc_owner_email %}checked{% endif %} class="w-4 h-4 rounded">
+        CC me on sent invoices &amp; quotes
+      </label>
+    </div>
+
+    <div class="pt-4 border-t border-slate-200 dark:border-slate-700 space-y-3">
+      <div>
+        <h2 class="font-bold text-slate-900 dark:text-slate-100">2. Own Email Server (Optional · Tier 2)</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Optional: connect your own Gmail / Zoho Mail / Google Workspace SMTP so emails go directly from your address. Leave blank to keep Brovex Default (Tier 1).</p>
+      </div>
+
+      <div class="flex flex-wrap gap-3">
+        <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">
+          <input type="radio" name="tier" value="tier1" {% if profile.tier != "tier2" %}checked{% endif %}>
+          <span class="text-sm font-medium">Use Brovex Default (Tier 1)</span>
+        </label>
+        <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">
+          <input type="radio" name="tier" value="tier2" {% if profile.tier == "tier2" %}checked{% endif %}>
+          <span class="text-sm font-medium">Use My Own SMTP (Tier 2)</span>
+        </label>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">SMTP Host</label>
+          <input type="text" name="custom_smtp_host" value="{{ profile.custom_smtp_host }}" placeholder="smtp.gmail.com / smtp.zoho.in" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Port</label>
+          <input type="number" name="custom_smtp_port" value="{{ profile.custom_smtp_port|default:587 }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">SMTP Email / Username</label>
+          <input type="email" name="custom_smtp_user" value="{{ profile.custom_smtp_user }}" placeholder="billing@yourbusiness.com" autocomplete="off" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            App Password {% if has_saved_password %}<span class="text-emerald-600">(Saved)</span>{% endif %}
+          </label>
+          <input type="password" name="custom_smtp_password" value="" placeholder="{% if has_saved_password %}Leave blank to keep saved password{% else %}16-character App Password{% endif %}" autocomplete="new-password" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap gap-2 pt-2">
+      <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold cursor-pointer">Save Settings</button>
+    </div>
+  </form>
+
+  <div class="space-y-4">
+    <form method="post" class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 space-y-3">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="test_email">
+      <h3 class="font-bold text-slate-900 dark:text-slate-100">Send Test Email</h3>
+      <input type="email" name="test_to" value="{{ profile.reply_to_email }}" placeholder="recipient@gmail.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+      <button type="submit" class="w-full px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-semibold cursor-pointer">Send Test Mail</button>
+    </form>
+
+    {% if profile.tier == "tier2" or profile.custom_smtp_host %}
+    <form method="post" class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 space-y-2">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="clear_smtp">
+      <h3 class="font-bold text-slate-900 dark:text-slate-100">Reset to Brovex Default</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400">Clears your optional Own SMTP credentials and uses Brovex Tier 1.</p>
+      <button type="submit" class="w-full px-4 py-2 rounded-xl border border-red-300 text-red-600 dark:border-red-800 dark:text-red-400 font-semibold cursor-pointer">Clear Own SMTP</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
