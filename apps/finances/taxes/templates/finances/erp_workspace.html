@@ -767,6 +767,19 @@ async function submitDocSender() {
         wrap.insertBefore(healthCards, firstPanel || wrap.firstChild);
       }
       if (hero) hero.style.display = 'none';
+      if (tab === 'purchase' && firstPanel) {
+        firstPanel.querySelectorAll('div, section, form').forEach(el => {
+          const txt = (el.firstElementChild?.textContent || '').trim();
+          if (txt.includes('GSTR-2B ITC Reconciliation') || el.innerText.trim().startsWith('GSTR-2B ITC Reconciliation')) {
+            if (el.querySelector('textarea') || el.querySelector('button')) {
+              const card = el.closest('.rounded-xl, .rounded-2xl, div') || el;
+              if (card !== firstPanel && !card.textContent.includes('Create PO / Bill')) {
+                card.style.display = 'none';
+              }
+            }
+          }
+        });
+      }
       if (billingBar) billingBar.style.display = 'none';
 
       const bar = document.createElement('div');
