@@ -159,6 +159,29 @@
                 <button type="button" class="brx-pop-item" role="menuitem" onclick="if(window.BrovexMasterUI) window.BrovexMasterUI.openPrintPopup({title:'Print Catalogue'});">
                   <span class="brx-pop-ico">&#128424;</span><span>Print</span>
                 </button>
+                <form method="POST" style="margin:0;">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="clone_existing">
+                  <input type="hidden" name="source_catalogue_id" value="{{ cat.pk }}">
+                  <button type="submit" class="brx-pop-item" role="menuitem">
+                    <span class="brx-pop-ico">&#10697;</span><span>Clone / Duplicate</span>
+                  </button>
+                </form>
+                <button type="button" class="brx-pop-item" role="menuitem"
+                        onclick="var u=window.location.origin+'/api/v1/catalogs/core_catalogs/marketplace/{{ cat.pk }}/';if(navigator.clipboard){navigator.clipboard.writeText(u);alert('Product link copied!');}else{prompt('Copy link:',u);}">
+                  <span class="brx-pop-ico">&#128279;</span><span>Copy Link</span>
+                </button>
+                <div style="height:1px;background:var(--brx-border);margin:4px 0;"></div>
+                {% if cat.approval_status == 'draft' or cat.approval_status == 'rejected' or cat.approval_status == 'reconsideration' %}
+                <form method="POST" style="margin:0;">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="submit_catalogue_approval">
+                  <input type="hidden" name="target_id" value="{{ cat.pk }}">
+                  <button type="submit" class="brx-pop-item" role="menuitem" style="color:#2563eb;font-weight:700;">
+                    <span class="brx-pop-ico">&#10148;</span><span>Submit for Approval</span>
+                  </button>
+                </form>
+                {% endif %}
                 {% if can_commission and cat.approval_status != 'approved' %}
                 <form method="POST" action="{% url 'catalogs:core_catalogs:approve_catalogue' cat.pk %}" style="margin:0;">
                   {% csrf_token %}
@@ -168,6 +191,25 @@
                   </button>
                 </form>
                 {% endif %}
+                {% if can_commission and cat.approval_status != 'rejected' %}
+                <form method="POST" action="{% url 'catalogs:core_catalogs:approve_catalogue' cat.pk %}" style="margin:0;">
+                  {% csrf_token %}
+                  <input type="hidden" name="approval_status" value="rejected">
+                  <button type="submit" class="brx-pop-item" role="menuitem" style="color:#dc2626;font-weight:700;">
+                    <span class="brx-pop-ico">&#10005;</span><span>Reject</span>
+                  </button>
+                </form>
+                {% endif %}
+                <form method="POST" style="margin:0;" onsubmit="var m=prompt('Enter reconsideration / clarification note:');if(!m||!m.trim()){return false;}this.querySelector('input[name=message]').value=m.trim();return true;">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="catalogue_thread_reply">
+                  <input type="hidden" name="target_id" value="{{ cat.pk }}">
+                  <input type="hidden" name="mark_reconsider" value="{% if can_commission %}1{% else %}0{% endif %}">
+                  <input type="hidden" name="message" value="">
+                  <button type="submit" class="brx-pop-item" role="menuitem" style="color:#d97706;font-weight:700;">
+                    <span class="brx-pop-ico">&#8635;</span><span>Reconsider / Note</span>
+                  </button>
+                </form>
               </div>
             </div>
           </td>
@@ -455,7 +497,8 @@
       </div>
       <div class="brx-modal-footer">
         <button type="button" class="brx-btn-text" onclick="brxCloseCatModal()">Cancel</button>
-        <button type="submit" class="brx-btn-primary">Save</button>
+        <button type="submit" name="submit_mode" value="draft" class="brx-btn-outline" style="min-height:40px;padding:0 16px;">Save as Draft</button>
+        <button type="submit" name="submit_mode" value="" class="brx-btn-primary">Save &amp; Submit</button>
       </div>
     </form>
   </div>
