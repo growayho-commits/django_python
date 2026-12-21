@@ -129,89 +129,26 @@
             </div>
           </td>
           <td style="text-align:center;position:relative;">
-            <div class="brx-menu-wrap" style="display:inline-block;position:relative;">
-              <button type="button" class="brx-icon-btn brx-kebab-trigger" aria-label="More actions" title="Actions"
-                      style="font-size:20px;font-weight:700;">&#8942;</button>
-              <div class="brx-row-menu" role="menu" hidden
-                   style="position:absolute;right:0;top:100%;min-width:190px;padding:6px;background:var(--brx-surface);border:1px solid var(--brx-border);border-radius:12px;box-shadow:var(--brx-shadow);z-index:1080;text-align:left;">
-                <button type="button" class="brx-pop-item" role="menuitem"
-                        onclick="brxOpenQuickEdit(this)"
-                        data-id="{{ cat.pk }}"
-                        data-name="{{ cat.name|escapejs }}"
-                        data-price="{{ cat.base_price }}"
-                        data-mrp="{{ cat.mrp_price|default:'' }}"
-                        data-gst="{{ cat.gst_percentage|default:'5.00' }}"
-                        data-stock="{{ stk }}"
-                        data-barcode="{{ cat.barcode_gtin|default:''|escapejs }}"
-                        data-hsn="{{ cat.hsn_sac_code|default:''|escapejs }}"
-                        data-mode="{{ cat.listing_mode|default:'pos_only' }}">
-                  <span class="brx-pop-ico">&#9998;</span><span>Quick Edit</span>
-                </button>
-                <a href="{% url 'catalogs:core_catalogs:manage_catalogue_details' cat.pk %}" class="brx-pop-item" role="menuitem" style="text-decoration:none;">
-                  <span class="brx-pop-ico">&#9881;</span><span>Edit / Stock</span>
-                </a>
-                <a href="{% url 'catalogs:core_catalogs:configure_catalogue_pricing' cat.pk %}" class="brx-pop-item" role="menuitem" style="text-decoration:none;">
-                  <span class="brx-pop-ico">&#8377;</span><span>Pricing</span>
-                </a>
-                <a href="/api/v1/catalogs/core_catalogs/marketplace/{{ cat.pk }}/" class="brx-pop-item" role="menuitem" style="text-decoration:none;">
-                  <span class="brx-pop-ico">&#128065;</span><span>View</span>
-                </a>
-                <button type="button" class="brx-pop-item" role="menuitem" onclick="if(window.BrovexMasterUI) window.BrovexMasterUI.openPrintPopup({title:'Print Catalogue'});">
-                  <span class="brx-pop-ico">&#128424;</span><span>Print</span>
-                </button>
-                <form method="POST" style="margin:0;">
-                  {% csrf_token %}
-                  <input type="hidden" name="action" value="clone_existing">
-                  <input type="hidden" name="source_catalogue_id" value="{{ cat.pk }}">
-                  <button type="submit" class="brx-pop-item" role="menuitem">
-                    <span class="brx-pop-ico">&#10697;</span><span>Clone / Duplicate</span>
-                  </button>
-                </form>
-                <button type="button" class="brx-pop-item" role="menuitem"
-                        onclick="var u=window.location.origin+'/api/v1/catalogs/core_catalogs/marketplace/{{ cat.pk }}/';if(navigator.clipboard){navigator.clipboard.writeText(u);alert('Product link copied!');}else{prompt('Copy link:',u);}">
-                  <span class="brx-pop-ico">&#128279;</span><span>Copy Link</span>
-                </button>
-                <div style="height:1px;background:var(--brx-border);margin:4px 0;"></div>
-                {% if cat.approval_status == 'draft' or cat.approval_status == 'rejected' or cat.approval_status == 'reconsideration' %}
-                <form method="POST" style="margin:0;">
-                  {% csrf_token %}
-                  <input type="hidden" name="action" value="submit_catalogue_approval">
-                  <input type="hidden" name="target_id" value="{{ cat.pk }}">
-                  <button type="submit" class="brx-pop-item" role="menuitem" style="color:#2563eb;font-weight:700;">
-                    <span class="brx-pop-ico">&#10148;</span><span>Submit for Approval</span>
-                  </button>
-                </form>
-                {% endif %}
-                {% if can_commission and cat.approval_status != 'approved' %}
-                <form method="POST" action="{% url 'catalogs:core_catalogs:approve_catalogue' cat.pk %}" style="margin:0;">
-                  {% csrf_token %}
-                  <input type="hidden" name="approval_status" value="approved">
-                  <button type="submit" class="brx-pop-item" role="menuitem" style="color:#059669;font-weight:700;">
-                    <span class="brx-pop-ico">&#10003;</span><span>Approve</span>
-                  </button>
-                </form>
-                {% endif %}
-                {% if can_commission and cat.approval_status != 'rejected' %}
-                <form method="POST" action="{% url 'catalogs:core_catalogs:approve_catalogue' cat.pk %}" style="margin:0;">
-                  {% csrf_token %}
-                  <input type="hidden" name="approval_status" value="rejected">
-                  <button type="submit" class="brx-pop-item" role="menuitem" style="color:#dc2626;font-weight:700;">
-                    <span class="brx-pop-ico">&#10005;</span><span>Reject</span>
-                  </button>
-                </form>
-                {% endif %}
-                <form method="POST" style="margin:0;" onsubmit="var m=prompt('Enter reconsideration / clarification note:');if(!m||!m.trim()){return false;}this.querySelector('input[name=message]').value=m.trim();return true;">
-                  {% csrf_token %}
-                  <input type="hidden" name="action" value="catalogue_thread_reply">
-                  <input type="hidden" name="target_id" value="{{ cat.pk }}">
-                  <input type="hidden" name="mark_reconsider" value="{% if can_commission %}1{% else %}0{% endif %}">
-                  <input type="hidden" name="message" value="">
-                  <button type="submit" class="brx-pop-item" role="menuitem" style="color:#d97706;font-weight:700;">
-                    <span class="brx-pop-ico">&#8635;</span><span>Reconsider / Note</span>
-                  </button>
-                </form>
-              </div>
-            </div>
+            <button type="button" class="brx-icon-btn" aria-label="More actions" title="Actions"
+                    style="font-size:20px;font-weight:700;"
+                    onclick="brxOpenCatalogueStandardMenu(this)"
+                    data-id="{{ cat.pk }}"
+                    data-name="{{ cat.name|escapejs }}"
+                    data-sku="{{ cat.sku|default:''|escapejs }}"
+                    data-price="{{ cat.base_price }}"
+                    data-mrp="{{ cat.mrp_price|default:'' }}"
+                    data-gst="{{ cat.gst_percentage|default:'5.00' }}"
+                    data-stock="{{ stk }}"
+                    data-barcode="{{ cat.barcode_gtin|default:''|escapejs }}"
+                    data-hsn="{{ cat.hsn_sac_code|default:''|escapejs }}"
+                    data-mode="{{ cat.listing_mode|default:'pos_only' }}"
+                    data-status="{{ cat.approval_status|default:'draft' }}"
+                    data-status-label="{{ cat.get_approval_status_display|escapejs }}"
+                    data-manage-url="{% url 'catalogs:core_catalogs:manage_catalogue_details' cat.pk %}"
+                    data-pricing-url="{% url 'catalogs:core_catalogs:configure_catalogue_pricing' cat.pk %}"
+                    data-view-url="/api/v1/catalogs/core_catalogs/marketplace/{{ cat.pk }}/"
+                    data-approve-url="{% url 'catalogs:core_catalogs:approve_catalogue' cat.pk %}"
+                    data-can-commission="{% if can_commission %}1{% else %}0{% endif %}">&#8942;</button>
           </td>
         </tr>
         {% endwith %}
@@ -693,3 +630,126 @@
 })();
 </script>
 {% endblock %}
+
+
+<script>
+function brxPostHidden(actionUrl, fields) {
+  var f = document.createElement('form');
+  f.method = 'POST';
+  f.action = actionUrl || window.location.pathname;
+  var csrf = document.querySelector('input[name="csrfmiddlewaretoken"]');
+  if (csrf) {
+    var ci = document.createElement('input');
+    ci.type = 'hidden'; ci.name = 'csrfmiddlewaretoken'; ci.value = csrf.value;
+    f.appendChild(ci);
+  }
+  Object.keys(fields).forEach(function (k) {
+    var inp = document.createElement('input');
+    inp.type = 'hidden'; inp.name = k; inp.value = fields[k];
+    f.appendChild(inp);
+  });
+  document.body.appendChild(f);
+  f.submit();
+}
+
+function brxOpenCatalogueStandardMenu(btn) {
+  var d = btn.dataset;
+  var shareUrl = window.location.origin + d.viewUrl;
+  var shareText = d.name + ' - Rs.' + d.price + ' ' + shareUrl;
+  var extraItems = [];
+  if (d.status === 'draft' || d.status === 'rejected' || d.status === 'reconsideration') {
+    extraItems.push({ key: 'submit_approval', label: 'Submit for Approval' });
+  }
+  if (d.canCommission === '1') {
+    if (d.status !== 'approved') extraItems.push({ key: 'approve', label: 'Approve' });
+    if (d.status !== 'rejected') extraItems.push({ key: 'reject', label: 'Reject' });
+    extraItems.push({ key: 'reconsider', label: 'Send for Reconsideration' });
+  } else {
+    extraItems.push({ key: 'reply_reconsider', label: 'Reply to Reconsideration' });
+  }
+
+  function handleAction(key) {
+    if (key === 'view') {
+      if (window.BrovexActions && window.BrovexActions.openDetailDrawer) {
+        window.BrovexActions.openDetailDrawer({
+          title: d.name,
+          subtitle: 'SKU: ' + (d.sku || '-') + ' · ' + d.statusLabel,
+          rows: [
+            ['Selling Price', 'Rs. ' + d.price],
+            ['MRP', d.mrp ? ('Rs. ' + d.mrp) : '-'],
+            ['GST', d.gst + '%'],
+            ['Stock', d.stock],
+            ['Barcode / HSN', (d.barcode || '-') + ' / ' + (d.hsn || '-')],
+            ['Mode', d.mode]
+          ],
+          actions: [
+            { label: 'Open Page', onClick: function () { window.location.href = d.viewUrl; } },
+            { label: 'Edit / Stock', onClick: function () { window.location.href = d.manageUrl; } },
+            { label: 'Pricing', onClick: function () { window.location.href = d.pricingUrl; } },
+            { label: 'Copy Link', onClick: function () {
+              if (navigator.clipboard) navigator.clipboard.writeText(shareUrl).catch(function () {});
+              if (window.BrovexActions.showUndoToast) window.BrovexActions.showUndoToast('Link copied');
+            }}
+          ]
+        });
+      } else {
+        window.location.href = d.viewUrl;
+      }
+    } else if (key === 'edit' || key === 'quick_stock') {
+      if (typeof brxOpenQuickEdit === 'function') { brxOpenQuickEdit(btn); }
+      else { window.location.href = d.manageUrl; }
+    } else if (key === 'duplicate') {
+      brxPostHidden(window.location.pathname, { action: 'clone_existing', source_catalogue_id: d.id });
+    } else if (key === 'send_whatsapp') {
+      window.open('https://wa.me/?text=' + encodeURIComponent(shareText), '_blank');
+    } else if (key === 'send_email') {
+      window.location.href = 'mailto:?subject=' + encodeURIComponent(d.name) + '&body=' + encodeURIComponent(shareText);
+    } else if (key === 'copy_link') {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(shareUrl).catch(function () {});
+      } else {
+        prompt('Copy link:', shareUrl);
+      }
+      if (window.BrovexActions && window.BrovexActions.showUndoToast) {
+        window.BrovexActions.showUndoToast('Link copied');
+      }
+    } else if (key === 'print_label') {
+      if (window.BrovexMasterUI && window.BrovexMasterUI.openPrintPopup) {
+        window.BrovexMasterUI.openPrintPopup({ title: 'Print Label — ' + d.name });
+      } else {
+        window.print();
+      }
+    } else if (key === 'switch_mode' || key === 'toggle_active' || key === 'archive' || key === 'restore') {
+      window.location.href = d.manageUrl;
+    } else if (key === 'history') {
+      handleAction('view');
+    } else if (key === 'submit_approval') {
+      brxPostHidden(window.location.pathname, { action: 'submit_catalogue_approval', target_id: d.id });
+    } else if (key === 'approve') {
+      brxPostHidden(d.approveUrl, { approval_status: 'approved' });
+    } else if (key === 'reject') {
+      brxPostHidden(d.approveUrl, { approval_status: 'rejected' });
+    } else if (key === 'reconsider' || key === 'reply_reconsider') {
+      var msg = prompt(key === 'reconsider' ? 'Enter reconsideration reason:' : 'Enter reply for reconsideration:');
+      if (msg && msg.trim()) {
+        brxPostHidden(window.location.pathname, {
+          action: 'catalogue_thread_reply',
+          target_id: d.id,
+          mark_reconsider: key === 'reconsider' ? '1' : '0',
+          message: msg.trim()
+        });
+      }
+    }
+  }
+
+  if (window.BrovexActions && window.BrovexActions.openMenu) {
+    window.BrovexActions.openMenu(btn, {
+      status: d.status || 'draft',
+      docType: 'catalogue',
+      extraActions: extraItems
+    }, handleAction);
+  } else {
+    window.location.href = d.manageUrl;
+  }
+}
+</script>
