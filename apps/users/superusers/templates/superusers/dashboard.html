@@ -7,39 +7,49 @@
   .brx-flow-wrap { display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
   .brx-flow-arrow-h { display: none; }
   .brx-flow-arrow-v { display: flex; justify-content: center; align-items: center; }
-  @media (min-width: 960px) {
-    .brx-flow-wrap { display: grid; grid-template-columns: 1fr 56px 260px 56px 1fr; align-items: center; gap: 10px; }
+  @media (min-width: 1024px) {
+    .brx-flow-wrap { display: grid; grid-template-columns: 1fr 56px 290px 56px 1fr; align-items: center; gap: 10px; }
     .brx-flow-arrow-h { display: flex; justify-content: center; align-items: center; }
     .brx-flow-arrow-v { display: none; }
   }
-  .brx-wing { border-radius: 18px; padding: 14px; box-shadow: 0 2px 10px rgba(15,23,42,0.06); }
+  .brx-wing { border-radius: 18px; padding: 16px; box-shadow: 0 2px 10px rgba(15,23,42,0.06); }
   .brx-wing-in { background: #ecfdf5; border: 2px solid #34d399; }
   .brx-wing-out { background: #eff6ff; border: 2px solid #60a5fa; }
   .dark .brx-wing-in { background: #0f2922; border-color: #10b981; }
   .dark .brx-wing-out { background: #0f1f3d; border-color: #3b82f6; }
-  .brx-step-card { background: #ffffff; border-radius: 12px; padding: 10px 12px; border: 1px solid rgba(15,23,42,0.09); box-shadow: 0 1px 4px rgba(15,23,42,0.04); }
+  .brx-wing-title { font-size: 16px; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; }
+  .brx-step-card { background: #ffffff; border-radius: 14px; padding: 14px 16px; border: 1px solid rgba(15,23,42,0.1); box-shadow: 0 1px 4px rgba(15,23,42,0.04); }
   .dark .brx-step-card { background: #1e293b; border-color: #334155; }
-  .brx-chip { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; text-decoration: none; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; transition: all 0.15s; }
-  .brx-chip:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(15,23,42,0.1); }
+  .brx-card-title { font-size: 17px; font-weight: 800; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  /* Brovex V7.6 Font Standard: Desktop 15px, Tablet 18px, Mobile 20px+ */
+  .brx-chip { display: inline-flex; align-items: center; padding: 7px 14px; border-radius: 999px; font-size: 19px; font-weight: 600; text-decoration: none; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; line-height: 1.25; transition: all 0.15s; }
+  .brx-hub-chip { display: inline-flex; align-items: center; padding: 8px 15px; border-radius: 999px; font-size: 19px; font-weight: 700; text-decoration: none; background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.4); line-height: 1.25; transition: all 0.15s; }
+  @media (min-width: 768px) {
+    .brx-chip, .brx-hub-chip { font-size: 18px; padding: 6px 14px; }
+  }
+  @media (min-width: 1024px) {
+    .brx-chip, .brx-hub-chip { font-size: 15px; padding: 6px 13px; }
+    .brx-card-title { font-size: 16px; }
+  }
+  .brx-chip:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(15,23,42,0.12); }
   .dark .brx-chip { background: #0f172a; border-color: #475569; color: #f1f5f9; }
   .brx-chip-in:hover { background: #10b981; color: #fff; border-color: #10b981; }
   .brx-chip-out:hover { background: #2563eb; color: #fff; border-color: #2563eb; }
-  .brx-center-hub { background: linear-gradient(135deg, #4f46e5 0%, #6d28d9 100%); color: #fff; border-radius: 28px; padding: 20px 16px; border: 4px solid #fbbf24; box-shadow: 0 10px 28px rgba(79,70,229,0.32); text-align: center; }
-  .brx-hub-chip { display: inline-flex; align-items: center; padding: 5px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; text-decoration: none; background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.35); transition: all 0.15s; }
   .brx-hub-chip:hover { background: #fff; color: #4f46e5; }
-  .brx-step-arrow { display: flex; justify-content: center; margin: 4px 0; }
-  .brx-bottom-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
-  @media (min-width: 768px) { .brx-bottom-grid { grid-template-columns: repeat(3, 1fr); } }
+  .brx-center-hub { background: linear-gradient(135deg, #4f46e5 0%, #6d28d9 100%); color: #fff; border-radius: 28px; padding: 22px 18px; border: 4px solid #fbbf24; box-shadow: 0 10px 28px rgba(79,70,229,0.32); text-align: center; }
+  .brx-step-arrow { display: flex; justify-content: center; margin: 6px 0; }
+  .brx-bottom-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (min-width: 768px) { .brx-bottom-grid { grid-template-columns: repeat(2, 1fr); } }
 </style>
 
 <main class="p-4 sm:p-6 flex-grow max-w-7xl mx-auto w-full space-y-5">
 
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-200 dark:border-slate-700 pb-3">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 dark:border-slate-700 pb-3">
         <div>
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <h1 class="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <i class="fa-solid fa-gauge-high text-indigo-600"></i> Superuser Command & Control Dashboard
             </h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Purchase (Stock In) &rarr; Catalogs &amp; Services (You Are Here) &rarr; Sales (Stock Out)</p>
+            <p class="text-sm sm:text-base text-slate-500 dark:text-slate-400 mt-1">Purchase (Stock In) &rarr; Catalogs &amp; Services (You Are Here) &rarr; Sales (Stock Out)</p>
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="/api/v1/catalogs/core_catalogs/workspace/" class="brx-chip" style="background:#4f46e5;color:#fff;border-color:#4f46e5;">+ Add Product</a>
@@ -51,18 +61,18 @@
     <!-- MAIN SYMMETRICAL FLOWCHART -->
     <div class="brx-flow-wrap">
 
-        <!-- LEFT WING: PURCHASE (STOCK IN) -->
+        <!-- LEFT WING: PURCHASE (STOCK IN — Online + Offline Combined) -->
         <div class="brx-wing brx-wing-in">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                <span style="font-size:12px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;color:#047857;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <span class="brx-wing-title" style="color:#047857;">
                     <i class="fa-solid fa-cart-shopping"></i> Purchase &middot; Stock In
                 </span>
-                <span style="font-size:11px;font-weight:800;background:#10b981;color:#fff;padding:2px 8px;border-radius:999px;">IN &rarr;</span>
+                <span style="font-size:13px;font-weight:800;background:#10b981;color:#fff;padding:3px 10px;border-radius:999px;">IN &rarr;</span>
             </div>
 
             <div class="brx-step-card">
-                <div style="font-size:12px;font-weight:800;color:#065f46;margin-bottom:6px;">Browse, Cart &amp; Checkout</div>
-                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                <div class="brx-card-title" style="color:#065f46;">Browse, Cart &amp; Checkout</div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
                     {% for m in enterprise_modules %}
                         {% if "Catalog" in m.name %}
                             {% for app in m.sub_apps %}
@@ -83,12 +93,12 @@
             </div>
 
             <div class="brx-step-arrow">
-                <svg width="26" height="22" viewBox="0 0 26 22" fill="none"><path d="M13 2V18M13 18L6 11M13 18L20 11" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg width="28" height="24" viewBox="0 0 26 22" fill="none"><path d="M13 2V18M13 18L6 11M13 18L20 11" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
 
             <div class="brx-step-card">
-                <div style="font-size:12px;font-weight:800;color:#065f46;margin-bottom:6px;">Orders &amp; Purchase Bills</div>
-                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                <div class="brx-card-title" style="color:#065f46;">All Orders &amp; PO Bills <span style="font-size:12px;font-weight:600;color:#64748b;">(Online + Offline)</span></div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
                     {% for m in enterprise_modules %}
                         {% if "Order" in m.name or "Marketing" in m.name %}
                             {% for app in m.sub_apps %}
@@ -101,25 +111,6 @@
                     <a href="/api/v1/finances/portal/erp/" class="brx-chip brx-chip-in">PO</a>
                     <a href="/api/v1/finances/portal/erp/" class="brx-chip brx-chip-in">Vendor Bill</a>
                     <a href="/api/v1/finances/portal/erp/" class="brx-chip brx-chip-in">Debit Note</a>
-                </div>
-            </div>
-
-            <div class="brx-step-arrow">
-                <svg width="26" height="22" viewBox="0 0 26 22" fill="none"><path d="M13 2V18M13 18L6 11M13 18L20 11" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </div>
-
-            <div class="brx-step-card">
-                <div style="font-size:12px;font-weight:800;color:#065f46;margin-bottom:6px;">Inward &amp; Transfers</div>
-                <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                    {% for m in enterprise_modules %}
-                        {% if "Logistics" in m.name %}
-                            {% for app in m.sub_apps %}
-                                {% if "Transfer" in app.title or "Return" in app.title %}
-                                <a href="{{ app.url }}" class="brx-chip brx-chip-in">{{ app.title }}</a>
-                                {% endif %}
-                            {% endfor %}
-                        {% endif %}
-                    {% endfor %}
                 </div>
             </div>
         </div>
@@ -138,12 +129,12 @@
 
         <!-- CENTER HUB: DISTINCT SHAPE ("YOU ARE HERE") -->
         <div class="brx-center-hub">
-            <div style="display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:999px;background:#fbbf24;color:#0f172a;font-size:10px;font-weight:900;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:10px;">
+            <div style="display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:999px;background:#fbbf24;color:#0f172a;font-size:12px;font-weight:900;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:10px;">
                 <i class="fa-solid fa-location-dot"></i> You Are Here
             </div>
-            <div style="font-size:17px;font-weight:900;line-height:1.2;">Catalogs &amp; Services</div>
-            <div style="font-size:11px;color:#e0e7ff;margin:4px 0 12px;">Neutral Business Hub &middot; Single Source</div>
-            <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;">
+            <div style="font-size:21px;font-weight:900;line-height:1.2;">Catalogs &amp; Services</div>
+            <div style="font-size:14px;color:#e0e7ff;margin:6px 0 14px;">Online + POS &middot; Single Source</div>
+            <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
                 {% for m in enterprise_modules %}
                     {% if "Catalog" in m.name or "Professional" in m.name %}
                         {% for app in m.sub_apps %}
@@ -168,18 +159,18 @@
             </svg>
         </div>
 
-        <!-- RIGHT WING: SALES (STOCK OUT) -->
+        <!-- RIGHT WING: SALES (STOCK OUT — Online + Offline Combined) -->
         <div class="brx-wing brx-wing-out">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                <span style="font-size:12px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;color:#1d4ed8;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <span class="brx-wing-title" style="color:#1d4ed8;">
                     <i class="fa-solid fa-store"></i> Sales &middot; Stock Out
                 </span>
-                <span style="font-size:11px;font-weight:800;background:#2563eb;color:#fff;padding:2px 8px;border-radius:999px;">OUT &rarr;</span>
+                <span style="font-size:13px;font-weight:800;background:#2563eb;color:#fff;padding:3px 10px;border-radius:999px;">OUT &rarr;</span>
             </div>
 
             <div class="brx-step-card">
-                <div style="font-size:12px;font-weight:800;color:#1e40af;margin-bottom:6px;">Leads, Quotes &amp; Offers</div>
-                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                <div class="brx-card-title" style="color:#1e40af;">Leads, Quotes &amp; Offers</div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
                     <a href="/api/v1/finances/portal/erp/" class="brx-chip brx-chip-out">Estimate</a>
                     <a href="/api/v1/finances/portal/erp/" class="brx-chip brx-chip-out">Quotation</a>
                     <a href="/api/v1/finances/portal/erp/" class="brx-chip brx-chip-out">Proforma</a>
@@ -196,12 +187,12 @@
             </div>
 
             <div class="brx-step-arrow">
-                <svg width="26" height="22" viewBox="0 0 26 22" fill="none"><path d="M13 2V18M13 18L6 11M13 18L20 11" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg width="28" height="24" viewBox="0 0 26 22" fill="none"><path d="M13 2V18M13 18L6 11M13 18L20 11" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
 
             <div class="brx-step-card">
-                <div style="font-size:12px;font-weight:800;color:#1e40af;margin-bottom:6px;">Invoices &amp; Billing</div>
-                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                <div class="brx-card-title" style="color:#1e40af;">Invoices &amp; Billing <span style="font-size:12px;font-weight:600;color:#64748b;">(Online + POS)</span></div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
                     <a href="/api/v1/finances/portal/erp/" class="brx-chip brx-chip-out">Sales Bill</a>
                     <a href="/api/v1/finances/portal/erp/" class="brx-chip brx-chip-out">POS Invoice</a>
                     <a href="/api/v1/finances/portal/erp/" class="brx-chip brx-chip-out">DC</a>
@@ -216,36 +207,28 @@
                     {% endfor %}
                 </div>
             </div>
-
-            <div class="brx-step-arrow">
-                <svg width="26" height="22" viewBox="0 0 26 22" fill="none"><path d="M13 2V18M13 18L6 11M13 18L20 11" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </div>
-
-            <div class="brx-step-card">
-                <div style="font-size:12px;font-weight:800;color:#1e40af;margin-bottom:6px;">Dispatch &amp; Delivery</div>
-                <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                    {% for m in enterprise_modules %}
-                        {% if "Logistics" in m.name %}
-                            {% for app in m.sub_apps %}
-                                {% if "Shipment" in app.title or "Return" in app.title %}
-                                <a href="{{ app.url }}" class="brx-chip brx-chip-out">{{ app.title }}</a>
-                                {% endif %}
-                            {% endfor %}
-                        {% endif %}
-                    {% endfor %}
-                </div>
-            </div>
         </div>
 
     </div>
 
-    <!-- BOTTOM SHARED NEUTRAL BAR -->
+    <!-- BOTTOM UNIFIED 2x2 BAR (Transport/Returns Combined Once + Accounts + Support + Governance) -->
     <div class="brx-bottom-grid">
         <div class="brx-step-card">
-            <div style="font-size:12px;font-weight:800;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
-                <i class="fa-solid fa-building-columns" style="color:#4f46e5;"></i> Accounts &amp; GST
+            <div class="brx-card-title"><i class="fa-solid fa-truck-fast" style="color:#0891b2;"></i> Transport, Delivery &amp; Returns <span style="font-size:12px;font-weight:600;color:#64748b;">(Online + Offline)</span></div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                {% for m in enterprise_modules %}
+                    {% if "Logistics" in m.name %}
+                        {% for app in m.sub_apps %}
+                        <a href="{{ app.url }}" class="brx-chip">{{ app.title }}</a>
+                        {% endfor %}
+                    {% endif %}
+                {% endfor %}
             </div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        </div>
+
+        <div class="brx-step-card">
+            <div class="brx-card-title"><i class="fa-solid fa-building-columns" style="color:#4f46e5;"></i> Accounts &amp; GST <span style="font-size:12px;font-weight:600;color:#64748b;">(Auto)</span></div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
                 {% for m in enterprise_modules %}
                     {% if "Finance" in m.name %}
                         {% for app in m.sub_apps %}
@@ -259,10 +242,8 @@
         </div>
 
         <div class="brx-step-card">
-            <div style="font-size:12px;font-weight:800;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
-                <i class="fa-solid fa-headset" style="color:#e11d48;"></i> Support &amp; Alerts
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <div class="brx-card-title"><i class="fa-solid fa-headset" style="color:#e11d48;"></i> Support &amp; Alerts</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
                 {% for m in enterprise_modules %}
                     {% if "Support" in m.name %}
                         {% for app in m.sub_apps %}
@@ -281,10 +262,8 @@
         </div>
 
         <div class="brx-step-card">
-            <div style="font-size:12px;font-weight:800;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
-                <i class="fa-solid fa-shield-halved" style="color:#334155;"></i> Governance &amp; Systems
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <div class="brx-card-title"><i class="fa-solid fa-shield-halved" style="color:#334155;"></i> Governance &amp; Systems</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
                 {% for m in enterprise_modules %}
                     {% if "User" in m.name or "System" in m.name %}
                         {% for app in m.sub_apps %}
