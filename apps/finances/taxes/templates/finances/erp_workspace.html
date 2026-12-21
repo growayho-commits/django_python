@@ -737,9 +737,11 @@ async function submitDocSender() {
 (function(){
   const params = new URLSearchParams(window.location.search);
   const tab = (params.get('tab') || '').trim().toLowerCase();
+  const doc = (params.get('doc') || '').trim().toLowerCase();
   const focus = params.get('focus') === '1';
-  const titles = {
-    pos: 'POS Quick Billing',
+
+  const tabTitles = {
+    pos: 'POS Invoice (Quick Bill)',
     parties: 'Parties (Customers & Vendors)',
     sales: 'Quotes, Sales Bills & Tax Invoices',
     dc: 'Delivery Challan (DC)',
@@ -749,12 +751,65 @@ async function submitDocSender() {
     reports: 'Reports, GST & Period Lock',
     biz: 'Billing Settings'
   };
+  const docTitles = {
+    po: 'Purchase Order (PO)',
+    bill: 'Vendor Bill',
+    debit_note: 'Debit Note / Vendor Credit',
+    estimate: 'Estimate',
+    quotation: 'Quotation',
+    proforma: 'Proforma Invoice',
+    invoice: 'Sales Bill / Tax Invoice'
+  };
+  const docMatch = {
+    po: ['PO', 'PURCHASE ORDER'],
+    bill: ['BILL', 'VENDOR BILL'],
+    debit_note: ['CREDIT', 'DEBIT', 'VENDOR'],
+    estimate: ['ESTIMATE'],
+    quotation: ['QUOTE', 'QUOTATION'],
+    proforma: ['PROFORMA'],
+    invoice: ['INVOICE', 'TAX']
+  };
+
+  function updateBaseHeader(newTitle) {
+    document.title = newTitle + ' | Brovex';
+    const headerCandidates = document.querySelectorAll('header *, nav *');
+    headerCandidates.forEach(el => {
+      if (el.children.length === 0 && (el.textContent || '').trim() === 'Billing & Finances') {
+        el.textContent = newTitle;
+      }
+    });
+  }
+
+  function applyPurchaseFilter(filterKey, panel, pillRow) {
+    pillRow.querySelectorAll('button').forEach(b => {
+      const active = b.dataset.filter === filterKey;
+      b.style.background = active ? '#059669' : '#f8fafc';
+      b.style.color = active ? '#ffffff' : '#0f172a';
+      b.style.borderColor = active ? '#059669' : '#cbd5e1';
+    });
+    const listWrap = panel.querySelector('#pList, #purchaseList, [id*="purch"]') || panel;
+    const rows = Array.from(listWrap.querySelectorAll('div')).filter(d => {
+      const t = (d.textContent || '').trim();
+      return (t.includes('(PO)') || t.includes('(BILL)') || t.includes('(EXPENSE)') || t.includes('(CREDIT)')) && t.length < 220;
+    });
+    rows.forEach(r => {
+      const t = (r.textContent || '').toUpperCase();
+      if (filterKey === 'all') { r.style.display = ''; }
+      else if (filterKey === 'po') { r.style.display = t.includes('(PO)') ? '' : 'none'; }
+      else if (filterKey === 'bill') { r.style.display = t.includes('(BILL)') ? '' : 'none'; }
+      else if (filterKey === 'debit_note') { r.style.display = (t.includes('CREDIT') || t.includes('DEBIT')) ? '' : 'none'; }
+    });
+  }
+
   function applyErpDeepLink() {
     if (tab && typeof window.showErpTab === 'function') {
       const btn = Array.from(document.querySelectorAll('.erp-tab')).find(b => (b.getAttribute('onclick') || '').includes("'" + tab + "'"));
       if (btn) window.showErpTab(tab, btn);
     }
-    if (focus && tab) {
+
+    const displayTitle = (doc && docTitles[doc]) || (tab && tabTitles[tab]) || '';
+    if (focus && displayTitle) {
+      updateBaseHeader(displayTitle);
       const wrap = document.querySelector('.brx-fluid');
       const hero = wrap ? wrap.firstElementChild : null;
       const billingBar = document.getElementById('brxBillingBar');
@@ -770,7 +825,7 @@ async function submitDocSender() {
       if (tab === 'purchase' && firstPanel) {
         firstPanel.querySelectorAll('div, section, form').forEach(el => {
           const txt = (el.firstElementChild?.textContent || '').trim();
-          if (txt.includes('GSTR-2B ITC Reconciliation') || el.innerText.trim().startsWith('GSTR-2B ITC Reconciliation')) {
+          if (txt.includes('GSTR-2B ITC Reconciliation') || (el.innerText || '').trim().startsWith('GSTR-2B ITC Reconciliation')) {
             if (el.querySelector('textarea') || el.querySelector('button')) {
               const card = el.closest('.rounded-xl, .rounded-2xl, div') || el;
               if (card !== firstPanel && !card.textContent.includes('Create PO / Bill')) {
@@ -782,15 +837,48 @@ async function submitDocSender() {
       }
       if (billingBar) billingBar.style.display = 'none';
 
+      // Pre-select doc type dropdown if present
+      if (doc && docMatch[doc] && firstPanel) {
+        const sel = firstPanel.querySelector('select');
+        if (sel) {
+          const opts = Array.from(sel.options);
+          const match = opts.find(o => docMatch[doc].some(k => (o.value + ' ' + o.text).toUpperCase().includes(k)));
+          if (match) {
+            sel.value = match.value;
+            sel.dispatchEvent(new Event('change'));
+          }
+        }
+      }
+
       const bar = document.createElement('div');
       bar.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;';
       bar.innerHTML =
-        '<h2 style="font-size:18px;font-weight:800;margin:0;color:#0f172a;">' + (titles[tab] || tab.toUpperCase()) + '</h2>' +
-        '<a href="' + window.location.pathname + '" style="font-size:13px;font-weight:700;color:#4f46e5;text-decoration:none;padding:5px 12px;border:1px solid #c7d2fe;border-radius:8px;background:#eef2ff;">All Billing Tabs</a>';
+        '<h2 style="font-size:18px;font-weight:800;margin:0;color:#0f172a;">' + displayTitle + '</h2>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">' +
+        (tab === 'purchase' ? '<a href="/api/v1/marketing_leads/orders/my-orders/" style="font-size:13px;font-weight:700;color:#047857;text-decoration:none;padding:5px 12px;border:1px solid #a7f3d0;border-radius:8px;background:#ecfdf5;">My Orders</a>' : '') +
+        '<a href="' + window.location.pathname + '" style="font-size:13px;font-weight:700;color:#4f46e5;text-decoration:none;padding:5px 12px;border:1px solid #c7d2fe;border-radius:8px;background:#eef2ff;">All Billing Tabs</a>' +
+        '</div>';
       if (wrap && healthCards) {
         wrap.insertBefore(bar, healthCards);
       } else if (firstPanel && firstPanel.parentElement) {
         firstPanel.parentElement.insertBefore(bar, firstPanel);
+      }
+
+      // Add clean PO / Vendor Bill / Debit Note filter pills on Purchase view
+      if (tab === 'purchase' && firstPanel) {
+        const pillRow = document.createElement('div');
+        pillRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;';
+        [['all','All'],['po','PO'],['bill','Vendor Bill'],['debit_note','Debit Note']].forEach(([k, label]) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.dataset.filter = k;
+          b.textContent = label;
+          b.style.cssText = 'font-size:14px;font-weight:700;padding:5px 14px;border-radius:999px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;cursor:pointer;';
+          b.onclick = () => applyPurchaseFilter(k, firstPanel, pillRow);
+          pillRow.appendChild(b);
+        });
+        firstPanel.parentElement.insertBefore(pillRow, firstPanel);
+        setTimeout(() => applyPurchaseFilter((doc && ['po','bill','debit_note'].includes(doc)) ? doc : 'all', firstPanel, pillRow), 400);
       }
     }
   }
