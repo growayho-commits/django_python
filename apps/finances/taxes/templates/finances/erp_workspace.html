@@ -1,7 +1,7 @@
-{% extends 'base.html' %}
+{% extends 'master.html' %}
 {% load static %}
 {% block title %}Billing & Finances — POS & GST | Brovex{% endblock %}
-{% block body_content %}
+{% block master_body %}
 <div class="brx-fluid py-2.5 space-y-3">
   <div class="rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-4 sm:p-5 shadow-xl">
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -731,6 +731,40 @@ async function submitDocSender() {
 </script>
 
 <script src="{% static 'js/erp_workspace.js' %}?v=20261218.1"></script>
+
+
+<script>
+(function(){
+  const params = new URLSearchParams(window.location.search);
+  const tab = (params.get('tab') || '').trim().toLowerCase();
+  const focus = params.get('focus') === '1';
+  function applyErpDeepLink() {
+    if (tab && typeof window.showErpTab === 'function') {
+      const btn = Array.from(document.querySelectorAll('.erp-tab')).find(b => (b.getAttribute('onclick') || '').includes("'" + tab + "'"));
+      if (btn) window.showErpTab(tab, btn);
+    }
+    if (focus && tab) {
+      const tabBar = document.querySelector('.erp-tab')?.closest('div');
+      const outerHeader = tabBar?.parentElement;
+      if (tabBar) tabBar.style.display = 'none';
+      const domainRow = outerHeader ? Array.from(outerHeader.querySelectorAll('div')).find(d => (d.textContent || '').includes('GO TO DOMAIN')) : null;
+      if (domainRow) domainRow.style.display = 'none';
+      const backBar = document.createElement('div');
+      backBar.style.cssText = 'display:flex;justify-content:flex-end;margin-bottom:8px;';
+      backBar.innerHTML = '<a href="' + window.location.pathname + '" style="font-size:13px;font-weight:700;color:#4f46e5;text-decoration:none;padding:4px 10px;border:1px solid #c7d2fe;border-radius:8px;background:#eef2ff;">Show All Billing Tabs</a>';
+      const firstPanel = document.getElementById('tab-' + tab);
+      if (firstPanel && firstPanel.parentElement) {
+        firstPanel.parentElement.insertBefore(backBar, firstPanel);
+      }
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', applyErpDeepLink);
+  } else {
+    setTimeout(applyErpDeepLink, 0);
+  }
+})();
+</script>
 
 {% endblock %}
 
