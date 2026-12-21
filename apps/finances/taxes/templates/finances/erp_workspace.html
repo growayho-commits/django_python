@@ -509,9 +509,60 @@ async function convertSelectedDcs() {
   if (!r.ok) alert(r.error || "Select DCs"); else { loadDcs(); alert("Created " + r.doc_number); }
 }
 
+function openPurchaseRowMenu(btn, id, docNo, docType, partyName, total, status, docDate) {
+  if (!window.BrovexActions || typeof window.BrovexActions.openMenu !== "function") {
+    alert(docNo + " (" + docType + ") · " + partyName + " · ₹" + total + " · " + status);
+    return;
+  }
+  const extra = [
+    {
+      key: "copy_no",
+      label: "Copy Doc No (" + docNo + ")",
+      icon: "fa-copy",
+      onClick: () => {
+        navigator.clipboard?.writeText(docNo);
+        window.BrovexMasterUI?.toast?.("Copied " + docNo);
+      }
+    }
+  ];
+  if (docType === "PO" && status === "OPEN") {
+    extra.unshift({
+      key: "convert_po",
+      label: "Convert PO -> Vendor Bill",
+      icon: "fa-file-invoice",
+      onClick: () => poToBill(id)
+    });
+  }
+  window.BrovexActions.openMenu(btn, {
+    title: docNo + " (" + docType + ")",
+    subtitle: partyName + " · ₹" + total + " · " + status,
+    actions: [],
+    extraActions: extra,
+    onAction: async (key) => {
+      if (key === "view") {
+        alert(docNo + " (" + docType + ")\nParty: " + partyName + "\nDate: " + docDate + "\nTotal: ₹" + total + "\nStatus: " + status);
+      } else if (key === "delete" || key === "archive") {
+        if (!confirm("Void / delete " + docNo + "?")) return;
+        const r = await (await fetch("/api/v1/finances/erp/purchase-docs/", {
+          method: "DELETE",
+          headers: hdrs(),
+          body: JSON.stringify({ id })
+        })).json();
+        if (!r.ok && r.error) alert(r.error);
+        else loadPurchaseDocs();
+      }
+    }
+  });
+}
+
 async function loadPurchaseDocs() {
   const d = await (await fetch("/api/v1/finances/erp/purchase-docs/")).json();
-  document.getElementById("purchaseDocsList").innerHTML = (d.docs || []).map(x => `<div class="p-2.5 rounded-xl border flex flex-wrap justify-between items-center gap-2"><div><b>${x.doc_number}</b> (${x.doc_type}) &middot; ${x.party_name} ${x.msme_overdue ? '<span class="px-1.5 py-0.5 bg-rose-100 text-rose-700 rounded font-bold">MSME 45d+</span>' : ''}<div class="text-slate-500">${x.doc_date} &middot; 2B: <b>${x.gstr2b_status}</b> &middot; TDS: &#8377;${x.tds_amount} &middot; ${x.status}</div></div><div class="flex gap-1.5 items-center"><span class="font-black">&#8377;${x.grand_total}</span>${x.doc_type === 'PO' && x.status === 'OPEN' ? `<button type="button" onclick="poToBill(${x.id})" class="px-2 py-1 rounded bg-indigo-600 text-white font-bold cursor-pointer">Convert Bill</button>` : ''}</div></div>`).join("") || "<p class='text-slate-400'>No purchase docs yet.</p>";
+  document.getElementById("purchaseDocsList").innerHTML = (d.docs || []).map(x => {
+    const esc = (s) => String(s || "").replace(/'/g, "");
+    const statusCls = x.status === "CONVERTED" ? "bg-emerald-100 text-emerald-700" : (x.status === "OPEN" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-700");
+    return `<div class="p-2.5 rounded-xl border flex flex-wrap justify-between items-center gap-2"><div><b>${x.doc_number}</b> (${x.doc_type}) &middot; ${x.party_name} ${x.msme_overdue ? '<span class="px-1.5 py-0.5 bg-rose-100 text-rose-700 rounded font-bold">MSME 45d+</span>' : ''}<div class="text-slate-500">${x.doc_date} &middot; 2B: <b>${x.gstr2b_status}</b> &middot; TDS: &#8377;${x.tds_amount}</div></div><div class="flex gap-2 items-center"><span class="font-black">&#8377;${x.grand_total}</span><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${statusCls}">${x.status}</span>${x.doc_type === 'PO' && x.status === 'OPEN' ? `<button type="button" onclick="poToBill(${x.id})" class="px-2 py-1 rounded bg-indigo-600 text-white font-bold cursor-pointer">Convert Bill</button>` : ''}<button type="button" class="brx-kebab-btn" title="More Actions" onclick="openPurchaseRowMenu(this, ${x.id}, '${esc(x.doc_number)}', '${esc(x.doc_type)}', '${esc(x.party_name)}', '${x.grand_total}', '${esc(x.status)}', '${esc(x.doc_date)}')">&#8942;</button></div></div>`;
+  }).join("") || "<p class='text-slate-400'>No purchase docs yet.</p>";
+  if (typeof window.brxRefreshPurchaseCards === "function") window.brxRefreshPurchaseCards();
 }
 async function savePurchaseDoc() {
   const tdsVal = document.getElementById("pdTds").value;
@@ -914,6 +965,7 @@ async function submitDocSender() {
         updatePurchaseCounts(firstPanel);
         applyPurchaseFilter(currentFilter, firstPanel, searchInput ? searchInput.value : '');
       };
+      window.brxRefreshPurchaseCards = refresh;
       document.querySelectorAll('[data-pfilter]').forEach(btn => {
         btn.addEventListener('click', () => { currentFilter = btn.dataset.pfilter; refresh(); });
       });
