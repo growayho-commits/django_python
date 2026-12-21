@@ -149,14 +149,19 @@ def catalogue_workspace_view(request):
             if not (can_commission or request.user.is_superuser):
                 qs_edit = qs_edit.filter(owner=request.user)
             edit_instance = qs_edit.first()
-        # GS1_STRICT_BARCODE_CHECK
-        raw_gtin = (request.POST.get("barcode_gtin") or "").strip()
+        # GS1 vs Internal/Manufacturer Code Separation (never block local/custom barcodes)
+        post_data = request.POST.copy()
+        raw_gtin = (post_data.get("barcode_gtin") or "").strip()
         if raw_gtin:
             gs1_ok, gs1_code, gs1_msg = validate_gs1_gtin(raw_gtin)
             if not gs1_ok:
-                messages.error(request, f"Barcode rejected: {gs1_msg}")
-                return redirect("catalogs:core_catalogs:catalogue_workspace")
-        post_data = request.POST.copy()
+                post_data["barcode_gtin"] = ""
+                if not (post_data.get("sku") or "").strip():
+                    post_data["sku"] = raw_gtin[:80]
+                messages.info(
+                    request,
+                    f"'{raw_gtin}' is not a standard GS1 GTIN — saved as Manufacturer / Internal Code (SKU) instead so global GS1 data stays clean."
+                )
         _defaults = {
             "delivery_scope": "all_india",
             "trade_channel": "both",
@@ -222,7 +227,7 @@ def catalogue_workspace_view(request):
             if request.POST.get("submit_mode") == "draft":
                 catalogue.approval_status = "draft"
             else:
-                catalogue.barcode_gtin = request.POST.get("barcode_gtin", catalogue.barcode_gtin).strip()
+                catalogue.barcode_gtin = post_data.get("barcode_gtin", catalogue.barcode_gtin).strip()
             catalogue.listing_mode = request.POST.get("listing_mode", catalogue.listing_mode) or "both"
             t_mode = request.POST.get("transport_mode", "").strip()
             if t_mode == "brovex_nimbuspost_extra":
