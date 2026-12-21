@@ -667,6 +667,7 @@ function brxOpenCatalogueStandardMenu(btn) {
   }
 
   function handleAction(key) {
+    if (window.BrovexActions && window.BrovexActions.closeMenu) window.BrovexActions.closeMenu();
     if (key === 'view') {
       if (window.BrovexActions && window.BrovexActions.openDetailDrawer) {
         window.BrovexActions.openDetailDrawer({
