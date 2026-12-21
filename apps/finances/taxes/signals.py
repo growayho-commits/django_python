@@ -1,27 +1,59 @@
 import logging
+import threading
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 logger = logging.getLogger(__name__)
+_sync_state = threading.local()
+
+
+def _is_syncing():
+    return getattr(_sync_state, "active", False)
 
 
 @receiver(post_save, sender="core_catalogs.CoreCatalogProfile")
 def on_catalog_saved(sender, instance, **kwargs):
+    if _is_syncing():
+        return
     from apps.finances.services.marketplace_erp_sync import sync_catalog_to_erp_item
+    _sync_state.active = True
     try:
         sync_catalog_to_erp_item(instance)
     except Exception:
-        logger.exception("Marketplace <-> ERP signal sync failed")
+        logger.exception("Marketplace -> ERP catalog sync failed")
+    finally:
+        _sync_state.active = False
 
 
 @receiver(post_save, sender="inventories.InventoryProfile")
 def on_inventory_saved(sender, instance, **kwargs):
+    if _is_syncing():
+        return
     from apps.finances.services.marketplace_erp_sync import sync_catalog_to_erp_item
+    _sync_state.active = True
     try:
         if instance.catalogue_id:
             sync_catalog_to_erp_item(instance.catalogue)
     except Exception:
-        logger.exception("Marketplace <-> ERP signal sync failed")
+        logger.exception("Inventory -> ERP catalog sync failed")
+    finally:
+        _sync_state.active = False
+
+
+@receiver(post_save, sender="taxes.ERPItem")
+def on_erp_item_saved(sender, instance, update_fields=None, **kwargs):
+    if _is_syncing():
+        return
+    if update_fields is not None and "stock_qty" not in update_fields:
+        return
+    from apps.finances.services.marketplace_erp_sync import sync_erp_stock_to_marketplace
+    _sync_state.active = True
+    try:
+        sync_erp_stock_to_marketplace(instance)
+    except Exception:
+        logger.exception("ERP -> Marketplace stock sync failed")
+    finally:
+        _sync_state.active = False
 
 
 @receiver(post_save, sender="orders.OrderProfile")
@@ -30,5 +62,4 @@ def on_order_saved(sender, instance, **kwargs):
     try:
         sync_order_to_erp(instance)
     except Exception:
-        logger.exception("Marketplace <-> ERP signal sync failed")
-
+        logger.exception("Order -> ERP sync failed")

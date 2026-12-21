@@ -45,7 +45,7 @@ def sync_erp_stock_to_marketplace(erp_item):
     from django.apps import apps as django_apps; InventoryProfile = django_apps.get_model('inventories', 'InventoryProfile')
 
     qs = InventoryProfile.objects.none()
-    if erp_item.catalogue_ref_id:
+    if erp_item.catalogue_ref_id and str(erp_item.catalogue_ref_id).strip().isdigit():
         qs = InventoryProfile.objects.filter(owner_id=erp_item.owner_id, catalogue_id=erp_item.catalogue_ref_id)
     if not qs.exists() and erp_item.sku:
         qs = InventoryProfile.objects.filter(owner_id=erp_item.owner_id, sku=erp_item.sku)
