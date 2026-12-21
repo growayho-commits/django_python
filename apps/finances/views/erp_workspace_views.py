@@ -42,7 +42,22 @@ def erp_workspace_view(request):
     profile = get_or_create_business_profile(request.user)
     rule = get_active_gst_rule()
     gst_summary = build_gst_returns_summary(request.user)
+    online_purchase_orders = []
+    try:
+        from django.apps import apps as django_apps
+        OrderProfile = django_apps.get_model("orders", "OrderProfile")
+        for o in OrderProfile.objects.filter(user=request.user).order_by("-created_at")[:50]:
+            online_purchase_orders.append({
+                "id": o.id,
+                "number": getattr(o, "order_number", None) or f"ORD-{o.id}",
+                "status": str(getattr(o, "status", "PENDING")).upper(),
+                "total": getattr(o, "total_amount", 0) or 0,
+                "date": o.created_at.strftime("%Y-%m-%d") if getattr(o, "created_at", None) else "",
+            })
+    except Exception:
+        online_purchase_orders = []
     return render(request, "finances/erp_workspace.html", {
+        "online_purchase_orders": online_purchase_orders,
         "profile": profile,
         "gst_rule": rule,
         "gst_summary": gst_summary,

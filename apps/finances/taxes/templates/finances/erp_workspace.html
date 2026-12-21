@@ -11,6 +11,10 @@
     <span class="brx-card-label">All Purchases</span>
     <span class="brx-card-count" data-pcnt="all">0</span>
   </button>
+  <button type="button" class="brx-smart-card{% if request.GET.doc == 'online' %} is-active{% endif %}" data-pfilter="online">
+    <span class="brx-card-label">Online Orders</span>
+    <span class="brx-card-count" data-pcnt="online">{{ online_purchase_orders|length }}</span>
+  </button>
   <button type="button" class="brx-smart-card{% if request.GET.doc == 'po' %} is-active{% endif %}" data-pfilter="po">
     <span class="brx-card-label">PO</span>
     <span class="brx-card-count" data-pcnt="po">0</span>
@@ -272,7 +276,21 @@
     </div>
     <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 p-4 space-y-2">
       <h2 class="text-sm font-extrabold">Purchase Orders, Bills, Expenses &amp; Vendor Credits</h2>
-      <div id="purchaseDocsList" class="space-y-2 max-h-[460px] overflow-y-auto"></div>
+      {% if online_purchase_orders %}
+<div id="onlinePurchaseOrdersWrap" class="space-y-2 mb-2">
+  {% for o in online_purchase_orders %}
+  <a href="/api/v1/marketing_leads/orders/my-orders/{{ o.id }}/" data-online-order="1"
+     class="flex items-center justify-between gap-3 p-3 rounded-xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-50 text-slate-900 no-underline transition">
+    <div>
+      <div class="font-bold text-sm">{{ o.number }} <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 text-white ml-1">ONLINE</span></div>
+      <div class="text-xs text-slate-500 mt-0.5">{{ o.date }} &middot; {{ o.status }}</div>
+    </div>
+    <div class="font-extrabold text-sm text-emerald-700">&#8377;{{ o.total }}</div>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+<div id="purchaseDocsList" class="space-y-2 max-h-[460px] overflow-y-auto"></div>
     </div>
   </div>
 
@@ -806,9 +824,14 @@ async function submitDocSender() {
     });
   }
 
+  function getOnlineOrderRows(panel) {
+    return Array.from(panel.querySelectorAll('[data-online-order="1"]'));
+  }
+
   function updatePurchaseCounts(panel) {
     const rows = getPurchaseRows(panel);
-    const counts = { all: rows.length, po: 0, bill: 0, debit_note: 0 };
+    const oRows = getOnlineOrderRows(panel);
+    const counts = { all: rows.length + oRows.length, online: oRows.length, po: 0, bill: 0, debit_note: 0 };
     rows.forEach(r => {
       const t = (r.textContent || '').toUpperCase();
       if (t.includes('(PO)')) counts.po++;
@@ -826,9 +849,14 @@ async function submitDocSender() {
       b.classList.toggle('is-active', b.dataset.pfilter === filterKey);
     });
     const q = (queryText || '').trim().toLowerCase();
+    getOnlineOrderRows(panel).forEach(r => {
+      let ok = (filterKey === 'all' || filterKey === 'online');
+      if (ok && q) ok = (r.textContent || '').toLowerCase().includes(q);
+      r.style.display = ok ? 'flex' : 'none';
+    });
     getPurchaseRows(panel).forEach(r => {
       const t = (r.textContent || '').toUpperCase();
-      let ok = true;
+      let ok = (filterKey !== 'online');
       if (filterKey === 'po') ok = t.includes('(PO)');
       else if (filterKey === 'bill') ok = t.includes('(BILL)');
       else if (filterKey === 'debit_note') ok = t.includes('CREDIT') || t.includes('DEBIT');
@@ -881,7 +909,7 @@ async function submitDocSender() {
     // Wire master_top .brx-smart-card filters & master_search input
     const searchInput = document.getElementById('brxErpSearch');
     if (tab === 'purchase' && firstPanel) {
-      let currentFilter = (doc && ['po','bill','debit_note'].includes(doc)) ? doc : 'all';
+      let currentFilter = (doc && ['online','po','bill','debit_note'].includes(doc)) ? doc : 'all';
       const refresh = () => {
         updatePurchaseCounts(firstPanel);
         applyPurchaseFilter(currentFilter, firstPanel, searchInput ? searchInput.value : '');
