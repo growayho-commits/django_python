@@ -1,7 +1,48 @@
 {% extends 'master.html' %}
 {% load static %}
-{% block title %}Billing & Finances — POS & GST | Brovex{% endblock %}
+{% block title %}{% if request.GET.doc == 'po' %}Purchase Order (PO){% elif request.GET.doc == 'bill' %}Vendor Bill{% elif request.GET.doc == 'debit_note' %}Debit Note{% elif request.GET.doc == 'estimate' %}Estimate{% elif request.GET.doc == 'quotation' %}Quotation{% elif request.GET.doc == 'proforma' %}Proforma Invoice{% elif request.GET.doc == 'invoice' %}Sales Bill / Tax Invoice{% elif request.GET.tab == 'pos' %}POS Invoice{% elif request.GET.tab == 'dc' %}Delivery Challan (DC){% else %}Billing &amp; Finances{% endif %} | Brovex{% endblock %}
+{% block topbar_title %}{% if request.GET.doc == 'po' %}Purchase Order (PO){% elif request.GET.doc == 'bill' %}Vendor Bill{% elif request.GET.doc == 'debit_note' %}Debit Note{% elif request.GET.doc == 'estimate' %}Estimate{% elif request.GET.doc == 'quotation' %}Quotation{% elif request.GET.doc == 'proforma' %}Proforma Invoice{% elif request.GET.doc == 'invoice' %}Sales Bill / Tax Invoice{% elif request.GET.tab == 'pos' %}POS Invoice{% elif request.GET.tab == 'dc' %}Delivery Challan (DC){% else %}Billing &amp; Finances{% endif %}{% endblock %}
+
+{% block master_top %}
+{% if request.GET.focus == '1' and request.GET.tab == 'purchase' %}
+<div id="brxErpPurchaseCards" role="tablist" aria-label="Purchase Filters"
+     style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;width:100%;">
+  <button type="button" class="brx-smart-card{% if not request.GET.doc %} is-active{% endif %}" data-pfilter="all">
+    <span class="brx-card-label">All Purchases</span>
+    <span class="brx-card-count" data-pcnt="all">0</span>
+  </button>
+  <button type="button" class="brx-smart-card{% if request.GET.doc == 'po' %} is-active{% endif %}" data-pfilter="po">
+    <span class="brx-card-label">PO</span>
+    <span class="brx-card-count" data-pcnt="po">0</span>
+  </button>
+  <button type="button" class="brx-smart-card{% if request.GET.doc == 'bill' %} is-active{% endif %}" data-pfilter="bill">
+    <span class="brx-card-label">Vendor Bill</span>
+    <span class="brx-card-count" data-pcnt="bill">0</span>
+  </button>
+  <button type="button" class="brx-smart-card{% if request.GET.doc == 'debit_note' %} is-active{% endif %}" data-pfilter="debit_note">
+    <span class="brx-card-label">Debit Note</span>
+    <span class="brx-card-count" data-pcnt="debit_note">0</span>
+  </button>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block master_search %}
+{% if request.GET.focus == '1' %}
+  {% if request.GET.tab == 'purchase' %}
+    {% include "search.html" with search_id="brxErpSearch" placeholder="Search PO, Vendor Bill, supplier or use + to create... (Press /)" add_label="New PO / Bill" upload_label="Snap Bill Photo" scan_label="Scan Bill QR" %}
+  {% elif request.GET.tab == 'sales' %}
+    {% include "search.html" with search_id="brxErpSearch" placeholder="Search Estimate, Quotation, Proforma, Invoice or use + to create... (Press /)" add_label="New Quote / Invoice" upload_label="Upload Doc" scan_label="Scan Barcode" %}
+  {% elif request.GET.tab == 'pos' %}
+    {% include "search.html" with search_id="brxErpSearch" placeholder="Search item, SKU, barcode for POS billing... (Press /)" add_label="New POS Bill" upload_label="Import" scan_label="Scan Barcode / QR" %}
+  {% elif request.GET.tab == 'dc' %}
+    {% include "search.html" with search_id="brxErpSearch" placeholder="Search Delivery Challan (DC), party or use + to create... (Press /)" add_label="New DC" upload_label="Upload Doc" scan_label="Scan Barcode" %}
+  {% endif %}
+{% endif %}
+{% endblock %}
+
 {% block master_body %}
+<div class="brx-master-list-zone" style="padding:14px;">
 <div class="brx-fluid py-2.5 space-y-3">
   <div class="rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-4 sm:p-5 shadow-xl">
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -733,6 +774,7 @@ async function submitDocSender() {
 <script src="{% static 'js/erp_workspace.js' %}?v=20261218.1"></script>
 
 
+</div>
 <script>
 (function(){
   const params = new URLSearchParams(window.location.search);
@@ -740,26 +782,6 @@ async function submitDocSender() {
   const doc = (params.get('doc') || '').trim().toLowerCase();
   const focus = params.get('focus') === '1';
 
-  const tabTitles = {
-    pos: 'POS Invoice (Quick Bill)',
-    parties: 'Parties (Customers & Vendors)',
-    sales: 'Quotes, Sales Bills & Tax Invoices',
-    dc: 'Delivery Challan (DC)',
-    purchase: 'Purchases, PO & Vendor Bills',
-    items: 'Items & BOM',
-    bank: 'Payments, Khata & Bank',
-    reports: 'Reports, GST & Period Lock',
-    biz: 'Billing Settings'
-  };
-  const docTitles = {
-    po: 'Purchase Order (PO)',
-    bill: 'Vendor Bill',
-    debit_note: 'Debit Note / Vendor Credit',
-    estimate: 'Estimate',
-    quotation: 'Quotation',
-    proforma: 'Proforma Invoice',
-    invoice: 'Sales Bill / Tax Invoice'
-  };
   const docMatch = {
     po: ['PO', 'PURCHASE ORDER'],
     bill: ['BILL', 'VENDOR BILL'],
@@ -770,34 +792,41 @@ async function submitDocSender() {
     invoice: ['INVOICE', 'TAX']
   };
 
-  function updateBaseHeader(newTitle) {
-    document.title = newTitle + ' | Brovex';
-    const headerCandidates = document.querySelectorAll('header *, nav *');
-    headerCandidates.forEach(el => {
-      if (el.children.length === 0 && (el.textContent || '').trim() === 'Billing & Finances') {
-        el.textContent = newTitle;
-      }
-    });
-  }
-
-  function applyPurchaseFilter(filterKey, panel, pillRow) {
-    pillRow.querySelectorAll('button').forEach(b => {
-      const active = b.dataset.filter === filterKey;
-      b.style.background = active ? '#059669' : '#f8fafc';
-      b.style.color = active ? '#ffffff' : '#0f172a';
-      b.style.borderColor = active ? '#059669' : '#cbd5e1';
-    });
-    const listWrap = panel.querySelector('#pList, #purchaseList, [id*="purch"]') || panel;
-    const rows = Array.from(listWrap.querySelectorAll('div')).filter(d => {
+  function getPurchaseRows(panel) {
+    return Array.from(panel.querySelectorAll('div')).filter(d => {
       const t = (d.textContent || '').trim();
       return (t.includes('(PO)') || t.includes('(BILL)') || t.includes('(EXPENSE)') || t.includes('(CREDIT)')) && t.length < 220;
     });
+  }
+
+  function updatePurchaseCounts(panel) {
+    const rows = getPurchaseRows(panel);
+    const counts = { all: rows.length, po: 0, bill: 0, debit_note: 0 };
     rows.forEach(r => {
       const t = (r.textContent || '').toUpperCase();
-      if (filterKey === 'all') { r.style.display = ''; }
-      else if (filterKey === 'po') { r.style.display = t.includes('(PO)') ? '' : 'none'; }
-      else if (filterKey === 'bill') { r.style.display = t.includes('(BILL)') ? '' : 'none'; }
-      else if (filterKey === 'debit_note') { r.style.display = (t.includes('CREDIT') || t.includes('DEBIT')) ? '' : 'none'; }
+      if (t.includes('(PO)')) counts.po++;
+      else if (t.includes('(BILL)')) counts.bill++;
+      else if (t.includes('CREDIT') || t.includes('DEBIT')) counts.debit_note++;
+    });
+    Object.keys(counts).forEach(k => {
+      const el = document.querySelector('[data-pcnt="' + k + '"]');
+      if (el) el.textContent = counts[k];
+    });
+  }
+
+  function applyPurchaseFilter(filterKey, panel, queryText) {
+    document.querySelectorAll('[data-pfilter]').forEach(b => {
+      b.classList.toggle('is-active', b.dataset.pfilter === filterKey);
+    });
+    const q = (queryText || '').trim().toLowerCase();
+    getPurchaseRows(panel).forEach(r => {
+      const t = (r.textContent || '').toUpperCase();
+      let ok = true;
+      if (filterKey === 'po') ok = t.includes('(PO)');
+      else if (filterKey === 'bill') ok = t.includes('(BILL)');
+      else if (filterKey === 'debit_note') ok = t.includes('CREDIT') || t.includes('DEBIT');
+      if (ok && q) ok = (r.textContent || '').toLowerCase().includes(q);
+      r.style.display = ok ? '' : 'none';
     });
   }
 
@@ -806,87 +835,70 @@ async function submitDocSender() {
       const btn = Array.from(document.querySelectorAll('.erp-tab')).find(b => (b.getAttribute('onclick') || '').includes("'" + tab + "'"));
       if (btn) window.showErpTab(tab, btn);
     }
+    if (!focus || !tab) return;
 
-    const displayTitle = (doc && docTitles[doc]) || (tab && tabTitles[tab]) || '';
-    if (focus && displayTitle) {
-      updateBaseHeader(displayTitle);
-      const wrap = document.querySelector('.brx-fluid');
-      const hero = wrap ? wrap.firstElementChild : null;
-      const billingBar = document.getElementById('brxBillingBar');
-      const healthCards = document.getElementById('brxHealthCards');
-      const firstPanel = document.getElementById('tab-' + tab);
+    const wrap = document.querySelector('.brx-fluid');
+    const hero = wrap ? wrap.firstElementChild : null;
+    const billingBar = document.getElementById('brxBillingBar');
+    const healthCards = document.getElementById('brxHealthCards');
+    const firstPanel = document.getElementById('tab-' + tab);
 
-      if (wrap && healthCards) {
-        healthCards.classList.remove('my-3');
-        healthCards.style.marginBottom = '12px';
-        wrap.insertBefore(healthCards, firstPanel || wrap.firstChild);
-      }
-      if (hero) hero.style.display = 'none';
-      if (tab === 'purchase' && firstPanel) {
-        firstPanel.querySelectorAll('div, section, form').forEach(el => {
-          const txt = (el.firstElementChild?.textContent || '').trim();
-          if (txt.includes('GSTR-2B ITC Reconciliation') || (el.innerText || '').trim().startsWith('GSTR-2B ITC Reconciliation')) {
-            if (el.querySelector('textarea') || el.querySelector('button')) {
-              const card = el.closest('.rounded-xl, .rounded-2xl, div') || el;
-              if (card !== firstPanel && !card.textContent.includes('Create PO / Bill')) {
-                card.style.display = 'none';
-              }
+    if (hero) hero.style.display = 'none';
+    if (healthCards) healthCards.style.display = 'none';
+    if (billingBar) billingBar.style.display = 'none';
+
+    // Hide GSTR-2B JSON box on focused Purchase view
+    if (tab === 'purchase' && firstPanel) {
+      firstPanel.querySelectorAll('div, section, form').forEach(el => {
+        const txt = (el.firstElementChild?.textContent || '').trim();
+        if (txt.includes('GSTR-2B ITC Reconciliation') || (el.innerText || '').trim().startsWith('GSTR-2B ITC Reconciliation')) {
+          if (el.querySelector('textarea') || el.querySelector('button')) {
+            const card = el.closest('.rounded-xl, .rounded-2xl, div') || el;
+            if (card !== firstPanel && !card.textContent.includes('Create PO / Bill')) {
+              card.style.display = 'none';
             }
           }
-        });
-      }
-      if (billingBar) billingBar.style.display = 'none';
-
-      // Pre-select doc type dropdown if present
-      if (doc && docMatch[doc] && firstPanel) {
-        const sel = firstPanel.querySelector('select');
-        if (sel) {
-          const opts = Array.from(sel.options);
-          const match = opts.find(o => docMatch[doc].some(k => (o.value + ' ' + o.text).toUpperCase().includes(k)));
-          if (match) {
-            sel.value = match.value;
-            sel.dispatchEvent(new Event('change'));
-          }
         }
-      }
+      });
+    }
 
-      const bar = document.createElement('div');
-      bar.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;';
-      bar.innerHTML =
-        '<h2 style="font-size:18px;font-weight:800;margin:0;color:#0f172a;">' + displayTitle + '</h2>' +
-        '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">' +
-        (tab === 'purchase' ? '<a href="/api/v1/marketing_leads/orders/my-orders/" style="font-size:13px;font-weight:700;color:#047857;text-decoration:none;padding:5px 12px;border:1px solid #a7f3d0;border-radius:8px;background:#ecfdf5;">My Orders</a>' : '') +
-        '<a href="' + window.location.pathname + '" style="font-size:13px;font-weight:700;color:#4f46e5;text-decoration:none;padding:5px 12px;border:1px solid #c7d2fe;border-radius:8px;background:#eef2ff;">All Billing Tabs</a>' +
-        '</div>';
-      if (wrap && healthCards) {
-        wrap.insertBefore(bar, healthCards);
-      } else if (firstPanel && firstPanel.parentElement) {
-        firstPanel.parentElement.insertBefore(bar, firstPanel);
-      }
-
-      // Add clean PO / Vendor Bill / Debit Note filter pills on Purchase view
-      if (tab === 'purchase' && firstPanel) {
-        const pillRow = document.createElement('div');
-        pillRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;';
-        [['all','All'],['po','PO'],['bill','Vendor Bill'],['debit_note','Debit Note']].forEach(([k, label]) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.dataset.filter = k;
-          b.textContent = label;
-          b.style.cssText = 'font-size:14px;font-weight:700;padding:5px 14px;border-radius:999px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;cursor:pointer;';
-          b.onclick = () => applyPurchaseFilter(k, firstPanel, pillRow);
-          pillRow.appendChild(b);
-        });
-        firstPanel.parentElement.insertBefore(pillRow, firstPanel);
-        setTimeout(() => applyPurchaseFilter((doc && ['po','bill','debit_note'].includes(doc)) ? doc : 'all', firstPanel, pillRow), 400);
+    // Pre-select doc type dropdown if present
+    if (doc && docMatch[doc] && firstPanel) {
+      const sel = firstPanel.querySelector('select');
+      if (sel) {
+        const match = Array.from(sel.options).find(o => docMatch[doc].some(k => (o.value + ' ' + o.text).toUpperCase().includes(k)));
+        if (match) { sel.value = match.value; sel.dispatchEvent(new Event('change')); }
       }
     }
+
+    // Wire master_top .brx-smart-card filters & master_search input
+    const searchInput = document.getElementById('brxErpSearch');
+    if (tab === 'purchase' && firstPanel) {
+      let currentFilter = (doc && ['po','bill','debit_note'].includes(doc)) ? doc : 'all';
+      const refresh = () => {
+        updatePurchaseCounts(firstPanel);
+        applyPurchaseFilter(currentFilter, firstPanel, searchInput ? searchInput.value : '');
+      };
+      document.querySelectorAll('[data-pfilter]').forEach(btn => {
+        btn.addEventListener('click', () => { currentFilter = btn.dataset.pfilter; refresh(); });
+      });
+      if (searchInput) searchInput.addEventListener('input', refresh);
+      setTimeout(refresh, 450);
+      setTimeout(refresh, 1200);
+    }
+
+    // Add subtle utility links at bottom-right of list zone header
+    const bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-bottom:8px;';
+    bar.innerHTML =
+      (tab === 'purchase' ? '<a href="/api/v1/marketing_leads/orders/my-orders/" style="font-size:13px;font-weight:700;color:#047857;text-decoration:none;padding:4px 10px;border:1px solid #a7f3d0;border-radius:8px;background:#ecfdf5;">My Orders</a>' : '') +
+      '<a href="' + window.location.pathname + '" style="font-size:13px;font-weight:700;color:#4f46e5;text-decoration:none;padding:4px 10px;border:1px solid #c7d2fe;border-radius:8px;background:#eef2ff;">All Billing Tabs</a>';
+    if (firstPanel && firstPanel.parentElement) {
+      firstPanel.parentElement.insertBefore(bar, firstPanel);
+    }
   }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', applyErpDeepLink);
-  } else {
-    setTimeout(applyErpDeepLink, 0);
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyErpDeepLink);
+  else setTimeout(applyErpDeepLink, 0);
 })();
 </script>
 
