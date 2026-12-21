@@ -1,7 +1,7 @@
 import logging
 import threading
+from django.apps import apps
 from django.db.models.signals import post_save
-from django.dispatch import receiver
 
 logger = logging.getLogger(__name__)
 _sync_state = threading.local()
@@ -11,7 +11,6 @@ def _is_syncing():
     return getattr(_sync_state, "active", False)
 
 
-@receiver(post_save, sender="core_catalogs.CoreCatalogProfile")
 def on_catalog_saved(sender, instance, **kwargs):
     if _is_syncing():
         return
@@ -25,7 +24,6 @@ def on_catalog_saved(sender, instance, **kwargs):
         _sync_state.active = False
 
 
-@receiver(post_save, sender="inventories.InventoryProfile")
 def on_inventory_saved(sender, instance, **kwargs):
     if _is_syncing():
         return
@@ -40,7 +38,6 @@ def on_inventory_saved(sender, instance, **kwargs):
         _sync_state.active = False
 
 
-@receiver(post_save, sender="taxes.ERPItem")
 def on_erp_item_saved(sender, instance, update_fields=None, **kwargs):
     if _is_syncing():
         return
@@ -56,10 +53,24 @@ def on_erp_item_saved(sender, instance, update_fields=None, **kwargs):
         _sync_state.active = False
 
 
-@receiver(post_save, sender="orders.OrderProfile")
 def on_order_saved(sender, instance, **kwargs):
     from apps.finances.services.marketplace_erp_sync import sync_order_to_erp
     try:
         sync_order_to_erp(instance)
     except Exception:
         logger.exception("Order -> ERP sync failed")
+
+
+def _connect():
+    Cat = apps.get_model("core_catalogs", "CoreCatalogProfile")
+    Inv = apps.get_model("inventories", "InventoryProfile")
+    Erp = apps.get_model("taxes", "ERPItem")
+    Ord = apps.get_model("orders", "OrderProfile")
+
+    post_save.connect(on_catalog_saved, sender=Cat, dispatch_uid="brovex_sync_catalog_to_erp")
+    post_save.connect(on_inventory_saved, sender=Inv, dispatch_uid="brovex_sync_inventory_to_erp")
+    post_save.connect(on_erp_item_saved, sender=Erp, dispatch_uid="brovex_sync_erp_to_inventory")
+    post_save.connect(on_order_saved, sender=Ord, dispatch_uid="brovex_sync_order_to_erp")
+
+
+_connect()
