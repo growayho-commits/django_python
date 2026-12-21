@@ -124,8 +124,12 @@
             {% else %}
             <span style="padding:3px 9px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:14px;font-weight:700;">POS + Online</span>
             {% endif %}
-            <div style="margin-top:4px;font-size:14px;font-weight:600;color:{% if cat.approval_status == 'approved' %}#059669{% elif cat.approval_status == 'pending' %}#d97706{% else %}var(--brx-muted){% endif %};">
-              {{ cat.get_approval_status_display }}
+            <div style="margin-top:4px;">
+              <button type="button" onclick="brxOpenReviewModal('{{ cat.pk }}')"
+                      title="Open QC Review &amp; Approval Thread"
+                      style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;border:1px solid var(--brx-border);background:var(--brx-surface-2);font-size:13px;font-weight:700;cursor:pointer;color:{% if cat.approval_status == 'approved' %}#059669{% elif cat.approval_status == 'pending' %}#d97706{% elif cat.approval_status == 'reconsidered' %}#ea580c{% elif cat.approval_status == 'rejected' %}#dc2626{% else %}var(--brx-muted){% endif %};">
+                {{ cat.get_approval_status_display }}{% if cat.thread_messages %} ({{ cat.thread_messages|length }}){% endif %} &#9662;
+              </button>
             </div>
           </td>
           <td style="text-align:center;position:relative;">
@@ -887,6 +891,98 @@ document.addEventListener('click', function (e) {
     var b = document.getElementById('fcCategorySuggest'); if (b) b.hidden = true;
   }
 });
+</script>
+
+
+
+{# Unified Auto-QC Review & Cyclic Approval Modals (Amazon / Flipkart Standard) #}
+{% for cat in catalogues %}
+<div id="brxReviewModal-{{ cat.pk }}" class="brx-modal-backdrop" role="dialog" aria-modal="true" hidden onclick="if(event.target===this)this.hidden=true;">
+  <div class="brx-modal-card" style="width:min(760px,96vw);max-height:90vh;display:flex;flex-direction:column;">
+    <div class="brx-modal-header">
+      <div>
+        <h3 class="brx-modal-title" style="margin:0;">QC Review &amp; Approval — {{ cat.name }}</h3>
+        <div style="font-size:13px;color:var(--brx-muted);margin-top:2px;">SKU: {{ cat.sku|default:'-' }} &middot; Mode: {{ cat.listing_mode }} &middot; Status: <strong>{{ cat.get_approval_status_display }}</strong></div>
+      </div>
+      <button type="button" class="brx-icon-btn" onclick="document.getElementById('brxReviewModal-{{ cat.pk }}').hidden=true" aria-label="Close">&times;</button>
+    </div>
+    <div class="brx-modal-body" style="overflow-y:auto;display:flex;flex-direction:column;gap:14px;">
+      {# 7-Point Auto QC Checklist #}
+      <div style="padding:12px 14px;border:1px solid var(--brx-border);border-radius:12px;background:var(--brx-surface-2);">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <strong style="font-size:14px;">Auto QC Checklist</strong>
+          <button type="button" class="brx-btn-outline" style="min-height:28px;padding:0 10px;font-size:12.5px;"
+                  onclick="brxPrefillMissingQc('{{ cat.pk }}')">Prefill Missing in Message</button>
+        </div>
+        <div id="brxQcList-{{ cat.pk }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px;font-size:13px;">
+          <div data-ok="{% if cat.category_id %}1{% else %}0{% endif %}" data-label="Category">{% if cat.category_id %}&#9989; Category selected{% else %}&#9888;&#65039; Category missing{% endif %}</div>
+          <div data-ok="{% if cat.base_price and cat.mrp_price and cat.base_price <= cat.mrp_price %}1{% elif cat.base_price and not cat.mrp_price %}0{% else %}0{% endif %}" data-label="Selling Price <= MRP">{% if cat.base_price and cat.mrp_price and cat.base_price <= cat.mrp_price %}&#9989; Price (&#8377;{{ cat.base_price }}) &le; MRP (&#8377;{{ cat.mrp_price }}){% else %}&#9888;&#65039; Check Price / MRP{% endif %}</div>
+          <div data-ok="{% if cat.weight_grams and cat.length_cm and cat.width_cm and cat.height_cm %}1{% else %}0{% endif %}" data-label="Weight & Dimensions">{% if cat.weight_grams and cat.length_cm and cat.width_cm and cat.height_cm %}&#9989; Weight &amp; L&times;W&times;H OK{% else %}&#9888;&#65039; Weight / Dimensions missing{% endif %}</div>
+          <div data-ok="{% if cat.hsn_sac_code and cat.country_of_origin %}1{% else %}0{% endif %}" data-label="HSN & Country of Origin">{% if cat.hsn_sac_code and cat.country_of_origin %}&#9989; HSN &amp; Origin OK{% else %}&#9888;&#65039; HSN / Origin missing{% endif %}</div>
+          <div data-ok="{% if cat.brand_name and cat.description %}1{% else %}0{% endif %}" data-label="Brand & Description">{% if cat.brand_name and cat.description %}&#9989; Brand &amp; Description OK{% else %}&#9888;&#65039; Brand / Description missing{% endif %}</div>
+          <div data-ok="{% if cat.key_features %}1{% else %}0{% endif %}" data-label="Key Features">{% if cat.key_features %}&#9989; Key Features OK{% else %}&#9888;&#65039; Key Features missing{% endif %}</div>
+          <div data-ok="{% if cat.inventory.stock_quantity > 0 %}1{% else %}0{% endif %}" data-label="Stock > 0">{% if cat.inventory.stock_quantity > 0 %}&#9989; Stock: {{ cat.inventory.stock_quantity }}{% else %}&#9888;&#65039; Stock is 0{% endif %}</div>
+        </div>
+      </div>
+
+      {# Superuser Commission / Approve / Reject Bar #}
+      {% if can_commission %}
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid var(--brx-border);border-radius:12px;background:var(--brx-surface);">
+        <form method="POST" action="{% url 'catalogs:core_catalogs:approve_catalogue' cat.pk %}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0;width:100%;">
+          {% csrf_token %}
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;">
+            Commission %
+            <input type="number" step="0.1" min="0" max="50" name="superuser_commission_value"
+                   value="{{ cat.commission_pricing.superuser_commission_value|default:'5' }}"
+                   style="width:76px;padding:6px 8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);">
+          </label>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;">
+            <button type="submit" name="approval_status" value="approved" class="brx-btn-primary" style="background:#059669;border-color:#059669;min-height:36px;padding:0 14px;">Approve &amp; Go Live</button>
+            <button type="submit" name="approval_status" value="rejected" class="brx-btn-outline" style="color:#dc2626;border-color:#dc2626;min-height:36px;padding:0 14px;">Reject</button>
+          </div>
+        </form>
+      </div>
+      {% elif cat.approval_status == 'draft' or cat.approval_status == 'rejected' or cat.approval_status == 'reconsidered' %}
+      <form method="POST" style="margin:0;display:flex;justify-content:flex-end;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="submit_catalogue_approval">
+        <input type="hidden" name="target_id" value="{{ cat.pk }}">
+        <button type="submit" class="brx-btn-primary" style="min-height:36px;padding:0 16px;">Submit / Resubmit for Approval</button>
+      </form>
+      {% endif %}
+
+      {# Existing DRY Clarification Thread Box (Message + File Attachment + Request Clarification) #}
+      <div style="padding:12px 14px;border:1px solid var(--brx-border);border-radius:12px;background:var(--brx-surface);">
+        <div style="font-weight:700;font-size:14px;margin-bottom:8px;">Approval &amp; Clarification Thread</div>
+        {% include "partials/approval_thread_box.html" with item=cat status_val=cat.approval_status reply_action="catalogue_thread_reply" is_reviewer=can_commission %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+<script>
+function brxOpenReviewModal(id) {
+  var el = document.getElementById('brxReviewModal-' + id);
+  if (el) el.hidden = false;
+}
+function brxPrefillMissingQc(id) {
+  var list = document.getElementById('brxQcList-' + id);
+  var modal = document.getElementById('brxReviewModal-' + id);
+  if (!list || !modal) return;
+  var missing = [];
+  list.querySelectorAll('[data-ok="0"]').forEach(function (n) {
+    missing.push('- ' + n.getAttribute('data-label'));
+  });
+  var ta = modal.querySelector('textarea[name="message"]');
+  if (!ta) { alert('Status must be Pending or Reconsidered to send a message.'); return; }
+  ta.value = missing.length
+    ? 'Please update the following before approval:
+' + missing.join('
+')
+    : 'All basic QC checks passed.';
+  ta.focus();
+}
 </script>
 
 {% endblock %}
