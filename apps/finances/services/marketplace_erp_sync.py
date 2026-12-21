@@ -20,29 +20,35 @@ def sync_catalog_to_erp_item(catalogue):
     inv = InventoryProfile.objects.filter(owner_id=catalogue.owner_id, catalogue_id=catalogue.id).first()
     stock_qty = Decimal(str(inv.stock_quantity)) if inv else Decimal("0")
 
+    low_stock = Decimal(str(getattr(inv, "low_stock_threshold", 5) or 5)) if inv else Decimal("5")
     item, _ = ERPItem.objects.update_or_create(
         owner_id=catalogue.owner_id,
         sku=sku,
         defaults={
+            "catalogue_ref_id": catalogue.id,
             "name": catalogue.name[:180],
             "hsn_sac": (catalogue.hsn_sac_code or "")[:24],
             "gst_rate": Decimal(str(catalogue.gst_percentage or 0)),
+            "mrp": Decimal(str(catalogue.mrp_price or catalogue.base_price or 0)),
             "sale_price": Decimal(str(catalogue.base_price or catalogue.mrp_price or 0)),
             "unit": (catalogue.unit or "PCS")[:24],
-            "barcode": (catalogue.barcode_gtin or "")[:64],
             "stock_qty": stock_qty,
-            "low_stock_alert": Decimal(str(inv.low_stock_threshold if inv else 5)),
+            "reorder_level": low_stock,
         },
     )
     return item
 
 
 def sync_erp_stock_to_marketplace(erp_item):
-    if not erp_item or not erp_item.sku:
+    if not erp_item or (not erp_item.sku and not erp_item.catalogue_ref_id):
         return 0
     from django.apps import apps as django_apps; InventoryProfile = django_apps.get_model('inventories', 'InventoryProfile')
 
-    qs = InventoryProfile.objects.filter(owner_id=erp_item.owner_id, sku=erp_item.sku)
+    qs = InventoryProfile.objects.none()
+    if erp_item.catalogue_ref_id:
+        qs = InventoryProfile.objects.filter(owner_id=erp_item.owner_id, catalogue_id=erp_item.catalogue_ref_id)
+    if not qs.exists() and erp_item.sku:
+        qs = InventoryProfile.objects.filter(owner_id=erp_item.owner_id, sku=erp_item.sku)
     updated = 0
     for inv in qs:
         new_qty = max(int(erp_item.stock_qty), 0)
