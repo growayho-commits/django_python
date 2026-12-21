@@ -557,11 +557,67 @@ function openPurchaseRowMenu(btn, id, docNo, docType, partyName, total, status, 
 
 async function loadPurchaseDocs() {
   const d = await (await fetch("/api/v1/finances/erp/purchase-docs/")).json();
-  document.getElementById("purchaseDocsList").innerHTML = (d.docs || []).map(x => {
-    const esc = (s) => String(s || "").replace(/'/g, "");
+  const docs = d.docs || [];
+  const esc = (s) => String(s || "").replace(/'/g, "");
+  const rowsHtml = docs.map(x => {
     const statusCls = x.status === "CONVERTED" ? "bg-emerald-100 text-emerald-700" : (x.status === "OPEN" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-700");
-    return `<div class="p-2.5 rounded-xl border flex flex-wrap justify-between items-center gap-2"><div><b>${x.doc_number}</b> (${x.doc_type}) &middot; ${x.party_name} ${x.msme_overdue ? '<span class="px-1.5 py-0.5 bg-rose-100 text-rose-700 rounded font-bold">MSME 45d+</span>' : ''}<div class="text-slate-500">${x.doc_date} &middot; 2B: <b>${x.gstr2b_status}</b> &middot; TDS: &#8377;${x.tds_amount}</div></div><div class="flex gap-2 items-center"><span class="font-black">&#8377;${x.grand_total}</span><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${statusCls}">${x.status}</span>${x.doc_type === 'PO' && x.status === 'OPEN' ? `<button type="button" onclick="poToBill(${x.id})" class="px-2 py-1 rounded bg-indigo-600 text-white font-bold cursor-pointer">Convert Bill</button>` : ''}<button type="button" class="brx-kebab-btn" title="More Actions" onclick="openPurchaseRowMenu(this, ${x.id}, '${esc(x.doc_number)}', '${esc(x.doc_type)}', '${esc(x.party_name)}', '${x.grand_total}', '${esc(x.status)}', '${esc(x.doc_date)}')">&#8942;</button></div></div>`;
-  }).join("") || "<p class='text-slate-400'>No purchase docs yet.</p>";
+    return `<tr class="border-b border-slate-100 hover:bg-slate-50/80 transition" data-pdoc-row="1" data-ptype="${esc(x.doc_type)}">
+      <td class="px-3 py-2.5 font-semibold text-slate-900">${x.doc_number} <span class="text-xs font-bold text-slate-500">(${x.doc_type})</span>${x.msme_overdue ? ' <span class="px-1.5 py-0.5 bg-rose-100 text-rose-700 rounded text-[11px] font-bold">MSME 45d+</span>' : ''}</td>
+      <td class="px-3 py-2.5 text-slate-700">${x.party_name || '-'}</td>
+      <td class="px-3 py-2.5 text-slate-600 whitespace-nowrap">${x.doc_date || '-'}<div class="text-[11px] text-slate-400">2B: ${x.gstr2b_status} &middot; TDS: &#8377;${x.tds_amount}</div></td>
+      <td class="px-3 py-2.5 font-extrabold text-slate-900 whitespace-nowrap">&#8377;${x.grand_total}</td>
+      <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${statusCls}">${x.status}</span></td>
+      <td class="px-3 py-2.5 text-right whitespace-nowrap">${x.doc_type === 'PO' && x.status === 'OPEN' ? `<button type="button" onclick="poToBill(${x.id})" class="px-2 py-1 mr-1 rounded bg-indigo-600 text-white text-xs font-bold cursor-pointer">Convert Bill</button>` : ''}<button type="button" class="brx-kebab-btn" title="More Actions" onclick="openPurchaseRowMenu(this, ${x.id}, '${esc(x.doc_number)}', '${esc(x.doc_type)}', '${esc(x.party_name)}', '${x.grand_total}', '${esc(x.status)}', '${esc(x.doc_date)}')">&#8942;</button></td>
+    </tr>`;
+  }).join("");
+  document.getElementById("purchaseDocsList").innerHTML = docs.length
+    ? `<div class="overflow-x-auto"><table id="brxPurchaseTable" class="w-full text-left border-collapse text-sm">
+        <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-600">
+          <tr>
+            <th class="px-3 py-2.5 font-bold">Doc No &amp; Type</th>
+            <th class="px-3 py-2.5 font-bold">Party</th>
+            <th class="px-3 py-2.5 font-bold">Date &amp; 2B</th>
+            <th class="px-3 py-2.5 font-bold">Amount</th>
+            <th class="px-3 py-2.5 font-bold">Status</th>
+            <th class="px-3 py-2.5 font-bold text-right">Manage</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table></div>`
+    : "<p class='text-slate-400 p-2'>No purchase docs yet.</p>";
+  const tbl = document.getElementById("brxPurchaseTable");
+  if (tbl && !tbl.dataset.brxSortReady) {
+    // Re-run master.html BRX_V5_GLOBAL_SORT binding by dispatching a quick click-ready setup
+    const ths = Array.from(tbl.querySelectorAll("thead th"));
+    const tbody = tbl.querySelector("tbody");
+    tbl.dataset.brxSortReady = "1";
+    ths.forEach((th, idx) => {
+      const lbl = (th.textContent || "").trim().toLowerCase();
+      if (!lbl || lbl === "manage") return;
+      th.classList.add("brx-sortable");
+      th.style.cursor = "pointer";
+      const ico = document.createElement("span");
+      ico.className = "brx-sort-ico";
+      ico.textContent = " ⇅";
+      th.appendChild(ico);
+      th.addEventListener("click", () => {
+        const asc = !th.classList.contains("brx-sort-asc");
+        ths.forEach(o => { o.classList.remove("brx-sort-asc","brx-sort-desc"); const oi = o.querySelector(".brx-sort-ico"); if (oi) oi.textContent = " ⇅"; });
+        th.classList.add(asc ? "brx-sort-asc" : "brx-sort-desc");
+        ico.textContent = asc ? " ▲" : " ▼";
+        const rows = Array.from(tbody.querySelectorAll("tr"));
+        rows.sort((a, b) => {
+          const at = (a.children[idx]?.textContent || "").trim();
+          const bt = (b.children[idx]?.textContent || "").trim();
+          const an = parseFloat(at.replace(/[^0-9.-]/g, ""));
+          const bn = parseFloat(bt.replace(/[^0-9.-]/g, ""));
+          if (at.includes("₹") && bt.includes("₹") && !isNaN(an) && !isNaN(bn)) return asc ? an - bn : bn - an;
+          return asc ? at.localeCompare(bt, undefined, { numeric: true }) : bt.localeCompare(at, undefined, { numeric: true });
+        });
+        rows.forEach(r => tbody.appendChild(r));
+      });
+    });
+  }
   if (typeof window.brxRefreshPurchaseCards === "function") window.brxRefreshPurchaseCards();
 }
 async function savePurchaseDoc() {
@@ -862,17 +918,10 @@ async function submitDocSender() {
   };
 
   function getPurchaseRows(panel) {
-    const listWrap = panel.querySelector('#purchaseDocsList, #pdList') || panel.querySelector('[class*="overflow-y-auto"]');
-    if (listWrap) {
-      return Array.from(listWrap.children).filter(d => {
-        const t = (d.textContent || '').trim();
-        return t.includes('(PO)') || t.includes('(BILL)') || t.includes('(EXPENSE)') || t.includes('(CREDIT)');
-      });
-    }
-    return Array.from(panel.querySelectorAll('div')).filter(d => {
-      const t = (d.textContent || '').trim();
-      return (t.includes('(PO)') || t.includes('(BILL)') || t.includes('(EXPENSE)') || t.includes('(CREDIT)')) && t.length < 220 && !d.parentElement?.textContent.includes(t.slice(0,20) + t.slice(20));
-    });
+    const trs = Array.from(panel.querySelectorAll('tr[data-pdoc-row="1"]'));
+    if (trs.length) return trs;
+    const listWrap = panel.querySelector('#purchaseDocsList, #pdList');
+    return listWrap ? Array.from(listWrap.querySelectorAll('tbody tr')) : [];
   }
 
   function getOnlineOrderRows(panel) {
