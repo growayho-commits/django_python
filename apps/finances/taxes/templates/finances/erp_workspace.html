@@ -922,71 +922,22 @@ async function submitDocSender() {
       setTimeout(refresh, 1200);
     }
 
-    // Move Create Form into Expandable Popup Modal (opened from search.html + button)
+    // Reuse global master.html #brxMasterModal via BrovexMasterUI.openNodePopup()
     if (['purchase', 'sales', 'dc'].includes(tab) && firstPanel && firstPanel.children.length >= 2) {
       const formCol = firstPanel.children[0];
       const listCol = firstPanel.children[1];
+      formCol.style.display = 'none';
       listCol.style.gridColumn = '1 / -1';
-
-      const backdrop = document.createElement('div');
-      backdrop.id = 'brxErpCreateModal';
-      backdrop.style.cssText = 'display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.55);backdrop-filter:blur(2px);align-items:center;justify-content:center;padding:16px;';
-
-      const dialog = document.createElement('div');
-      dialog.style.cssText = 'width:100%;max-width:680px;max-height:92vh;overflow:auto;background:#ffffff;border-radius:16px;box-shadow:0 24px 60px rgba(15,23,42,0.35);border:1px solid #cbd5e1;display:flex;flex-direction:column;transition:all 0.2s ease;';
-      let isExpanded = false;
-
-      const mHeader = document.createElement('div');
-      mHeader.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #e2e8f0;background:#f8fafc;border-radius:16px 16px 0 0;position:sticky;top:0;z-index:2;';
       const titleText = document.querySelector('title')?.textContent.split('|')[0].trim() || 'Create';
-      mHeader.innerHTML = '<strong style="font-size:16px;color:#0f172a;">' + titleText + '</strong>' +
-        '<div style="display:flex;align-items:center;gap:8px;">' +
-        '<button type="button" id="brxModalExpandBtn" title="Expand / Full View" style="border:1px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:8px;padding:4px 10px;font-size:14px;font-weight:700;cursor:pointer;">&#10530; Expand</button>' +
-        '<button type="button" id="brxModalCloseBtn" title="Close" style="border:1px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:8px;padding:4px 10px;font-size:16px;font-weight:800;cursor:pointer;">&times;</button>' +
-        '</div>';
-
-      const mBody = document.createElement('div');
-      mBody.style.cssText = 'padding:14px;';
-      mBody.appendChild(formCol);
-
-      dialog.appendChild(mHeader);
-      dialog.appendChild(mBody);
-      backdrop.appendChild(dialog);
-      document.body.appendChild(backdrop);
-
-      const openModal = () => { backdrop.style.display = 'flex'; };
-      const closeModal = () => { backdrop.style.display = 'none'; };
-
-      document.getElementById('brxModalCloseBtn').onclick = closeModal;
-      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeModal(); });
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
-      document.getElementById('brxModalExpandBtn').onclick = (e) => {
-        isExpanded = !isExpanded;
-        if (isExpanded) {
-          backdrop.style.padding = '0';
-          dialog.style.maxWidth = '100vw';
-          dialog.style.height = '100vh';
-          dialog.style.maxHeight = '100vh';
-          dialog.style.borderRadius = '0';
-          mHeader.style.borderRadius = '0';
-          e.currentTarget.innerHTML = '&#10530; Compact';
-        } else {
-          backdrop.style.padding = '16px';
-          dialog.style.maxWidth = '680px';
-          dialog.style.height = '';
-          dialog.style.maxHeight = '92vh';
-          dialog.style.borderRadius = '16px';
-          mHeader.style.borderRadius = '16px 16px 0 0';
-          e.currentTarget.innerHTML = '&#10530; Expand';
-        }
-      };
-
-      // Wire search.html + menu actions (Add, Upload, Scan)
       document.querySelectorAll('[data-brx-action="add"], [data-brx-action="upload"], [data-brx-action="scan"]').forEach(btn => {
         btn.addEventListener('click', () => {
           const menu = btn.closest('[data-brx-plus-menu]');
           if (menu) menu.hidden = true;
-          openModal();
+          if (window.BrovexMasterUI && typeof window.BrovexMasterUI.openNodePopup === 'function') {
+            window.BrovexMasterUI.openNodePopup(formCol, titleText, { half: true });
+          } else {
+            formCol.style.display = '';
+          }
         });
       });
     }

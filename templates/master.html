@@ -87,6 +87,8 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
 (function () {
   var UI = (window.BrovexMasterUI = window.BrovexMasterUI || {});
   var _dirtyReload = false;
+  var _parkedNode = null;
+  var _parkedPlaceholder = null;
 
   // Open any same-origin page URL (Edit/Stock, Pricing, View, History, etc.) INSIDE master.html Popup!
   UI.openPagePopup = function (url, title, opts) {
@@ -160,7 +162,14 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
     var sizeBtn = document.getElementById("brxMasterModalSize");
     if (modal) { modal.hidden = true; modal.classList.remove("is-edge-full"); }
     if (card) card.classList.remove("is-full-popup", "is-half-popup");
-    if (bodyEl && bodyEl.classList.contains("is-iframe-mode")) {
+    if (_parkedNode && _parkedPlaceholder && _parkedPlaceholder.parentNode) {
+      _parkedNode.style.display = "none";
+      _parkedPlaceholder.parentNode.insertBefore(_parkedNode, _parkedPlaceholder);
+      _parkedPlaceholder.parentNode.removeChild(_parkedPlaceholder);
+      _parkedNode = null;
+      _parkedPlaceholder = null;
+    }
+        if (bodyEl && bodyEl.classList.contains("is-iframe-mode")) {
       bodyEl.classList.remove("is-iframe-mode");
       bodyEl.innerHTML = "";
     }
@@ -173,7 +182,55 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
     }
   }
 
-  UI.closeModal = resetPopupState;
+  // Open any live DOM element/form inside the global #brxMasterModal (Full / Half toggle, restores on close!)
+  UI.openNodePopup = function (node, title, opts) {
+    opts = opts || {};
+    var modal = document.getElementById("brxMasterModal");
+    var card = document.getElementById("brxMasterModalCard");
+    var titleEl = document.getElementById("brxMasterModalTitle");
+    var subEl = document.getElementById("brxMasterModalSub");
+    var bodyEl = document.getElementById("brxMasterModalBody");
+    var footerEl = document.getElementById("brxMasterModalFooter");
+    var extEl = document.getElementById("brxMasterModalExt");
+    var sizeBtn = document.getElementById("brxMasterModalSize");
+    if (!modal || !card || !bodyEl || !node) return;
+
+    if (_parkedNode) resetPopupState();
+
+    _parkedPlaceholder = document.createComment("brx-parked-node");
+    if (node.parentNode) node.parentNode.insertBefore(_parkedPlaceholder, node);
+    _parkedNode = node;
+    node.style.display = "";
+
+    card.classList.remove("is-full-popup", "is-half-popup");
+    card.classList.add(opts.half ? "is-half-popup" : "is-full-popup");
+    modal.classList.toggle("is-edge-full", !opts.half);
+    if (titleEl) titleEl.textContent = title || "Create / Edit";
+    if (subEl) { subEl.textContent = opts.sub || ""; subEl.hidden = !opts.sub; }
+    if (extEl) extEl.hidden = true;
+    if (sizeBtn) {
+      sizeBtn.hidden = false;
+      sizeBtn.onclick = function () {
+        if (card.classList.contains("is-full-popup")) {
+          card.classList.remove("is-full-popup");
+          card.classList.add("is-half-popup");
+          modal.classList.remove("is-edge-full");
+        } else {
+          card.classList.remove("is-half-popup");
+          card.classList.add("is-full-popup");
+          modal.classList.add("is-edge-full");
+        }
+      };
+    }
+    if (footerEl) footerEl.style.display = "none";
+
+    bodyEl.classList.remove("is-iframe-mode");
+    bodyEl.innerHTML = "";
+    bodyEl.appendChild(node);
+    modal.hidden = false;
+  };
+
+    UI.closeModal = resetPopupState;
 
   // Bind close buttons, backdrop click, and Escape key
   function bindMasterPopup() {
