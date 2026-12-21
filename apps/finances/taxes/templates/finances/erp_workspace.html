@@ -793,9 +793,16 @@ async function submitDocSender() {
   };
 
   function getPurchaseRows(panel) {
+    const listWrap = panel.querySelector('#purchaseDocsList, #pdList') || panel.querySelector('[class*="overflow-y-auto"]');
+    if (listWrap) {
+      return Array.from(listWrap.children).filter(d => {
+        const t = (d.textContent || '').trim();
+        return t.includes('(PO)') || t.includes('(BILL)') || t.includes('(EXPENSE)') || t.includes('(CREDIT)');
+      });
+    }
     return Array.from(panel.querySelectorAll('div')).filter(d => {
       const t = (d.textContent || '').trim();
-      return (t.includes('(PO)') || t.includes('(BILL)') || t.includes('(EXPENSE)') || t.includes('(CREDIT)')) && t.length < 220;
+      return (t.includes('(PO)') || t.includes('(BILL)') || t.includes('(EXPENSE)') || t.includes('(CREDIT)')) && t.length < 220 && !d.parentElement?.textContent.includes(t.slice(0,20) + t.slice(20));
     });
   }
 
@@ -971,6 +978,58 @@ async function submitDocSender() {
 })();
 </script>
 
+<script>
+(function(){
+  async function attachCataloguePickers() {
+    let items = [];
+    try {
+      const res = await fetch('/api/v1/finances/erp/items/');
+      const data = await res.json();
+      items = data.items || data.results || (Array.isArray(data) ? data : []);
+    } catch (e) { return; }
+    if (!items.length) return;
+
+    const configs = [
+      { nameId: 'pdItemName', rateId: 'pdRate', gstId: 'pdGst', usePurchasePrice: true, id: 'pdCatPicker' },
+      { nameId: 'sdItemName', rateId: 'sdRate', gstId: 'sdGst', usePurchasePrice: false, id: 'sdCatPicker' },
+      { nameId: 'dcItemName', rateId: 'dcRate', gstId: null, usePurchasePrice: false, id: 'dcCatPicker' },
+    ];
+
+    configs.forEach(cfg => {
+      const nameEl = document.getElementById(cfg.nameId);
+      if (!nameEl || document.getElementById(cfg.id)) return;
+      const sel = document.createElement('select');
+      sel.id = cfg.id;
+      sel.className = 'col-span-2 px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-indigo-50/60 font-semibold text-slate-900';
+      sel.style.width = '100%';
+      sel.innerHTML = '<option value="">-- Pick from Catalogue (Auto-fill) --</option>' +
+        items.map(it => {
+          const price = cfg.usePurchasePrice ? (Number(it.purchase_price || 0) || Number(it.sale_price || 0)) : Number(it.sale_price || 0);
+          return '<option value="' + it.id + '" data-name="' + (it.name || '').replace(/"/g, '&quot;') + '" data-price="' + price + '" data-gst="' + (it.gst_rate || 0) + '">' +
+            (it.name || 'Item') + (it.sku ? ' (' + it.sku + ')' : '') + ' — Stock: ' + (it.stock_qty ?? 0) + ' — ₹' + price +
+            '</option>';
+        }).join('');
+      sel.addEventListener('change', () => {
+        const opt = sel.options[sel.selectedIndex];
+        if (!opt || !opt.value) return;
+        nameEl.value = opt.dataset.name || '';
+        nameEl.dataset.itemId = opt.value;
+        if (cfg.rateId) {
+          const rEl = document.getElementById(cfg.rateId);
+          if (rEl && Number(opt.dataset.price || 0) > 0) rEl.value = opt.dataset.price;
+        }
+        if (cfg.gstId) {
+          const gEl = document.getElementById(cfg.gstId);
+          if (gEl) gEl.value = opt.dataset.gst || 0;
+        }
+      });
+      nameEl.parentElement.insertBefore(sel, nameEl);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(attachCataloguePickers, 250));
+  else setTimeout(attachCataloguePickers, 250);
+})();
+</script>
 {% endblock %}
 
 <!-- PART 1E: ACCOUNTANT, PROJECTS, PRICE LISTS, VAULT & WORKFLOWS -->
