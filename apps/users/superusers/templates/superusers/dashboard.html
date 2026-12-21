@@ -3,66 +3,311 @@
 {% block title %}Superuser Command & Control Dashboard - BROVEX{% endblock %}
 
 {% block body_content %}
-<main class="p-5 md:p-8 lg:p-12 flex-grow max-w-7xl mx-auto w-full">
-    
-    <div class="mb-8 border-b border-slate-200 pb-4">
-        <h1 class="text-2xl font-bold text-slate-900 flex items-center gap-2">
+<main class="p-4 sm:p-6 lg:p-8 flex-grow max-w-7xl mx-auto w-full space-y-6">
+
+    <div class="border-b border-slate-200 dark:border-slate-700 pb-4">
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <i class="fa-solid fa-gauge-high text-indigo-600"></i> Superuser Command & Control Dashboard
         </h1>
-        <p class="text-slate-500 text-sm mt-1">Company Owner Executive Overview & Multi-App Command Center.</p>
+        <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">One continuous business flow from Add Catalogue to Accounts, GST &amp; Control.</p>
     </div>
+
     {% include 'partials/_brx_quick_hub.html' with hub_role='superuser' %}
 
+    <!-- Continuous Arrow-Flow Step Boxes (No Numbers) -->
+    <div class="flex flex-col gap-3">
 
-    <!-- Metrics Overview Grid -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
-        {% for module in enterprise_modules %}
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 hover:shadow-md transition flex flex-col justify-between">
-            <div>
-                <div class="flex justify-between items-center mb-3">
-                    <span class="text-xs font-bold uppercase tracking-wider text-{{ module.color }}-600 bg-{{ module.color }}-50 px-2.5 py-1 rounded-full">
-                        {{ forloop.counter }}. {{ module.short_name }}
-                    </span>
-                    <i class="fa-solid {{ module.icon }} text-{{ module.color }}-500 text-xl"></i>
+        <!-- Row 1: Catalogs & Services -> Leads & Quotations -> Purchases & My Orders -> Invoices & Billing -->
+        <div class="grid grid-cols-1 lg:grid-cols-11 gap-3 items-stretch">
+
+            <!-- Box: Catalogs & Services -->
+            <section class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 flex flex-col">
+                <div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-700 pb-2.5 mb-3">
+                    <i class="fa-solid fa-boxes-stacked text-indigo-600"></i>
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-white leading-tight">Catalogs &amp; Services</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Add Here First</p>
+                    </div>
                 </div>
-                <h3 class="text-xl font-bold text-slate-900">{{ module.badge }}</h3>
-                <p class="text-slate-500 text-xs mt-1">{{ module.description }}</p>
-            </div>
+                <ul class="space-y-1.5 text-xs flex-grow">
+                    {% for m in enterprise_modules %}
+                        {% if "Catalog" in m.name or "Professional" in m.name %}
+                            {% for app in m.sub_apps %}
+                            <li>
+                                <a href="{{ app.url }}" class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-slate-700 hover:text-indigo-700 transition">
+                                    <span class="font-medium">{{ app.title }}</span>
+                                    <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                                </a>
+                            </li>
+                            {% endfor %}
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            </section>
 
-            <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center text-xs">
-                <span class="text-emerald-600 font-medium"><i class="fa-solid fa-circle-check"></i> {{ module.status }}</span>
-                <a href="{{ module.main_url }}" class="text-{{ module.color }}-600 hover:underline font-semibold">Manage &rarr;</a>
-            </div>
+            <div class="hidden lg:flex items-center justify-center text-indigo-500 text-xl font-bold">&rarr;</div>
+            <div class="flex lg:hidden items-center justify-center text-indigo-500 text-lg font-bold">&darr;</div>
+
+            <!-- Box: Leads & Quotations -->
+            <section class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 flex flex-col">
+                <div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-700 pb-2.5 mb-3">
+                    <i class="fa-solid fa-file-signature text-amber-600"></i>
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-white leading-tight">Leads &amp; Quotations</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Before Order</p>
+                    </div>
+                </div>
+                <ul class="space-y-1.5 text-xs flex-grow">
+                    <li>
+                        <a href="/api/v1/finances/portal/erp/" class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-slate-700 hover:text-amber-700 transition">
+                            <span class="font-medium">Estimate / Quotation / Proforma</span>
+                            <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                        </a>
+                    </li>
+                    {% for m in enterprise_modules %}
+                        {% if "Order" in m.name or "Marketing" in m.name %}
+                            {% for app in m.sub_apps %}
+                                {% if "Order" not in app.title and "Notification" not in app.title %}
+                                <li>
+                                    <a href="{{ app.url }}" class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-slate-700 hover:text-amber-700 transition">
+                                        <span class="font-medium">{{ app.title }}</span>
+                                        <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                                    </a>
+                                </li>
+                                {% endif %}
+                            {% endfor %}
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            </section>
+
+            <div class="hidden lg:flex items-center justify-center text-indigo-500 text-xl font-bold">&rarr;</div>
+            <div class="flex lg:hidden items-center justify-center text-indigo-500 text-lg font-bold">&darr;</div>
+
+            <!-- Box: Purchases & My Orders -->
+            <section class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 flex flex-col">
+                <div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-700 pb-2.5 mb-3">
+                    <i class="fa-solid fa-cart-flatbed text-emerald-600"></i>
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-white leading-tight">Purchases &amp; My Orders</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Stock In</p>
+                    </div>
+                </div>
+                <ul class="space-y-1.5 text-xs flex-grow">
+                    {% for m in enterprise_modules %}
+                        {% if "Order" in m.name or "Marketing" in m.name %}
+                            {% for app in m.sub_apps %}
+                                {% if "Order" in app.title %}
+                                <li>
+                                    <a href="{{ app.url }}" class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-700 hover:text-emerald-700 transition">
+                                        <span class="font-medium">{{ app.title }} (Online)</span>
+                                        <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                                    </a>
+                                </li>
+                                {% endif %}
+                            {% endfor %}
+                        {% endif %}
+                    {% endfor %}
+                    <li>
+                        <a href="/api/v1/finances/portal/erp/" class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-700 hover:text-emerald-700 transition">
+                            <span class="font-medium">Purchase Order (PO)</span>
+                            <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/api/v1/finances/portal/erp/" class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-700 hover:text-emerald-700 transition">
+                            <span class="font-medium">Purchase / Vendor Bill</span>
+                            <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/api/v1/finances/portal/erp/" class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-700 hover:text-emerald-700 transition">
+                            <span class="font-medium">My Vendors &amp; Debit Note</span>
+                            <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                        </a>
+                    </li>
+                </ul>
+            </section>
+
+            <div class="hidden lg:flex items-center justify-center text-indigo-500 text-xl font-bold">&rarr;</div>
+            <div class="flex lg:hidden items-center justify-center text-indigo-500 text-lg font-bold">&darr;</div>
+
+            <!-- Box: Invoices & Billing -->
+            <section class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 flex flex-col">
+                <div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-700 pb-2.5 mb-3">
+                    <i class="fa-solid fa-file-invoice-dollar text-blue-600"></i>
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-white leading-tight">Invoices &amp; Billing</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">POS · Sales · GST</p>
+                    </div>
+                </div>
+                <ul class="space-y-1.5 text-xs flex-grow">
+                    <li>
+                        <a href="/api/v1/finances/portal/erp/" class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-slate-700 hover:text-blue-700 transition">
+                            <span class="font-medium">Sales Bill &amp; Tax Invoice</span>
+                            <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/api/v1/finances/portal/erp/" class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-slate-700 hover:text-blue-700 transition">
+                            <span class="font-medium">POS Invoice (Quick Bill)</span>
+                            <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/api/v1/finances/portal/erp/" class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-slate-700 hover:text-blue-700 transition">
+                            <span class="font-medium">Delivery Challan (DC)</span>
+                            <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                        </a>
+                    </li>
+                    {% for m in enterprise_modules %}
+                        {% if "Finance" in m.name %}
+                            {% for app in m.sub_apps %}
+                                {% if "GST Invoice" in app.title or "Billing, POS" in app.title %}
+                                <li>
+                                    <a href="{{ app.url }}" class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-slate-700 hover:text-blue-700 transition">
+                                        <span class="font-medium">{{ app.title }}</span>
+                                        <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                                    </a>
+                                </li>
+                                {% endif %}
+                            {% endfor %}
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            </section>
         </div>
-        {% endfor %}
-    </div>
 
-    <!-- Complete Sub-Apps Directory -->
-    <div class="mb-4">
-        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-            <i class="fa-solid fa-sitemap text-indigo-600"></i> Complete Sub-Apps Directory (A - Z)
-        </h2>
-        <p class="text-slate-500 text-xs mt-0.5">Direct access to individual sub-application modules.</p>
-    </div>
+        <!-- Connector down to Row 2 -->
+        <div class="flex items-center justify-center lg:justify-end lg:pr-24 text-indigo-500 text-lg font-bold">&darr;</div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {% for module in enterprise_modules %}
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-            <h3 class="text-base font-bold text-slate-900 mb-3 flex items-center gap-2 border-b border-slate-100 pb-3">
-                <i class="fa-solid {{ module.icon }} text-{{ module.color }}-600"></i> {{ module.name }}
-            </h3>
-            <ul class="space-y-2 text-sm">
-                {% for app in module.sub_apps %}
-                <li>
-                    <a href="{{ app.url }}" class="flex justify-between items-center py-1.5 px-2.5 rounded-lg hover:bg-slate-50 text-slate-700 hover:text-{{ module.color }}-600 transition group">
-                        <span class="font-medium">{{ app.title }}</span>
-                        <i class="fa-solid fa-arrow-up-right-from-square text-xs text-slate-400 group-hover:text-{{ module.color }}-600"></i>
-                    </a>
-                </li>
-                {% endfor %}
-            </ul>
+        <!-- Row 2: Dispatch & Delivery -> Payments, Accounts & GST -> Support & Alerts -> Governance & Systems -->
+        <div class="grid grid-cols-1 lg:grid-cols-11 gap-3 items-stretch">
+
+            <!-- Box: Dispatch & Delivery -->
+            <section class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 flex flex-col">
+                <div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-700 pb-2.5 mb-3">
+                    <i class="fa-solid fa-truck-fast text-cyan-600"></i>
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-white leading-tight">Dispatch &amp; Delivery</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Track &amp; Returns</p>
+                    </div>
+                </div>
+                <ul class="space-y-1.5 text-xs flex-grow">
+                    {% for m in enterprise_modules %}
+                        {% if "Logistics" in m.name %}
+                            {% for app in m.sub_apps %}
+                            <li>
+                                <a href="{{ app.url }}" class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-cyan-50 dark:hover:bg-slate-700 hover:text-cyan-700 transition">
+                                    <span class="font-medium">{{ app.title }}</span>
+                                    <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                                </a>
+                            </li>
+                            {% endfor %}
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            </section>
+
+            <div class="hidden lg:flex items-center justify-center text-indigo-500 text-xl font-bold">&rarr;</div>
+            <div class="flex lg:hidden items-center justify-center text-indigo-500 text-lg font-bold">&darr;</div>
+
+            <!-- Box: Payments, Accounts & GST -->
+            <section class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 flex flex-col">
+                <div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-700 pb-2.5 mb-3">
+                    <i class="fa-solid fa-building-columns text-emerald-600"></i>
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-white leading-tight">Accounts &amp; GST</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Auto-Calculated</p>
+                    </div>
+                </div>
+                <ul class="space-y-1.5 text-xs flex-grow">
+                    {% for m in enterprise_modules %}
+                        {% if "Finance" in m.name %}
+                            {% for app in m.sub_apps %}
+                                {% if "GST Invoice" not in app.title and "Billing, POS" not in app.title %}
+                                <li>
+                                    <a href="{{ app.url }}" class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-slate-700 hover:text-emerald-700 transition">
+                                        <span class="font-medium">{{ app.title }}</span>
+                                        <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                                    </a>
+                                </li>
+                                {% endif %}
+                            {% endfor %}
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            </section>
+
+            <div class="hidden lg:flex items-center justify-center text-indigo-500 text-xl font-bold">&rarr;</div>
+            <div class="flex lg:hidden items-center justify-center text-indigo-500 text-lg font-bold">&darr;</div>
+
+            <!-- Box: Support & Alerts -->
+            <section class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 flex flex-col">
+                <div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-700 pb-2.5 mb-3">
+                    <i class="fa-solid fa-headset text-rose-600"></i>
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-white leading-tight">Support &amp; Alerts</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Help &amp; Approvals</p>
+                    </div>
+                </div>
+                <ul class="space-y-1.5 text-xs flex-grow">
+                    {% for m in enterprise_modules %}
+                        {% if "Support" in m.name %}
+                            {% for app in m.sub_apps %}
+                            <li>
+                                <a href="{{ app.url }}" class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-rose-50 dark:hover:bg-slate-700 hover:text-rose-700 transition">
+                                    <span class="font-medium">{{ app.title }}</span>
+                                    <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                                </a>
+                            </li>
+                            {% endfor %}
+                        {% endif %}
+                        {% if "Order" in m.name or "Marketing" in m.name %}
+                            {% for app in m.sub_apps %}
+                                {% if "Notification" in app.title %}
+                                <li>
+                                    <a href="{{ app.url }}" class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-rose-50 dark:hover:bg-slate-700 hover:text-rose-700 transition">
+                                        <span class="font-medium">{{ app.title }}</span>
+                                        <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                                    </a>
+                                </li>
+                                {% endif %}
+                            {% endfor %}
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            </section>
+
+            <div class="hidden lg:flex items-center justify-center text-indigo-500 text-xl font-bold">&rarr;</div>
+            <div class="flex lg:hidden items-center justify-center text-indigo-500 text-lg font-bold">&darr;</div>
+
+            <!-- Box: Governance & Systems -->
+            <section class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 flex flex-col">
+                <div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-700 pb-2.5 mb-3">
+                    <i class="fa-solid fa-shield-halved text-slate-700 dark:text-slate-300"></i>
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-white leading-tight">Governance &amp; Systems</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">People &amp; AI</p>
+                    </div>
+                </div>
+                <ul class="space-y-1.5 text-xs flex-grow">
+                    {% for m in enterprise_modules %}
+                        {% if "User" in m.name or "System" in m.name %}
+                            {% for app in m.sub_apps %}
+                            <li>
+                                <a href="{{ app.url }}" class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 transition">
+                                    <span class="font-medium">{{ app.title }}</span>
+                                    <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                                </a>
+                            </li>
+                            {% endfor %}
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            </section>
         </div>
-        {% endfor %}
+
     </div>
 
 </main>
