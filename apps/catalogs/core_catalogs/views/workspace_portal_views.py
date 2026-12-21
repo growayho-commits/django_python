@@ -179,6 +179,7 @@ def catalogue_workspace_view(request):
             "subscription_discount_pct": "0.00",
             "lead_time_days": "2",
             "unit": "unit",
+            "is_active": "on",
         }
         for _fname, _dval in _defaults.items():
             if not (post_data.get(_fname) or "").strip():
@@ -260,6 +261,8 @@ def catalogue_workspace_view(request):
                     catalogue.approval_status = "draft"
                 else:
                     catalogue.approval_status = "approved" if request.user.is_superuser else "pending"
+            if catalogue.approval_status == "approved":
+                catalogue.is_active = True
             catalogue.save()
             CataloguePortalService.save_inline_catalogue_extras(
                 catalogue=catalogue,
