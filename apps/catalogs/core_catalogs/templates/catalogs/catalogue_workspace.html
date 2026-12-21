@@ -246,7 +246,7 @@
         </label>
         <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
           Stock Quantity
-          <input type="number" min="0" name="stock_quantity" id="fcStock" value="100"
+          <input type="number" min="0" name="initial_stock" id="fcStock" value="100"
                  style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
         </label>
         <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
@@ -275,16 +275,12 @@
             Unit
             <select name="unit" id="fcUnit"
                     style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
-              <option value="Unit">Unit</option>
-              <option value="Piece">Piece</option>
-              <option value="Kg">Kg</option>
-              <option value="g">g</option>
-              <option value="L">L</option>
-              <option value="ml">ml</option>
-              <option value="Pack">Pack</option>
-              <option value="Box">Box</option>
-              <option value="Set">Set</option>
-              <option value="Meter">Meter</option>
+              <option value="unit">Unit</option>
+              <option value="pc">Piece (pc)</option>
+              <option value="box">Box</option>
+              <option value="kg">Kilogram (kg)</option>
+              <option value="ltr">Liter (ltr)</option>
+              <option value="set">Set</option>
             </select>
           </label>
           <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
@@ -309,7 +305,7 @@
           </label>
           <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
             Delivery Locations (Optional)
-            <input type="text" name="delivery_locations" id="fcLocs" placeholder="e.g. Coimbatore, Chennai"
+            <input type="text" name="delivery_locations_text" id="fcLocs" placeholder="e.g. Coimbatore, Chennai"
                    style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
           </label>
           <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">
@@ -317,9 +313,142 @@
             <textarea name="description" id="fcDesc" rows="3" placeholder="Short product description for online buyers..."
                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"></textarea>
           </label>
+          <details style="grid-column:1/-1;border:1px solid var(--brx-border);border-radius:10px;padding:10px 12px;background:var(--brx-surface);">
+            <summary style="font-weight:700;cursor:pointer;">Dimensions, Carton &amp; Shipping (Optional)</summary>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:12px;">
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Length (cm)
+                <input type="number" step="0.01" min="0" name="length_cm" id="fcLength" placeholder="10"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Width (cm)
+                <input type="number" step="0.01" min="0" name="width_cm" id="fcWidth" placeholder="10"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Height (cm)
+                <input type="number" step="0.01" min="0" name="height_cm" id="fcHeight" placeholder="10"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Master Carton Qty
+                <input type="number" min="1" name="master_carton_qty" id="fcCartonQty" value="1"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Lead Time (Days)
+                <input type="number" min="1" name="lead_time_days" id="fcLeadTime" value="2"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Expiry Date (Optional)
+                <input type="date" name="expiry_date" id="fcExpiry"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Transport Mode
+                <select name="transport_mode" id="fcTransport"
+                        style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+                  <option value="brovex_nimbuspost_extra">Courier (NimbusPost) — Extra</option>
+                  <option value="brovex_nimbuspost_free">Courier (NimbusPost) — Free</option>
+                  <option value="seller_free">Seller Delivery — Free</option>
+                  <option value="customer_pickup">Customer Pickup</option>
+                </select>
+              </label>
+            </div>
+          </details>
+
+          <details style="grid-column:1/-1;border:1px solid var(--brx-border);border-radius:10px;padding:10px 12px;background:var(--brx-surface);">
+            <summary style="font-weight:700;cursor:pointer;">Warranty, Policies &amp; Extra Details (Optional)</summary>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px;">
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Warranty Summary
+                <input type="text" name="warranty_summary" id="fcWarranty" placeholder="6 Months Standard Warranty"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Return Policy
+                <input type="text" name="return_policy" id="fcReturn" placeholder="7 Days Replacement"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Country of Origin
+                <input type="text" name="country_of_origin" id="fcOrigin" value="India"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                In-Box Contents
+                <input type="text" name="in_box_contents" id="fcInBox" placeholder="e.g. 1 Unit, Manual"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Certifications
+                <input type="text" name="certifications" id="fcCerts" placeholder="e.g. BIS, FSSAI, ISO"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Search Tags
+                <input type="text" name="search_tags" id="fcTags" placeholder="comma separated tags"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Key Features (1 per line, max 8)
+                <textarea name="key_features_text" id="fcFeatures" rows="3" placeholder="Highlight 1&#10;Highlight 2"
+                          style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"></textarea>
+              </label>
+              <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                External Source URL (Optional)
+                <input type="url" name="external_source_url" id="fcExtUrl" placeholder="https://..."
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Extra Image URLs (1 per line, Optional)
+                <textarea name="media_urls_text" id="fcMediaUrls" rows="2" placeholder="https://example.com/image.jpg"
+                          style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"></textarea>
+              </label>
+              <label style="grid-column:1/-1;display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;">
+                <input type="checkbox" name="sample_available" value="1" style="width:16px;height:16px;">
+                Sample Available for B2B Buyers
+              </label>
+            </div>
+          </details>
+
+          <details style="grid-column:1/-1;border:1px solid var(--brx-border);border-radius:10px;padding:10px 12px;background:var(--brx-surface);">
+            <summary style="font-weight:700;cursor:pointer;">Specifications &amp; Variants (Optional)</summary>
+            <div style="margin-top:12px;display:flex;flex-direction:column;gap:12px;">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:600;">
+                  <span>Specifications</span>
+                  <button type="button" onclick="var r=this.closest('div').nextElementSibling;var d=document.createElement('div');d.style.cssText='display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:6px;';d.innerHTML='<input name=&quot;spec_group[]&quot; placeholder=&quot;Group&quot; style=&quot;padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);&quot;><input name=&quot;spec_key[]&quot; placeholder=&quot;Key (e.g. Color)&quot; style=&quot;padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);&quot;><input name=&quot;spec_value[]&quot; placeholder=&quot;Value (e.g. Blue)&quot; style=&quot;padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);&quot;>';r.appendChild(d);" style="padding:4px 10px;border-radius:8px;border:1px solid var(--brx-border);background:var(--brx-surface-2);color:var(--brx-text);cursor:pointer;">+ Add Spec</button>
+                </div>
+                <div id="fcSpecsWrap">
+                  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+                    <input name="spec_group[]" placeholder="Group (e.g. General)" style="padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);">
+                    <input name="spec_key[]" placeholder="Key (e.g. Color)" style="padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);">
+                    <input name="spec_value[]" placeholder="Value (e.g. Blue)" style="padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);">
+                  </div>
+                </div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:600;">
+                  <span>Variants (Size / Color / Pack)</span>
+                  <button type="button" onclick="var r=this.closest('div').nextElementSibling;var d=document.createElement('div');d.style.cssText='display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-top:6px;';d.innerHTML='<input name=&quot;variant_name[]&quot; placeholder=&quot;Variant (e.g. Large / Red)&quot; style=&quot;padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);&quot;><input type=&quot;number&quot; step=&quot;0.01&quot; name=&quot;variant_price_adj[]&quot; placeholder=&quot;+Price&quot; style=&quot;padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);&quot;><input type=&quot;number&quot; min=&quot;0&quot; name=&quot;variant_stock[]&quot; placeholder=&quot;Stock&quot; style=&quot;padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);&quot;>';r.appendChild(d);" style="padding:4px 10px;border-radius:8px;border:1px solid var(--brx-border);background:var(--brx-surface-2);color:var(--brx-text);cursor:pointer;">+ Add Variant</button>
+                </div>
+                <div id="fcVariantsWrap">
+                  <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;">
+                    <input name="variant_name[]" placeholder="Variant (e.g. Large / Red)" style="padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);">
+                    <input type="number" step="0.01" name="variant_price_adj[]" placeholder="+Price" style="padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);">
+                    <input type="number" min="0" name="variant_stock[]" placeholder="Stock" style="padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </details>
+
           <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">
             Product Photo (Optional)
-            <input type="file" name="media_file" id="fcPhoto" accept="image/*"
+            <input type="file" name="media_files" id="fcPhoto" accept="image/*" multiple
                    style="padding:8px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
           </label>
         </div>
