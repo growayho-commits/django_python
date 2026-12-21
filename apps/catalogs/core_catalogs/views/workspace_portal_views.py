@@ -58,7 +58,13 @@ def _missing_marketplace_fields(catalogue, files=None, media_urls_text=""):
         missing.append("Description / Key Features")
     if not getattr(catalogue, "weight_grams", None) or catalogue.weight_grams <= 0:
         missing.append("Weight (grams)")
-    has_existing_media = bool(getattr(catalogue, "pk", None) and catalogue.media_files.exists())
+    has_existing_media = False
+    if getattr(catalogue, "pk", None):
+        try:
+            from apps.catalogs.catalog_medias.models import CatalogMediaProfile
+            has_existing_media = CatalogMediaProfile.objects.filter(catalogue_id=catalogue.pk).exists()
+        except Exception:
+            has_existing_media = False
     has_new_media = bool(files) or bool((media_urls_text or "").strip())
     if not (has_existing_media or has_new_media):
         missing.append("At least 1 Product Photo / Media URL")
