@@ -738,23 +738,46 @@ async function submitDocSender() {
   const params = new URLSearchParams(window.location.search);
   const tab = (params.get('tab') || '').trim().toLowerCase();
   const focus = params.get('focus') === '1';
+  const titles = {
+    pos: 'POS Quick Billing',
+    parties: 'Parties (Customers & Vendors)',
+    sales: 'Quotes, Sales Bills & Tax Invoices',
+    dc: 'Delivery Challan (DC)',
+    purchase: 'Purchases, PO & Vendor Bills',
+    items: 'Items & BOM',
+    bank: 'Payments, Khata & Bank',
+    reports: 'Reports, GST & Period Lock',
+    biz: 'Billing Settings'
+  };
   function applyErpDeepLink() {
     if (tab && typeof window.showErpTab === 'function') {
       const btn = Array.from(document.querySelectorAll('.erp-tab')).find(b => (b.getAttribute('onclick') || '').includes("'" + tab + "'"));
       if (btn) window.showErpTab(tab, btn);
     }
     if (focus && tab) {
-      const tabBar = document.querySelector('.erp-tab')?.closest('div');
-      const outerHeader = tabBar?.parentElement;
-      if (tabBar) tabBar.style.display = 'none';
-      const domainRow = outerHeader ? Array.from(outerHeader.querySelectorAll('div')).find(d => (d.textContent || '').includes('GO TO DOMAIN')) : null;
-      if (domainRow) domainRow.style.display = 'none';
-      const backBar = document.createElement('div');
-      backBar.style.cssText = 'display:flex;justify-content:flex-end;margin-bottom:8px;';
-      backBar.innerHTML = '<a href="' + window.location.pathname + '" style="font-size:13px;font-weight:700;color:#4f46e5;text-decoration:none;padding:4px 10px;border:1px solid #c7d2fe;border-radius:8px;background:#eef2ff;">Show All Billing Tabs</a>';
+      const wrap = document.querySelector('.brx-fluid');
+      const hero = wrap ? wrap.firstElementChild : null;
+      const billingBar = document.getElementById('brxBillingBar');
+      const healthCards = document.getElementById('brxHealthCards');
       const firstPanel = document.getElementById('tab-' + tab);
-      if (firstPanel && firstPanel.parentElement) {
-        firstPanel.parentElement.insertBefore(backBar, firstPanel);
+
+      if (wrap && healthCards) {
+        healthCards.classList.remove('my-3');
+        healthCards.style.marginBottom = '12px';
+        wrap.insertBefore(healthCards, firstPanel || wrap.firstChild);
+      }
+      if (hero) hero.style.display = 'none';
+      if (billingBar) billingBar.style.display = 'none';
+
+      const bar = document.createElement('div');
+      bar.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;';
+      bar.innerHTML =
+        '<h2 style="font-size:18px;font-weight:800;margin:0;color:#0f172a;">' + (titles[tab] || tab.toUpperCase()) + '</h2>' +
+        '<a href="' + window.location.pathname + '" style="font-size:13px;font-weight:700;color:#4f46e5;text-decoration:none;padding:5px 12px;border:1px solid #c7d2fe;border-radius:8px;background:#eef2ff;">All Billing Tabs</a>';
+      if (wrap && healthCards) {
+        wrap.insertBefore(bar, healthCards);
+      } else if (firstPanel && firstPanel.parentElement) {
+        firstPanel.parentElement.insertBefore(bar, firstPanel);
       }
     }
   }
