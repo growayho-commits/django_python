@@ -376,6 +376,21 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
   }
   setTimeout(cleanMasterExtras, 250);
   setTimeout(cleanMasterExtras, 800);
+  window.BrovexMasterUI = window.BrovexMasterUI || {};
+  window.BrovexMasterUI.enableTableSort = enableTableSort;
+  window.BrovexMasterUI.refreshTables = cleanMasterExtras;
+  var root = document.querySelector("[data-brx-master-root]");
+  if (root && typeof MutationObserver !== "undefined") {
+    var obs = new MutationObserver(function (muts) {
+      for (var i = 0; i < muts.length; i++) {
+        if (muts[i].addedNodes && muts[i].addedNodes.length) {
+          document.querySelectorAll("[data-brx-master-root] table:not([data-brx-sort-ready])").forEach(enableTableSort);
+          break;
+        }
+      }
+    });
+    obs.observe(root, { childList: true, subtree: true });
+  }
 })();
 </script>
 
