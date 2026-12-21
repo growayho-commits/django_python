@@ -304,6 +304,13 @@
     }
     if (!opts.currentUserId && ds.brxUid) opts.currentUserId = ds.brxUid;
     const items = getAvailableActions(opts);
+    if (Array.isArray(opts.extraActions) && opts.extraActions.length) {
+      opts.extraActions.slice().reverse().forEach(function (ea) {
+        if (ea && ea.key && ea.label) {
+          items.unshift({ key: ea.key, label: ea.label, group: ea.group || "flow", danger: Boolean(ea.danger) });
+        }
+      });
+    }
     menuEl.innerHTML = "";
     const primaryItems = items.slice(0, PRIMARY_LIMIT);
     const extraItems = items.slice(PRIMARY_LIMIT);
