@@ -8,7 +8,7 @@
 <div id="brxDeskCards" role="tablist" aria-label="Service Desk Filters"
      style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;width:100%;">
   <button type="button" class="brx-smart-card is-active" data-sfilter="all">
-    <span class="brx-card-label">All</span>
+    <span class="brx-card-label">Service Call Register (All)</span>
     <span class="brx-card-value" id="sdCntAll">0</span>
   </button>
   <button type="button" class="brx-smart-card" data-sfilter="installations">
@@ -70,7 +70,7 @@
 <datalist id="dlDeskTechnicians"></datalist>
 
   <div class="flex gap-2 mb-3 flex-wrap">
-    <button type="button" onclick="switchDeskTab('call')" id="dtCall" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Service Call</button>
+    <button type="button" onclick="switchDeskTab('call')" id="dtCall" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Service Call Register</button>
     <button type="button" onclick="switchDeskTab('inst')" id="dtInst" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">Installation Report</button>
     <button type="button" onclick="switchDeskTab('amc')" id="dtAmc" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">AMC Contract</button>
   </div>
@@ -133,7 +133,7 @@
           </div>
         </div>
 <div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Complaint / Work Notes</label><textarea name="complaint" rows="2" placeholder="Describe issue, work done, or remarks..." class="w-full border rounded-lg px-2.5 py-2"></textarea></div>
-  <div class="md:col-span-2 flex justify-end gap-2 mt-1"><button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Save Service Call</button></div>
+  <div class="md:col-span-2 flex justify-end gap-2 mt-1"><button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Save to Service Call Register</button></div>
 </form>
 <form id="formInst" style="display:none;" onsubmit="return submitDeskForm(event, 'create_installation')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Customer &amp; Site Details</div>
