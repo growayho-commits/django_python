@@ -3,20 +3,24 @@ from django.apps import apps
 from django.db.models import Sum
 from django.db.models.functions import Coalesce
 
-EXCLUDED_STATUSES = ("CANCELLED", "VOID", "ARCHIVED")
+EXCLUDED_STATUSES = ("CANCELLED", "VOID", "ARCHIVED", "CONVERTED")
+NON_REVENUE_SALES_TYPES = ("ESTIMATE", "QUOTE", "QUOTATION", "PROFORMA", "SALES_ORDER")
+NON_COST_PURCHASE_TYPES = ("PO", "PURCHASE_ORDER")
 
 
-def _sum_grand_total(model_name, user):
+def _sum_grand_total(model_name, user, exclude_doc_types=()):
     Model = apps.get_model("taxes", model_name)
     qs = Model.objects.filter(owner=user).exclude(status__in=EXCLUDED_STATUSES)
+    if exclude_doc_types:
+        qs = qs.exclude(doc_type__in=exclude_doc_types)
     agg = qs.aggregate(total=Coalesce(Sum("grand_total"), Decimal("0.00")))
     return (agg["total"] or Decimal("0.00")), qs.count()
 
 
 def build_business_health_cards(user):
     pos_total, pos_cnt = _sum_grand_total("ERPPOSBill", user)
-    sales_total, sales_cnt = _sum_grand_total("ERPSalesDocument", user)
-    cost_total, cost_cnt = _sum_grand_total("ERPPurchaseDocument", user)
+    sales_total, sales_cnt = _sum_grand_total("ERPSalesDocument", user, exclude_doc_types=NON_REVENUE_SALES_TYPES)
+    cost_total, cost_cnt = _sum_grand_total("ERPPurchaseDocument", user, exclude_doc_types=NON_COST_PURCHASE_TYPES)
 
     total_sales = pos_total + sales_total
     net_profit = total_sales - cost_total

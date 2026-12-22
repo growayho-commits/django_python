@@ -28,6 +28,54 @@
     <span class="brx-card-count" data-pcnt="debit_note">0</span>
   </button>
 </div>
+{% elif request.GET.focus == '1' and request.GET.tab == 'sales' %}
+<div id="brxErpSalesCards" role="tablist" aria-label="Sales Filters"
+     style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;width:100%;">
+  <button type="button" class="brx-smart-card{% if not request.GET.doc %} is-active{% endif %}" data-sfilter="all">
+    <span class="brx-card-label">All Sales</span>
+    <span class="brx-card-count" data-scnt="all">0</span>
+  </button>
+  <button type="button" class="brx-smart-card{% if request.GET.doc == 'estimate' %} is-active{% endif %}" data-sfilter="estimate">
+    <span class="brx-card-label">Estimate</span>
+    <span class="brx-card-count" data-scnt="estimate">0</span>
+  </button>
+  <button type="button" class="brx-smart-card{% if request.GET.doc == 'quotation' %} is-active{% endif %}" data-sfilter="quotation">
+    <span class="brx-card-label">Quotation</span>
+    <span class="brx-card-count" data-scnt="quotation">0</span>
+  </button>
+  <button type="button" class="brx-smart-card{% if request.GET.doc == 'proforma' %} is-active{% endif %}" data-sfilter="proforma">
+    <span class="brx-card-label">Proforma</span>
+    <span class="brx-card-count" data-scnt="proforma">0</span>
+  </button>
+  <button type="button" class="brx-smart-card{% if request.GET.doc == 'invoice' %} is-active{% endif %}" data-sfilter="invoice">
+    <span class="brx-card-label">Invoice</span>
+    <span class="brx-card-count" data-scnt="invoice">0</span>
+  </button>
+</div>
+{% elif request.GET.focus == '1' and request.GET.tab == 'dc' %}
+<div id="brxErpDcCards" role="tablist" aria-label="DC Filters"
+     style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;width:100%;">
+  <button type="button" class="brx-smart-card is-active" data-dcfilter="all">
+    <span class="brx-card-label">All DCs</span>
+    <span class="brx-card-count" data-dccnt="all">0</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-dcfilter="outward">
+    <span class="brx-card-label">Outward</span>
+    <span class="brx-card-count" data-dccnt="outward">0</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-dcfilter="inward">
+    <span class="brx-card-label">Inward</span>
+    <span class="brx-card-count" data-dccnt="inward">0</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-dcfilter="open">
+    <span class="brx-card-label">Open</span>
+    <span class="brx-card-count" data-dccnt="open">0</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-dcfilter="returned">
+    <span class="brx-card-label">Returned</span>
+    <span class="brx-card-count" data-dccnt="returned">0</span>
+  </button>
+</div>
 {% endif %}
 {% endblock %}
 
@@ -476,7 +524,23 @@ async function netParty(party_id, amount) {
 
 async function loadSalesDocs() {
   const d = await (await fetch("/api/v1/finances/erp/sales-docs/")).json();
-  document.getElementById("salesDocsList").innerHTML = (d.docs || []).map(x => `<div class="p-2.5 rounded-xl border flex flex-wrap justify-between items-center gap-2"><div><b>${x.doc_number}</b> (${x.doc_type}) &middot; ${x.party_name}<div class="text-slate-500">${x.doc_date} &middot; Bal: &#8377;${x.balance} &middot; ${x.status}</div></div><div class="flex gap-1.5 items-center"><span class="font-black">&#8377;${x.grand_total}</span><a href="${x.print_url}" target="_blank" class="px-2 py-1 rounded border font-bold">PDF/Print</a>${x.doc_type === 'QUOTE' ? `<button type="button" onclick="convertSalesDoc(${x.id}, 'INVOICE')" class="px-2 py-1 rounded bg-indigo-600 text-white font-bold cursor-pointer">Convert Invoice</button>` : ''}<button type="button" class="brx-kebab-btn" title="More Actions" onclick="openSalesRowMenu(this, ${x.id}, '${String(x.doc_type || '').replace(/'/g, '')}', '${String(x.doc_number || '').replace(/'/g, '')}', '${String(x.party_name || '').replace(/'/g, '')}', '${x.grand_total}', '${String(x.status || '').replace(/'/g, '')}', '${String(x.print_url || '').replace(/'/g, '')}')">&#8942;</button></div></div>`).join("") || "<p class='text-slate-400'>No sales documents yet.</p>";
+  const docs = d.docs || [];
+  const esc = (s) => String(s || "").replace(/'/g, "");
+  const rowsHtml = docs.map(x => {
+    const statusCls = x.status === "PAID" || x.status === "CONVERTED" ? "bg-emerald-100 text-emerald-700" : (x.status === "OPEN" || x.status === "DRAFT" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-700");
+    return `<tr class="border-b border-slate-100 hover:bg-slate-50/80 transition" data-sdoc-row="1" data-stype="${esc(x.doc_type)}">
+      <td class="px-3 py-2.5 font-semibold text-slate-900">${x.doc_number} <span class="text-xs font-bold text-slate-500">(${x.doc_type})</span></td>
+      <td class="px-3 py-2.5 text-slate-700">${x.party_name || '-'}</td>
+      <td class="px-3 py-2.5 text-slate-600 whitespace-nowrap">${x.doc_date || '-'}<div class="text-[11px] text-slate-400">Bal: &#8377;${x.balance}</div></td>
+      <td class="px-3 py-2.5 font-extrabold text-slate-900 whitespace-nowrap">&#8377;${x.grand_total}</td>
+      <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${statusCls}">${x.status}</span></td>
+      <td class="px-3 py-2.5 text-right whitespace-nowrap"><a href="${x.print_url}" target="_blank" class="px-2 py-1 mr-1 rounded border text-xs font-bold">PDF/Print</a>${x.doc_type === 'QUOTE' ? `<button type="button" onclick="convertSalesDoc(${x.id}, 'INVOICE')" class="px-2 py-1 mr-1 rounded bg-indigo-600 text-white text-xs font-bold cursor-pointer">Convert Invoice</button>` : ''}<button type="button" class="brx-kebab-btn" title="More Actions" onclick="openSalesRowMenu(this, ${x.id}, '${esc(x.doc_type)}', '${esc(x.doc_number)}', '${esc(x.party_name)}', '${x.grand_total}', '${esc(x.status)}', '${esc(x.print_url)}')">&#8942;</button></td>
+    </tr>`;
+  }).join("");
+  document.getElementById("salesDocsList").innerHTML = docs.length
+    ? `<div class="overflow-x-auto"><table class="w-full text-left border-collapse text-sm"><thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-600"><tr><th class="px-3 py-2.5 font-bold">Doc No &amp; Type</th><th class="px-3 py-2.5 font-bold">Party</th><th class="px-3 py-2.5 font-bold">Date &amp; Bal</th><th class="px-3 py-2.5 font-bold">Amount</th><th class="px-3 py-2.5 font-bold">Status</th><th class="px-3 py-2.5 font-bold text-right">Manage</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`
+    : "<p class='text-slate-400 p-2'>No sales documents yet.</p>";
+  if (typeof window.brxRefreshSalesCards === "function") window.brxRefreshSalesCards();
 }
 async function saveSalesDoc() {
   const r = await (await fetch("/api/v1/finances/erp/sales-docs/", {method: "POST", headers: hdrs(), body: JSON.stringify({doc_type: document.getElementById("sdType").value, party_id: document.getElementById("sdParty").value || null, items: [{name: document.getElementById("sdItemName").value, hsn: document.getElementById("sdHsn").value, qty: document.getElementById("sdQty").value, rate: document.getElementById("sdRate").value, gst_rate: document.getElementById("sdGst").value}]})})).json();
@@ -489,7 +553,23 @@ async function convertSalesDoc(id, target_type) {
 
 async function loadDcs() {
   const d = await (await fetch("/api/v1/finances/erp/challans/")).json();
-  document.getElementById("dcList").innerHTML = (d.challans || []).map(c => `<div class="p-2.5 rounded-xl border flex flex-wrap justify-between items-center gap-2"><label class="flex items-center gap-2"><input type="checkbox" class="dc-chk" value="${c.id}"><span><b>${c.dc_number}</b> (${c.dc_direction} &middot; ${c.dc_type}) &middot; ${c.party_name}<div class="text-slate-500">${c.dc_date} &middot; Val: &#8377;${c.total_value} &middot; ${c.status}</div></span></label><div class="flex flex-wrap gap-1.5"><a href="/api/v1/finances/erp/challans/${c.id}/print/" target="_blank" class="px-2 py-1 rounded bg-slate-100 text-slate-800 font-bold">Print</a>${(c.status === 'OPEN' || c.status === 'PARTIAL') ? `<button type="button" onclick="convertDc(${c.id}, 'convert_to_quote')" class="px-2 py-1 rounded bg-sky-600 text-white font-bold cursor-pointer">&rarr; Quote</button><button type="button" onclick="convertDc(${c.id}, 'convert_to_sales_order')" class="px-2 py-1 rounded bg-indigo-600 text-white font-bold cursor-pointer">&rarr; SO</button><button type="button" onclick="markDcReturned(${c.id})" class="px-2 py-1 rounded bg-slate-800 text-white font-bold cursor-pointer">Return</button>` : ''}<button type="button" class="brx-kebab-btn" title="More Actions" onclick="openDcRowMenu(this, ${c.id}, '${String(c.dc_number || '').replace(/'/g, '')}', '${String(c.dc_type || '').replace(/'/g, '')}', '${String(c.party_name || '').replace(/'/g, '')}', '${c.total_value}', '${String(c.status || '').replace(/'/g, '')}')">&#8942;</button></div></div>`).join("") || "<p class='text-slate-400'>No challans yet.</p>";
+  const list = d.challans || [];
+  const esc = (s) => String(s || "").replace(/'/g, "");
+  const rowsHtml = list.map(c => {
+    const statusCls = c.status === "RETURNED" || c.status === "CONVERTED" ? "bg-emerald-100 text-emerald-700" : (c.status === "OPEN" || c.status === "PARTIAL" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-700");
+    return `<tr class="border-b border-slate-100 hover:bg-slate-50/80 transition" data-dc-row="1" data-dcdir="${esc(c.dc_direction)}" data-dcstatus="${esc(c.status)}">
+      <td class="px-3 py-2.5 font-semibold text-slate-900"><label class="inline-flex items-center gap-2"><input type="checkbox" class="dc-chk" value="${c.id}"><span>${c.dc_number} <span class="text-xs font-bold text-slate-500">(${c.dc_direction})</span><div class="text-[11px] font-normal text-slate-400">${c.dc_type}</div></span></label></td>
+      <td class="px-3 py-2.5 text-slate-700">${c.party_name || '-'}</td>
+      <td class="px-3 py-2.5 text-slate-600 whitespace-nowrap">${c.dc_date || '-'}</td>
+      <td class="px-3 py-2.5 font-extrabold text-slate-900 whitespace-nowrap">&#8377;${c.total_value}</td>
+      <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${statusCls}">${c.status}</span></td>
+      <td class="px-3 py-2.5 text-right whitespace-nowrap"><a href="/api/v1/finances/erp/challans/${c.id}/print/" target="_blank" class="px-2 py-1 mr-1 rounded bg-slate-100 text-slate-800 text-xs font-bold">Print</a>${(c.status === 'OPEN' || c.status === 'PARTIAL') ? `<button type="button" onclick="convertDc(${c.id}, 'convert_to_quote')" class="px-2 py-1 mr-1 rounded bg-sky-600 text-white text-xs font-bold cursor-pointer">&rarr; Quote</button><button type="button" onclick="convertDc(${c.id}, 'convert_to_sales_order')" class="px-2 py-1 mr-1 rounded bg-indigo-600 text-white text-xs font-bold cursor-pointer">&rarr; SO</button><button type="button" onclick="markDcReturned(${c.id})" class="px-2 py-1 mr-1 rounded bg-slate-800 text-white text-xs font-bold cursor-pointer">Return</button>` : ''}<button type="button" class="brx-kebab-btn" title="More Actions" onclick="openDcRowMenu(this, ${c.id}, '${esc(c.dc_number)}', '${esc(c.dc_type)}', '${esc(c.party_name)}', '${c.total_value}', '${esc(c.status)}')">&#8942;</button></td>
+    </tr>`;
+  }).join("");
+  document.getElementById("dcList").innerHTML = list.length
+    ? `<div class="overflow-x-auto"><table class="w-full text-left border-collapse text-sm"><thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-600"><tr><th class="px-3 py-2.5 font-bold">DC No &amp; Type</th><th class="px-3 py-2.5 font-bold">Party</th><th class="px-3 py-2.5 font-bold">Date</th><th class="px-3 py-2.5 font-bold">Value</th><th class="px-3 py-2.5 font-bold">Status</th><th class="px-3 py-2.5 font-bold text-right">Manage</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`
+    : "<p class='text-slate-400 p-2'>No challans yet.</p>";
+  if (typeof window.brxRefreshDcCards === "function") window.brxRefreshDcCards();
 }
 async function saveDc() {
   await fetch("/api/v1/finances/erp/challans/", {method: "POST", headers: hdrs(), body: JSON.stringify({dc_direction: document.getElementById("dcDir").value, dc_type: document.getElementById("dcType").value, party_id: document.getElementById("dcParty").value || null, vehicle_no: document.getElementById("dcVeh").value, transporter: document.getElementById("dcTrans").value, items: [{name: document.getElementById("dcItemName").value, qty: document.getElementById("dcQty").value, rate: document.getElementById("dcRate").value}]})});
@@ -1075,6 +1155,80 @@ async function submitDocSender() {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(attachCataloguePickers, 250));
   else setTimeout(attachCataloguePickers, 250);
+})();
+</script>
+<script>
+(function(){
+  const params = new URLSearchParams(window.location.search);
+  const tab = (params.get('tab') || '').trim().toLowerCase();
+  const doc = (params.get('doc') || '').trim().toLowerCase();
+  const searchInput = document.getElementById('brxErpSearch');
+
+  if (tab === 'sales') {
+    let cur = ['estimate','quotation','proforma','invoice'].includes(doc) ? doc : 'all';
+    const refresh = () => {
+      const rows = Array.from(document.querySelectorAll('tr[data-sdoc-row="1"]'));
+      const cnt = { all: rows.length, estimate: 0, quotation: 0, proforma: 0, invoice: 0 };
+      rows.forEach(r => {
+        const t = (r.dataset.stype || '').toUpperCase();
+        if (t.includes('EST')) cnt.estimate++;
+        else if (t.includes('QUOT')) cnt.quotation++;
+        else if (t.includes('PROF')) cnt.proforma++;
+        else if (t.includes('INV')) cnt.invoice++;
+      });
+      Object.keys(cnt).forEach(k => { const el = document.querySelector('[data-scnt="' + k + '"]'); if (el) el.textContent = cnt[k]; });
+      document.querySelectorAll('[data-sfilter]').forEach(b => b.classList.toggle('is-active', b.dataset.sfilter === cur));
+      const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+      rows.forEach(r => {
+        const t = (r.dataset.stype || '').toUpperCase();
+        let ok = cur === 'all'
+          || (cur === 'estimate' && t.includes('EST'))
+          || (cur === 'quotation' && t.includes('QUOT'))
+          || (cur === 'proforma' && t.includes('PROF'))
+          || (cur === 'invoice' && t.includes('INV'));
+        if (ok && q) ok = (r.textContent || '').toLowerCase().includes(q);
+        r.style.display = ok ? '' : 'none';
+      });
+    };
+    window.brxRefreshSalesCards = refresh;
+    document.querySelectorAll('[data-sfilter]').forEach(b => b.addEventListener('click', () => { cur = b.dataset.sfilter; refresh(); }));
+    if (searchInput) searchInput.addEventListener('input', refresh);
+    setTimeout(refresh, 500);
+  }
+
+  if (tab === 'dc') {
+    let cur = 'all';
+    const refresh = () => {
+      const rows = Array.from(document.querySelectorAll('tr[data-dc-row="1"]'));
+      const cnt = { all: rows.length, outward: 0, inward: 0, open: 0, returned: 0 };
+      rows.forEach(r => {
+        const dir = (r.dataset.dcdir || '').toUpperCase();
+        const st = (r.dataset.dcstatus || '').toUpperCase();
+        if (dir === 'OUTWARD') cnt.outward++;
+        if (dir === 'INWARD') cnt.inward++;
+        if (st === 'OPEN' || st === 'PARTIAL') cnt.open++;
+        if (st === 'RETURNED') cnt.returned++;
+      });
+      Object.keys(cnt).forEach(k => { const el = document.querySelector('[data-dccnt="' + k + '"]'); if (el) el.textContent = cnt[k]; });
+      document.querySelectorAll('[data-dcfilter]').forEach(b => b.classList.toggle('is-active', b.dataset.dcfilter === cur));
+      const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+      rows.forEach(r => {
+        const dir = (r.dataset.dcdir || '').toUpperCase();
+        const st = (r.dataset.dcstatus || '').toUpperCase();
+        let ok = cur === 'all'
+          || (cur === 'outward' && dir === 'OUTWARD')
+          || (cur === 'inward' && dir === 'INWARD')
+          || (cur === 'open' && (st === 'OPEN' || st === 'PARTIAL'))
+          || (cur === 'returned' && st === 'RETURNED');
+        if (ok && q) ok = (r.textContent || '').toLowerCase().includes(q);
+        r.style.display = ok ? '' : 'none';
+      });
+    };
+    window.brxRefreshDcCards = refresh;
+    document.querySelectorAll('[data-dcfilter]').forEach(b => b.addEventListener('click', () => { cur = b.dataset.dcfilter; refresh(); }));
+    if (searchInput) searchInput.addEventListener('input', refresh);
+    setTimeout(refresh, 500);
+  }
 })();
 </script>
 {% endblock %}
