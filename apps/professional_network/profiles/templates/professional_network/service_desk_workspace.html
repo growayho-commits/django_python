@@ -77,57 +77,56 @@
 
   <!-- CALL FORM -->
   <form id="formCall" onsubmit="return submitDeskForm(event, 'create_call')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-    <div><label class="text-xs font-bold text-slate-600">Call Type</label>
-      <select name="call_type" id="dcType" onchange="toggleCallAmc(this.value)" class="w-full border rounded-lg px-2.5 py-2">
-        <option value="WARRANTY">Warranty Service (₹0 service)</option>
-        <option value="AMC">AMC Visit (uses AMC balance)</option>
-        <option value="PAID_CALL">Paid Call / AMC Expired</option>
-        <option value="OUTSIDE_PRODUCT">Outside Product (Call Basis)</option>
-      </select>
-    </div>
-    <div id="dcAmcWrap" style="display:none;"><label class="text-xs font-bold text-slate-600">AMC Contract</label>
-      <select name="amc_contract_id" id="dcAmcSelect" class="w-full border rounded-lg px-2.5 py-2"></select>
-    </div>
-    <div><label class="text-xs font-bold text-slate-600">Customer Name *</label><input name="customer_name" list="dlDeskCustomers" autocomplete="off" required class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div><label class="text-xs font-bold text-slate-600">Phone</label><input name="customer_phone" class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div><label class="text-xs font-bold text-slate-600">Product *</label><input name="product_name" list="dlDeskProducts" autocomplete="off" required class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div><label class="text-xs font-bold text-slate-600">Serial / Invoice Ref</label><input name="serial_number" placeholder="SN / INV" class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div><label class="text-xs font-bold text-slate-600">Service Charge (₹)</label><input name="service_charge" type="number" step="0.01" value="0" class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div><label class="text-xs font-bold text-slate-600">Spare Part (auto-deducts stock)</label>
-      <select name="spare_item_id" id="dcSpareSelect" class="w-full border rounded-lg px-2.5 py-2"><option value="">-- No Spare --</option></select>
-    </div>
-    <div><label class="text-xs font-bold text-slate-600">Spare Qty</label><input name="spare_qty" type="number" step="1" value="0" class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div><label class="text-xs font-bold text-slate-600">Technician</label><input name="technician_name" list="dlDeskTechnicians" autocomplete="off" class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Complaint / Work Notes</label><textarea name="complaint" rows="2" class="w-full border rounded-lg px-2.5 py-2"></textarea></div>
-    <div class="md:col-span-2 flex justify-end"><button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white font-bold">Save Service Call</button></div>
-  </form>
-
-  <!-- INSTALLATION FORM -->
-  <form id="formInst" style="display:none;" onsubmit="return submitDeskForm(event, 'create_installation')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-    <div><label class="text-xs font-bold text-slate-600">Customer Name *</label><input name="customer_name" list="dlDeskCustomers" autocomplete="off" required class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div><label class="text-xs font-bold text-slate-600">Phone</label><input name="customer_phone" class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div><label class="text-xs font-bold text-slate-600">Product *</label><input name="product_name" list="dlDeskProducts" autocomplete="off" required class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div><label class="text-xs font-bold text-slate-600">Serial Number</label><input name="serial_number" class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div><label class="text-xs font-bold text-slate-600">Sales Invoice No</label><input name="sales_doc_no" list="dlDeskInvoices" autocomplete="off" class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div><label class="text-xs font-bold text-slate-600">Warranty Months</label><input name="warranty_months" type="number" value="12" class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div><label class="text-xs font-bold text-slate-600">Installed Date</label><input name="installed_on" type="date" class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div><label class="text-xs font-bold text-slate-600">Technician</label><input name="technician_name" list="dlDeskTechnicians" autocomplete="off" class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Checklist / Remarks</label><textarea name="checklist_notes" rows="2" class="w-full border rounded-lg px-2.5 py-2"></textarea></div>
-    <div class="md:col-span-2 flex justify-end"><button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 text-white font-bold">Save Installation Report</button></div>
-  </form>
-
-  <!-- AMC FORM -->
-  <form id="formAmc" style="display:none;" onsubmit="return submitDeskForm(event, 'create_amc')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-    <div><label class="text-xs font-bold text-slate-600">Customer Name *</label><input name="customer_name" list="dlDeskCustomers" autocomplete="off" required class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div><label class="text-xs font-bold text-slate-600">Phone</label><input name="customer_phone" class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div><label class="text-xs font-bold text-slate-600">Product *</label><input name="product_name" list="dlDeskProducts" autocomplete="off" required class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div><label class="text-xs font-bold text-slate-600">Serial Number</label><input name="serial_number" class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div><label class="text-xs font-bold text-slate-600">Start Date</label><input name="start_date" type="date" class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div><label class="text-xs font-bold text-slate-600">End Date</label><input name="end_date" type="date" class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div><label class="text-xs font-bold text-slate-600">Contract Amount (₹)</label><input name="contract_amount" type="number" step="0.01" value="0" class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div><label class="text-xs font-bold text-slate-600">Visits Allowed</label><input name="visits_allowed" type="number" value="4" class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div class="md:col-span-2 flex justify-end"><button type="submit" class="px-4 py-2 rounded-lg bg-purple-600 text-white font-bold">Save AMC Contract</button></div>
-  </form>
+  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Call &amp; Customer Details</div>
+  <div><label class="text-xs font-bold text-slate-600">Call Type *</label><select name="call_type" id="dcType" onchange="toggleCallAmc(this.value); calcCallTotal();" class="w-full border rounded-lg px-2.5 py-2"><option value="WARRANTY">Warranty Service (₹0 service)</option><option value="AMC">AMC Visit (₹0 service)</option><option value="PAID">Paid / Outside Warranty</option><option value="INSTALLATION">Installation Call</option></select></div>
+  <div><label class="text-xs font-bold text-slate-600">Status</label><select name="status" class="w-full border rounded-lg px-2.5 py-2"><option value="OPEN">Open</option><option value="ASSIGNED">Assigned</option><option value="IN_PROGRESS">In Progress</option><option value="WAITING_SPARE">Waiting for Spare</option><option value="RESOLVED">Resolved</option><option value="CLOSED">Closed</option></select></div>
+  <div id="dcAmcWrap" style="display:none;" class="md:col-span-2"><label class="text-xs font-bold text-slate-600">AMC Contract</label><select name="amc_contract_id" id="dcAmcSelect" class="w-full border rounded-lg px-2.5 py-2"></select></div>
+  <div><label class="text-xs font-bold text-slate-600">Customer Name *</label><input name="customer_name" list="dlDeskCustomers" autocomplete="off" required placeholder="Pick or type customer" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Phone</label><input name="customer_phone" placeholder="Auto-filled on pick" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1 mt-1">2. Machine, Invoice &amp; Technician</div>
+  <div><label class="text-xs font-bold text-slate-600">Product *</label><input name="product_name" list="dlDeskProducts" autocomplete="off" required placeholder="Pick or type product" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Serial Number</label><input name="serial_number" placeholder="SN / Machine ID" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Sales Invoice Ref</label><input name="sales_doc_no" list="dlDeskInvoices" autocomplete="off" placeholder="Pick or type INV No" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Technician</label><input name="technician_name" list="dlDeskTechnicians" autocomplete="off" placeholder="Pick or type technician" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1 mt-1">3. Service Charge, Spare Part &amp; Billing</div>
+  <div><label class="text-xs font-bold text-slate-600">Service Charge (₹)</label><input name="service_charge" id="dcSvcCharge" type="number" step="0.01" value="0" oninput="calcCallTotal()" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">GST Rate (%)</label><input name="gst_rate" id="dcGstRate" type="number" step="0.01" value="18" oninput="calcCallTotal()" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Spare Part (auto-deducts stock)</label><select name="spare_item_id" id="dcSpareSelect" onchange="calcCallTotal()" class="w-full border rounded-lg px-2.5 py-2"><option value="">-- No Spare --</option></select></div>
+  <div><label class="text-xs font-bold text-slate-600">Spare Qty</label><input name="spare_qty" id="dcSpareQty" type="number" step="1" min="0" value="0" oninput="calcCallTotal()" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div id="dcBillSummary" class="md:col-span-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs flex flex-wrap justify-between gap-2"><span>Service: <strong id="dcSumSvc">₹0.00</strong></span><span>Spare: <strong id="dcSumSpare">₹0.00</strong></span><span>GST: <strong id="dcSumGst">₹0.00</strong></span><span class="text-indigo-700 font-bold">Grand Total: <strong id="dcSumTotal">₹0.00</strong></span></div>
+  <div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Complaint / Work Notes</label><textarea name="complaint" rows="2" placeholder="Describe issue, work done, or remarks..." class="w-full border rounded-lg px-2.5 py-2"></textarea></div>
+  <div class="md:col-span-2 flex justify-end gap-2 mt-1"><button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Save Service Call</button></div>
+</form>
+<form id="formInst" style="display:none;" onsubmit="return submitDeskForm(event, 'create_installation')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Customer &amp; Site Details</div>
+  <div><label class="text-xs font-bold text-slate-600">Customer Name *</label><input name="customer_name" list="dlDeskCustomers" autocomplete="off" required placeholder="Pick or type customer" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Phone</label><input name="customer_phone" placeholder="Auto-filled on pick" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Site Address</label><input name="site_address" placeholder="Full installation address / landmark" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1 mt-1">2. Machine, Warranty &amp; Technician</div>
+  <div><label class="text-xs font-bold text-slate-600">Product *</label><input name="product_name" list="dlDeskProducts" autocomplete="off" required placeholder="Pick or type product" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Serial Number</label><input name="serial_number" placeholder="SN / Machine ID" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Sales Invoice No</label><input name="sales_doc_no" list="dlDeskInvoices" autocomplete="off" placeholder="Pick or type INV No" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Technician</label><input name="technician_name" list="dlDeskTechnicians" autocomplete="off" placeholder="Pick or type technician" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Installed Date</label><input name="installed_on" type="date" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Warranty Months</label><input name="warranty_months" type="number" value="12" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Status</label><select name="status" class="w-full border rounded-lg px-2.5 py-2"><option value="COMPLETED">Completed</option><option value="SCHEDULED">Scheduled</option><option value="PENDING">Pending</option></select></div>
+  <div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Checklist / Remarks</label><textarea name="checklist_notes" rows="2" placeholder="Power check, alignment, demo completed..." class="w-full border rounded-lg px-2.5 py-2"></textarea></div>
+  <div class="md:col-span-2 flex justify-end gap-2 mt-1"><button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Save Installation Report</button></div>
+</form>
+<form id="formAmc" style="display:none;" onsubmit="return submitDeskForm(event, 'create_amc')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Customer &amp; Covered Machine</div>
+  <div><label class="text-xs font-bold text-slate-600">Customer Name *</label><input name="customer_name" list="dlDeskCustomers" autocomplete="off" required placeholder="Pick or type customer" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Phone</label><input name="customer_phone" placeholder="Auto-filled on pick" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Product *</label><input name="product_name" list="dlDeskProducts" autocomplete="off" required placeholder="Pick or type product" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Serial Number</label><input name="serial_number" placeholder="SN / Machine ID" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1 mt-1">2. Contract Period &amp; Billing</div>
+  <div><label class="text-xs font-bold text-slate-600">Start Date</label><input name="start_date" type="date" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">End Date</label><input name="end_date" type="date" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Contract Amount (₹)</label><input name="contract_amount" type="number" step="0.01" value="0" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Visits Allowed</label><input name="visits_allowed" type="number" value="4" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Status</label><select name="status" class="w-full border rounded-lg px-2.5 py-2"><option value="ACTIVE">Active</option><option value="DRAFT">Draft</option><option value="EXPIRED">Expired</option></select></div>
+  <div class="md:col-span-2 flex justify-end gap-2 mt-1"><button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Save AMC Contract</button></div>
+</form>
 </div>
 
 <script>
@@ -187,6 +186,31 @@ function toggleCallAmc(v) {
       }
     }
   });
+
+
+  function calcCallTotal() {
+    const type = (document.getElementById("dcType")?.value || "WARRANTY");
+    const svc = (type === "WARRANTY" || type === "AMC") ? 0 : (parseFloat(document.getElementById("dcSvcCharge")?.value || "0") || 0);
+    const gstRate = parseFloat(document.getElementById("dcGstRate")?.value || "18") || 0;
+    const qty = parseFloat(document.getElementById("dcSpareQty")?.value || "0") || 0;
+    let spareRate = 0;
+    const sel = document.getElementById("dcSpareSelect");
+    if (sel && sel.value) {
+      const txt = sel.options[sel.selectedIndex]?.textContent || "";
+      const m = txt.match(/₹\s*([0-9]+(?:\.[0-9]+)?)/);
+      if (m) spareRate = parseFloat(m[1]) || 0;
+    }
+    const spareAmt = spareRate * qty;
+    const sub = svc + spareAmt;
+    const gst = (sub * gstRate) / 100;
+    const total = sub + gst;
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = "₹" + v.toFixed(2); };
+    set("dcSumSvc", svc);
+    set("dcSumSpare", spareAmt);
+    set("dcSumGst", gst);
+    set("dcSumTotal", total);
+  }
+  window.calcCallTotal = calcCallTotal;
 
 async function loadDesk() {
   const res = await fetch(DESK_API);
