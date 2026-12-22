@@ -9,5 +9,6 @@ urlpatterns = [
     path('customer_leads/', include('apps.marketing_leads.customer_leads.urls')),
     path('orders/', include('apps.marketing_leads.orders.urls')),
     path('push_notifications/', include('apps.marketing_leads.push_notifications.urls')),
-    path('wishlists/', include('apps.marketing_leads.wishlists.urls')),
+    # Deprecated (unused duplicate — active wishlist is apps.catalogs.catalog_wishlist)
+    # path('wishlists/', include('apps.marketing_leads.wishlists.urls')),
 ]
