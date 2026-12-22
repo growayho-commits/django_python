@@ -432,32 +432,23 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
   }
 })();
 </script>
-{% endblock %}
-
-
 <script>
 (function () {
   if (window._brxSingleSizeToggle) return;
   window._brxSingleSizeToggle = true;
-
   document.addEventListener('click', function (e) {
     var btn = e.target.closest('#brxMasterModalSize');
     if (!btn) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-
     var modal = document.getElementById('brxMasterModal');
     var card = document.getElementById('brxMasterModalCard');
     if (!modal || !card) return;
-
-    // Clear any leftover inline dimensions so CSS !important rules work cleanly
     card.style.width = '';
     card.style.maxWidth = '';
     card.style.height = '';
     card.style.maxHeight = '';
-
-    var isFull = card.classList.contains('is-full-popup');
-    if (isFull) {
+    if (card.classList.contains('is-full-popup')) {
       card.classList.remove('is-full-popup');
       card.classList.add('is-half-popup');
       modal.classList.remove('is-edge-full');
@@ -469,3 +460,7 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
   }, true);
 })();
 </script>
+{% endblock %}
+
+
+
