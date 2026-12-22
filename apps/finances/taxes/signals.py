@@ -74,3 +74,27 @@ def _connect():
 
 
 _connect()
+
+# === AUTO B2B MIRROR (Sales Invoice <-> Purchase Bill, PO <-> Sales Order) ===
+from django.db.models.signals import post_save as _b2b_post_save
+from django.dispatch import receiver as _b2b_receiver
+from apps.finances.taxes.models.erp_models import (
+    ERPPurchaseDocument as _B2B_ERPPurchaseDocument,
+    ERPSalesDocument as _B2B_ERPSalesDocument,
+)
+from apps.common.services.b2b_mirror_service import (
+    mirror_purchase_po_to_sales_order as _mirror_po_to_so,
+    mirror_sales_invoice_to_purchase_bill as _mirror_inv_to_bill,
+)
+
+
+@_b2b_receiver(_b2b_post_save, sender=_B2B_ERPSalesDocument)
+def _on_sales_invoice_mirror(sender, instance, created, **kwargs):
+    if created and getattr(instance, "doc_type", "") == "INVOICE":
+        _mirror_inv_to_bill(instance)
+
+
+@_b2b_receiver(_b2b_post_save, sender=_B2B_ERPPurchaseDocument)
+def _on_purchase_po_mirror(sender, instance, created, **kwargs):
+    if created and getattr(instance, "doc_type", "") == "PO":
+        _mirror_po_to_so(instance)
