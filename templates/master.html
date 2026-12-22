@@ -32,7 +32,7 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <a id="brxMasterModalExt" href="#" target="_blank" rel="noopener" class="brx-icon-btn" title="Open in new tab" aria-label="Open in new tab" hidden style="text-decoration:none;font-size:15px;">&#8599;</a>
-          <button type="button" id="brxMasterModalSize" class="brx-icon-btn" title="Toggle Full / Half view" aria-label="Toggle size" hidden style="font-size:15px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><polyline points="21 15 21 21 15 21"/><polyline points="3 9 3 3 9 3"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/><line x1="21" y1="21" x2="14" y2="14"/><line x1="3" y1="3" x2="10" y2="10"/></svg></button>
+          <button type="button" id="brxMasterModalSize" class="brx-icon-btn" title="Toggle Full / Half view" aria-label="Toggle size" style="font-size:15px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><polyline points="21 15 21 21 15 21"/><polyline points="3 9 3 3 9 3"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/><line x1="21" y1="21" x2="14" y2="14"/><line x1="3" y1="3" x2="10" y2="10"/></svg></button>
           <button type="button" class="brx-icon-btn brx-modal-close" data-brx-modal-close aria-label="Close">&times;</button>
         </div>
       </div>
@@ -453,65 +453,42 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
 })();
 </script>
 {% endblock %}
+
 <script>
 (function () {
-  if (window._brxGlobalExpandBound) return;
-  window._brxGlobalExpandBound = true;
-
-  function findModalRoot(el) {
-    return el.closest('#brxMasterModal, .brx-modal, [role="dialog"], .modal');
-  }
-
-  function findDialogBox(modal) {
-    if (!modal) return null;
-    return (
-      modal.querySelector('.brx-modal-dialog, .brx-modal-card, .brx-modal-content, [data-brx-modal-box], .modal-dialog, .modal-content') ||
-      Array.from(modal.children).find(c => c.tagName === 'DIV') ||
-      modal
-    );
-  }
-
-  function toggleExpand(modal, btn) {
-    const box = findDialogBox(modal);
-    if (!box) return;
-    const expanded = box.dataset.brxExpanded === '1';
-    if (expanded) {
-      box.style.width = '';
-      box.style.maxWidth = '';
-      box.style.height = '';
-      box.style.maxHeight = '';
-      box.style.margin = '';
-      box.style.borderRadius = '';
-      box.dataset.brxExpanded = '0';
-      if (btn && (btn.textContent.trim() === '↙' || btn.textContent.trim() === '↗')) btn.textContent = '↗';
-    } else {
-      box.style.width = '96vw';
-      box.style.maxWidth = '96vw';
-      box.style.height = '92vh';
-      box.style.maxHeight = '92vh';
-      box.style.margin = '2vh auto';
-      box.style.borderRadius = '12px';
-      box.dataset.brxExpanded = '1';
-      if (btn && (btn.textContent.trim() === '↗' || btn.textContent.trim() === '↙')) btn.textContent = '↙';
-    }
-  }
+  if (window._brxSizeToggleBound) return;
+  window._brxSizeToggleBound = true;
 
   document.addEventListener('click', function (e) {
-    const btn = e.target.closest('button, a, [role="button"]');
+    var btn = e.target.closest('#brxMasterModalSize');
     if (!btn) return;
-    const modal = findModalRoot(btn);
-    if (!modal) return;
-    const txt = (btn.textContent || '').trim();
-    const isExpand =
-      btn.hasAttribute('data-brx-modal-expand') ||
-      btn.classList.contains('brx-modal-expand') ||
-      /expand|maximize|fullscreen/i.test(btn.getAttribute('aria-label') || '') ||
-      /expand|maximize|fullscreen/i.test(btn.getAttribute('title') || '') ||
-      txt === '↗' || txt === '↙' || txt === '⤢';
-    if (!isExpand) return;
     e.preventDefault();
     e.stopPropagation();
-    toggleExpand(modal, btn);
+
+    var modal = document.getElementById('brxMasterModal');
+    var card = document.getElementById('brxMasterModalCard');
+    if (!modal || !card) return;
+
+    var isFull = card.dataset.brxIsFull === '1' || card.classList.contains('is-full-popup');
+    if (isFull) {
+      card.classList.remove('is-full-popup');
+      card.classList.add('is-half-popup');
+      modal.classList.remove('is-edge-full');
+      card.style.width = '';
+      card.style.maxWidth = '';
+      card.style.height = '';
+      card.style.maxHeight = '';
+      card.dataset.brxIsFull = '0';
+    } else {
+      card.classList.remove('is-half-popup');
+      card.classList.add('is-full-popup');
+      modal.classList.add('is-edge-full');
+      card.style.width = '96vw';
+      card.style.maxWidth = '96vw';
+      card.style.height = '92vh';
+      card.style.maxHeight = '92vh';
+      card.dataset.brxIsFull = '1';
+    }
   }, true);
 })();
 </script>
