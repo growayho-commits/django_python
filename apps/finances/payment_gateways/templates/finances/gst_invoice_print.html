@@ -1,67 +1,86 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tax Invoice {{ invoice.invoice_number }}</title>
-    <link rel="stylesheet" href="{% static 'css/brovex_tailwind.css' %}?v=20261220.1">
-</head>
-<body class="bg-slate-100 p-8 text-slate-800">
-    <div class="max-w-3xl mx-auto bg-white p-8 rounded-2xl shadow border border-slate-200 space-y-6">
-        <div class="flex justify-between items-start border-b pb-4">
-            <div>
-                <h1 class="text-2xl font-black">TAX INVOICE</h1>
-                <p class="text-xs font-bold text-indigo-700 uppercase">{{ invoice.get_invoice_type_display }}</p>
-            </div>
-            <div class="text-right text-xs">
-                <p class="font-mono font-bold text-sm">{{ invoice.invoice_number }}</p>
-                <p>Order: {{ invoice.order.order_number }}</p>
-                <p>Date: {{ invoice.issued_at|date:"d M Y" }}</p>
-            </div>
-        </div>
+{% extends "print/master_document.html" %}
+{% block doc_page_title %}{{ invoice.invoice_number }} - GST Invoice{% endblock %}
+{% block doc_title %}GST INVOICE{% endblock %}
 
-        <div class="grid grid-cols-2 gap-6 text-xs">
-            <div class="p-4 bg-slate-50 rounded-xl">
-                <p class="font-bold uppercase text-slate-400 mb-1">Supplier</p>
-                <p class="font-bold">{{ invoice.seller.email|default:"Brovex" }}</p>
-                <p>GSTIN: {{ invoice.seller_gstin }}</p>
-            </div>
-            <div class="p-4 bg-slate-50 rounded-xl">
-                <p class="font-bold uppercase text-slate-400 mb-1">Recipient</p>
-                <p class="font-bold">{{ invoice.buyer.email|default:"Buyer" }}</p>
-                <p>GSTIN: {{ invoice.buyer_gstin }}</p>
-                <p>Place of Supply: {{ invoice.place_of_supply }}</p>
-            </div>
-        </div>
+{% block doc_company_block %}
+  <div class="biz-name">{{ invoice.seller.email|default:"Brovex" }}</div>
+  {% if invoice.seller_gstin %}<div>GSTIN {{ invoice.seller_gstin }}</div>{% endif %}
+{% endblock %}
 
-        <div style="overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;"><table class="w-full text-xs text-left border-collapse">
-            <thead>
-                <tr class="border-b-2 border-slate-300 uppercase">
-                    <th class="py-2">Description</th>
-                    <th class="py-2 text-right">Taxable</th>
-                    <th class="py-2 text-right">CGST</th>
-                    <th class="py-2 text-right">SGST</th>
-                    <th class="py-2 text-right">IGST</th>
-                    <th class="py-2 text-right">Total</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr class="border-b border-slate-200">
-                    <td class="py-3 font-semibold">{{ invoice.get_invoice_type_display }} ({{ invoice.order.order_number }})</td>
-                    <td class="py-3 text-right">&#8377;{{ invoice.taxable_amount }}</td>
-                    <td class="py-3 text-right">&#8377;{{ invoice.cgst_amount }}</td>
-                    <td class="py-3 text-right">&#8377;{{ invoice.sgst_amount }}</td>
-                    <td class="py-3 text-right">&#8377;{{ invoice.igst_amount }}</td>
-                    <td class="py-3 text-right font-bold">&#8377;{{ invoice.grand_total }}</td>
-                </tr>
-            </tbody>
-        </table></div>
+{% block doc_meta_left %}
+  <div class="kv"><span class="k">INV NO</span><span>:</span><span class="v">{{ invoice.invoice_number }}</span></div>
+  <div class="kv"><span class="k">Invoice Date</span><span>:</span><span class="v">{{ invoice.issued_at|date:"d/m/Y" }}</span></div>
+  <div class="kv"><span class="k">Order Ref</span><span>:</span><span class="v">{{ invoice.order.order_number }}</span></div>
+{% endblock %}
 
-        <div class="flex justify-between items-center pt-4 print:hidden">
-            <button onclick="window.print()" class="px-5 py-2 bg-slate-900 text-amber-400 font-bold text-xs uppercase rounded-xl cursor-pointer">Print / Save PDF</button>
-            <a href="javascript:window.close()" class="text-xs font-bold text-slate-500">Close</a>
-        </div>
-    </div>
-</body>
-</html>
+{% block doc_meta_right %}
+  <div class="kv"><span class="k">Place Of Supply</span><span>:</span><span class="v">{{ invoice.place_of_supply }}</span></div>
+  <div class="kv"><span class="k">Type</span><span>:</span><span class="v">{{ invoice.get_invoice_type_display }}</span></div>
+{% endblock %}
+
+{% block party_left_body %}
+  <strong>{{ invoice.buyer.email|default:"Buyer" }}</strong><br>
+  {% if invoice.buyer_gstin %}GSTIN {{ invoice.buyer_gstin }}{% endif %}
+{% endblock %}
+
+{% block party_right_body %}
+  <strong>{{ invoice.buyer.email|default:"Buyer" }}</strong><br>
+  {% if invoice.buyer_gstin %}GSTIN {{ invoice.buyer_gstin }}{% endif %}
+{% endblock %}
+
+{% block doc_items_table %}
+<table class="items-table">
+  <thead>
+    <tr>
+      <th class="ctr" style="width:40px;">NO</th>
+      <th>Item &amp; Description</th>
+      <th class="num" style="width:110px;">Taxable Amount</th>
+      {% if invoice.igst_amount and invoice.igst_amount > 0 %}
+        <th class="num" style="width:90px;">IGST</th>
+      {% else %}
+        <th class="num" style="width:85px;">CGST</th>
+        <th class="num" style="width:85px;">SGST</th>
+      {% endif %}
+      <th class="num" style="width:100px;">Amount</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="ctr">1</td>
+      <td>Order {{ invoice.order.order_number }} ({{ invoice.get_invoice_type_display }})</td>
+      <td class="num">{{ invoice.taxable_amount }}</td>
+      {% if invoice.igst_amount and invoice.igst_amount > 0 %}
+        <td class="num">{{ invoice.igst_amount }}</td>
+      {% else %}
+        <td class="num">{{ invoice.cgst_amount }}</td>
+        <td class="num">{{ invoice.sgst_amount }}</td>
+      {% endif %}
+      <td class="num">{{ invoice.grand_total }}</td>
+    </tr>
+    <tr class="spacer-row"><td colspan="{% if invoice.igst_amount and invoice.igst_amount > 0 %}5{% else %}6{% endif %}"></td></tr>
+  </tbody>
+</table>
+{% endblock %}
+
+{% block doc_footer_left %}
+  <div>Total In Words</div>
+  <div class="words-val" data-inr-words="{{ invoice.grand_total }}"></div>
+  <div style="margin-top:8px;">Thanks for your business.</div>
+{% endblock %}
+
+{% block doc_footer_right %}
+  <table class="tot-table">
+    <tr><td>Sub Total</td><td class="num">{{ invoice.taxable_amount }}</td></tr>
+    {% if invoice.igst_amount and invoice.igst_amount > 0 %}
+      <tr><td>IGST</td><td class="num">{{ invoice.igst_amount }}</td></tr>
+    {% else %}
+      <tr><td>CGST</td><td class="num">{{ invoice.cgst_amount }}</td></tr>
+      <tr><td>SGST</td><td class="num">{{ invoice.sgst_amount }}</td></tr>
+    {% endif %}
+    <tr class="grand"><td>Total</td><td class="num">&#8377;{{ invoice.grand_total }}</td></tr>
+  </table>
+  <div class="sig-box">
+    <div>For <strong>{{ invoice.seller.email|default:"Brovex" }}</strong></div>
+    <div class="sig-line">Authorized Signature</div>
+  </div>
+{% endblock %}

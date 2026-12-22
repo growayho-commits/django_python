@@ -1,110 +1,80 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta charset="utf-8">
-  <title>{{ dc.dc_number }} - Delivery Challan Gate Pass</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 820px; margin: 20px auto; color: #111; font-size: 13px; padding: 0 12px; }
-    .hdr { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 14px; gap: 12px; flex-wrap: wrap; }
-    .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-    th, td { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: left; }
-    th { background: #f8fafc; font-size: 12px; }
-    .right { text-align: right; }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
-    .box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; background: #f8fafc; }
-    .sign { display: flex; justify-content: space-between; margin-top: 36px; gap: 20px; }
-    .sign div { width: 45%; border-top: 1px dashed #64748b; padding-top: 6px; text-align: center; font-size: 12px; font-weight: 600; }
-    @media print { .no-print { display: none; } }
-  </style>
-</head>
-<body>
-  <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;padding:10px;background:#f1f5f9;border-radius:10px;align-items:center;">
-    <button onclick="window.print()" style="padding:7px 14px;background:#0f172a;color:#fbbf24;border:none;border-radius:8px;font-weight:700;cursor:pointer;">Print / Save PDF</button>
-    {% if hide_price %}
-    <a href="?hide_price=0" style="padding:7px 12px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;text-decoration:none;color:#0f172a;font-weight:600;">Show Prices</a>
-    {% else %}
-    <a href="?hide_price=1" style="padding:7px 12px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;text-decoration:none;color:#0f172a;font-weight:600;">Hide Price (Gate Pass Mode)</a>
+{% extends "print/master_document.html" %}
+{% block doc_page_title %}{{ dc.dc_number }} - Delivery Challan{% endblock %}
+{% block doc_title %}DELIVERY CHALLAN{% endblock %}
+
+{% block doc_company_block %}
+  <div class="biz-name">{{ profile.business_name|default:"GROWAY SOLUTIONS" }}</div>
+  {% if profile.gstin %}<div>GSTIN {{ profile.gstin }}</div>{% endif %}
+  <div>State Code: {{ profile.state_code|default:"33" }}</div>
+{% endblock %}
+
+{% block doc_meta_left %}
+  <div class="kv"><span class="k">DC NO</span><span>:</span><span class="v">{{ dc.dc_number }}</span></div>
+  <div class="kv"><span class="k">DC Date</span><span>:</span><span class="v">{{ dc.dc_date }}</span></div>
+  <div class="kv"><span class="k">Type / Dir</span><span>:</span><span class="v">{{ dc.get_dc_type_display }} ({{ dc.get_dc_direction_display }})</span></div>
+{% endblock %}
+
+{% block doc_meta_right %}
+  <div class="kv"><span class="k">Transporter</span><span>:</span><span class="v">{{ dc.transporter|default:"Self / Direct" }}</span></div>
+  <div class="kv"><span class="k">Vehicle No</span><span>:</span><span class="v">{{ dc.vehicle_no|default:"--" }}</span></div>
+  <div class="kv"><span class="k">E-Way Bill</span><span>:</span><span class="v">{{ dc.eway_bill_no|default:"Not Required (< 50k)" }}</span></div>
+{% endblock %}
+
+{% block party_left_label %}Consignee / Party{% endblock %}
+{% block party_right_label %}Status &amp; Verification{% endblock %}
+
+{% block party_left_body %}
+  <strong>{{ dc.party_name }}</strong><br>
+  {% if dc.party.gstin %}GSTIN {{ dc.party.gstin }}{% endif %}
+{% endblock %}
+
+{% block party_right_body %}
+  <div>Status: <strong>{{ dc.status }}</strong></div>
+  <div style="font-size:11px;color:#4b5563;margin-top:4px;"><em>Material movement copy &mdash; NOT a tax invoice (No Price).</em></div>
+{% endblock %}
+
+{% block doc_items_table %}
+<table class="items-table">
+  <thead>
+    <tr>
+      <th class="ctr" style="width:40px;">NO</th>
+      <th>Item &amp; Description</th>
+      <th class="num" style="width:85px;">Qty</th>
+      <th class="num" style="width:85px;">Invoiced Qty</th>
+      <th class="num" style="width:85px;">Returned Qty</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for it in dc.items %}
+    <tr>
+      <td class="ctr">{{ forloop.counter }}</td>
+      <td>{{ it.name }}</td>
+      <td class="num">{{ it.qty }}</td>
+      <td class="num">{{ it.invoiced_qty|default:0 }}</td>
+      <td class="num">{{ it.returned_qty|default:0 }}</td>
+    </tr>
+    {% endfor %}
+    <tr class="spacer-row"><td colspan="5"></td></tr>
+  </tbody>
+</table>
+{% endblock %}
+
+{% block doc_footer_left %}
+  <div style="display:flex;align-items:flex-start;gap:14px;">
+    {% if qr_payload %}
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=96x96&data={{ qr_payload|urlencode }}" width="82" height="82" alt="DC QR" style="border:1px solid #cbd5e1;padding:3px;">
     {% endif %}
-  </div>
-
-  <div class="hdr">
     <div>
-      <h2 style="margin:0;">{{ profile.business_name }}</h2>
-      {% if profile.gstin %}<div><b>GSTIN:</b> {{ profile.gstin }}</div>{% endif %}
-      <div><b>State Code:</b> {{ profile.state_code }}</div>
-      <div style="margin-top:6px;"><span class="badge">CGST RULE 55 &middot; NOT FOR SALE</span></div>
-    </div>
-    <div class="right">
-      <h2 style="margin:0;color:#4338ca;">DELIVERY CHALLAN</h2>
-      <div><b>DC No:</b> {{ dc.dc_number }}</div>
-      <div><b>Date:</b> {{ dc.dc_date }}</div>
-      <div><b>Purpose:</b> {{ dc.get_dc_type_display }}</div>
-      <div><b>Direction:</b> {{ dc.get_dc_direction_display }} &middot; <b>Status:</b> {{ dc.status }}</div>
+      {% if dc.notes %}<div><strong>Remarks:</strong> {{ dc.notes }}</div>{% endif %}
+      <div style="margin-top:8px;"><strong>Receiver&rsquo;s Signature</strong></div>
+      <div style="margin-top:34px;font-size:11px;color:#4b5563;">Received goods in good condition.</div>
     </div>
   </div>
+{% endblock %}
 
-  <div class="grid2">
-    <div class="box">
-      <div style="font-weight:700;margin-bottom:4px;">Consignee / Party Details</div>
-      <div><b>Name:</b> {{ dc.party_name }}</div>
-      {% if dc.party and dc.party.gstin %}<div><b>GSTIN:</b> {{ dc.party.gstin }}</div>{% endif %}
-      {% if dc.notes %}<div><b>Notes:</b> {{ dc.notes }}</div>{% endif %}
-    </div>
-    <div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-      <div>
-        <div style="font-weight:700;margin-bottom:4px;">Transport &amp; E-Way</div>
-        <div><b>Vehicle:</b> {{ dc.vehicle_no|default:"--" }}</div>
-        <div><b>Transporter:</b> {{ dc.transporter|default:"Self / Direct" }}</div>
-        <div><b>E-Way Bill:</b> {{ dc.eway_bill_no|default:"Not Required (< 50k)" }}</div>
-      </div>
-      <img src="https://api.qrserver.com/v1/create-qr-code/?size=84x84&data={{ qr_payload|urlencode }}" alt="DC QR" width="84" height="84" style="border:1px solid #cbd5e1;border-radius:6px;padding:2px;background:#fff;">
-    </div>
+{% block doc_footer_right %}
+  <div class="sig-box" style="min-height:110px;">
+    <div>For <strong>{{ profile.business_name|default:"Brovex Business" }}</strong></div>
+    <div class="sig-line">Authorized Signature</div>
   </div>
-
-  <div style="overflow-x:auto;max-width:100%;">
-    <table>
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>Item / Description</th>
-          <th class="right">Dispatched Qty</th>
-          <th class="right">Returned</th>
-          <th class="right">Invoiced</th>
-          {% if not hide_price %}
-          <th class="right">Approx Rate</th>
-          <th class="right">Approx Value</th>
-          {% endif %}
-        </tr>
-      </thead>
-      <tbody>
-        {% for it in dc.items_json %}
-        <tr>
-          <td>{{ forloop.counter }}</td>
-          <td>{{ it.name }}</td>
-          <td class="right"><b>{{ it.qty }}</b></td>
-          <td class="right">{{ it.returned_qty|default:0 }}</td>
-          <td class="right">{{ it.invoiced_qty|default:0 }}</td>
-          {% if not hide_price %}
-          <td class="right">Rs. {{ it.rate|floatformat:2 }}</td>
-          <td class="right">Rs. {% widthratio it.qty 1 it.rate %}</td>
-          {% endif %}
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-
-  {% if not hide_price %}
-  <div class="right" style="margin-top:12px;">
-    <h3 style="margin:0;">Approx Total Value (For Transit / Insurance Only): Rs. {{ dc.total_value|floatformat:2 }}</h3>
-  </div>
-  {% endif %}
-
-  <div class="sign">
-    <div>Authorized Signatory ({{ profile.business_name }})</div>
-    <div>Receiver / Driver Signature &amp; POD Date</div>
-  </div>
-</body>
-</html>
+{% endblock %}

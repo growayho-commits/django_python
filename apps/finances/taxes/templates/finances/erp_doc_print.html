@@ -1,53 +1,116 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta charset="utf-8">
-<title>{{ doc.doc_number }} - {{ doc.get_doc_type_display }}</title>
-<style>
-  body { font-family: system-ui, sans-serif; max-width: 800px; margin: 20px auto; color: #111; font-size: 13px; }
-  .hdr { display: flex; justify-content: space-between; border-bottom: 2px solid #1e293b; padding-bottom: 12px; margin-bottom: 16px; }
-  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-  th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
-  th { background: #f1f5f9; }
-  .right { text-align: right; }
-  @media print { .no-print { display: none; } }
-</style>
-</head>
-<body>
-  <div class="hdr">
-    <div>
-      <h2 style="margin:0;">{{ profile.business_name }}</h2>
-      {% if profile.gstin %}<div>GSTIN: {{ profile.gstin }}</div>{% endif %}
-      <div>State Code: {{ profile.state_code }}</div>
-    </div>
-    <div class="right">
-      <h2 style="margin:0;color:#4338ca;">{{ doc.get_doc_type_display|upper }}</h2>
-      <div><b>No:</b> {{ doc.doc_number }}</div>
-      <div><b>Date:</b> {{ doc.doc_date }}</div>
-      <div><b>Status:</b> {{ doc.status }}</div>
-    </div>
+{% extends "print/master_document.html" %}
+{% block doc_page_title %}{{ doc.doc_number }} - {{ doc.get_doc_type_display }}{% endblock %}
+{% block doc_title %}{{ doc.get_doc_type_display|upper }}{% endblock %}
+
+{% block doc_company_block %}
+  <div class="biz-name">{{ profile.business_name|default:"GROWAY SOLUTIONS" }}</div>
+  {% if profile.address %}<div>{{ profile.address }}</div>{% endif %}
+  {% if profile.gstin %}<div>GSTIN {{ profile.gstin }}</div>{% endif %}
+  {% if profile.phone %}<div>{{ profile.phone }}</div>{% endif %}
+  {% if profile.email %}<div>{{ profile.email }}</div>{% endif %}
+{% endblock %}
+
+{% block doc_meta_left %}
+  <div class="kv"><span class="k">DOC NO</span><span>:</span><span class="v">{{ doc.doc_number }}</span></div>
+  <div class="kv"><span class="k">Date</span><span>:</span><span class="v">{{ doc.doc_date }}</span></div>
+  <div class="kv"><span class="k">Status</span><span>:</span><span class="v">{{ doc.status }}</span></div>
+{% endblock %}
+
+{% block doc_meta_right %}
+  <div class="kv"><span class="k">Place Of Supply</span><span>:</span><span class="v">State ({{ profile.state_code|default:"33" }})</span></div>
+{% endblock %}
+
+{% block party_left_body %}
+  <strong>{{ doc.party_name }}</strong><br>
+  {% if doc.party_gstin %}GSTIN {{ doc.party_gstin }}{% endif %}
+{% endblock %}
+
+{% block party_right_body %}
+  <strong>{{ doc.party_name }}</strong><br>
+  {% if doc.party_gstin %}GSTIN {{ doc.party_gstin }}{% endif %}
+{% endblock %}
+
+{% block doc_items_table %}
+<table class="items-table">
+  <thead>
+    <tr>
+      <th rowspan="2" class="ctr" style="width:36px;">NO</th>
+      <th rowspan="2">Item &amp; Description</th>
+      <th rowspan="2" class="num" style="width:62px;">Qty</th>
+      <th rowspan="2" class="num" style="width:86px;">Rate</th>
+      {% if doc.igst_total and doc.igst_total > 0 %}
+        <th colspan="2" class="ctr">IGST</th>
+      {% else %}
+        <th colspan="2" class="ctr">CGST</th>
+        <th colspan="2" class="ctr">SGST</th>
+      {% endif %}
+      <th rowspan="2" class="num" style="width:92px;">Amount</th>
+    </tr>
+    <tr>
+      {% if doc.igst_total and doc.igst_total > 0 %}
+        <th class="num" style="width:44px;">%</th><th class="num" style="width:74px;">Amt</th>
+      {% else %}
+        <th class="num" style="width:40px;">%</th><th class="num" style="width:66px;">Amt</th>
+        <th class="num" style="width:40px;">%</th><th class="num" style="width:66px;">Amt</th>
+      {% endif %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for it in doc.items %}
+    <tr>
+      <td class="ctr">{{ forloop.counter }}</td>
+      <td>
+        <div>{{ it.name }}</div>
+        {% if it.hsn %}<div style="font-size:10.5px;color:#4b5563;">HSN/SAC: {{ it.hsn }}</div>{% endif %}
+      </td>
+      <td class="num">{{ it.qty }}</td>
+      <td class="num">{{ it.rate|floatformat:2 }}</td>
+      {% if doc.igst_total and doc.igst_total > 0 %}
+        <td class="num">{{ it.gst_rate }}%</td>
+        <td class="num">--</td>
+      {% else %}
+        <td class="num">{% widthratio it.gst_rate 2 1 %}%</td>
+        <td class="num">--</td>
+        <td class="num">{% widthratio it.gst_rate 2 1 %}%</td>
+        <td class="num">--</td>
+      {% endif %}
+      <td class="num">{{ it.total|floatformat:2 }}</td>
+    </tr>
+    {% endfor %}
+    <tr class="spacer-row">
+      <td colspan="{% if doc.igst_total and doc.igst_total > 0 %}7{% else %}9{% endif %}"></td>
+    </tr>
+  </tbody>
+</table>
+{% endblock %}
+
+{% block doc_footer_left %}
+  <div>Total In Words</div>
+  <div class="words-val" data-inr-words="{{ doc.grand_total }}"></div>
+  <div style="margin-top:8px;">Thanks for your business.</div>
+  {% if profile.bank_account_no %}
+  <div class="bank-block">
+    <strong>{{ profile.business_name|default:"" }}</strong><br>
+    AC NO: {{ profile.bank_account_no }}<br>
+    {% if profile.bank_ifsc %}IFSC: {{ profile.bank_ifsc }}<br>{% endif %}
+    {% if profile.bank_branch %}BRANCH: {{ profile.bank_branch }}{% endif %}
   </div>
-  <div><b>Bill To:</b> {{ doc.party_name }} {% if doc.party_gstin %}(GSTIN: {{ doc.party_gstin }}){% endif %}</div>
-  <div style="overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;"><table>
-    <thead><tr><th>Item</th><th>HSN</th><th class="right">Qty</th><th class="right">Rate</th><th class="right">GST%</th><th class="right">Total</th></tr></thead>
-    <tbody>
-      {% for it in doc.items_json %}
-      <tr>
-        <td>{{ it.name }}</td><td>{{ it.hsn }}</td>
-        <td class="right">{{ it.qty }}</td><td class="right">{{ it.rate|floatformat:2 }}</td>
-        <td class="right">{{ it.gst_rate }}%</td><td class="right">{{ it.total|floatformat:2 }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table></div>
-  <div class="right" style="margin-top:16px;">
-    <div>Subtotal: Rs. {{ doc.subtotal|floatformat:2 }}</div>
-    {% if doc.cgst_total %}<div>CGST: Rs. {{ doc.cgst_total|floatformat:2 }}</div>{% endif %}
-    {% if doc.sgst_total %}<div>SGST: Rs. {{ doc.sgst_total|floatformat:2 }}</div>{% endif %}
-    {% if doc.igst_total %}<div>IGST: Rs. {{ doc.igst_total|floatformat:2 }}</div>{% endif %}
-    <h3 style="margin:6px 0;">Grand Total: Rs. {{ doc.grand_total|floatformat:2 }}</h3>
+  {% endif %}
+{% endblock %}
+
+{% block doc_footer_right %}
+  <table class="tot-table">
+    <tr><td>Sub Total</td><td class="num">{{ doc.subtotal|floatformat:2 }}</td></tr>
+    {% if doc.igst_total and doc.igst_total > 0 %}
+      <tr><td>IGST</td><td class="num">{{ doc.igst_total|floatformat:2 }}</td></tr>
+    {% else %}
+      <tr><td>CGST</td><td class="num">{{ doc.cgst_total|floatformat:2 }}</td></tr>
+      <tr><td>SGST</td><td class="num">{{ doc.sgst_total|floatformat:2 }}</td></tr>
+    {% endif %}
+    <tr class="grand"><td>Total</td><td class="num">&#8377;{{ doc.grand_total|floatformat:2 }}</td></tr>
+  </table>
+  <div class="sig-box">
+    <div>For <strong>{{ profile.business_name|default:"Brovex Business" }}</strong></div>
+    <div class="sig-line">Authorized Signature</div>
   </div>
-  <div class="no-print" style="margin-top:20px;"><button onclick="window.print()">Print / Save PDF</button></div>
-</body>
-</html>
+{% endblock %}

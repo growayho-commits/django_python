@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{% block doc_page_title %}Document{% endblock %} | Brovex</title>
+  <style>
+    @page { size: A4 portrait; margin: 10mm; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #f1f5f9;
+      color: #000;
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .print-toolbar {
+      max-width: 210mm;
+      margin: 12px auto 0;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 0 4px;
+    }
+    .print-btn {
+      background: #111827;
+      color: #fff;
+      border: 0;
+      border-radius: 6px;
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .print-btn-alt {
+      background: #fff;
+      color: #111827;
+      border: 1px solid #9ca3af;
+    }
+    .a4-sheet {
+      width: 210mm;
+      min-height: 277mm;
+      margin: 10px auto 24px;
+      background: #fff;
+      padding: 8mm;
+      position: relative;
+    }
+    .doc-frame {
+      border: 1px solid #9ca3af;
+      width: 100%;
+    }
+    .hdr-table {
+      width: 100%;
+      border-collapse: collapse;
+      border-bottom: 1px solid #9ca3af;
+    }
+    .hdr-left {
+      padding: 12px 14px;
+      vertical-align: top;
+      width: 62%;
+    }
+    .hdr-right {
+      padding: 12px 14px;
+      vertical-align: bottom;
+      text-align: right;
+      width: 38%;
+    }
+    .biz-name {
+      font-size: 15px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      margin-bottom: 3px;
+    }
+    .doc-title {
+      font-size: 24px;
+      font-weight: 400;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      line-height: 1.1;
+    }
+    .meta-table, .party-table, .items-table, .foot-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .meta-table td {
+      padding: 7px 14px;
+      vertical-align: top;
+      width: 50%;
+      border-bottom: 1px solid #9ca3af;
+    }
+    .meta-table td + td {
+      border-left: 1px solid #9ca3af;
+    }
+    .kv {
+      display: grid;
+      grid-template-columns: 120px 10px 1fr;
+      margin-bottom: 2px;
+      font-size: 12px;
+    }
+    .kv .k { color: #111; }
+    .kv .v { font-weight: 700; }
+    .party-table th {
+      text-align: left;
+      padding: 5px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #f3f4f6;
+      border-bottom: 1px solid #9ca3af;
+      width: 50%;
+    }
+    .party-table th + th,
+    .party-table td + td {
+      border-left: 1px solid #9ca3af;
+    }
+    .party-table td {
+      padding: 8px 14px;
+      vertical-align: top;
+      border-bottom: 1px solid #9ca3af;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .items-table th, .items-table td {
+      border-right: 1px solid #9ca3af;
+      border-bottom: 1px solid #9ca3af;
+      padding: 6px 8px;
+      vertical-align: top;
+    }
+    .items-table th:last-child, .items-table td:last-child {
+      border-right: 0;
+    }
+    .items-table thead th {
+      background: #f3f4f6;
+      font-weight: 700;
+      font-size: 11.5px;
+    }
+    .num { text-align: right; white-space: nowrap; }
+    .ctr { text-align: center; }
+    .spacer-row td {
+      height: 110px;
+      border-bottom: 1px solid #9ca3af;
+    }
+    .foot-left {
+      width: 58%;
+      vertical-align: top;
+      padding: 10px 14px;
+      border-right: 1px solid #9ca3af;
+    }
+    .foot-right {
+      width: 42%;
+      vertical-align: top;
+      padding: 0;
+    }
+    .tot-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .tot-table td {
+      padding: 4px 12px;
+      font-size: 12px;
+    }
+    .tot-table .grand td {
+      font-weight: 800;
+      font-size: 13px;
+      border-top: 1px solid #e5e7eb;
+      border-bottom: 1px solid #9ca3af;
+      padding-top: 6px;
+      padding-bottom: 6px;
+    }
+    .sig-box {
+      padding: 10px 14px 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 92px;
+    }
+    .sig-line {
+      margin-top: 44px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .words-val {
+      font-style: italic;
+      font-weight: 700;
+      margin: 2px 0 10px;
+    }
+    .bank-block {
+      margin-top: 10px;
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+    .page-no {
+      text-align: right;
+      font-size: 10.5px;
+      color: #4b5563;
+      margin-top: 4px;
+    }
+    @media print {
+      html, body { background: #fff !important; }
+      .print-toolbar { display: none !important; }
+      .a4-sheet { width: auto; min-height: auto; margin: 0; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-toolbar">
+    <button type="button" class="print-btn print-btn-alt" onclick="window.close()">Close</button>
+    <button type="button" class="print-btn" onclick="window.print()">Print / Save PDF</button>
+  </div>
+
+  <div class="a4-sheet">
+    <div class="doc-frame">
+      <!-- TOP HEADER -->
+      <table class="hdr-table">
+        <tr>
+          <td class="hdr-left">{% block doc_company_block %}{% endblock %}</td>
+          <td class="hdr-right"><div class="doc-title">{% block doc_title %}DOCUMENT{% endblock %}</div></td>
+        </tr>
+      </table>
+
+      <!-- METADATA -->
+      <table class="meta-table">
+        <tr>
+          <td>{% block doc_meta_left %}{% endblock %}</td>
+          <td>{% block doc_meta_right %}{% endblock %}</td>
+        </tr>
+      </table>
+
+      <!-- BILL TO / SHIP TO -->
+      <table class="party-table">
+        <tr>
+          <th>{% block party_left_label %}Bill To{% endblock %}</th>
+          <th>{% block party_right_label %}Ship To{% endblock %}</th>
+        </tr>
+        <tr>
+          <td>{% block party_left_body %}{% endblock %}</td>
+          <td>{% block party_right_body %}{% endblock %}</td>
+        </tr>
+      </table>
+
+      <!-- ITEMS TABLE -->
+      {% block doc_items_table %}{% endblock %}
+
+      <!-- FOOTER SUMMARY -->
+      <table class="foot-table">
+        <tr>
+          <td class="foot-left">{% block doc_footer_left %}{% endblock %}</td>
+          <td class="foot-right">{% block doc_footer_right %}{% endblock %}</td>
+        </tr>
+      </table>
+    </div>
+    <div class="page-no">1</div>
+  </div>
+
+  <script>
+    // Indian Rupee Number to Words (Thousand / Lakh / Crore)
+    function brxInrWords(num) {
+      num = Math.round(Number(num) || 0);
+      if (num === 0) return "Indian Rupee Zero Only";
+      const a = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
+                 "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+      const b = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+      const two = n => n < 20 ? a[n] : b[Math.floor(n / 10)] + (n % 10 ? " " + a[n % 10] : "");
+      const parts = [];
+      const cr = Math.floor(num / 10000000); num %= 10000000;
+      const lk = Math.floor(num / 100000); num %= 100000;
+      const th = Math.floor(num / 1000); num %= 1000;
+      const hu = Math.floor(num / 100); num %= 100;
+      if (cr) parts.push(two(cr) + " Crore");
+      if (lk) parts.push(two(lk) + " Lakh");
+      if (th) parts.push(two(th) + " Thousand");
+      if (hu) parts.push(a[hu] + " Hundred");
+      if (num) parts.push(two(num));
+      return "Indian Rupee " + parts.join(" ") + " Only";
+    }
+    document.querySelectorAll("[data-inr-words]").forEach(el => {
+      el.textContent = brxInrWords(el.getAttribute("data-inr-words"));
+    });
+  </script>
+</body>
+</html>
