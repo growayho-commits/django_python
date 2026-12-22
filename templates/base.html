@@ -35,7 +35,7 @@
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="{% static 'css/brovex_tailwind.css' %}?v=20261220.1">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"><link rel="stylesheet" href="{% static 'css/brovex_ui.css' %}?v=20261222.2"><link rel="stylesheet" href="{% static 'css/brovex_actions.css' %}?v=20261219.2"><link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css" rel="stylesheet">{% block extra_css %}{% endblock %}  <link rel="stylesheet" href="{% static 'css/brovex_master_ui.css' %}?v=20261220.15">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"><link rel="stylesheet" href="{% static 'css/brovex_ui.css' %}?v=20261222.3"><link rel="stylesheet" href="{% static 'css/brovex_actions.css' %}?v=20261219.2"><link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css" rel="stylesheet">{% block extra_css %}{% endblock %}  <link rel="stylesheet" href="{% static 'css/brovex_master_ui.css' %}?v=20261220.15">
   <link rel="stylesheet" href="{% static 'css/brovex_design_system.css' %}?v=20261220.24">
 </head>
 <body data-brx-uid="{{ request.user.id|default:'' }}" data-brx-role="{% if request.user.is_authenticated %}{% if request.user.is_superuser or request.user.superuser_profile %}superuser{% elif request.user.executive_profile %}executive{% elif request.user.merchants_profile %}merchant{% elif request.user.seller_profile %}seller{% else %}member{% endif %}{% endif %}" data-brx-exec-sub="{% if request.user.is_authenticated and request.user.executive_profile %}{{ request.user.executive_profile.executive_type|default:'' }}{% endif %}" class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col justify-between transition-colors duration-200">
@@ -53,7 +53,7 @@
 
                     <!-- Dynamic Role-Based Dropdown Menu -->
                     <div id="zohoLeftDropdown" style="margin-top:6px;" class="hidden absolute left-0 w-[88vw] sm:w-80 bg-white dark:bg-slate-900 rounded-2xl shadow-[0_15px_40px_-10px_rgba(0,0,0,0.15)] border border-slate-100 dark:border-slate-800 py-1.5 z-50">
-                        <div class="px-2 space-y-0.5">
+                        <div class="px-1.5">
                             <a href="{{ user_dashboard_url|default:'/' }}" class="flex items-center space-x-3 px-3 py-1.5 text-sm font-semibold leading-tight text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-amber-600 dark:hover:text-amber-400 rounded-xl">
                                 <i class="fa-solid fa-gauge-high text-indigo-600 dark:text-indigo-400 w-5"></i>
                                 <span>Dashboard Overview</span>

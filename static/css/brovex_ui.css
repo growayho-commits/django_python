@@ -171,3 +171,45 @@ form .form-control, form .form-select, form input:not([type=checkbox]):not([type
   padding-left: var(--brx-page-pad-x);
   padding-right: var(--brx-page-pad-x);
 }
+
+/* === COMPACT 3-DOT FULL VIEW (NO SCROLLBAR MARK) === */
+#zohoLeftDropdown {
+  padding: 6px 0 !important;
+  overflow-x: visible !important;
+  overflow-y: visible !important;
+  max-height: none !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+#zohoLeftDropdown::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+#zohoLeftDropdown > div {
+  gap: 0 !important;
+}
+#zohoLeftDropdown .has-submenu {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+#zohoLeftDropdown a,
+#zohoLeftDropdown .menu-trigger {
+  padding: 5px 12px !important;
+  margin: 0 !important;
+  line-height: 1.22 !important;
+  min-height: 0 !important;
+  font-size: 0.92rem !important;
+}
+@media (max-width: 1023px) {
+  #zohoLeftDropdown {
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    max-height: calc(100dvh - 64px) !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  #zohoLeftDropdown a,
+  #zohoLeftDropdown .menu-trigger {
+    padding: 7px 12px !important;
+  }
+}
