@@ -453,3 +453,65 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
 })();
 </script>
 {% endblock %}
+<script>
+(function () {
+  if (window._brxGlobalExpandBound) return;
+  window._brxGlobalExpandBound = true;
+
+  function findModalRoot(el) {
+    return el.closest('#brxMasterModal, .brx-modal, [role="dialog"], .modal');
+  }
+
+  function findDialogBox(modal) {
+    if (!modal) return null;
+    return (
+      modal.querySelector('.brx-modal-dialog, .brx-modal-card, .brx-modal-content, [data-brx-modal-box], .modal-dialog, .modal-content') ||
+      Array.from(modal.children).find(c => c.tagName === 'DIV') ||
+      modal
+    );
+  }
+
+  function toggleExpand(modal, btn) {
+    const box = findDialogBox(modal);
+    if (!box) return;
+    const expanded = box.dataset.brxExpanded === '1';
+    if (expanded) {
+      box.style.width = '';
+      box.style.maxWidth = '';
+      box.style.height = '';
+      box.style.maxHeight = '';
+      box.style.margin = '';
+      box.style.borderRadius = '';
+      box.dataset.brxExpanded = '0';
+      if (btn && (btn.textContent.trim() === '↙' || btn.textContent.trim() === '↗')) btn.textContent = '↗';
+    } else {
+      box.style.width = '96vw';
+      box.style.maxWidth = '96vw';
+      box.style.height = '92vh';
+      box.style.maxHeight = '92vh';
+      box.style.margin = '2vh auto';
+      box.style.borderRadius = '12px';
+      box.dataset.brxExpanded = '1';
+      if (btn && (btn.textContent.trim() === '↗' || btn.textContent.trim() === '↙')) btn.textContent = '↙';
+    }
+  }
+
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest('button, a, [role="button"]');
+    if (!btn) return;
+    const modal = findModalRoot(btn);
+    if (!modal) return;
+    const txt = (btn.textContent || '').trim();
+    const isExpand =
+      btn.hasAttribute('data-brx-modal-expand') ||
+      btn.classList.contains('brx-modal-expand') ||
+      /expand|maximize|fullscreen/i.test(btn.getAttribute('aria-label') || '') ||
+      /expand|maximize|fullscreen/i.test(btn.getAttribute('title') || '') ||
+      txt === '↗' || txt === '↙' || txt === '⤢';
+    if (!isExpand) return;
+    e.preventDefault();
+    e.stopPropagation();
+    toggleExpand(modal, btn);
+  }, true);
+})();
+</script>
