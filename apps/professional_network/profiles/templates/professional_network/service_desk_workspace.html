@@ -269,11 +269,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const addBtn = e.target.closest('[data-brx-action="add"]');
     if (!addBtn) return;
     e.preventDefault();
+    e.stopPropagation();
+    const pop = addBtn.closest('[data-brx-plus-menu]');
+    if (pop) pop.hidden = true;
     const node = document.getElementById("brxDeskModalBody");
     if (window.BrovexMasterUI && BrovexMasterUI.openNodePopup && node) {
+      node.style.display = "block";
       BrovexMasterUI.openNodePopup(node, "New Service Desk Entry");
     }
-  });
+  }, true);
   loadDesk();
 });
 </script>
