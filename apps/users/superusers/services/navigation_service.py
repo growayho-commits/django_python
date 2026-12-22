@@ -8,6 +8,46 @@ from apps.users.superusers.services.menu_registry import (
 )
 
 
+
+def _standalone_purchases_module():
+    return {
+        "name": "Purchases",
+        "key": "purchases",
+        "icon": "fa-solid fa-cart-flatbed",
+        "color": "emerald",
+        "status": "Active",
+        "desc": "PO, Vendor Bills, Debit Notes & Online Orders",
+        "url": "/api/v1/purchases/portal/",
+        "sub_apps": [
+            {"title": "All Purchases", "url": "/api/v1/purchases/portal/"},
+            {"title": "Purchase Orders (PO)", "url": "/api/v1/purchases/portal/?doc=po"},
+            {"title": "Vendor Bills", "url": "/api/v1/purchases/portal/?doc=bill"},
+            {"title": "Debit Notes", "url": "/api/v1/purchases/portal/?doc=debit_note"},
+        ],
+    }
+
+
+def _standalone_manufacturing_module():
+    return {
+        "name": "Manufacturing",
+        "key": "manufacturing",
+        "icon": "fa-solid fa-industry",
+        "color": "amber",
+        "status": "Active",
+        "desc": "BOM Master & Job Work Out / In",
+        "url": "/api/v1/manufacturing/portal/",
+        "sub_apps": [
+            {"title": "BOM Master", "url": "/api/v1/manufacturing/portal/"},
+            {"title": "Job Work Out", "url": "/api/v1/manufacturing/portal/?tab=job_out"},
+            {"title": "Job Work In", "url": "/api/v1/manufacturing/portal/?tab=job_in"},
+        ],
+    }
+
+
+_SERVICE_DESK_SUB_APPS = [
+    {"title": "Service Desk (AMC & Warranty)", "url": "/api/v1/professional_network/portal/desk/"},
+]
+
 def _with_sub_apps(base_module, extra_apps):
     mod = dict(base_module)
     mod["sub_apps"] = sorted(list(base_module["sub_apps"]) + extra_apps, key=lambda x: x["title"])
@@ -20,10 +60,10 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
     enterprise_modules = []
 
     if current_role == "superuser":
-        users_sub_apps = get_common_user_sub_apps(is_superuser=True)
+        users_sub_apps = list(get_common_user_sub_apps(is_superuser=True)) + [{"title": "Manage Roles", "url": "/api/v1/users/superusers/manage-roles/"}]
         enterprise_modules = [
-            base["catalogs"], base["support"], _with_sub_apps(base["finances"], [{"title": "Double-Entry Accounts, P&L & Balance Sheet", "url": "/api/v1/finances/portal/accounting/"}, {"title": "Billing, POS & Purchase", "url": "/api/v1/finances/portal/erp/"}]), base["logistics"],
-            base["marketing"], base["professional"], base["systems"],
+            base["catalogs"], base["support"], _with_sub_apps(base["finances"], [{"title": "Double-Entry Accounts, P&L & Balance Sheet", "url": "/api/v1/finances/portal/accounting/"}, {"title": "Billing, POS & Sales", "url": "/api/v1/finances/portal/erp/"}]), base["logistics"],
+            base["marketing"], _with_sub_apps(base["professional"], _SERVICE_DESK_SUB_APPS), _standalone_purchases_module(), _standalone_manufacturing_module(), base["systems"],
             build_users_module(
                 "Full Control", "Restricted", "Governance Hub, Tree, Role Requests & Profile",
                 "/api/v1/users/superusers/network-tree/", users_sub_apps,
@@ -76,12 +116,11 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
         ], key=lambda x: x["title"])
         seller_finances_module = _with_sub_apps(base["finances"], [
             {"title": "Double-Entry Accounts, P&L & Balance Sheet", "url": "/api/v1/finances/portal/accounting/"},
-            {"title": "Billing, POS & Purchase", "url": "/api/v1/finances/portal/erp/"},
+            {"title": "Billing, POS & Sales", "url": "/api/v1/finances/portal/erp/"},
         ])
-        seller_professional_module = _with_sub_apps(base["professional"], [
-        ])
+        seller_professional_module = _with_sub_apps(base["professional"], _SERVICE_DESK_SUB_APPS)
         enterprise_modules = [
-            seller_catalog_module, base["support"], seller_finances_module, base["logistics"],
+            seller_catalog_module, _standalone_purchases_module(), _standalone_manufacturing_module(), base["support"], seller_finances_module, base["logistics"],
             base["marketing"], seller_professional_module,
             build_users_module(
                 "Seller", "Active", "Profile, Network Tree & Seller Portal",
@@ -103,7 +142,7 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
             {"title": "Categories", "url": "/api/v1/catalogs/core_catalogs/categories/"},
         ], key=lambda x: x["title"])
         enterprise_modules = [
-            merchant_catalog_module, base["support"], _with_sub_apps(base["finances"], [{"title": "Double-Entry Accounts, P&L & Balance Sheet", "url": "/api/v1/finances/portal/accounting/"}, {"title": "Billing, POS & Purchase", "url": "/api/v1/finances/portal/erp/"}]), base["logistics"],
+            merchant_catalog_module, _standalone_purchases_module(), _standalone_manufacturing_module(), base["support"], _with_sub_apps(base["finances"], [{"title": "Double-Entry Accounts, P&L & Balance Sheet", "url": "/api/v1/finances/portal/accounting/"}, {"title": "Billing, POS & Sales", "url": "/api/v1/finances/portal/erp/"}]), base["logistics"],
             base["marketing"], base["professional"],
             build_users_module(
                 "Merchant", "Active", "Profile, Network Tree & Merchant Portal",
