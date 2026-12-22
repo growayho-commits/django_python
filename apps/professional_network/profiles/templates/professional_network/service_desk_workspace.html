@@ -1,0 +1,263 @@
+{% extends "master.html" %}
+{% load static %}
+
+{% block title %}Service Desk — Installation, Warranty &amp; AMC | Brovex{% endblock %}
+{% block topbar_title %}Service Desk (Warranty, AMC &amp; Calls){% endblock %}
+
+{% block master_top %}
+<div id="brxDeskCards" role="tablist" aria-label="Service Desk Filters"
+     style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;width:100%;">
+  <button type="button" class="brx-smart-card is-active" data-sfilter="all">
+    <span class="brx-card-label">All</span>
+    <span class="brx-card-value" id="sdCntAll">0</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-sfilter="installations">
+    <span class="brx-card-label">Installations</span>
+    <span class="brx-card-value" id="sdCntInst">0</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-sfilter="warranty">
+    <span class="brx-card-label">Warranty Calls</span>
+    <span class="brx-card-value" id="sdCntWarr">0</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-sfilter="amc">
+    <span class="brx-card-label">AMC Contracts</span>
+    <span class="brx-card-value" id="sdCntAmc">0</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-sfilter="paid">
+    <span class="brx-card-label">Paid / Outside</span>
+    <span class="brx-card-value" id="sdCntPaid">0</span>
+  </button>
+  <a href="{% url 'professional_network:service_workspace' %}" class="brx-smart-card" style="text-decoration:none;">
+    <span class="brx-card-label">Enquiries</span>
+    <span class="brx-card-value" style="font-size:13px;">Open &rarr;</span>
+  </a>
+</div>
+{% endblock %}
+
+{% block master_search %}
+  {% include "search.html" with placeholder="Search Call No, Customer, Product, Serial, Invoice..." add_label="New Service Entry" %}
+{% endblock %}
+
+{% block master_body %}
+<div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+  <table class="w-full text-sm text-left" id="brxDeskTable">
+    <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+      <tr>
+        <th class="px-3 py-2.5">Ref No</th>
+        <th class="px-3 py-2.5">Type</th>
+        <th class="px-3 py-2.5">Customer</th>
+        <th class="px-3 py-2.5">Product / Serial</th>
+        <th class="px-3 py-2.5">Amount</th>
+        <th class="px-3 py-2.5">Status / Invoice</th>
+        <th class="px-3 py-2.5 text-right">Manage</th>
+      </tr>
+    </thead>
+    <tbody id="brxDeskBody" class="divide-y divide-slate-100">
+      <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Loading Service Desk...</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Hidden form node parked into #brxMasterModal via BrovexMasterUI.openNodePopup -->
+<div id="brxDeskModalBody" style="display:none;">
+  <div class="flex gap-2 mb-3 flex-wrap">
+    <button type="button" onclick="switchDeskTab('call')" id="dtCall" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Service Call</button>
+    <button type="button" onclick="switchDeskTab('inst')" id="dtInst" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">Installation Report</button>
+    <button type="button" onclick="switchDeskTab('amc')" id="dtAmc" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">AMC Contract</button>
+  </div>
+
+  <!-- CALL FORM -->
+  <form id="formCall" onsubmit="return submitDeskForm(event, 'create_call')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+    <div><label class="text-xs font-bold text-slate-600">Call Type</label>
+      <select name="call_type" id="dcType" onchange="toggleCallAmc(this.value)" class="w-full border rounded-lg px-2.5 py-2">
+        <option value="WARRANTY">Warranty Service (₹0 service)</option>
+        <option value="AMC">AMC Visit (uses AMC balance)</option>
+        <option value="PAID_CALL">Paid Call / AMC Expired</option>
+        <option value="OUTSIDE_PRODUCT">Outside Product (Call Basis)</option>
+      </select>
+    </div>
+    <div id="dcAmcWrap" style="display:none;"><label class="text-xs font-bold text-slate-600">AMC Contract</label>
+      <select name="amc_contract_id" id="dcAmcSelect" class="w-full border rounded-lg px-2.5 py-2"></select>
+    </div>
+    <div><label class="text-xs font-bold text-slate-600">Customer Name *</label><input name="customer_name" required class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Phone</label><input name="customer_phone" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Product *</label><input name="product_name" required class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Serial / Invoice Ref</label><input name="serial_number" placeholder="SN / INV" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Service Charge (₹)</label><input name="service_charge" type="number" step="0.01" value="0" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Spare Part (auto-deducts stock)</label>
+      <select name="spare_item_id" id="dcSpareSelect" class="w-full border rounded-lg px-2.5 py-2"><option value="">-- No Spare --</option></select>
+    </div>
+    <div><label class="text-xs font-bold text-slate-600">Spare Qty</label><input name="spare_qty" type="number" step="1" value="0" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Technician</label><input name="technician_name" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Complaint / Work Notes</label><textarea name="complaint" rows="2" class="w-full border rounded-lg px-2.5 py-2"></textarea></div>
+    <div class="md:col-span-2 flex justify-end"><button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white font-bold">Save Service Call</button></div>
+  </form>
+
+  <!-- INSTALLATION FORM -->
+  <form id="formInst" style="display:none;" onsubmit="return submitDeskForm(event, 'create_installation')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+    <div><label class="text-xs font-bold text-slate-600">Customer Name *</label><input name="customer_name" required class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Phone</label><input name="customer_phone" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Product *</label><input name="product_name" required class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Serial Number</label><input name="serial_number" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Sales Invoice No</label><input name="sales_doc_no" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Warranty Months</label><input name="warranty_months" type="number" value="12" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Installed Date</label><input name="installed_on" type="date" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Technician</label><input name="technician_name" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Checklist / Remarks</label><textarea name="checklist_notes" rows="2" class="w-full border rounded-lg px-2.5 py-2"></textarea></div>
+    <div class="md:col-span-2 flex justify-end"><button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 text-white font-bold">Save Installation Report</button></div>
+  </form>
+
+  <!-- AMC FORM -->
+  <form id="formAmc" style="display:none;" onsubmit="return submitDeskForm(event, 'create_amc')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+    <div><label class="text-xs font-bold text-slate-600">Customer Name *</label><input name="customer_name" required class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Phone</label><input name="customer_phone" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Product *</label><input name="product_name" required class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Serial Number</label><input name="serial_number" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Start Date</label><input name="start_date" type="date" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">End Date</label><input name="end_date" type="date" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Contract Amount (₹)</label><input name="contract_amount" type="number" step="0.01" value="0" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Visits Allowed</label><input name="visits_allowed" type="number" value="4" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div class="md:col-span-2 flex justify-end"><button type="submit" class="px-4 py-2 rounded-lg bg-purple-600 text-white font-bold">Save AMC Contract</button></div>
+  </form>
+</div>
+
+<script>
+const DESK_API = "{% url 'professional_network:service_desk_api' %}";
+let DESK_DATA = {installations: [], amcs: [], calls: [], erp_items: []};
+let DESK_FILTER = "all";
+let DESK_QUERY = "";
+
+function switchDeskTab(t) {
+  ["call", "inst", "amc"].forEach(k => {
+    document.getElementById("form" + k.charAt(0).toUpperCase() + k.slice(1)).style.display = (k === t) ? "grid" : "none";
+    const btn = document.getElementById("dt" + k.charAt(0).toUpperCase() + k.slice(1));
+    btn.className = (k === t) ? "px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold" : "px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold";
+  });
+}
+function toggleCallAmc(v) {
+  document.getElementById("dcAmcWrap").style.display = (v === "AMC") ? "block" : "none";
+}
+
+async function loadDesk() {
+  const res = await fetch(DESK_API);
+  DESK_DATA = await res.json();
+  const c = DESK_DATA.counts || {};
+  document.getElementById("sdCntAll").textContent = c.all || 0;
+  document.getElementById("sdCntInst").textContent = c.installations || 0;
+  document.getElementById("sdCntWarr").textContent = c.warranty || 0;
+  document.getElementById("sdCntAmc").textContent = c.amc || 0;
+  document.getElementById("sdCntPaid").textContent = c.paid || 0;
+
+  const amcSel = document.getElementById("dcAmcSelect");
+  amcSel.innerHTML = (DESK_DATA.amcs || []).map(a => `<option value="${a.id}">${a.contract_no} — ${a.customer_name} (${a.visits_remaining} left)</option>`).join("");
+
+  const spSel = document.getElementById("dcSpareSelect");
+  spSel.innerHTML = `<option value="">-- No Spare --</option>` + (DESK_DATA.erp_items || []).map(it => `<option value="${it.id}">${it.name} (₹${it.sale_price} | Stock: ${it.stock_qty})</option>`).join("");
+  renderDesk();
+}
+
+function pill(txt, color) {
+  return `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${color}">${txt}</span>`;
+}
+
+function renderDesk() {
+  const rows = [];
+  (DESK_DATA.installations || []).forEach(x => rows.push({
+    kind: "installation", filter: "installations", ref: x.report_no, type: "Installation",
+    customer: x.customer_name, product: `${x.product_name} ${x.serial_number ? '('+x.serial_number+')' : ''}`,
+    amount: x.is_under_warranty ? `Warranty till ${x.warranty_end_date}` : `Expired ${x.warranty_end_date}`,
+    status: pill(x.status, "bg-emerald-100 text-emerald-700"),
+    canInvoice: false, invNo: "", id: x.id
+  }));
+  (DESK_DATA.amcs || []).forEach(x => rows.push({
+    kind: "amc", filter: "amc", ref: x.contract_no, type: `AMC (${x.visits_used}/${x.visits_allowed})`,
+    customer: x.customer_name, product: `${x.product_name} ${x.serial_number ? '('+x.serial_number+')' : ''}`,
+    amount: `₹${x.contract_amount.toFixed(2)}`,
+    status: pill(x.status, x.status === "EXPIRED" ? "bg-rose-100 text-rose-700" : "bg-purple-100 text-purple-700"),
+    canInvoice: !x.invoice_doc_no && x.contract_amount > 0, invAction: "invoice_amc", invNo: x.invoice_doc_no, id: x.id
+  }));
+  (DESK_DATA.calls || []).forEach(x => rows.push({
+    kind: "call", filter: x.call_type === "WARRANTY" ? "warranty" : (x.call_type === "AMC" ? "amc" : "paid"),
+    ref: x.call_no, type: x.call_type.replace(/_/g, " "),
+    customer: x.customer_name, product: `${x.product_name} ${x.spare_name ? '+ '+x.spare_name : ''}`,
+    amount: `₹${x.grand_total.toFixed(2)}`,
+    status: pill(x.status, x.status === "BILLED" ? "bg-indigo-100 text-indigo-700" : "bg-amber-100 text-amber-800"),
+    canInvoice: !x.invoice_doc_no && x.grand_total > 0, invAction: "invoice_call", invNo: x.invoice_doc_no, id: x.id
+  }));
+
+  const q = DESK_QUERY.toLowerCase();
+  const filtered = rows.filter(r => {
+    if (DESK_FILTER !== "all" && r.filter !== DESK_FILTER) return false;
+    if (q && !`${r.ref} ${r.type} ${r.customer} ${r.product} ${r.invNo}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const tb = document.getElementById("brxDeskBody");
+  if (!filtered.length) {
+    tb.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">No entries yet. Click <b>+</b> to add Installation, AMC, or Service Call.</td></tr>`;
+    return;
+  }
+  tb.innerHTML = filtered.map(r => `<tr>
+    <td class="px-3 py-2.5 font-bold text-slate-800">${r.ref}</td>
+    <td class="px-3 py-2.5">${r.type}</td>
+    <td class="px-3 py-2.5">${r.customer}</td>
+    <td class="px-3 py-2.5">${r.product}</td>
+    <td class="px-3 py-2.5 font-bold">${r.amount}</td>
+    <td class="px-3 py-2.5">${r.status}${r.invNo ? ` <span class="text-xs font-bold text-indigo-600">${r.invNo}</span>` : ''}</td>
+    <td class="px-3 py-2.5 text-right whitespace-nowrap">
+      ${r.canInvoice ? `<button type="button" onclick="deskInvoice('${r.invAction}', ${r.id})" class="px-2 py-1 rounded bg-indigo-600 text-white text-xs font-bold mr-1">1-Click Invoice</button>` : ''}
+      <button type="button" onclick="deskDelete('${r.kind}', ${r.id})" class="px-2 py-1 rounded border text-xs text-rose-600 font-bold">Del</button>
+    </td>
+  </tr>`).join("");
+}
+
+async function submitDeskForm(e, action) {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target).entries());
+  data.action = action;
+  const res = await fetch(DESK_API, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)});
+  const out = await res.json();
+  if (!out.ok) { alert(out.error || "Save failed"); return false; }
+  e.target.reset();
+  if (window.BrovexMasterUI && BrovexMasterUI.closeModal) BrovexMasterUI.closeModal();
+  if (window.BrovexMasterUI && BrovexMasterUI.toast) BrovexMasterUI.toast("Saved!");
+  loadDesk();
+  return false;
+}
+
+async function deskInvoice(action, id) {
+  const res = await fetch(DESK_API, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({action, id})});
+  const out = await res.json();
+  if (!out.ok) { alert(out.error || "Invoice failed"); return; }
+  if (window.BrovexMasterUI && BrovexMasterUI.toast) BrovexMasterUI.toast("Invoice created: " + out.invoice_doc_no);
+  loadDesk();
+}
+
+async function deskDelete(kind, id) {
+  if (!confirm("Delete this entry?")) return;
+  await fetch(DESK_API, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({action: "delete", kind, id})});
+  loadDesk();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("#brxDeskCards [data-sfilter]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#brxDeskCards [data-sfilter]").forEach(b => b.classList.remove("is-active"));
+      btn.classList.add("is-active");
+      DESK_FILTER = btn.dataset.sfilter;
+      renderDesk();
+    });
+  });
+  const si = document.querySelector("[data-brx-search-input]");
+  if (si) si.addEventListener("input", e => { DESK_QUERY = e.target.value; renderDesk(); });
+  const addBtn = document.querySelector('[data-brx-action="add"]');
+  if (addBtn) addBtn.addEventListener("click", () => {
+    const node = document.getElementById("brxDeskModalBody");
+    if (window.BrovexMasterUI && BrovexMasterUI.openNodePopup) {
+      BrovexMasterUI.openNodePopup(node, "New Service Desk Entry");
+    }
+  });
+  loadDesk();
+});
+</script>
+{% endblock %}

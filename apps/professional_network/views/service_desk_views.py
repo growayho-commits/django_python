@@ -1,0 +1,314 @@
+import json
+from datetime import date
+from decimal import Decimal
+from django.apps import apps
+from django.contrib.auth.decorators import login_required
+from django.db import transaction
+from django.http import JsonResponse
+from django.shortcuts import render
+from django.views.decorators.csrf import csrf_exempt
+from apps.professional_network.models.service_desk import AMCContract, InstallationReport, ServiceCall
+
+
+def _parse_date(val, fallback=None):
+    if not val:
+        return fallback
+    try:
+        return date.fromisoformat(str(val)[:10])
+    except Exception:
+        return fallback
+
+
+def _dec(val, default="0.00"):
+    try:
+        if val in (None, ""):
+            return Decimal(default)
+        return Decimal(str(val))
+    except Exception:
+        return Decimal(default)
+
+
+def _create_sales_invoice(user, customer_name, lines, notes=""):
+    """Create a real ERPSalesDocument (INVOICE) dynamically matching its schema fields."""
+    ERPSalesDocument = apps.get_model("taxes", "ERPSalesDocument")
+    last = ERPSalesDocument.objects.filter(owner=user).order_by("-id").first()
+    seq = (last.id + 1) if last else 1
+    doc_number = f"SRV-INV-{seq:04d}"
+    while ERPSalesDocument.objects.filter(owner=user, doc_number=doc_number).exists():
+        seq += 1
+        doc_number = f"SRV-INV-{seq:04d}"
+
+    subtotal = Decimal("0.00")
+    tax_total = Decimal("0.00")
+    for ln in lines:
+        amt = _dec(ln.get("qty", 1)) * _dec(ln.get("rate", 0))
+        tax = (amt * _dec(ln.get("gst_rate", 18))) / Decimal("100")
+        subtotal += amt
+        tax_total += tax
+    grand_total = (subtotal + tax_total).quantize(Decimal("0.01"))
+
+    field_names = {f.name for f in ERPSalesDocument._meta.fields}
+    kwargs = {
+        "owner": user,
+        "doc_type": "INVOICE",
+        "doc_number": doc_number,
+        "party_name": customer_name or "Customer",
+    }
+    if "doc_date" in field_names:
+        kwargs["doc_date"] = date.today()
+    if "status" in field_names:
+        kwargs["status"] = "OPEN"
+    if "subtotal" in field_names:
+        kwargs["subtotal"] = subtotal.quantize(Decimal("0.01"))
+    if "tax_total" in field_names:
+        kwargs["tax_total"] = tax_total.quantize(Decimal("0.01"))
+    if "gst_total" in field_names:
+        kwargs["gst_total"] = tax_total.quantize(Decimal("0.01"))
+    if "grand_total" in field_names:
+        kwargs["grand_total"] = grand_total
+    if "balance" in field_names:
+        kwargs["balance"] = grand_total
+    if "balance_due" in field_names:
+        kwargs["balance_due"] = grand_total
+    if "notes" in field_names:
+        kwargs["notes"] = notes
+    if "items_json" in field_names:
+        kwargs["items_json"] = lines
+    elif "line_items" in field_names:
+        kwargs["line_items"] = lines
+    elif "items" in field_names:
+        kwargs["items"] = lines
+
+    return ERPSalesDocument.objects.create(**kwargs)
+
+
+@login_required
+def service_desk_workspace_view(request):
+    return render(request, "professional_network/service_desk_workspace.html", {})
+
+
+@csrf_exempt
+@login_required
+def service_desk_api(request):
+    user = request.user
+    ERPItem = apps.get_model("taxes", "ERPItem")
+
+    if request.method == "GET":
+        installations = [
+            {
+                "id": x.id,
+                "report_no": x.report_no,
+                "customer_name": x.customer_name,
+                "customer_phone": x.customer_phone,
+                "product_name": x.product_name,
+                "serial_number": x.serial_number,
+                "sales_doc_no": x.sales_doc_no,
+                "installed_on": str(x.installed_on),
+                "warranty_months": x.warranty_months,
+                "warranty_end_date": str(x.warranty_end_date or ""),
+                "is_under_warranty": x.is_under_warranty,
+                "technician_name": x.technician_name,
+                "status": x.status,
+            }
+            for x in InstallationReport.objects.filter(owner=user)[:200]
+        ]
+        amcs = [
+            {
+                "id": x.id,
+                "contract_no": x.contract_no,
+                "customer_name": x.customer_name,
+                "customer_phone": x.customer_phone,
+                "product_name": x.product_name,
+                "serial_number": x.serial_number,
+                "start_date": str(x.start_date),
+                "end_date": str(x.end_date or ""),
+                "contract_amount": float(x.contract_amount),
+                "visits_allowed": x.visits_allowed,
+                "visits_used": x.visits_used,
+                "visits_remaining": x.visits_remaining,
+                "is_valid_cover": x.is_valid_cover,
+                "status": x.status,
+                "invoice_doc_no": x.invoice_doc_no,
+            }
+            for x in AMCContract.objects.filter(owner=user)[:200]
+        ]
+        calls = [
+            {
+                "id": x.id,
+                "call_no": x.call_no,
+                "call_type": x.call_type,
+                "customer_name": x.customer_name,
+                "customer_phone": x.customer_phone,
+                "product_name": x.product_name,
+                "serial_number": x.serial_number,
+                "sales_doc_no": x.sales_doc_no,
+                "complaint": x.complaint,
+                "technician_name": x.technician_name,
+                "service_charge": float(x.service_charge),
+                "spare_name": x.spare_name,
+                "spare_qty": float(x.spare_qty),
+                "spare_amount": float(x.spare_amount),
+                "gst_rate": float(x.gst_rate),
+                "grand_total": float(x.grand_total),
+                "status": x.status,
+                "invoice_doc_no": x.invoice_doc_no,
+            }
+            for x in ServiceCall.objects.filter(owner=user)[:200]
+        ]
+        erp_items = [
+            {
+                "id": it.id,
+                "name": it.name,
+                "sku": it.sku,
+                "sale_price": float(it.sale_price),
+                "gst_rate": float(it.gst_rate),
+                "stock_qty": float(it.stock_qty),
+            }
+            for it in ERPItem.objects.filter(owner=user).order_by("name")[:300]
+        ]
+        return JsonResponse({
+            "ok": True,
+            "installations": installations,
+            "amcs": amcs,
+            "calls": calls,
+            "erp_items": erp_items,
+            "counts": {
+                "all": len(installations) + len(amcs) + len(calls),
+                "installations": len(installations),
+                "warranty": sum(1 for c in calls if c["call_type"] == "WARRANTY"),
+                "amc": len(amcs),
+                "paid": sum(1 for c in calls if c["call_type"] in ("PAID_CALL", "OUTSIDE_PRODUCT")),
+            },
+        })
+
+    try:
+        payload = json.loads(request.body.decode("utf-8") or "{}")
+    except Exception:
+        return JsonResponse({"ok": False, "error": "Invalid JSON"}, status=400)
+
+    action = payload.get("action", "")
+
+    with transaction.atomic():
+        if action == "create_installation":
+            obj = InstallationReport.objects.create(
+                owner=user,
+                customer_name=(payload.get("customer_name") or "").strip() or "Customer",
+                customer_phone=(payload.get("customer_phone") or "").strip(),
+                site_address=(payload.get("site_address") or "").strip(),
+                sales_doc_no=(payload.get("sales_doc_no") or "").strip(),
+                product_name=(payload.get("product_name") or "").strip() or "Product",
+                serial_number=(payload.get("serial_number") or "").strip(),
+                installed_on=_parse_date(payload.get("installed_on"), date.today()),
+                warranty_months=int(payload.get("warranty_months") or 12),
+                technician_name=(payload.get("technician_name") or "").strip(),
+                checklist_notes=(payload.get("checklist_notes") or "").strip(),
+                status=payload.get("status") or "INSTALLED",
+            )
+            return JsonResponse({"ok": True, "id": obj.id, "report_no": obj.report_no, "warranty_end_date": str(obj.warranty_end_date)})
+
+        if action == "create_amc":
+            obj = AMCContract.objects.create(
+                owner=user,
+                customer_name=(payload.get("customer_name") or "").strip() or "Customer",
+                customer_phone=(payload.get("customer_phone") or "").strip(),
+                product_name=(payload.get("product_name") or "").strip() or "Product",
+                serial_number=(payload.get("serial_number") or "").strip(),
+                start_date=_parse_date(payload.get("start_date"), date.today()),
+                end_date=_parse_date(payload.get("end_date"), None),
+                contract_amount=_dec(payload.get("contract_amount")),
+                visits_allowed=int(payload.get("visits_allowed") or 4),
+            )
+            return JsonResponse({"ok": True, "id": obj.id, "contract_no": obj.contract_no})
+
+        if action == "create_call":
+            call_type = payload.get("call_type") or "PAID_CALL"
+            amc_obj = None
+            service_charge = _dec(payload.get("service_charge"))
+            if call_type == "WARRANTY":
+                service_charge = Decimal("0.00")
+            elif call_type == "AMC":
+                amc_id = payload.get("amc_contract_id")
+                if amc_id:
+                    amc_obj = AMCContract.objects.filter(owner=user, id=amc_id).first()
+                if amc_obj and amc_obj.is_valid_cover:
+                    service_charge = Decimal("0.00")
+                    amc_obj.visits_used += 1
+                    amc_obj.save()
+                else:
+                    call_type = "PAID_CALL"  # AMC expired / visits exhausted -> paid call
+
+            spare_item_id = payload.get("spare_item_id") or None
+            spare_name = (payload.get("spare_name") or "").strip()
+            spare_qty = _dec(payload.get("spare_qty"))
+            spare_amount = _dec(payload.get("spare_amount"))
+            if spare_item_id and spare_qty > 0:
+                item = ERPItem.objects.filter(owner=user, id=int(spare_item_id)).first()
+                if item:
+                    spare_name = item.name
+                    if spare_amount <= 0:
+                        spare_amount = item.sale_price * spare_qty
+                    item.stock_qty = max(Decimal("0.000"), (item.stock_qty or Decimal("0.000")) - spare_qty)
+                    item.save(update_fields=["stock_qty"])
+
+            obj = ServiceCall.objects.create(
+                owner=user,
+                call_type=call_type,
+                customer_name=(payload.get("customer_name") or "").strip() or "Customer",
+                customer_phone=(payload.get("customer_phone") or "").strip(),
+                product_name=(payload.get("product_name") or "").strip() or "Product",
+                serial_number=(payload.get("serial_number") or "").strip(),
+                sales_doc_no=(payload.get("sales_doc_no") or "").strip(),
+                amc_contract=amc_obj,
+                complaint=(payload.get("complaint") or "").strip(),
+                technician_name=(payload.get("technician_name") or "").strip(),
+                service_charge=service_charge,
+                spare_item_id=int(spare_item_id) if spare_item_id else None,
+                spare_name=spare_name,
+                spare_qty=spare_qty,
+                spare_amount=spare_amount,
+                gst_rate=_dec(payload.get("gst_rate"), "18.00"),
+                status="OPEN",
+            )
+            return JsonResponse({"ok": True, "id": obj.id, "call_no": obj.call_no, "call_type": obj.call_type})
+
+        if action == "invoice_call":
+            call = ServiceCall.objects.filter(owner=user, id=int(payload.get("id"))).first()
+            if not call:
+                return JsonResponse({"ok": False, "error": "Call not found"}, status=404)
+            if call.invoice_doc_no:
+                return JsonResponse({"ok": True, "invoice_doc_no": call.invoice_doc_no, "already_invoiced": True})
+            if call.grand_total <= 0:
+                return JsonResponse({"ok": False, "error": "Amount is ₹0 (Warranty/AMC covered). Add spares or service charge to invoice."}, status=400)
+            lines = []
+            if call.service_charge > 0:
+                lines.append({"name": f"Service Charge - {call.call_no} ({call.product_name})", "qty": 1, "rate": float(call.service_charge), "gst_rate": float(call.gst_rate)})
+            if call.spare_amount > 0:
+                lines.append({"name": f"Spare: {call.spare_name or 'Parts'} ({call.call_no})", "qty": float(call.spare_qty or 1), "rate": float(call.spare_amount / max(call.spare_qty or Decimal("1"), Decimal("1"))), "gst_rate": float(call.gst_rate)})
+            inv = _create_sales_invoice(user, call.customer_name, lines, notes=f"Service Call {call.call_no}")
+            call.invoice_doc_no = inv.doc_number
+            call.status = "BILLED"
+            call.save(update_fields=["invoice_doc_no", "status"])
+            return JsonResponse({"ok": True, "invoice_doc_no": inv.doc_number})
+
+        if action == "invoice_amc":
+            amc = AMCContract.objects.filter(owner=user, id=int(payload.get("id"))).first()
+            if not amc:
+                return JsonResponse({"ok": False, "error": "AMC not found"}, status=404)
+            if amc.invoice_doc_no:
+                return JsonResponse({"ok": True, "invoice_doc_no": amc.invoice_doc_no, "already_invoiced": True})
+            lines = [{"name": f"AMC Contract {amc.contract_no} - {amc.product_name}", "qty": 1, "rate": float(amc.contract_amount), "gst_rate": 18.0}]
+            inv = _create_sales_invoice(user, amc.customer_name, lines, notes=f"AMC {amc.contract_no}")
+            amc.invoice_doc_no = inv.doc_number
+            amc.save(update_fields=["invoice_doc_no"])
+            return JsonResponse({"ok": True, "invoice_doc_no": inv.doc_number})
+
+        if action == "delete":
+            kind = payload.get("kind")
+            obj_id = int(payload.get("id"))
+            model_map = {"installation": InstallationReport, "amc": AMCContract, "call": ServiceCall}
+            cls = model_map.get(kind)
+            if cls:
+                cls.objects.filter(owner=user, id=obj_id).delete()
+                return JsonResponse({"ok": True})
+
+    return JsonResponse({"ok": False, "error": "Unknown action"}, status=400)
