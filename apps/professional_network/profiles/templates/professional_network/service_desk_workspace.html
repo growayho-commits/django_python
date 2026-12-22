@@ -43,6 +43,10 @@
 {% endblock %}
 
 {% block master_body %}
+<div class="flex items-center justify-between mb-3">
+  <div class="text-sm font-semibold text-slate-600">Service Entries &amp; Calls</div>
+  <button type="button" onclick="const n=document.getElementById('brxDeskModalBody'); if(window.BrovexMasterUI && BrovexMasterUI.openNodePopup){BrovexMasterUI.openNodePopup(n,'New Service Desk Entry');}" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm transition">+ New Service Entry</button>
+</div>
 <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
   <table class="w-full text-sm text-left" id="brxDeskTable">
     <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
