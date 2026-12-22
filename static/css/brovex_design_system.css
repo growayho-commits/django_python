@@ -111,22 +111,28 @@ html.dark.brx-text-comfort #textComfortBtn {
 /* Fix tiny text-sm / text-xs links inside #zohoLeftDropdown */
 #zohoLeftDropdown {
   max-width: calc(100vw - 16px) !important;
+  max-height: none !important;
+  overflow: visible !important;
+  padding: 4px 0 !important;
+  scrollbar-width: none !important;
 }
+#zohoLeftDropdown::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
 #zohoLeftDropdown .menu-trigger,
 #zohoLeftDropdown > a,
 #zohoLeftDropdown > div > a {
   font-size: var(--brx-fs-btn) !important;
   font-weight: var(--brx-fw-strong) !important;
-  min-height: var(--brx-tap) !important;
-  line-height: 1.35 !important;
-  padding: 10px 14px !important;
+  min-height: 32px !important;
+  line-height: 1.2 !important;
+  padding: 5px 12px !important;
+  margin: 0 !important;
 }
 #zohoLeftDropdown .submenu-flyout a {
   font-size: var(--brx-fs-sub) !important;
   font-weight: var(--brx-fw-ui) !important;
-  min-height: 40px !important;
-  line-height: 1.35 !important;
-  padding: 9px 14px !important;
+  min-height: 30px !important;
+  line-height: 1.2 !important;
+  padding: 5px 12px !important;
   display: flex !important;
   align-items: center !important;
 }
@@ -158,11 +164,13 @@ html.dark.brx-text-comfort #textComfortBtn {
   #zohoLeftDropdown > a,
   #zohoLeftDropdown > div > a {
     font-size: clamp(1rem, 4.2vw, 1.0625rem) !important;
-    min-height: 46px !important;
+    min-height: 38px !important;
+    padding: 6px 12px !important;
   }
   #zohoLeftDropdown .submenu-flyout a {
     font-size: clamp(0.9375rem, 3.8vw, 1rem) !important;
-    min-height: 44px !important;
+    min-height: 34px !important;
+    padding: 5px 12px !important;
   }
 }
 
