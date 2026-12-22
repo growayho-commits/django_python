@@ -1,9 +1,39 @@
 {% extends "base.html" %}
-{% block title %}{{ seller_prof.store_name }} | Brovex Storefront{% endblock %}
+{% block title %}{{ seller_prof.store_name }} | Brovex Storefront
+<script>
+function printStoreQrPoster(storeName, storeUrl) {
+  const qrImg = "https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=" + encodeURIComponent(storeUrl);
+  const w = window.open("", "_blank", "width=600,height=780");
+  if (!w) { alert("Please allow popups to print the QR poster."); return; }
+  w.document.write(`<!doctype html><html><head><title>${storeName} - Brovex QR Poster</title>
+    <style>body{font-family:system-ui,sans-serif;text-align:center;padding:48px 24px;color:#0f172a;}
+    .box{border:4px solid #4f46e5;border-radius:24px;padding:36px 24px;max-width:440px;margin:0 auto;}
+    h1{font-size:28px;margin:10px 0 6px;} .sub{color:#475569;font-size:15px;margin-bottom:24px;}
+    img{border:1px solid #e2e8f0;border-radius:16px;padding:12px;} .url{margin-top:16px;font-weight:700;color:#4f46e5;word-break:break-all;}
+    .cta{margin-top:20px;font-size:16px;font-weight:700;background:#eef2ff;padding:10px 16px;border-radius:12px;}
+    @media print{.noprint{display:none;}}</style></head><body>
+    <div class="box"><div style="font-weight:900;letter-spacing:0.1em;color:#f59e0b;font-size:14px;">BROVEX STORE</div>
+    <h1>${storeName}</h1><div class="sub">Scan to browse products, get offers &amp; order 24&times;7</div>
+    <img src="${qrImg}" width="260" height="260" alt="Store QR">
+    <div class="url">${storeUrl}</div>
+    <div class="cta">Save our shop &amp; earn Member rewards!</div></div>
+    <button class="noprint" onclick="window.print()" style="margin-top:24px;padding:10px 24px;background:#4f46e5;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer;">Print Poster</button>
+    </body></html>`);
+  w.document.close();
+}
+</script>
+
+{% endblock %}
 {% block body_content %}
 <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 space-y-6">
     <div class="p-6 rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 text-white flex flex-wrap items-center justify-between gap-4">
-        <div><span class="px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-black uppercase">{{ seller_prof.get_seller_type_display }}</span><h1 class="text-2xl font-black mt-1">{{ seller_prof.store_name }}</h1><p class="text-xs text-slate-300">brovex.in/{{ seller_prof.store_slug }}/</p></div>
+        <div><span class="px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-black uppercase">{{ seller_prof.get_seller_type_display }}</span><h1 class="text-2xl font-black mt-1">{{ seller_prof.store_name }}</h1><p class="text-xs text-slate-300">brovex.in/{{ seller_prof.store_slug }}/</p>
+            <div class="flex flex-wrap gap-2 mt-3">
+              <button type="button" onclick="navigator.share ? navigator.share({title: '{{ seller_prof.store_name|escapejs }}', url: location.href}) : (navigator.clipboard.writeText(location.href), alert('Store link copied!'))" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/25 cursor-pointer"><i class="fa-solid fa-share-nodes mr-1"></i> Share Shop</button>
+              <button type="button" onclick="window.open('https://wa.me/?text=' + encodeURIComponent('Visit {{ seller_prof.store_name|escapejs }} on Brovex for latest products & offers:\n' + location.href), '_blank', 'noopener')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"><i class="fa-brands fa-whatsapp mr-1"></i> WhatsApp</button>
+              <button type="button" onclick="printStoreQrPoster('{{ seller_prof.store_name|escapejs }}', location.href)" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black cursor-pointer"><i class="fa-solid fa-qrcode mr-1"></i> Print Counter QR</button>
+            </div>
+        </div>
         <form method="GET" class="flex gap-2 text-xs m-0"><input type="text" name="q" value="{{ q }}" placeholder="Search store products..." class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white"><button class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-black cursor-pointer">Search</button></form>
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
