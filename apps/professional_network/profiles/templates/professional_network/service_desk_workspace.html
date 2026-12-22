@@ -482,6 +482,46 @@ window.deskView = deskView;
 window.deskClone = deskClone;
 window.deskPrint = deskPrint;
 
+
+function _syncUniversalCallFields() {
+  const form = document.getElementById("formCall");
+  if (!form) return;
+  const srcEl = form.querySelector('[name="machine_source"]');
+  const stEl = form.querySelector('[name="service_type"]');
+  const billEl = form.querySelector('[name="billing_to"]');
+  const ctEl = form.querySelector('[name="call_type"]');
+  if (!srcEl || !stEl || !billEl) return;
+
+  const src = srcEl.value;
+  const freeOpt = billEl.querySelector('option[value="FREE_WARRANTY"]');
+  if (freeOpt) {
+    if (src === "OUTSIDE_SALE") {
+      freeOpt.disabled = true;
+      freeOpt.hidden = true;
+      if (billEl.value === "FREE_WARRANTY") billEl.value = "CUSTOMER";
+    } else {
+      freeOpt.disabled = false;
+      freeOpt.hidden = false;
+    }
+  }
+  if (src === "OEM_WARRANTY" && billEl.value === "FREE_WARRANTY") {
+    billEl.value = "MANUFACTURER";
+  }
+  if (ctEl) {
+    if (stEl.value === "WARRANTY") ctEl.value = "WARRANTY";
+    else if (stEl.value === "AMC") ctEl.value = "AMC";
+    else if (stEl.value === "PAID_CALL") ctEl.value = "PAID";
+  }
+}
+document.addEventListener("change", (e) => {
+  if (e.target && e.target.closest && e.target.closest("#formCall")) {
+    if (["machine_source", "service_type", "billing_to"].includes(e.target.name)) {
+      _syncUniversalCallFields();
+    }
+  }
+});
+window._syncUniversalCallFields = _syncUniversalCallFields;
+
 function deskEdit(kind, id) {
   const d = (typeof DESK_DATA !== "undefined" && DESK_DATA) ? DESK_DATA : {};
   let rec = null, tab = "call", formId = "formCall", title = "Edit Record";
