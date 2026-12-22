@@ -9,196 +9,188 @@
      style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;width:100%;">
   <button type="button" class="brx-smart-card is-active" data-mfilter="all">
     <span class="brx-card-label">All</span>
-    <span class="brx-card-count" data-mcnt="all">0</span>
+    <span class="brx-card-value" id="mcAll">0</span>
   </button>
   <button type="button" class="brx-smart-card" data-mfilter="bom">
-    <span class="brx-card-label">BOM Formulas</span>
-    <span class="brx-card-count" data-mcnt="bom">0</span>
+    <span class="brx-card-label">BOM Master</span>
+    <span class="brx-card-value" id="mcBom">0</span>
   </button>
-  <button type="button" class="brx-smart-card" data-mfilter="jw_out">
+  <button type="button" class="brx-smart-card" data-mfilter="job_out">
     <span class="brx-card-label">Job Work Out</span>
-    <span class="brx-card-count" data-mcnt="jw_out">0</span>
+    <span class="brx-card-value" id="mcOut">0</span>
   </button>
-  <button type="button" class="brx-smart-card" data-mfilter="jw_in">
+  <button type="button" class="brx-smart-card" data-mfilter="job_in">
     <span class="brx-card-label">Job Work In</span>
-    <span class="brx-card-count" data-mcnt="jw_in">0</span>
+    <span class="brx-card-value" id="mcIn">0</span>
   </button>
 </div>
 {% endblock %}
 
 {% block master_search %}
-{% include "search.html" with search_id="brxMfgSearch" placeholder="Search BOM, finished item, job work DC, party... (Press /)" add_label="New BOM / Job Work" upload_label="Upload" scan_label="Scan Barcode" %}
+  {% include "search.html" with placeholder="Search BOM, Job Work DC, Party, Material..." add_label="New BOM / Job Work" %}
 {% endblock %}
 
 {% block master_body %}
-<div class="brx-master-list-zone" style="padding:16px;">
-  <div id="brxMfgTableWrap" class="overflow-x-auto">
-    <table class="w-full text-left border-collapse text-sm">
-      <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-600">
-        <tr>
-          <th class="px-3 py-2.5 font-bold">Ref / Finished Item</th>
-          <th class="px-3 py-2.5 font-bold">Type</th>
-          <th class="px-3 py-2.5 font-bold">Raw / Party</th>
-          <th class="px-3 py-2.5 font-bold">Qty / Value</th>
-          <th class="px-3 py-2.5 font-bold">Status</th>
-          <th class="px-3 py-2.5 font-bold text-right">Manage</th>
-        </tr>
-      </thead>
-      <tbody id="brxMfgBody"></tbody>
-    </table>
+<div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+  <table class="w-full text-sm text-left" id="brxMfgTable">
+    <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+      <tr>
+        <th class="px-3 py-2.5">Ref No</th>
+        <th class="px-3 py-2.5">Type</th>
+        <th class="px-3 py-2.5">Product / Party</th>
+        <th class="px-3 py-2.5">Detail</th>
+        <th class="px-3 py-2.5">Status</th>
+        <th class="px-3 py-2.5 text-right">Manage</th>
+      </tr>
+    </thead>
+    <tbody id="brxMfgBody" class="divide-y divide-slate-100">
+      <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Loading Manufacturing...</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div id="brxMfgModalBody" style="display:none;">
+  <div class="flex gap-2 mb-3">
+    <button type="button" onclick="switchMfgTab('jw')" id="mtJw" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-bold">Job Work DC</button>
+    <button type="button" onclick="switchMfgTab('bom')" id="mtBom" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">BOM Item</button>
   </div>
 
-  {# Hidden modal form node opened cleanly via master.html BrovexMasterUI.openNodePopup() #}
-  <div id="brxMfgCreateNode" style="display:none;padding:4px;" class="space-y-4">
-    <div class="p-3 rounded-xl border border-slate-200 space-y-2.5">
-      <h4 class="font-bold text-sm text-slate-900">1. Create / Run BOM (Raw Material &rarr; Finished Good)</h4>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
-        <select id="mfgFinItem" class="px-2.5 py-2 rounded-lg border"></select>
-        <select id="mfgRawItem" class="px-2.5 py-2 rounded-lg border"></select>
-        <input id="mfgRawQty" type="number" step="0.01" value="1" placeholder="Raw Qty per Unit" class="px-2.5 py-2 rounded-lg border">
-        <button type="button" onclick="mfgSaveBom()" class="px-3 py-2 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">Save BOM</button>
-      </div>
+  <form id="formJw" onsubmit="return saveMfg(event, 'create_jobwork')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+    <div>
+      <label class="text-xs font-bold text-slate-600">Direction</label>
+      <select name="dc_direction" class="w-full border rounded-lg px-2.5 py-2">
+        <option value="OUTWARD">Job Work Out (Raw Material - Stock)</option>
+        <option value="INWARD">Job Work In (Finished Goods + Stock)</option>
+      </select>
     </div>
-    <div class="p-3 rounded-xl border border-slate-200 space-y-2.5">
-      <h4 class="font-bold text-sm text-slate-900">2. Create Job Work DC (Outward / Inward)</h4>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
-        <select id="mfgJwDir" class="px-2.5 py-2 rounded-lg border font-semibold">
-          <option value="OUTWARD">Job Work Outward (Send for Process)</option>
-          <option value="INWARD">Job Work Inward (Receive Finished)</option>
-        </select>
-        <select id="mfgJwParty" class="px-2.5 py-2 rounded-lg border"></select>
-        <input id="mfgJwItem" placeholder="Material / Part Name *" class="px-2.5 py-2 rounded-lg border sm:col-span-2">
-        <input id="mfgJwQty" type="number" step="0.01" value="1" placeholder="Qty" class="px-2.5 py-2 rounded-lg border">
-        <input id="mfgJwRate" type="number" step="0.01" value="0" placeholder="Est Value / Unit" class="px-2.5 py-2 rounded-lg border">
-        <button type="button" onclick="mfgSaveJw()" class="px-3 py-2 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer sm:col-span-2">Create Job Work DC</button>
-      </div>
+    <div>
+      <label class="text-xs font-bold text-slate-600">Job Worker / Party *</label>
+      <input name="party_name" list="mfgPartyList" required class="w-full border rounded-lg px-2.5 py-2">
+      <datalist id="mfgPartyList"></datalist>
     </div>
-  </div>
+    <div class="md:col-span-2">
+      <label class="text-xs font-bold text-slate-600">Pick Catalogue Item (Auto-updates Stock)</label>
+      <select name="item_id" id="mfgItemSelect" class="w-full border rounded-lg px-2.5 py-2"></select>
+    </div>
+    <div><label class="text-xs font-bold text-slate-600">Material Name</label><input name="item_name" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Qty</label><input name="qty" type="number" step="0.01" value="1" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Vehicle No</label><input name="vehicle_no" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div class="md:col-span-2 flex justify-end"><button type="submit" class="px-4 py-2 rounded-lg bg-amber-600 text-white font-bold">Save Job Work DC</button></div>
+  </form>
+
+  <form id="formBom" style="display:none;" onsubmit="return saveMfg(event, 'create_bom')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+    <div><label class="text-xs font-bold text-slate-600">Finished Product *</label><input name="finished_name" required class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Raw Material *</label><input name="raw_name" required class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Qty Required</label><input name="qty" type="number" step="0.01" value="1" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div class="md:col-span-2 flex justify-end"><button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white font-bold">Save BOM Item</button></div>
+  </form>
 </div>
 
 <script>
-(function(){
-  const csrftoken = () => (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "";
-  const hdrs = () => ({ "Content-Type": "application/json", "X-CSRFToken": csrftoken() });
-  let curFilter = "all";
-  let allRows = [];
+const MFG_API = "{% url 'manufacturing:manufacturing_api' %}";
+let MFG_ROWS = [];
+let MFG_FILTER = "{{ focus_tab|default:'all' }}";
+let MFG_QUERY = "";
 
-  function render() {
-    const q = (document.getElementById("brxMfgSearch")?.value || "").trim().toLowerCase();
-    const cnt = { all: allRows.length, bom: 0, jw_out: 0, jw_in: 0 };
-    allRows.forEach(r => { if (cnt[r.kind] !== undefined) cnt[r.kind]++; });
-    Object.keys(cnt).forEach(k => { const el = document.querySelector(`[data-mcnt="${k}"]`); if (el) el.textContent = cnt[k]; });
-    document.querySelectorAll("[data-mfilter]").forEach(b => b.classList.toggle("is-active", b.dataset.mfilter === curFilter));
+function switchMfgTab(t) {
+  document.getElementById("formJw").style.display = (t === "jw") ? "grid" : "none";
+  document.getElementById("formBom").style.display = (t === "bom") ? "grid" : "none";
+  document.getElementById("mtJw").className = (t === "jw") ? "px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-bold" : "px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold";
+  document.getElementById("mtBom").className = (t === "bom") ? "px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold" : "px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold";
+}
 
-    const filtered = allRows.filter(r => {
-      if (curFilter !== "all" && r.kind !== curFilter) return false;
-      if (q && !r.search.includes(q)) return false;
-      return true;
-    });
+async function loadMfg() {
+  const res = await fetch(MFG_API);
+  const d = await res.json();
+  const boms = (d.boms || []).map(b => ({id: b.id, kind: "bom", ref: b.ref_no, type: "BOM", title: b.name, detail: `${b.component} × ${b.qty}`, status: b.status}));
+  const dcs = (d.challans || []).map(c => ({id: c.id, kind: c.kind, ref: c.ref_no, type: c.kind === "job_out" ? "Job Work Out" : "Job Work In", title: c.party_name, detail: c.doc_date, status: c.status}));
+  MFG_ROWS = [...boms, ...dcs];
 
-    document.getElementById("brxMfgBody").innerHTML = filtered.map(r => {
-      const badgeCls = r.kind === "bom" ? "bg-indigo-100 text-indigo-700" : (r.kind === "jw_out" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-700");
-      return `<tr class="border-b border-slate-100 hover:bg-slate-50/80">
-        <td class="px-3 py-2.5 font-semibold text-slate-900">${r.ref}</td>
-        <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeCls}">${r.typeLabel}</span></td>
-        <td class="px-3 py-2.5 text-slate-700">${r.partyOrRaw}</td>
-        <td class="px-3 py-2.5 font-bold text-slate-900">${r.qtyVal}</td>
-        <td class="px-3 py-2.5 text-xs font-bold text-slate-600">${r.status}</td>
-        <td class="px-3 py-2.5 text-right whitespace-nowrap">${r.actionHtml}</td>
-      </tr>`;
-    }).join("") || `<tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">No BOM or Job Work records yet. Click + to create.</td></tr>`;
+  document.getElementById("mcAll").textContent = MFG_ROWS.length;
+  document.getElementById("mcBom").textContent = boms.length;
+  document.getElementById("mcOut").textContent = dcs.filter(x => x.kind === "job_out").length;
+  document.getElementById("mcIn").textContent = dcs.filter(x => x.kind === "job_in").length;
+
+  document.getElementById("mfgPartyList").innerHTML = (d.parties || []).map(p => `<option value="${p.name}">`).join("");
+  document.getElementById("mfgItemSelect").innerHTML = `<option value="">-- Optional Catalogue Item --</option>` + (d.items || []).map(i => `<option value="${i.id}">${i.name} (Stock: ${i.stock_qty})</option>`).join("");
+  renderMfg();
+}
+
+function renderMfg() {
+  const q = MFG_QUERY.toLowerCase();
+  const list = MFG_ROWS.filter(r => {
+    if (MFG_FILTER !== "all" && r.kind !== MFG_FILTER) return false;
+    if (q && !`${r.ref} ${r.type} ${r.title} ${r.detail} ${r.status}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const tb = document.getElementById("brxMfgBody");
+  if (!list.length) {
+    tb.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">No manufacturing records yet. Click <b>+</b> to add BOM or Job Work DC.</td></tr>`;
+    return;
   }
+  tb.innerHTML = list.map(r => {
+    const sc = r.status === "RETURNED" || r.status === "ACTIVE" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800";
+    return `<tr>
+      <td class="px-3 py-2.5 font-bold">${r.ref}</td>
+      <td class="px-3 py-2.5">${r.type}</td>
+      <td class="px-3 py-2.5">${r.title}</td>
+      <td class="px-3 py-2.5">${r.detail}</td>
+      <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${sc}">${r.status}</span></td>
+      <td class="px-3 py-2.5 text-right whitespace-nowrap">
+        ${r.kind !== "bom" && r.status === "OPEN" ? `<button type="button" onclick="markMfgReturned(${r.id})" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs font-bold mr-1">Returned</button>` : ""}
+        <button type="button" onclick="delMfg('${r.kind}', ${r.id})" class="px-2 py-1 rounded border text-xs text-rose-600 font-bold">Del</button>
+      </td>
+    </tr>`;
+  }).join("");
+}
 
-  async function loadAll() {
-    const [bomRes, dcRes, itemRes, partyRes] = await Promise.all([
-      fetch("/api/v1/finances/erp/bom/").then(r => r.json()).catch(() => ({})),
-      fetch("/api/v1/finances/erp/challans/").then(r => r.json()).catch(() => ({})),
-      fetch("/api/v1/finances/erp/items/").then(r => r.json()).catch(() => ({})),
-      fetch("/api/v1/finances/erp/parties/").then(r => r.json()).catch(() => ({})),
-    ]);
+async function saveMfg(e, action) {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target).entries());
+  data.action = action;
+  const res = await fetch(MFG_API, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)});
+  const out = await res.json();
+  if (!out.ok) { alert(out.error || "Save failed"); return false; }
+  e.target.reset();
+  if (window.BrovexMasterUI && BrovexMasterUI.closeModal) BrovexMasterUI.closeModal();
+  if (window.BrovexMasterUI && BrovexMasterUI.toast) BrovexMasterUI.toast("Saved!");
+  loadMfg();
+  return false;
+}
 
-    const items = itemRes.items || [];
-    const optItems = items.map(it => `<option value="${it.id}">${it.name} (${it.sku || "NO-SKU"}) — Stock: ${it.stock_qty}</option>`).join("");
-    document.getElementById("mfgFinItem").innerHTML = `<option value="">-- Finished Item --</option>` + optItems;
-    document.getElementById("mfgRawItem").innerHTML = `<option value="">-- Raw Material --</option>` + optItems;
-    const parties = partyRes.parties || [];
-    document.getElementById("mfgJwParty").innerHTML = `<option value="">-- Job Worker / Vendor --</option>` + parties.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+async function markMfgReturned(id) {
+  await fetch(MFG_API, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({action: "mark_returned", id})});
+  loadMfg();
+}
 
-    allRows = [];
-    (bomRes.boms || bomRes.items || []).forEach(b => {
-      allRows.push({
-        kind: "bom",
-        ref: b.finished_name || b.finished_item || ("BOM-" + (b.id || "")),
-        typeLabel: "BOM",
-        partyOrRaw: b.raw_name || b.raw_item || "-",
-        qtyVal: `${b.qty_required || b.qty || 1} units`,
-        status: "ACTIVE",
-        actionHtml: `<button type="button" onclick="mfgRunBom(${b.finished_item_id || b.finished_id || 0})" class="px-2 py-1 rounded bg-indigo-600 text-white text-xs font-bold cursor-pointer">Produce 1</button>`,
-        search: JSON.stringify(b).toLowerCase(),
-      });
-    });
-    (dcRes.challans || []).filter(c => String(c.dc_type || "").includes("JOB_WORK")).forEach(c => {
-      const isOut = String(c.dc_direction || "").toUpperCase() === "OUTWARD";
-      allRows.push({
-        kind: isOut ? "jw_out" : "jw_in",
-        ref: c.dc_number,
-        typeLabel: isOut ? "JOB WORK OUT" : "JOB WORK IN",
-        partyOrRaw: c.party_name || "-",
-        qtyVal: `₹${c.total_value}`,
-        status: c.status,
-        actionHtml: `<a href="/api/v1/finances/erp/challans/${c.id}/print/" target="_blank" class="px-2 py-1 rounded border text-xs font-bold">Print</a>`,
-        search: JSON.stringify(c).toLowerCase(),
-      });
-    });
-    render();
-  }
+async function delMfg(kind, id) {
+  if (!confirm("Delete this record?")) return;
+  await fetch(MFG_API, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({action: "delete", kind, id})});
+  loadMfg();
+}
 
-  window.mfgSaveBom = async function() {
-    const r = await fetch("/api/v1/finances/erp/bom/", {
-      method: "POST", headers: hdrs(),
-      body: JSON.stringify({
-        finished_item_id: document.getElementById("mfgFinItem").value,
-        raw_item_id: document.getElementById("mfgRawItem").value,
-        qty_required: document.getElementById("mfgRawQty").value || 1,
-      })
-    }).then(x => x.json());
-    if (!r.ok && r.error) alert(r.error);
-    else { window.BrovexMasterUI?.closeModal?.(); loadAll(); }
-  };
-
-  window.mfgRunBom = async function(finId) {
-    if (!finId) return alert("Run production from Items & BOM tab for this item.");
-    const r = await fetch("/api/v1/finances/erp/bom/", {
-      method: "POST", headers: hdrs(),
-      body: JSON.stringify({ action: "produce", finished_item_id: finId, qty: 1 })
-    }).then(x => x.json());
-    if (!r.ok && r.error) alert(r.error); else { alert("Produced! New Stock: " + (r.new_stock ?? "OK")); loadAll(); }
-  };
-
-  window.mfgSaveJw = async function() {
-    const r = await fetch("/api/v1/finances/erp/challans/", {
-      method: "POST", headers: hdrs(),
-      body: JSON.stringify({
-        dc_direction: document.getElementById("mfgJwDir").value,
-        dc_type: "JOB_WORK_RETURNABLE",
-        party_id: document.getElementById("mfgJwParty").value || null,
-        items: [{ name: document.getElementById("mfgJwItem").value, qty: document.getElementById("mfgJwQty").value, rate: document.getElementById("mfgJwRate").value }],
-      })
-    }).then(x => x.json());
-    if (!r.ok && r.error) alert(r.error);
-    else { window.BrovexMasterUI?.closeModal?.(); loadAll(); }
-  };
-
-  document.querySelectorAll("[data-mfilter]").forEach(b => b.addEventListener("click", () => { curFilter = b.dataset.mfilter; render(); }));
-  document.getElementById("brxMfgSearch")?.addEventListener("input", render);
-  document.querySelectorAll('[data-brx-action="add"], [data-brx-action="upload"], [data-brx-action="scan"]').forEach(btn => {
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("#brxMfgCards [data-mfilter]").forEach(btn => {
+    if (btn.dataset.mfilter === MFG_FILTER) {
+      document.querySelectorAll("#brxMfgCards [data-mfilter]").forEach(b => b.classList.remove("is-active"));
+      btn.classList.add("is-active");
+    }
     btn.addEventListener("click", () => {
-      const m = btn.closest("[data-brx-plus-menu]"); if (m) m.hidden = true;
-      window.BrovexMasterUI?.openNodePopup?.(document.getElementById("brxMfgCreateNode"), "New BOM / Job Work", { half: true });
+      document.querySelectorAll("#brxMfgCards [data-mfilter]").forEach(b => b.classList.remove("is-active"));
+      btn.classList.add("is-active");
+      MFG_FILTER = btn.dataset.mfilter;
+      renderMfg();
     });
   });
-
-  loadAll();
-})();
+  const si = document.querySelector("[data-brx-search-input]");
+  if (si) si.addEventListener("input", e => { MFG_QUERY = e.target.value; renderMfg(); });
+  const addBtn = document.querySelector('[data-brx-action="add"]');
+  if (addBtn) addBtn.addEventListener("click", () => {
+    if (window.BrovexMasterUI && BrovexMasterUI.openNodePopup) {
+      BrovexMasterUI.openNodePopup(document.getElementById("brxMfgModalBody"), "New BOM / Job Work DC");
+    }
+  });
+  loadMfg();
+});
 </script>
 {% endblock %}
