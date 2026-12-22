@@ -585,39 +585,6 @@ async function loadPurchaseDocs() {
         <tbody>${rowsHtml}</tbody>
       </table></div>`
     : "<p class='text-slate-400 p-2'>No purchase docs yet.</p>";
-  const tbl = document.getElementById("brxPurchaseTable");
-  if (tbl && !tbl.dataset.brxSortReady) {
-    // Re-run master.html BRX_V5_GLOBAL_SORT binding by dispatching a quick click-ready setup
-    const ths = Array.from(tbl.querySelectorAll("thead th"));
-    const tbody = tbl.querySelector("tbody");
-    tbl.dataset.brxSortReady = "1";
-    ths.forEach((th, idx) => {
-      const lbl = (th.textContent || "").trim().toLowerCase();
-      if (!lbl || lbl === "manage") return;
-      th.classList.add("brx-sortable");
-      th.style.cursor = "pointer";
-      const ico = document.createElement("span");
-      ico.className = "brx-sort-ico";
-      ico.textContent = " ⇅";
-      th.appendChild(ico);
-      th.addEventListener("click", () => {
-        const asc = !th.classList.contains("brx-sort-asc");
-        ths.forEach(o => { o.classList.remove("brx-sort-asc","brx-sort-desc"); const oi = o.querySelector(".brx-sort-ico"); if (oi) oi.textContent = " ⇅"; });
-        th.classList.add(asc ? "brx-sort-asc" : "brx-sort-desc");
-        ico.textContent = asc ? " ▲" : " ▼";
-        const rows = Array.from(tbody.querySelectorAll("tr"));
-        rows.sort((a, b) => {
-          const at = (a.children[idx]?.textContent || "").trim();
-          const bt = (b.children[idx]?.textContent || "").trim();
-          const an = parseFloat(at.replace(/[^0-9.-]/g, ""));
-          const bn = parseFloat(bt.replace(/[^0-9.-]/g, ""));
-          if (at.includes("₹") && bt.includes("₹") && !isNaN(an) && !isNaN(bn)) return asc ? an - bn : bn - an;
-          return asc ? at.localeCompare(bt, undefined, { numeric: true }) : bt.localeCompare(at, undefined, { numeric: true });
-        });
-        rows.forEach(r => tbody.appendChild(r));
-      });
-    });
-  }
   if (typeof window.brxRefreshPurchaseCards === "function") window.brxRefreshPurchaseCards();
 }
 async function savePurchaseDoc() {
