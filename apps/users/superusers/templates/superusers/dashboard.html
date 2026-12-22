@@ -37,7 +37,11 @@
   .brx-chip-out:hover { background: #2563eb; color: #fff; border-color: #2563eb; }
   .brx-hub-chip:hover { background: #fff; color: #4f46e5; }
   .brx-center-hub { background: linear-gradient(135deg, #4f46e5 0%, #6d28d9 100%); color: #fff; border-radius: 28px; padding: 22px 18px; border: 4px solid #fbbf24; box-shadow: 0 10px 28px rgba(79,70,229,0.32); text-align: center; }
-  .brx-step-arrow { display: flex; justify-content: center; margin: 6px 0; }
+  .brx-step-arrow { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 8px 0; }
+  .brx-step-tag { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+  .brx-out-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; }
+  .brx-out-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 960px; margin: 10px auto 6px; padding: 0 12px; }
+  .brx-out-down { display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .brx-bottom-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
   @media (min-width: 768px) { .brx-bottom-grid { grid-template-columns: repeat(2, 1fr); } }
 </style>
@@ -53,7 +57,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="/api/v1/catalogs/core_catalogs/workspace/" class="brx-chip" style="background:#4f46e5;color:#fff;border-color:#4f46e5;">+ Add Product</a>
-            <a href="/api/v1/finances/portal/erp/?tab=purchase&amp;focus=1" class="brx-chip" style="background:#059669;color:#fff;border-color:#059669;">+ PO / Bill</a>
+            <a href="{% url 'purchases:purchase_workspace' %}" class="brx-chip" style="background:#059669;color:#fff;border-color:#059669;">+ PO / Bill</a>
             <a href="/api/v1/finances/portal/erp/?tab=pos&amp;focus=1" class="brx-chip" style="background:#2563eb;color:#fff;border-color:#2563eb;">+ POS / Invoice</a>
         </div>
     </div>
@@ -93,6 +97,7 @@
             </div>
 
             <div class="brx-step-arrow">
+                <span class="brx-step-tag" style="color:#059669;">Order Flow ↓</span>
                 <svg width="28" height="24" viewBox="0 0 26 22" fill="none"><path d="M13 2V18M13 18L6 11M13 18L20 11" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
 
@@ -108,9 +113,9 @@
                             {% endfor %}
                         {% endif %}
                     {% endfor %}
-                    <a href="/api/v1/finances/portal/erp/?tab=purchase&amp;doc=po&amp;focus=1" class="brx-chip brx-chip-in">PO</a>
-                    <a href="/api/v1/finances/portal/erp/?tab=purchase&amp;doc=bill&amp;focus=1" class="brx-chip brx-chip-in">Vendor Bill</a>
-                    <a href="/api/v1/finances/portal/erp/?tab=purchase&amp;doc=debit_note&amp;focus=1" class="brx-chip brx-chip-in">Debit Note</a>
+                    <a href="{% url 'purchases:purchase_workspace' %}?doc=po" class="brx-chip brx-chip-in">PO</a>
+                    <a href="{% url 'purchases:purchase_workspace' %}?doc=bill" class="brx-chip brx-chip-in">Vendor Bill</a>
+                    <a href="{% url 'purchases:purchase_workspace' %}?doc=debit_note" class="brx-chip brx-chip-in">Debit Note</a>
                 </div>
             </div>
         </div>
@@ -136,7 +141,7 @@
             <div style="font-size:14px;color:#e0e7ff;margin:6px 0 14px;">Online + POS &middot; Single Source</div>
             <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
                 <a href="{% url 'manufacturing:manufacturing_workspace' %}" class="brx-hub-chip">Manufacturing (BOM &amp; Job Work)</a>
-            <a href="{% url 'professional_network:service_desk_workspace' %}" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/20">Service Desk (AMC &amp; Warranty)</a>
+            <a href="{% url 'professional_network:service_desk_workspace' %}" class="brx-hub-chip">Service Desk (AMC &amp; Warranty)</a>
                 {% for m in enterprise_modules %}
                     {% if "Catalog" in m.name or "Professional" in m.name %}
                         {% for app in m.sub_apps %}
@@ -189,6 +194,7 @@
             </div>
 
             <div class="brx-step-arrow">
+                <span class="brx-step-tag" style="color:#2563eb;">Billing Flow ↓</span>
                 <svg width="28" height="24" viewBox="0 0 26 22" fill="none"><path d="M13 2V18M13 18L6 11M13 18L20 11" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
 
@@ -214,7 +220,18 @@
     </div>
 
     <!-- BOTTOM UNIFIED 2x2 BAR (Transport/Returns Combined Once + Accounts + Support + Governance) -->
-    <div class="brx-bottom-grid">
+    
+    <div class="brx-out-bar">
+        <div class="brx-out-down">
+            <span class="brx-out-pill" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;">Dispatch &amp; Returns</span>
+            <svg width="28" height="24" viewBox="0 0 26 22" fill="none"><path d="M13 2V18M13 18L6 11M13 18L20 11" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="brx-out-down">
+            <span class="brx-out-pill" style="background:#ede9fe;color:#5b21b6;border:1px solid #7c3aed;">Auto Accounting &amp; GST</span>
+            <svg width="28" height="24" viewBox="0 0 26 22" fill="none"><path d="M13 2V18M13 18L6 11M13 18L20 11" stroke="#7c3aed" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+    </div>
+<div class="brx-bottom-grid">
         <div class="brx-step-card">
             <div class="brx-card-title"><i class="fa-solid fa-truck-fast" style="color:#0891b2;"></i> Transport, Delivery &amp; Returns <span style="font-size:12px;font-weight:600;color:#64748b;">(Online + Offline)</span></div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
