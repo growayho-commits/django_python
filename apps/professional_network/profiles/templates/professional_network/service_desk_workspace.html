@@ -291,8 +291,12 @@ function renderDesk() {
     <td class="px-3 py-2.5 font-bold">${r.amount}</td>
     <td class="px-3 py-2.5">${r.status}${r.invNo ? ` <span class="text-xs font-bold text-indigo-600">${r.invNo}</span>` : ''}</td>
     <td class="px-3 py-2.5 text-right whitespace-nowrap">
-      ${r.endDate ? `<button type="button" onclick="deskWaRenew('${r.phone}', '${(r.customer||'').replace(/'/g,'')}', '${(r.productName||'').replace(/'/g,'')}', '${r.ref}', '${r.endDate}')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs font-bold mr-1">WhatsApp</button>` : ''}${r.canInvoice ? `<button type="button" onclick="deskInvoice('${r.invAction}', ${r.id})" class="px-2 py-1 rounded bg-indigo-600 text-white text-xs font-bold mr-1">1-Click Invoice</button>` : ''}
-      <button type="button" onclick="deskDelete('${r.kind}', ${r.id})" class="px-2 py-1 rounded border text-xs text-rose-600 font-bold">Del</button>
+      <div class="inline-flex items-center justify-end gap-1.5">
+        <button type="button" onclick="deskEdit('${r.kind}', ${r.id})" class="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">Edit</button>
+        ${r.endDate ? `<button type="button" onclick="deskWaRenew('${r.phone}', '${(r.customer||'').replace(/'/g,'')}', '${(r.productName||'').replace(/'/g,'')}', '${r.ref}', '${r.endDate}')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">WhatsApp</button>` : ''}
+        ${r.canInvoice ? `<button type="button" onclick="deskInvoice('${r.invAction}', ${r.id})" class="px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">1-Click Invoice</button>` : ''}
+        <button type="button" onclick="deskDelete('${r.kind}', ${r.id})" class="px-2.5 py-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Del</button>
+      </div>
     </td>
   </tr>`).join("");
 }
@@ -318,6 +322,70 @@ async function deskInvoice(action, id) {
   if (window.BrovexMasterUI && BrovexMasterUI.toast) BrovexMasterUI.toast("Invoice created: " + out.invoice_doc_no);
   loadDesk();
 }
+
+
+function openDeskModalNode(title) {
+  const node = document.getElementById("brxDeskModalBody");
+  if (!node) return;
+  if (window.BrovexMasterUI && typeof window.BrovexMasterUI.openNodePopup === "function") {
+    node.style.display = "block";
+    window.BrovexMasterUI.openNodePopup(node, title || "Service Desk Entry");
+  } else {
+    const modal = document.getElementById("brxMasterModal");
+    const titleEl = document.getElementById("brxMasterModalTitle");
+    const bodyEl = document.getElementById("brxMasterModalBody");
+    const footerEl = document.getElementById("brxMasterModalFooter");
+    if (modal && bodyEl) {
+      const ph = document.createComment("brx-desk-ph");
+      if (node.parentNode) node.parentNode.insertBefore(ph, node);
+      node.style.display = "block";
+      bodyEl.innerHTML = "";
+      bodyEl.appendChild(node);
+      if (titleEl) titleEl.textContent = title || "Service Desk Entry";
+      if (footerEl) footerEl.style.display = "none";
+      modal.hidden = false;
+      modal.style.display = "flex";
+      modal.querySelectorAll("[data-brx-modal-close]").forEach(btn => {
+        btn.onclick = () => {
+          modal.hidden = true;
+          modal.style.display = "";
+          if (ph.parentNode) { ph.parentNode.insertBefore(node, ph); ph.parentNode.removeChild(ph); }
+          node.style.display = "none";
+        };
+      });
+    }
+  }
+}
+
+function deskEdit(kind, id) {
+  const d = (typeof DESK_DATA !== "undefined" && DESK_DATA) ? DESK_DATA : {};
+  let rec = null, tab = "call", formId = "formCall", title = "Edit Record";
+  if (kind === "call") {
+    rec = (d.calls || []).find(x => x.id === id);
+    tab = "call"; formId = "formCall"; title = "Edit Service Call";
+  } else if (kind === "inst" || kind === "installation") {
+    rec = (d.installations || []).find(x => x.id === id);
+    tab = "inst"; formId = "formInst"; title = "Edit Installation Report";
+  } else if (kind === "amc") {
+    rec = (d.amcs || []).find(x => x.id === id);
+    tab = "amc"; formId = "formAmc"; title = "Edit AMC Contract";
+  }
+  if (!rec) return;
+  if (typeof switchDeskTab === "function") switchDeskTab(tab);
+  const form = document.getElementById(formId);
+  if (form) {
+    Object.keys(rec).forEach(k => {
+      const el = form.querySelector(`[name="${k}"]`);
+      if (el && rec[k] !== null && rec[k] !== undefined) el.value = rec[k];
+    });
+    let hid = form.querySelector('input[name="edit_id"]');
+    if (!hid) { hid = document.createElement("input"); hid.type = "hidden"; hid.name = "edit_id"; form.appendChild(hid); }
+    hid.value = String(id);
+  }
+  if (tab === "call" && typeof calcCallTotal === "function") calcCallTotal();
+  openDeskModalNode(title + (rec.contract_no || rec.report_no || rec.call_no ? ` (${rec.contract_no || rec.report_no || rec.call_no})` : ""));
+}
+window.deskEdit = deskEdit;
 
 async function deskDelete(kind, id) {
   if (!confirm("Delete this entry?")) return;
