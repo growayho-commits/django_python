@@ -90,6 +90,90 @@
   .brx-chip-mfg:hover { background: #d97706; color: #fff; border-color: #d97706; }
   .brx-chip-srv:hover { background: #0d9488; color: #fff; border-color: #0d9488; }
 
+
+  /* === UNIFORM FULL 4-SIDE BORDERS (LIGHT & DARK MODE) === */
+  .brx-u-card {
+    border-radius: 16px;
+    padding: 15px 16px;
+    border-width: 2px;
+    border-style: solid;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.05);
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+  }
+  .brx-u-card:hover {
+    box-shadow: 0 6px 16px rgba(15,23,42,0.10);
+  }
+  .brx-u-sub {
+    font-size: 12px;
+    color: #475569;
+    margin-bottom: 10px;
+    font-weight: 500;
+  }
+  .dark .brx-u-sub { color: #cbd5e1; }
+
+  /* Full-border themed palettes: Light + Dark */
+  .brx-theme-amber { background: #fffbeb; border-color: #d97706; }
+  .dark .brx-theme-amber { background: rgba(217,119,6,0.12); border-color: #f59e0b; }
+  .brx-theme-amber .brx-card-title { color: #92400e; }
+  .dark .brx-theme-amber .brx-card-title { color: #fcd34d; }
+
+  .brx-theme-teal { background: #f0fdfa; border-color: #0d9488; }
+  .dark .brx-theme-teal { background: rgba(13,148,136,0.12); border-color: #2dd4bf; }
+  .brx-theme-teal .brx-card-title { color: #115e59; }
+  .dark .brx-theme-teal .brx-card-title { color: #5eead4; }
+
+  .brx-theme-cyan { background: #ecfeff; border-color: #0891b2; }
+  .dark .brx-theme-cyan { background: rgba(8,145,178,0.12); border-color: #22d3ee; }
+  .brx-theme-cyan .brx-card-title { color: #155e75; }
+  .dark .brx-theme-cyan .brx-card-title { color: #67e8f9; }
+
+  .brx-theme-indigo { background: #eef2ff; border-color: #4f46e5; }
+  .dark .brx-theme-indigo { background: rgba(79,70,229,0.14); border-color: #818cf8; }
+  .brx-theme-indigo .brx-card-title { color: #3730a3; }
+  .dark .brx-theme-indigo .brx-card-title { color: #a5b4fc; }
+
+  .brx-theme-rose { background: #fff1f2; border-color: #e11d48; }
+  .dark .brx-theme-rose { background: rgba(225,29,72,0.12); border-color: #fb7185; }
+  .brx-theme-rose .brx-card-title { color: #9f1239; }
+  .dark .brx-theme-rose .brx-card-title { color: #fda4af; }
+
+  .brx-theme-slate { background: #f8fafc; border-color: #475569; }
+  .dark .brx-theme-slate { background: rgba(100,116,139,0.16); border-color: #94a3b8; }
+  .brx-theme-slate .brx-card-title { color: #1e293b; }
+  .dark .brx-theme-slate .brx-card-title { color: #e2e8f0; }
+
+  /* Ensure inner chips contrast sharply on tinted cards in both modes */
+  .brx-u-card .brx-chip {
+    background: #ffffff;
+    border-color: rgba(15,23,42,0.18);
+    color: #0f172a;
+  }
+  .dark .brx-u-card .brx-chip {
+    background: rgba(15,23,42,0.75);
+    border-color: rgba(226,232,240,0.28);
+    color: #f8fafc;
+  }
+  .brx-u-card .brx-chip:hover {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+  .dark .brx-u-card .brx-chip:hover {
+    background: #f8fafc;
+    color: #0f172a;
+    border-color: #f8fafc;
+  }
+  .dark .brx-step-card {
+    background: #1e293b;
+    border-color: #475569;
+  }
+  .dark .brx-out-pill {
+    filter: brightness(0.95);
+  }
+
 </style>
 
 <main class="p-4 sm:p-6 flex-grow max-w-7xl mx-auto w-full space-y-5">
@@ -148,7 +232,7 @@
             </div>
 
             <div class="brx-step-card">
-                <div class="brx-card-title" style="color:#065f46;">All Orders &amp; PO Bills <span style="font-size:12px;font-weight:600;color:#64748b;">(Online + Offline)</span></div>
+                <div class="brx-card-title" style="color:#065f46;">All Orders &amp; PO Bills <span style="font-size:12px;font-weight:600;opacity:0.78;">(Online + Offline)</span></div>
                 <div style="display:flex;flex-wrap:wrap;gap:8px;">
                     {% for m in enterprise_modules %}
                         {% if "Order" in m.name or "Marketing" in m.name %}
@@ -243,7 +327,7 @@
             </div>
 
             <div class="brx-step-card">
-                <div class="brx-card-title" style="color:#1e40af;">Invoices &amp; Billing <span style="font-size:12px;font-weight:600;color:#64748b;">(Online + POS)</span></div>
+                <div class="brx-card-title" style="color:#1e40af;">Invoices &amp; Billing <span style="font-size:12px;font-weight:600;opacity:0.78;">(Online + POS)</span></div>
                 <div style="display:flex;flex-wrap:wrap;gap:8px;">
                     <a href="/api/v1/finances/portal/erp/?tab=sales&amp;doc=invoice&amp;focus=1" class="brx-chip brx-chip-out">Sales Bill</a>
                     <a href="/api/v1/finances/portal/erp/?tab=pos&amp;focus=1" class="brx-chip brx-chip-out">POS Invoice</a>
@@ -278,24 +362,24 @@
         </div>
     </div>
     <div class="brx-row2-grid">
-        <div class="brx-eq-card" style="border-top:4px solid #d97706;">
+        <div class="brx-u-card brx-theme-amber">
             <div class="brx-card-title" style="color:#b45309;justify-content:space-between;">
                 <span><i class="fa-solid fa-industry" style="color:#d97706;"></i> Manufacturing &middot; BOM &amp; Job Work</span>
                 <span class="brx-out-pill" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;">2-Way &#8645;</span>
             </div>
-            <div style="font-size:12px;color:#64748b;margin-bottom:10px;">Raw Material Out (DC) &harr; Finished Goods In (Stock)</div>
+            <div class="brx-u-sub">Raw Material Out (DC) &harr; Finished Goods In (Stock)</div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;">
                 <a href="{% url 'manufacturing:manufacturing_workspace' %}" class="brx-chip brx-chip-mfg">BOM Master</a>
                 <a href="{% url 'manufacturing:manufacturing_workspace' %}?tab=job_out" class="brx-chip brx-chip-mfg">Job Work Out</a>
                 <a href="{% url 'manufacturing:manufacturing_workspace' %}?tab=job_in" class="brx-chip brx-chip-mfg">Job Work In</a>
             </div>
         </div>
-        <div class="brx-eq-card" style="border-top:4px solid #0d9488;">
+        <div class="brx-u-card brx-theme-teal">
             <div class="brx-card-title" style="color:#0f766e;justify-content:space-between;">
                 <span><i class="fa-solid fa-screwdriver-wrench" style="color:#0d9488;"></i> Service Desk &middot; Warranty &amp; AMC</span>
                 <span class="brx-out-pill" style="background:#ccfbf1;color:#115e59;border:1px solid #14b8a6;">2-Way &#8645;</span>
             </div>
-            <div style="font-size:12px;color:#64748b;margin-bottom:10px;">Installation &rarr; Warranty / AMC / Calls &rarr; 1-Click Invoice</div>
+            <div class="brx-u-sub">Installation &rarr; Warranty / AMC / Calls &rarr; 1-Click Invoice</div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;">
                 <a href="{% url 'professional_network:service_desk_workspace' %}" class="brx-chip brx-chip-srv">Service Desk</a>
                 <a href="{% url 'professional_network:service_desk_workspace' %}?tab=installations" class="brx-chip brx-chip-srv">Installations</a>
@@ -316,8 +400,8 @@
         </div>
     </div>
 <div class="brx-bottom-grid">
-        <div class="brx-eq-card" style="border-top:4px solid #0891b2;">
-            <div class="brx-card-title"><i class="fa-solid fa-truck-fast" style="color:#0891b2;"></i> Transport, Delivery &amp; Returns <span style="font-size:12px;font-weight:600;color:#64748b;">(Online + Offline)</span></div>
+        <div class="brx-u-card brx-theme-cyan">
+            <div class="brx-card-title"><i class="fa-solid fa-truck-fast" style="color:#0891b2;"></i> Transport, Delivery &amp; Returns <span style="font-size:12px;font-weight:600;opacity:0.78;">(Online + Offline)</span></div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
                 {% for m in enterprise_modules %}
                     {% if "Logistics" in m.name %}
@@ -329,8 +413,8 @@
             </div>
         </div>
 
-        <div class="brx-eq-card" style="border-top:4px solid #4f46e5;">
-            <div class="brx-card-title"><i class="fa-solid fa-building-columns" style="color:#4f46e5;"></i> Accounts &amp; GST <span style="font-size:12px;font-weight:600;color:#64748b;">(Auto)</span></div>
+        <div class="brx-u-card brx-theme-indigo">
+            <div class="brx-card-title"><i class="fa-solid fa-building-columns" style="color:#4f46e5;"></i> Accounts &amp; GST <span style="font-size:12px;font-weight:600;opacity:0.78;">(Auto)</span></div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
                 {% for m in enterprise_modules %}
                     {% if "Finance" in m.name %}
@@ -344,7 +428,7 @@
             </div>
         </div>
 
-        <div class="brx-eq-card" style="border-top:4px solid #e11d48;">
+        <div class="brx-u-card brx-theme-rose">
             <div class="brx-card-title"><i class="fa-solid fa-headset" style="color:#e11d48;"></i> Support &amp; Alerts</div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
                 {% for m in enterprise_modules %}
@@ -364,7 +448,7 @@
             </div>
         </div>
 
-        <div class="brx-eq-card" style="border-top:4px solid #334155;">
+        <div class="brx-u-card brx-theme-slate">
             <div class="brx-card-title"><i class="fa-solid fa-shield-halved" style="color:#334155;"></i> Governance &amp; Systems</div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
                 {% for m in enterprise_modules %}
