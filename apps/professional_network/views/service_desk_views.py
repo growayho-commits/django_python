@@ -209,7 +209,58 @@ def service_desk_api(request):
     action = payload.get("action", "")
 
     with transaction.atomic():
-        if action == "create_installation":
+    
+    edit_id = str(payload.get("edit_id") or "").strip()
+    if edit_id.isdigit() and action in ("create_call", "create_installation", "create_amc"):
+        edit_pk = int(edit_id)
+        if action == "create_call":
+            obj = ServiceCall.objects.filter(owner=user, id=edit_pk).first()
+            if obj:
+                for k in ("call_type", "customer_name", "customer_phone", "product_name", "serial_number", "sales_doc_no", "technician_name", "complaint", "status"):
+                    if k in payload and payload.get(k) not in (None, ""):
+                        setattr(obj, k, str(payload.get(k)).strip())
+                if "service_charge" in payload:
+                    obj.service_charge = _dec(payload.get("service_charge"), "0.00")
+                if "gst_rate" in payload:
+                    obj.gst_rate = _dec(payload.get("gst_rate"), "18.00")
+                obj.save()
+                return JsonResponse({"ok": True, "id": obj.id, "updated": True})
+        elif action == "create_installation":
+            obj = InstallationReport.objects.filter(owner=user, id=edit_pk).first()
+            if obj:
+                for k in ("customer_name", "customer_phone", "site_address", "sales_doc_no", "product_name", "serial_number", "technician_name", "checklist_notes", "status"):
+                    if k in payload and payload.get(k) not in (None, ""):
+                        setattr(obj, k, str(payload.get(k)).strip())
+                if payload.get("installed_on"):
+                    obj.installed_on = _parse_date(payload.get("installed_on"), obj.installed_on)
+                if payload.get("warranty_months") not in (None, ""):
+                    try:
+                        obj.warranty_months = int(payload.get("warranty_months"))
+                    except Exception:
+                        pass
+                obj.save()
+                return JsonResponse({"ok": True, "id": obj.id, "updated": True})
+        elif action == "create_amc":
+            obj = AMCContract.objects.filter(owner=user, id=edit_pk).first()
+            if obj:
+                for k in ("customer_name", "customer_phone", "product_name", "serial_number", "status"):
+                    if k in payload and payload.get(k) not in (None, ""):
+                        setattr(obj, k, str(payload.get(k)).strip())
+                if payload.get("start_date"):
+                    obj.start_date = _parse_date(payload.get("start_date"), obj.start_date)
+                if payload.get("end_date"):
+                    obj.end_date = _parse_date(payload.get("end_date"), obj.end_date)
+                if "contract_amount" in payload:
+                    obj.contract_amount = _dec(payload.get("contract_amount"), "0.00")
+                if payload.get("visits_allowed") not in (None, ""):
+                    try:
+                        obj.visits_allowed = int(payload.get("visits_allowed"))
+                    except Exception:
+                        pass
+                obj.save()
+                return JsonResponse({"ok": True, "id": obj.id, "updated": True})
+
+    if action == "create_installation":
             obj = InstallationReport.objects.create(
                 owner=user,
                 customer_name=(payload.get("customer_name") or "").strip() or "Customer",
