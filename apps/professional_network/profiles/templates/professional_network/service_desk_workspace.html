@@ -273,9 +273,38 @@ document.addEventListener("DOMContentLoaded", () => {
     const pop = addBtn.closest('[data-brx-plus-menu]');
     if (pop) pop.hidden = true;
     const node = document.getElementById("brxDeskModalBody");
-    if (window.BrovexMasterUI && BrovexMasterUI.openNodePopup && node) {
-      node.style.display = "block";
-      BrovexMasterUI.openNodePopup(node, "New Service Desk Entry");
+    if (node) {
+      if (window.BrovexMasterUI && typeof window.BrovexMasterUI.openNodePopup === "function") {
+        node.style.display = "block";
+        window.BrovexMasterUI.openNodePopup(node, "New Service Desk Entry");
+      } else {
+        const modal = document.getElementById("brxMasterModal");
+        const titleEl = document.getElementById("brxMasterModalTitle");
+        const bodyEl = document.getElementById("brxMasterModalBody");
+        const footerEl = document.getElementById("brxMasterModalFooter");
+        if (modal && bodyEl) {
+          const ph = document.createComment("brx-desk-ph");
+          if (node.parentNode) node.parentNode.insertBefore(ph, node);
+          node.style.display = "block";
+          bodyEl.innerHTML = "";
+          bodyEl.appendChild(node);
+          if (titleEl) titleEl.textContent = "New Service Desk Entry";
+          if (footerEl) footerEl.style.display = "none";
+          modal.hidden = false;
+          modal.style.display = "flex";
+          modal.querySelectorAll("[data-brx-modal-close]").forEach(btn => {
+            btn.onclick = () => {
+              modal.hidden = true;
+              modal.style.display = "";
+              if (ph.parentNode) {
+                ph.parentNode.insertBefore(node, ph);
+                ph.parentNode.removeChild(ph);
+              }
+              node.style.display = "none";
+            };
+          });
+        }
+      }
     }
   }, true);
   loadDesk();
