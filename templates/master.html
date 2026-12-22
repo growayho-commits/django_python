@@ -416,4 +416,40 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
 })();
 </script>
 
+
+<script>
+(function () {
+  window.BrovexMasterUI = window.BrovexMasterUI || {};
+  if (typeof window.BrovexMasterUI.openNodePopup !== "function") {
+    window.BrovexMasterUI.openNodePopup = function (node, title) {
+      var modal = document.getElementById("brxMasterModal");
+      var card = document.getElementById("brxMasterModalCard");
+      var titleEl = document.getElementById("brxMasterModalTitle");
+      var bodyEl = document.getElementById("brxMasterModalBody");
+      var footerEl = document.getElementById("brxMasterModalFooter");
+      if (!modal || !card || !bodyEl || !node) return;
+      var placeholder = document.createComment("brx-node-placeholder");
+      if (node.parentNode) node.parentNode.insertBefore(placeholder, node);
+      node.style.display = "block";
+      bodyEl.innerHTML = "";
+      bodyEl.appendChild(node);
+      if (titleEl) titleEl.textContent = title || "Record";
+      if (footerEl) footerEl.style.display = "none";
+      modal.hidden = false;
+      modal.style.display = "flex";
+      modal.querySelectorAll("[data-brx-modal-close]").forEach(function (btn) {
+        btn.onclick = function () {
+          modal.hidden = true;
+          modal.style.display = "";
+          if (placeholder.parentNode) {
+            placeholder.parentNode.insertBefore(node, placeholder);
+            placeholder.parentNode.removeChild(placeholder);
+          }
+          node.style.display = "none";
+        };
+      });
+    };
+  }
+})();
+</script>
 {% endblock %}
