@@ -94,7 +94,45 @@
   <div><label class="text-xs font-bold text-slate-600">Spare Part (auto-deducts stock)</label><select name="spare_item_id" id="dcSpareSelect" onchange="calcCallTotal()" class="w-full border rounded-lg px-2.5 py-2"><option value="">-- No Spare --</option></select></div>
   <div><label class="text-xs font-bold text-slate-600">Spare Qty</label><input name="spare_qty" id="dcSpareQty" type="number" step="1" min="0" value="0" oninput="calcCallTotal()" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div id="dcBillSummary" class="md:col-span-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs flex flex-wrap justify-between gap-2"><span>Service: <strong id="dcSumSvc">₹0.00</strong></span><span>Spare: <strong id="dcSumSpare">₹0.00</strong></span><span>GST: <strong id="dcSumGst">₹0.00</strong></span><span class="text-indigo-700 font-bold">Grand Total: <strong id="dcSumTotal">₹0.00</strong></span></div>
-  <div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Complaint / Work Notes</label><textarea name="complaint" rows="2" placeholder="Describe issue, work done, or remarks..." class="w-full border rounded-lg px-2.5 py-2"></textarea></div>
+  
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Caller Name (யாரு கூப்பிட்டாங்க)</label>
+            <input type="text" name="caller_name" placeholder="Contact person name" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+          </div>
+        <div class="mb-3 mt-2">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Work Done / Resolution Notes</label>
+          <textarea name="work_done" rows="2" placeholder="What was repaired / checked / replaced..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Machine Source (விற்றது யார்?)</label>
+            <select name="machine_source" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+              <option value="OUR_SALE">Our Sale (நாம் விற்றது)</option>
+              <option value="OEM_WARRANTY">OEM Warranty (Authorized Partner)</option>
+              <option value="OUTSIDE_SALE">Outside Sale (வெளியில் வாங்கியது)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Service Type (வேலை வகை)</label>
+            <select name="service_type" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+              <option value="WARRANTY">Warranty Service</option>
+              <option value="AMC">AMC Visit</option>
+              <option value="PAID_CALL">Paid / On-Call Repair</option>
+              <option value="INSTALLATION">Installation</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Billing To (பில் யாருக்கு?)</label>
+            <select name="billing_to" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+              <option value="FREE_WARRANTY">Free Warranty (₹0)</option>
+              <option value="CUSTOMER">Customer (வாடிக்கையாளர்)</option>
+              <option value="MANUFACTURER">Manufacturer (OEM Claim)</option>
+            </select>
+          </div>
+        </div>
+<div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Complaint / Work Notes</label><textarea name="complaint" rows="2" placeholder="Describe issue, work done, or remarks..." class="w-full border rounded-lg px-2.5 py-2"></textarea></div>
   <div class="md:col-span-2 flex justify-end gap-2 mt-1"><button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Save Service Call</button></div>
 </form>
 <form id="formInst" style="display:none;" onsubmit="return submitDeskForm(event, 'create_installation')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">

@@ -19,6 +19,21 @@ def _parse_date(val, fallback=None):
         return fallback
 
 
+
+def _pack_call_meta(payload):
+    tags = []
+    for key, label in (
+        ("machine_source", "SRC"),
+        ("billing_to", "BILL"),
+        ("service_type", "TYPE"),
+        ("caller_name", "CALLER"),
+        ("work_done", "WORK"),
+    ):
+        val = str(payload.get(key) or "").strip()
+        if val:
+            tags.append(f"{label}:{val}")
+    return ("[" + " | ".join(tags) + "] ") if tags else ""
+
 def _dec(val, default="0.00"):
     try:
         if val in (None, ""):
