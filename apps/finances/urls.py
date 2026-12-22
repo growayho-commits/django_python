@@ -25,7 +25,7 @@ from apps.finances.views.erp_workspace_views import (
     erp_profile_api,
     erp_purchases_api,
     erp_recurring_api,
-    erp_workspace_view, manufacturing_workspace_view, purchases_portal_redirect,
+    erp_workspace_view,
 )
 from apps.finances.views.finance_portal_views import (
     bank_accounts_portal_view,
@@ -55,8 +55,6 @@ urlpatterns = [
     path('portal/gst-invoices/<int:pk>/print/', gst_invoice_print_view, name='gst_invoice_print'),
     path("portal/accounting/", accounting_portal_view, name="accounting_portal"),
     path("portal/erp/", erp_workspace_view, name="erp_workspace"),
-    path("portal/manufacturing/", manufacturing_workspace_view, name="manufacturing_workspace"),
-    path("portal/purchases/", purchases_portal_redirect, name="purchases_portal"),
     path("erp/docs/send/", document_sender_views.erp_send_document_api, name="erp_send_document_api"),
     path("portal/sender-settings/", document_sender_views.sender_settings_portal, name="sender_settings_portal"),
     path("erp/docs/share-logs/", document_sender_views.erp_document_share_logs_api, name="erp_document_share_logs_api"),

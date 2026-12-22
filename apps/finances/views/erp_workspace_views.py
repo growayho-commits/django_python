@@ -604,12 +604,3 @@ def erp_gst_summary_api(request):
     return JsonResponse(summary)
 
 
-@login_required
-def manufacturing_workspace_view(request):
-    return render(request, "finances/manufacturing_workspace.html", {})
-
-
-@login_required
-def purchases_portal_redirect(request):
-    from django.shortcuts import redirect
-    return redirect("/api/v1/finances/portal/erp/?tab=purchase&focus=1")

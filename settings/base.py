@@ -33,6 +33,8 @@ def load_app_configs(apps_root: Path):
 PROJECT_APPS, USER_CONTEXT_PROCESSORS = load_app_configs(BASE_DIR / "apps")
 
 INSTALLED_APPS = [
+    'apps.purchases',
+    'apps.manufacturing',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',

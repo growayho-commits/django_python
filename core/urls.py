@@ -52,6 +52,8 @@ urlpatterns = [
     path('api/v1/catalogs/', include(('apps.catalogs.urls', 'catalogs'))),
     path('api/v1/customer_supports/', include(('apps.customer_supports.urls', 'customer_supports'))),
     path('api/v1/finances/', include(('apps.finances.urls', 'finances'))),
+    path('api/v1/purchases/', include(('apps.purchases.urls', 'purchases'))),
+    path('api/v1/manufacturing/', include(('apps.manufacturing.urls', 'manufacturing'))),
     path('api/v1/logistics/', include(('apps.logistics.urls', 'logistics'))),
     path('api/v1/marketing_leads/', include(('apps.marketing_leads.urls', 'marketing_leads'))),
     path('api/v1/professional_network/', include(('apps.professional_network.urls', 'professional_network'))),
