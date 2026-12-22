@@ -8,7 +8,7 @@
   .brx-flow-arrow-h { display: none; }
   .brx-flow-arrow-v { display: flex; justify-content: center; align-items: center; }
   @media (min-width: 1024px) {
-    .brx-flow-wrap { display: grid; grid-template-columns: 1fr 56px 290px 56px 1fr; align-items: center; gap: 10px; }
+    .brx-flow-wrap { display: grid; grid-template-columns: 1fr 56px 290px 56px 1fr;align-items:start; align-items: center; gap: 10px; }
     .brx-flow-arrow-h { display: flex; justify-content: center; align-items: center; }
     .brx-flow-arrow-v { display: none; }
   }
@@ -40,10 +40,10 @@
   .brx-step-arrow { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 8px 0; }
   .brx-step-tag { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
   .brx-out-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; }
-  .brx-out-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 960px; margin: 10px auto 6px; padding: 0 12px; }
+  .brx-out-bar { display: grid; grid-template-columns: 1fr 1fr;align-items:start; gap: 16px; max-width: 960px; margin: 10px auto 6px; padding: 0 12px; }
   .brx-out-down { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-  .brx-bottom-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
-  @media (min-width: 768px) { .brx-bottom-grid { grid-template-columns: repeat(2, 1fr); } }
+  .brx-bottom-grid { display: grid; grid-template-columns: 1fr;align-items:start; gap: 14px; }
+  @media (min-width: 768px) { .brx-bottom-grid { grid-template-columns: repeat(2, 1fr);align-items:start; } }
 
   .brx-eq-card {
     background: #ffffff;
@@ -58,23 +58,23 @@
   .dark .brx-eq-card { background: #1e293b; border-color: #334155; }
   .brx-row2-grid {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr;align-items:start;
     gap: 14px;
     margin: 14px 0 10px;
   }
   @media (min-width: 768px) {
-    .brx-row2-grid { grid-template-columns: 1fr 1fr; gap: 18px; }
+    .brx-row2-grid { grid-template-columns: 1fr 1fr;align-items:start; gap: 18px; }
   }
   .brx-row3-grid {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr;align-items:start;
     gap: 14px;
   }
   @media (min-width: 768px) {
-    .brx-row3-grid { grid-template-columns: 1fr 1fr; }
+    .brx-row3-grid { grid-template-columns: 1fr 1fr;align-items:start; }
   }
   @media (min-width: 1200px) {
-    .brx-row3-grid { grid-template-columns: repeat(4, 1fr); }
+    .brx-row3-grid { grid-template-columns: repeat(4, 1fr);align-items:start; }
   }
   .brx-bi-arrow {
     display: inline-flex;
@@ -172,6 +172,24 @@
   }
   .dark .brx-out-pill {
     filter: brightness(0.95);
+  }
+
+
+  /* === TOP-EDGE ALIGNMENT ACROSS ALL ROWS === */
+  .brx-row2-grid,
+  .brx-row3-grid,
+  .brx-flow-grid {
+    align-items: start !important;
+  }
+  .brx-u-card {
+    height: auto !important;
+    align-self: start !important;
+  }
+  .brx-u-card .brx-card-title {
+    align-items: flex-start;
+  }
+  .brx-flow-arrow-h {
+    align-self: center !important;
   }
 
 </style>
@@ -368,7 +386,7 @@
                 <span class="brx-out-pill" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;">2-Way &#8645;</span>
             </div>
             <div class="brx-u-sub">Raw Material Out (DC) &harr; Finished Goods In (Stock)</div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
                 <a href="{% url 'manufacturing:manufacturing_workspace' %}" class="brx-chip brx-chip-mfg">BOM Master</a>
                 <a href="{% url 'manufacturing:manufacturing_workspace' %}?tab=job_out" class="brx-chip brx-chip-mfg">Job Work Out</a>
                 <a href="{% url 'manufacturing:manufacturing_workspace' %}?tab=job_in" class="brx-chip brx-chip-mfg">Job Work In</a>
@@ -380,7 +398,7 @@
                 <span class="brx-out-pill" style="background:#ccfbf1;color:#115e59;border:1px solid #14b8a6;">2-Way &#8645;</span>
             </div>
             <div class="brx-u-sub">Installation &rarr; Warranty / AMC / Calls &rarr; 1-Click Invoice</div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
                 <a href="{% url 'professional_network:service_desk_workspace' %}" class="brx-chip brx-chip-srv">Service Desk</a>
                 <a href="{% url 'professional_network:service_desk_workspace' %}?tab=installations" class="brx-chip brx-chip-srv">Installations</a>
                 <a href="{% url 'professional_network:service_desk_workspace' %}?tab=amc" class="brx-chip brx-chip-srv">AMC Contracts</a>
