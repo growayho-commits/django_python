@@ -112,17 +112,7 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
     if (extEl) { extEl.href = url; extEl.hidden = false; }
     if (sizeBtn) {
       sizeBtn.hidden = false;
-      sizeBtn.onclick = function () {
-        if (card.classList.contains("is-full-popup")) {
-          card.classList.remove("is-full-popup");
-          card.classList.add("is-half-popup");
-          modal.classList.remove("is-edge-full");
-        } else {
-          card.classList.remove("is-half-popup");
-          card.classList.add("is-full-popup");
-          modal.classList.add("is-edge-full");
-        }
-      };
+      sizeBtn.onclick = null;
     }
     if (footerEl) footerEl.style.display = "none";
 
@@ -210,17 +200,7 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
     if (extEl) extEl.hidden = true;
     if (sizeBtn) {
       sizeBtn.hidden = false;
-      sizeBtn.onclick = function () {
-        if (card.classList.contains("is-full-popup")) {
-          card.classList.remove("is-full-popup");
-          card.classList.add("is-half-popup");
-          modal.classList.remove("is-edge-full");
-        } else {
-          card.classList.remove("is-half-popup");
-          card.classList.add("is-full-popup");
-          modal.classList.add("is-edge-full");
-        }
-      };
+      sizeBtn.onclick = null;
     }
     if (footerEl) footerEl.style.display = "none";
 
@@ -454,40 +434,37 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
 </script>
 {% endblock %}
 
+
 <script>
 (function () {
-  if (window._brxSizeToggleBound) return;
-  window._brxSizeToggleBound = true;
+  if (window._brxSingleSizeToggle) return;
+  window._brxSingleSizeToggle = true;
 
   document.addEventListener('click', function (e) {
     var btn = e.target.closest('#brxMasterModalSize');
     if (!btn) return;
     e.preventDefault();
-    e.stopPropagation();
+    e.stopImmediatePropagation();
 
     var modal = document.getElementById('brxMasterModal');
     var card = document.getElementById('brxMasterModalCard');
     if (!modal || !card) return;
 
-    var isFull = card.dataset.brxIsFull === '1' || card.classList.contains('is-full-popup');
+    // Clear any leftover inline dimensions so CSS !important rules work cleanly
+    card.style.width = '';
+    card.style.maxWidth = '';
+    card.style.height = '';
+    card.style.maxHeight = '';
+
+    var isFull = card.classList.contains('is-full-popup');
     if (isFull) {
       card.classList.remove('is-full-popup');
       card.classList.add('is-half-popup');
       modal.classList.remove('is-edge-full');
-      card.style.width = '';
-      card.style.maxWidth = '';
-      card.style.height = '';
-      card.style.maxHeight = '';
-      card.dataset.brxIsFull = '0';
     } else {
       card.classList.remove('is-half-popup');
       card.classList.add('is-full-popup');
       modal.classList.add('is-edge-full');
-      card.style.width = '96vw';
-      card.style.maxWidth = '96vw';
-      card.style.height = '92vh';
-      card.style.maxHeight = '92vh';
-      card.dataset.brxIsFull = '1';
     }
   }, true);
 })();
