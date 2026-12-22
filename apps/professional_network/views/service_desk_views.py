@@ -166,12 +166,32 @@ def service_desk_api(request):
             }
             for it in ERPItem.objects.filter(owner=user).order_by("name")[:300]
         ]
+        ERPParty = apps.get_model("taxes", "ERPParty")
+        ERPSalesDocument = apps.get_model("taxes", "ERPSalesDocument")
+        customers = [
+            {"id": p.id, "name": p.name, "phone": p.phone or ""}
+            for p in ERPParty.objects.filter(owner=user).order_by("name")[:300]
+        ]
+        invoices = [
+            {"doc_number": d.doc_number, "party_name": d.party_name or ""}
+            for d in ERPSalesDocument.objects.filter(owner=user).order_by("-id")[:200]
+        ]
+        tech_set = set()
+        for t in (x["technician_name"] for x in installations if x.get("technician_name")):
+            tech_set.add(t.strip())
+        for t in (x.technician_name for x in ServiceCall.objects.filter(owner=user)[:200] if getattr(x, "technician_name", "")):
+            tech_set.add(t.strip())
+        technicians = sorted(t for t in tech_set if t)
+
         return JsonResponse({
             "ok": True,
             "installations": installations,
             "amcs": amcs,
             "calls": calls,
             "erp_items": erp_items,
+            "customers": customers,
+            "invoices": invoices,
+            "technicians": technicians,
             "counts": {
                 "all": len(installations) + len(amcs) + len(calls),
                 "installations": len(installations),
