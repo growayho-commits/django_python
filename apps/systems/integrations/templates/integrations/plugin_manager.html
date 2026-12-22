@@ -1,0 +1,55 @@
+{% extends "master.html" %}
+{% block title %}Plugin Manager (80/20 Slots) | Brovex{% endblock %}
+{% block topbar_title %}Plugin Manager (80/20){% endblock %}
+
+{% block master_body %}
+<div class="max-w-4xl mx-auto space-y-4">
+  <div class="p-4 rounded-2xl bg-indigo-50 dark:bg-slate-800 border border-indigo-200 dark:border-slate-700 text-sm">
+    <b>80% Core</b> (Users, Catalogs, Purchases, Finances, Logistics, Support) is always ON.
+    Toggle or swap <b>20% Industry Plugins</b> below — your 3-dot menu updates immediately.
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="brxPluginGrid">
+    {% for s in slots %}
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="font-bold text-slate-900 dark:text-slate-100">
+          <i class="fa-solid {{ s.icon }} mr-1.5"></i> {{ s.label }}
+        </div>
+        <button type="button"
+                onclick="togglePlugin('{{ s.slot }}', {{ s.enabled|yesno:'false,true' }})"
+                class="px-3 py-1 rounded-full text-xs font-black cursor-pointer {% if s.enabled %}bg-emerald-600 text-white{% else %}bg-slate-200 text-slate-700{% endif %}">
+          {% if s.enabled %}ON{% else %}OFF{% endif %}
+        </button>
+      </div>
+      <div class="space-y-1.5 text-xs">
+        <div class="font-bold text-slate-500 uppercase">Industry Variant Slot</div>
+        {% for v in s.variants %}
+        <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border {% if s.variant == v.key %}border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40{% else %}border-slate-200 dark:border-slate-700{% endif %}">
+          <span>{{ v.label }}</span>
+          {% if v.live %}
+            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">Active</span>
+          {% else %}
+            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-500 font-bold">Soon</span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+async function togglePlugin(slot, enable) {
+  const res = await fetch(location.href, {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||""},
+    body: JSON.stringify({slot, is_enabled: enable})
+  });
+  const d = await res.json();
+  if (d.ok) location.reload();
+  else alert(d.error || "Failed");
+}
+</script>
+{% endblock %}

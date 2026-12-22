@@ -1,3 +1,4 @@
+from apps.systems.integrations.views.plugin_views import plugin_manager_view
 from django.urls import include, path
 
 from apps.systems.views.systems_portal_views import (
@@ -19,6 +20,7 @@ from apps.systems.views.systems_portal_views import (
 app_name = 'systems'
 
 urlpatterns = [
+    path('plugins/', plugin_manager_view, name='plugin_manager'),
     path('analytics/', include('apps.systems.analytics.urls')),
     path('audits/', include('apps.systems.audits.urls')),
     path('integrations/', include('apps.systems.integrations.urls')),

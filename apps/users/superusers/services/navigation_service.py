@@ -1,3 +1,4 @@
+from apps.common.plugins import is_plugin_enabled
 from apps.users.superusers.selectors.navigation_selectors import get_executive_activities
 from apps.users.superusers.services.menu_registry import (
     build_users_module,
@@ -63,7 +64,7 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
         users_sub_apps = list(get_common_user_sub_apps(is_superuser=True)) + [{"title": "Manage Roles", "url": "/api/v1/users/superusers/manage-roles/"}]
         enterprise_modules = [
             base["catalogs"], base["support"], _with_sub_apps(base["finances"], [{"title": "Double-Entry Accounts, P&L & Balance Sheet", "url": "/api/v1/finances/portal/accounting/"}, {"title": "Billing, POS & Sales", "url": "/api/v1/finances/portal/erp/"}]), base["logistics"],
-            base["marketing"], _with_sub_apps(base["professional"], _SERVICE_DESK_SUB_APPS), _standalone_purchases_module(), _standalone_manufacturing_module(), base["systems"],
+            base["marketing"], _with_sub_apps(base["professional"], _SERVICE_DESK_SUB_APPS), _standalone_purchases_module(), _standalone_manufacturing_module(), _with_sub_apps(base["systems"], [{"title": "Plugin Manager (80/20 Slots)", "url": "/api/v1/systems/plugins/"}]),
             build_users_module(
                 "Full Control", "Restricted", "Governance Hub, Tree, Role Requests & Profile",
                 "/api/v1/users/superusers/network-tree/", users_sub_apps,
@@ -118,9 +119,9 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
             {"title": "Double-Entry Accounts, P&L & Balance Sheet", "url": "/api/v1/finances/portal/accounting/"},
             {"title": "Billing, POS & Sales", "url": "/api/v1/finances/portal/erp/"},
         ])
-        seller_professional_module = _with_sub_apps(base["professional"], _SERVICE_DESK_SUB_APPS)
+        seller_professional_module = _with_sub_apps(base["professional"], _SERVICE_DESK_SUB_APPS) if is_plugin_enabled(user, "service_desk") else base["professional"]
         enterprise_modules = [
-            seller_catalog_module, _standalone_purchases_module(), _standalone_manufacturing_module(), base["support"], seller_finances_module, base["logistics"],
+            seller_catalog_module, _standalone_purchases_module(), *([_standalone_manufacturing_module()] if is_plugin_enabled(user, "manufacturing") else []), base["support"], seller_finances_module, base["logistics"],
             base["marketing"], seller_professional_module,
             build_users_module(
                 "Seller", "Active", "Profile, Network Tree & Seller Portal",
@@ -142,7 +143,7 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
             {"title": "Categories", "url": "/api/v1/catalogs/core_catalogs/categories/"},
         ], key=lambda x: x["title"])
         enterprise_modules = [
-            merchant_catalog_module, _standalone_purchases_module(), _standalone_manufacturing_module(), base["support"], _with_sub_apps(base["finances"], [{"title": "Double-Entry Accounts, P&L & Balance Sheet", "url": "/api/v1/finances/portal/accounting/"}, {"title": "Billing, POS & Sales", "url": "/api/v1/finances/portal/erp/"}]), base["logistics"],
+            merchant_catalog_module, _standalone_purchases_module(), *([_standalone_manufacturing_module()] if is_plugin_enabled(user, "manufacturing") else []), base["support"], _with_sub_apps(base["finances"], [{"title": "Double-Entry Accounts, P&L & Balance Sheet", "url": "/api/v1/finances/portal/accounting/"}, {"title": "Billing, POS & Sales", "url": "/api/v1/finances/portal/erp/"}]), base["logistics"],
             base["marketing"], base["professional"],
             build_users_module(
                 "Merchant", "Active", "Profile, Network Tree & Merchant Portal",
