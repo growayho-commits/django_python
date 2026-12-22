@@ -23,6 +23,10 @@
     <span class="brx-card-label">AMC Contracts</span>
     <span class="brx-card-value" id="sdCntAmc">0</span>
   </button>
+  <button type="button" class="brx-smart-card" data-sfilter="expiring">
+    <span class="brx-card-label">Expiring / Due</span>
+    <span class="brx-card-value" id="sdCntExp" style="color:#e11d48;">0</span>
+  </button>
   <button type="button" class="brx-smart-card" data-sfilter="paid">
     <span class="brx-card-label">Paid / Outside</span>
     <span class="brx-card-value" id="sdCntPaid">0</span>
@@ -147,6 +151,8 @@ async function loadDesk() {
   document.getElementById("sdCntWarr").textContent = c.warranty || 0;
   document.getElementById("sdCntAmc").textContent = c.amc || 0;
   document.getElementById("sdCntPaid").textContent = c.paid || 0;
+  const expAmc = (DESK_DATA.amcs || []).filter(a => a.status === "EXPIRING" || a.status === "EXPIRED").length;
+  document.getElementById("sdCntExp").textContent = expAmc;
 
   const amcSel = document.getElementById("dcAmcSelect");
   amcSel.innerHTML = (DESK_DATA.amcs || []).map(a => `<option value="${a.id}">${a.contract_no} — ${a.customer_name} (${a.visits_remaining} left)</option>`).join("");
@@ -154,6 +160,15 @@ async function loadDesk() {
   const spSel = document.getElementById("dcSpareSelect");
   spSel.innerHTML = `<option value="">-- No Spare --</option>` + (DESK_DATA.erp_items || []).map(it => `<option value="${it.id}">${it.name} (₹${it.sale_price} | Stock: ${it.stock_qty})</option>`).join("");
   renderDesk();
+}
+
+
+function deskWaRenew(phone, name, product, refNo, endDate) {
+  const digits = String(phone || "").replace(/[^0-9]/g, "");
+  const to = digits.length === 10 ? "91" + digits : digits;
+  const msg = `Hello ${name}, your AMC / Warranty (${refNo}) for ${product} is due/expiring on ${endDate}. Reply to renew and continue uninterrupted Brovex service support.`;
+  const url = (to ? `https://wa.me/${to}?text=` : "https://wa.me/?text=") + encodeURIComponent(msg);
+  window.open(url, "_blank", "noopener");
 }
 
 function pill(txt, color) {
@@ -167,14 +182,14 @@ function renderDesk() {
     customer: x.customer_name, product: `${x.product_name} ${x.serial_number ? '('+x.serial_number+')' : ''}`,
     amount: x.is_under_warranty ? `Warranty till ${x.warranty_end_date}` : `Expired ${x.warranty_end_date}`,
     status: pill(x.status, "bg-emerald-100 text-emerald-700"),
-    canInvoice: false, invNo: "", id: x.id
+    canInvoice: false, invNo: "", id: x.id, phone: x.customer_phone || "", productName: x.product_name || "", endDate: x.warranty_end_date || "", isExp: !x.is_under_warranty
   }));
   (DESK_DATA.amcs || []).forEach(x => rows.push({
     kind: "amc", filter: "amc", ref: x.contract_no, type: `AMC (${x.visits_used}/${x.visits_allowed})`,
     customer: x.customer_name, product: `${x.product_name} ${x.serial_number ? '('+x.serial_number+')' : ''}`,
     amount: `₹${x.contract_amount.toFixed(2)}`,
     status: pill(x.status, x.status === "EXPIRED" ? "bg-rose-100 text-rose-700" : "bg-purple-100 text-purple-700"),
-    canInvoice: !x.invoice_doc_no && x.contract_amount > 0, invAction: "invoice_amc", invNo: x.invoice_doc_no, id: x.id
+    canInvoice: !x.invoice_doc_no && x.contract_amount > 0, invAction: "invoice_amc", invNo: x.invoice_doc_no, id: x.id, phone: x.customer_phone || "", productName: x.product_name || "", endDate: x.end_date || "", isExp: (x.status === "EXPIRING" || x.status === "EXPIRED")
   }));
   (DESK_DATA.calls || []).forEach(x => rows.push({
     kind: "call", filter: x.call_type === "WARRANTY" ? "warranty" : (x.call_type === "AMC" ? "amc" : "paid"),
@@ -187,7 +202,7 @@ function renderDesk() {
 
   const q = DESK_QUERY.toLowerCase();
   const filtered = rows.filter(r => {
-    if (DESK_FILTER !== "all" && r.filter !== DESK_FILTER) return false;
+    if (DESK_FILTER === "expiring") { if (!r.isExp) return false; } else if (DESK_FILTER !== "all" && r.filter !== DESK_FILTER) return false;
     if (q && !`${r.ref} ${r.type} ${r.customer} ${r.product} ${r.invNo}`.toLowerCase().includes(q)) return false;
     return true;
   });
@@ -205,7 +220,7 @@ function renderDesk() {
     <td class="px-3 py-2.5 font-bold">${r.amount}</td>
     <td class="px-3 py-2.5">${r.status}${r.invNo ? ` <span class="text-xs font-bold text-indigo-600">${r.invNo}</span>` : ''}</td>
     <td class="px-3 py-2.5 text-right whitespace-nowrap">
-      ${r.canInvoice ? `<button type="button" onclick="deskInvoice('${r.invAction}', ${r.id})" class="px-2 py-1 rounded bg-indigo-600 text-white text-xs font-bold mr-1">1-Click Invoice</button>` : ''}
+      ${r.endDate ? `<button type="button" onclick="deskWaRenew('${r.phone}', '${(r.customer||'').replace(/'/g,'')}', '${(r.productName||'').replace(/'/g,'')}', '${r.ref}', '${r.endDate}')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs font-bold mr-1">WhatsApp</button>` : ''}${r.canInvoice ? `<button type="button" onclick="deskInvoice('${r.invAction}', ${r.id})" class="px-2 py-1 rounded bg-indigo-600 text-white text-xs font-bold mr-1">1-Click Invoice</button>` : ''}
       <button type="button" onclick="deskDelete('${r.kind}', ${r.id})" class="px-2 py-1 rounded border text-xs text-rose-600 font-bold">Del</button>
     </td>
   </tr>`).join("");
