@@ -21,8 +21,9 @@ html, body { max-width: 100%; overflow-x: clip; }
             letter-spacing: 0.5px;
             text-transform: uppercase;
         }
-                #zohoLeftDropdown { overflow-x: hidden !important; overflow-y: auto !important; max-height: calc(100dvh - 68px) !important; scrollbar-width: thin; }
-        #zohoLeftDropdown::-webkit-scrollbar { width: 5px; } #zohoLeftDropdown::-webkit-scrollbar-thumb { background: rgba(100,116,139,0.45); border-radius: 999px; }
+                #zohoLeftDropdown { overflow-x: visible !important; overflow-y: visible !important; max-height: none !important; scrollbar-width: none !important; -ms-overflow-style: none !important; }
+@media (max-width: 1023px) { #zohoLeftDropdown { overflow-x: hidden !important; overflow-y: auto !important; max-height: calc(100dvh - 64px) !important; -webkit-overflow-scrolling: touch; } }
+        #zohoLeftDropdown::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
         .has-submenu { position: relative; }
         .submenu-flyout {
             display: none;
