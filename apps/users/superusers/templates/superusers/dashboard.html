@@ -135,6 +135,7 @@
             <div style="font-size:21px;font-weight:900;line-height:1.2;">Catalogs &amp; Services</div>
             <div style="font-size:14px;color:#e0e7ff;margin:6px 0 14px;">Online + POS &middot; Single Source</div>
             <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
+                <a href="/api/v1/finances/portal/manufacturing/" class="brx-hub-chip">Manufacturing (BOM &amp; Job Work)</a>
                 {% for m in enterprise_modules %}
                     {% if "Catalog" in m.name or "Professional" in m.name %}
                         {% for app in m.sub_apps %}
