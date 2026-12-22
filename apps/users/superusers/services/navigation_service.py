@@ -13,7 +13,7 @@ def _standalone_purchases_module():
     return {
         "name": "Purchases",
         "key": "purchases",
-        "icon": "fa-solid fa-cart-flatbed",
+        "icon": "fa-cart-flatbed",
         "color": "emerald",
         "status": "Active",
         "desc": "PO, Vendor Bills, Debit Notes & Online Orders",
@@ -31,7 +31,7 @@ def _standalone_manufacturing_module():
     return {
         "name": "Manufacturing",
         "key": "manufacturing",
-        "icon": "fa-solid fa-industry",
+        "icon": "fa-industry",
         "color": "amber",
         "status": "Active",
         "desc": "BOM Master & Job Work Out / In",
