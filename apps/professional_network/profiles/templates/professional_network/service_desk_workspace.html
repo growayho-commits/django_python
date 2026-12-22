@@ -413,8 +413,39 @@ function toggleDeskRowMenu(e, btn) {
   if (!menu) return;
   const wasHidden = menu.hidden;
   closeDeskRowMenus();
-  menu.hidden = !wasHidden;
+  if (!wasHidden) return;
+
+  // Move to fixed positioning using viewport coordinates
+  menu.hidden = false;
+  menu.style.position = 'fixed';
+  menu.style.zIndex = '99999';
+  menu.style.right = 'auto';
+  menu.style.bottom = 'auto';
+  menu.style.marginTop = '0';
+
+  const r = btn.getBoundingClientRect();
+  const mw = menu.offsetWidth || 180;
+  const mh = menu.offsetHeight || 240;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+
+  let left = Math.max(8, Math.min(r.right - mw, vw - mw - 8));
+  const spaceBelow = vh - r.bottom - 8;
+  const spaceAbove = r.top - 8;
+  let top;
+
+  if (spaceBelow >= mh) {
+    top = r.bottom + 4; // Down
+  } else if (spaceAbove >= mh) {
+    top = r.top - mh - 4; // Up
+  } else {
+    top = Math.max(8, Math.round((vh - mh) / 2)); // Middle
+  }
+  menu.style.left = left + 'px';
+  menu.style.top = top + 'px';
 }
+window.addEventListener('scroll', closeDeskRowMenus, true);
+window.addEventListener('resize', closeDeskRowMenus);
 document.addEventListener('click', (e) => {
   if (!e.target.closest('[data-brx-menu-wrap]')) closeDeskRowMenus();
 });
@@ -521,6 +552,39 @@ document.addEventListener("change", (e) => {
   }
 });
 window._syncUniversalCallFields = _syncUniversalCallFields;
+
+
+document.addEventListener('click', (e) => {
+  const expBtn = e.target.closest('[data-brx-modal-expand], [aria-label*="Expand" i], [title*="Expand" i], .brx-modal-expand');
+  if (!expBtn) {
+    // Also match bare "↗" button inside modal header
+    const b = e.target.closest('button');
+    if (!b || (b.textContent || '').trim() !== '↗') return;
+    if (!b.closest('#brxMasterModal, [role="dialog"], .brx-modal')) return;
+    _toggleModalExpand(b.closest('#brxMasterModal, [role="dialog"], .brx-modal'));
+    return;
+  }
+  _toggleModalExpand(expBtn.closest('#brxMasterModal, [role="dialog"], .brx-modal'));
+});
+function _toggleModalExpand(modal) {
+  if (!modal) return;
+  const box = modal.querySelector('.brx-modal-dialog, .brx-modal-content, [data-brx-modal-box]') || modal.firstElementChild;
+  if (!box) return;
+  const isMax = box.dataset.brxExpanded === '1';
+  if (isMax) {
+    box.style.width = '';
+    box.style.maxWidth = '';
+    box.style.height = '';
+    box.style.maxHeight = '';
+    box.dataset.brxExpanded = '0';
+  } else {
+    box.style.width = '96vw';
+    box.style.maxWidth = '96vw';
+    box.style.height = '92vh';
+    box.style.maxHeight = '92vh';
+    box.dataset.brxExpanded = '1';
+  }
+}
 
 function deskEdit(kind, id) {
   const d = (typeof DESK_DATA !== "undefined" && DESK_DATA) ? DESK_DATA : {};
