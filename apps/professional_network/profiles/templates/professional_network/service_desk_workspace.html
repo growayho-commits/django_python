@@ -88,14 +88,7 @@
   <div><label class="text-xs font-bold text-slate-600">Serial Number</label><input name="serial_number" placeholder="SN / Machine ID" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Sales Invoice Ref</label><input name="sales_doc_no" list="dlDeskInvoices" autocomplete="off" placeholder="Pick or type INV No" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Technician</label><input name="technician_name" list="dlDeskTechnicians" autocomplete="off" placeholder="Pick or type technician" class="w-full border rounded-lg px-2.5 py-2"></div>
-<div class="md:col-span-2 border-t pt-2 mt-1">
-    <div class="flex items-center justify-between mb-1">
-      <label class="text-xs font-bold text-slate-700">Additional Machines (Multi-Machine Entry)</label>
-      <button type="button" onclick="brxAddInstMachineRow()" class="text-xs px-2 py-1 rounded bg-slate-900 text-white">+ Add Machine</button>
-    </div>
-    <div id="instExtraMachines" class="space-y-2"></div>
-    <input type="hidden" name="extra_machines_json" id="instExtraMachinesJson" value="[]">
-  </div>
+
 
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1 mt-1">3. Service Charge, Spare Part &amp; Billing</div>
   <div><label class="text-xs font-bold text-slate-600">Service Charge (₹)</label><input name="service_charge" id="dcSvcCharge" type="number" step="0.01" value="0" oninput="calcCallTotal()" class="w-full border rounded-lg px-2.5 py-2"></div>
@@ -184,6 +177,18 @@
   <div><label class="text-xs font-bold text-slate-600">Technician</label><input name="technician_name" list="dlDeskTechnicians" autocomplete="off" placeholder="Pick or type technician" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Installed Date</label><input name="installed_on" type="date" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Warranty Months</label><input name="warranty_months" type="number" value="12" class="w-full border rounded-lg px-2.5 py-2"></div>
+
+  <div class="md:col-span-2 border border-indigo-200 bg-indigo-50/40 rounded-lg p-3 mt-1">
+    <div class="flex items-center justify-between mb-2">
+      <label class="text-xs font-bold text-indigo-900">Additional Machines (Auto-Add Row &amp; Existing / Generate QR)</label>
+      <button type="button" onclick="brxAddInstMachineRow()" class="text-xs px-2.5 py-1 rounded bg-indigo-600 text-white font-bold">+ Add Machine</button>
+    </div>
+    <div id="instExtraMachines" class="space-y-2"></div>
+    <input type="hidden" name="extra_machines_json" id="instExtraMachinesJson" value="[]">
+    <p class="text-[11px] text-slate-500 mt-1">Product டைப் செய்தால் அடுத்த வரிசை தானாகத் திறக்கும். பழைய QR இருந்தால் Scan/Paste செய்யுங்கள்; இல்லையென்றால் QR பட்டனை அழுத்தி Brovex QR உருவாக்குங்கள்.</p>
+  </div>
+
+
   <div><label class="text-xs font-bold text-slate-600">Status</label><select name="status" class="w-full border rounded-lg px-2.5 py-2"><option value="COMPLETED">Completed</option><option value="SCHEDULED">Scheduled</option><option value="PENDING">Pending</option></select></div>
   <div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Checklist / Remarks</label><textarea name="checklist_notes" rows="2" placeholder="Power check, alignment, demo completed..." class="w-full border rounded-lg px-2.5 py-2"></textarea></div>
   <div class="md:col-span-2 flex justify-end gap-2 mt-1">
