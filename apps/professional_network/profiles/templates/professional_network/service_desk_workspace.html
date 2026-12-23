@@ -977,4 +977,26 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
+
+<script>
+(function() {
+  window.brxEnsureFirstMachineRow = function() {
+    var wrap = document.getElementById('instExtraMachines');
+    if (!wrap) return;
+    if (wrap.querySelectorAll('.inst-m-row').length === 0) {
+      if (typeof brxAddInstMachineRow === 'function') {
+        brxAddInstMachineRow(true);
+      }
+    }
+  };
+  // Re-check whenever user opens the modal or clicks the Installation tab
+  document.addEventListener('click', function() {
+    setTimeout(window.brxEnsureFirstMachineRow, 150);
+  });
+  document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(window.brxEnsureFirstMachineRow, 200);
+  });
+})();
+</script>
+
 {% endblock %}
