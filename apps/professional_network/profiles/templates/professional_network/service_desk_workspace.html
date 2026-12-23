@@ -88,6 +88,15 @@
   <div><label class="text-xs font-bold text-slate-600">Serial Number</label><input name="serial_number" placeholder="SN / Machine ID" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Sales Invoice Ref</label><input name="sales_doc_no" list="dlDeskInvoices" autocomplete="off" placeholder="Pick or type INV No" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Technician</label><input name="technician_name" list="dlDeskTechnicians" autocomplete="off" placeholder="Pick or type technician" class="w-full border rounded-lg px-2.5 py-2"></div>
+<div class="md:col-span-2 border-t pt-2 mt-1">
+    <div class="flex items-center justify-between mb-1">
+      <label class="text-xs font-bold text-slate-700">Additional Machines (Multi-Machine Entry)</label>
+      <button type="button" onclick="brxAddInstMachineRow()" class="text-xs px-2 py-1 rounded bg-slate-900 text-white">+ Add Machine</button>
+    </div>
+    <div id="instExtraMachines" class="space-y-2"></div>
+    <input type="hidden" name="extra_machines_json" id="instExtraMachinesJson" value="[]">
+  </div>
+
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1 mt-1">3. Service Charge, Spare Part &amp; Billing</div>
   <div><label class="text-xs font-bold text-slate-600">Service Charge (₹)</label><input name="service_charge" id="dcSvcCharge" type="number" step="0.01" value="0" oninput="calcCallTotal()" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">GST Rate (%)</label><input name="gst_rate" id="dcGstRate" type="number" step="0.01" value="18" oninput="calcCallTotal()" class="w-full border rounded-lg px-2.5 py-2"></div>
@@ -178,14 +187,7 @@
   <div><label class="text-xs font-bold text-slate-600">Status</label><select name="status" class="w-full border rounded-lg px-2.5 py-2"><option value="COMPLETED">Completed</option><option value="SCHEDULED">Scheduled</option><option value="PENDING">Pending</option></select></div>
   <div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Checklist / Remarks</label><textarea name="checklist_notes" rows="2" placeholder="Power check, alignment, demo completed..." class="w-full border rounded-lg px-2.5 py-2"></textarea></div>
   <div class="md:col-span-2 flex justify-end gap-2 mt-1">
-  <div class="md:col-span-2 border-t pt-2 mt-1">
-    <div class="flex items-center justify-between mb-1">
-      <label class="text-xs font-bold text-slate-700">Additional Machines (Multi-Machine Entry)</label>
-      <button type="button" onclick="brxAddInstMachineRow()" class="text-xs px-2 py-1 rounded bg-slate-900 text-white">+ Add Machine</button>
-    </div>
-    <div id="instExtraMachines" class="space-y-2"></div>
-    <input type="hidden" name="extra_machines_json" id="instExtraMachinesJson" value="[]">
-  </div>
+  
 
 <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Save Installation Report</button></div>
 </form>
