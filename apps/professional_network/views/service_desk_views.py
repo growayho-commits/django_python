@@ -260,7 +260,7 @@ def service_desk_api(request):
             elif action == "create_installation":
                 obj = InstallationReport.objects.filter(owner=user, id=edit_pk).first()
                 if obj:
-                    for k in ("customer_name", "customer_phone", "site_address", "sales_doc_no", "product_name", "serial_number", "technician_name", "checklist_notes", "status"):
+                    for k in ("customer_name", "customer_phone", "site_address", "supply_source", "vendor_name", "sales_doc_no", "product_name", "serial_number", "technician_name", "checklist_notes", "status"):
                         if k in payload and payload.get(k) not in (None, ""):
                             setattr(obj, k, str(payload.get(k)).strip())
                     if payload.get("installed_on"):

@@ -154,7 +154,7 @@
     </div>
     <div id="instOurInvoiceWrap">
       <label class="text-xs font-bold text-blue-700">Our Invoice No</label>
-      <input name="sales_doc_no" id="instInvoiceNo" placeholder="e.g., INV-2026-001" class="w-full border border-blue-300 rounded-lg px-2.5 py-2 bg-white">
+      <input name="sales_doc_no" id="instInvoiceNo" list="dlDeskInvoices" autocomplete="off" placeholder="Pick or type Our INV No" class="w-full border border-blue-300 rounded-lg px-2.5 py-2 bg-white">
     </div>
     <div id="instVendorWrap" style="display:none;">
       <label class="text-xs font-bold text-amber-700">Other Vendor Name (Installed By)</label>
@@ -173,7 +173,7 @@
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1 mt-1">2. Machine, Warranty &amp; Technician</div>
   <div><label class="text-xs font-bold text-slate-600">Product *</label><input name="product_name" list="dlDeskProducts" autocomplete="off" required placeholder="Pick or type product" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Serial Number</label><input name="serial_number" placeholder="SN / Machine ID" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div><label class="text-xs font-bold text-slate-600">Sales Invoice No</label><input name="sales_doc_no" list="dlDeskInvoices" autocomplete="off" placeholder="Pick or type INV No" class="w-full border rounded-lg px-2.5 py-2"></div>
+  
   <div><label class="text-xs font-bold text-slate-600">Technician</label><input name="technician_name" list="dlDeskTechnicians" autocomplete="off" placeholder="Pick or type technician" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Installed Date</label><input name="installed_on" type="date" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Warranty Months</label><input name="warranty_months" type="number" value="12" class="w-full border rounded-lg px-2.5 py-2"></div>
@@ -187,6 +187,18 @@
     <input type="hidden" name="extra_machines_json" id="instExtraMachinesJson" value="[]">
     <p class="text-[11px] text-slate-500 mt-1">Product டைப் செய்தால் அடுத்த வரிசை தானாகத் திறக்கும். பழைய QR இருந்தால் Scan/Paste செய்யுங்கள்; இல்லையென்றால் QR பட்டனை அழுத்தி Brovex QR உருவாக்குங்கள்.</p>
   </div>
+
+  <div class="md:col-span-2 border border-emerald-200 bg-emerald-50/40 rounded-lg p-3 mt-1">
+    <div class="flex items-center justify-between mb-2">
+      <label class="text-xs font-bold text-emerald-900">Parts Used from Catalogue (For DC &amp; Billing)</label>
+      <button type="button" onclick="brxAddInstPartRow()" class="text-xs px-2.5 py-1 rounded bg-emerald-600 text-white font-bold">+ Add Part</button>
+    </div>
+    <div id="instPartsUsed" class="space-y-2"></div>
+    <input type="hidden" name="parts_used_json" id="instPartsUsedJson" value="[]">
+    <p class="text-[11px] text-slate-500 mt-1">பயன்படுத்திய உதிரிபாகங்களை இங்கே சேர்த்தால் Save ஆன பிறகு ⋮ → Create / Open DC மூலம் உடனே Delivery Challan போடலாம்.</p>
+  </div>
+
+
 
 
   <div><label class="text-xs font-bold text-slate-600">Status</label><select name="status" class="w-full border rounded-lg px-2.5 py-2"><option value="COMPLETED">Completed</option><option value="SCHEDULED">Scheduled</option><option value="PENDING">Pending</option></select></div>
@@ -1002,6 +1014,51 @@ document.addEventListener('DOMContentLoaded', function() {
     setTimeout(window.brxEnsureFirstMachineRow, 200);
   });
 })();
+</script>
+
+
+<script>
+function brxAddInstPartRow() {
+  var wrap = document.getElementById('instPartsUsed');
+  if (!wrap) return;
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-5 gap-2 items-center bg-white p-2 rounded border inst-p-row';
+  row.innerHTML =
+    '<input type="text" list="dlDeskProducts" placeholder="Part Name *" class="md:col-span-2 border rounded px-2 py-1 text-xs p-name" oninput="brxOnPartInput(this)">' +
+    '<input type="number" step="0.01" placeholder="Qty" value="1" class="border rounded px-2 py-1 text-xs p-qty" oninput="brxSyncInstParts()">' +
+    '<input type="number" step="0.01" placeholder="Rate (₹)" value="0" class="border rounded px-2 py-1 text-xs p-rate" oninput="brxSyncInstParts()">' +
+    '<button type="button" class="text-xs text-red-600 font-bold" onclick="this.parentElement.remove(); brxSyncInstParts();">✕</button>';
+  wrap.appendChild(row);
+  brxSyncInstParts();
+}
+function brxOnPartInput(inp) {
+  var wrap = document.getElementById('instPartsUsed');
+  if (wrap && inp.value.trim() !== '') {
+    var rows = wrap.querySelectorAll('.inst-p-row');
+    if (rows.length && rows[rows.length - 1].contains(inp)) {
+      brxAddInstPartRow();
+    }
+  }
+  brxSyncInstParts();
+}
+function brxSyncInstParts() {
+  var out = [];
+  document.querySelectorAll('#instPartsUsed .inst-p-row').forEach(function(r) {
+    var name = (r.querySelector('.p-name') || {}).value || '';
+    if (!name.trim()) return;
+    out.push({
+      part_name: name.trim(),
+      qty: parseFloat((r.querySelector('.p-qty') || {}).value || '1') || 1,
+      unit_price: parseFloat((r.querySelector('.p-rate') || {}).value || '0') || 0
+    });
+  });
+  var hid = document.getElementById('instPartsUsedJson');
+  if (hid) hid.value = JSON.stringify(out);
+}
+document.addEventListener('DOMContentLoaded', function() {
+  var pw = document.getElementById('instPartsUsed');
+  if (pw && pw.querySelectorAll('.inst-p-row').length === 0) brxAddInstPartRow();
+});
 </script>
 
 {% endblock %}
