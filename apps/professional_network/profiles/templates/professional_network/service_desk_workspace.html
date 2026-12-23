@@ -140,6 +140,20 @@
   <div><label class="text-xs font-bold text-slate-600">Customer Name *</label><input name="customer_name" list="dlDeskCustomers" autocomplete="off" required placeholder="Pick or type customer" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Phone</label><input name="customer_phone" placeholder="Auto-filled on pick" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Site Address</label><input name="site_address" placeholder="Full installation address / landmark" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div>
+    <label class="text-xs font-bold text-slate-600">Supply Source</label>
+    <select name="supply_source" onchange="var v=document.getElementById('instVendorWrap'); if(v) v.style.display=(this.value==='OUR_SUPPLY_OTHER_VENDOR')?'block':'none';" class="w-full border rounded-lg px-2.5 py-2 bg-white">
+      <option value="OUR_SUPPLY">Supply from Our Invoice</option>
+      <option value="OTHER_SUPPLY">Supply from Others</option>
+      <option value="EXISTING_MACHINE">Existing Machine Entry</option>
+      <option value="OUR_SUPPLY_OTHER_VENDOR">Our Supply — Installed by Other Vendor</option>
+    </select>
+  </div>
+  <div id="instVendorWrap" style="display:none;">
+    <label class="text-xs font-bold text-slate-600">Other Vendor Name</label>
+    <input name="vendor_name" placeholder="Vendor who installed" class="w-full border rounded-lg px-2.5 py-2">
+  </div>
+
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1 mt-1">2. Machine, Warranty &amp; Technician</div>
   <div><label class="text-xs font-bold text-slate-600">Product *</label><input name="product_name" list="dlDeskProducts" autocomplete="off" required placeholder="Pick or type product" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Serial Number</label><input name="serial_number" placeholder="SN / Machine ID" class="w-full border rounded-lg px-2.5 py-2"></div>

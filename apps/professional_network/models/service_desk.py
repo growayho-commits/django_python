@@ -1,3 +1,5 @@
+from datetime import timedelta
+import uuid
 from datetime import date, timedelta
 from decimal import Decimal
 from django.conf import settings
@@ -27,6 +29,17 @@ class InstallationReport(models.Model):
     customer_name = models.CharField(max_length=160)
     customer_phone = models.CharField(max_length=30, blank=True, default="")
     site_address = models.CharField(max_length=255, blank=True, default="")
+    supply_source = models.CharField(
+        max_length=32,
+        default="OUR_SUPPLY",
+        choices=[
+            ("OUR_SUPPLY", "Supply from Our Invoice"),
+            ("OTHER_SUPPLY", "Supply from Others"),
+            ("EXISTING_MACHINE", "Existing Machine Entry"),
+            ("OUR_SUPPLY_OTHER_VENDOR", "Our Supply — Installed by Other Vendor"),
+        ],
+    )
+    vendor_name = models.CharField(max_length=200, blank=True, default="")
     sales_doc_no = models.CharField(max_length=60, blank=True, default="")
     product_name = models.CharField(max_length=200)
     serial_number = models.CharField(max_length=100, blank=True, default="")
@@ -175,3 +188,56 @@ class ServiceCall(models.Model):
     def grand_total(self):
         tax = (self.taxable_total * (self.gst_rate or Decimal("0.00"))) / Decimal("100")
         return (self.taxable_total + tax).quantize(Decimal("0.01"))
+
+
+class InstalledMachine(models.Model):
+    """One Installation Report -> Many Machines (Permanent Machine History)"""
+
+    report = models.ForeignKey(
+        InstallationReport,
+        on_delete=models.CASCADE,
+        related_name="machines",
+    )
+    machine_code = models.CharField(max_length=40, unique=True, blank=True)
+    product_name = models.CharField(max_length=255)
+    serial_no = models.CharField(max_length=120, blank=True, db_index=True)
+    model_no = models.CharField(max_length=120, blank=True)
+    installation_date = models.DateField(null=True, blank=True)
+    warranty_months = models.PositiveIntegerField(default=12)
+    warranty_end_date = models.DateField(null=True, blank=True)
+    notes = models.TextField(blank=True)
+
+    def save(self, *args, **kwargs):
+        if not self.machine_code:
+            self.machine_code = f"BRX-MCH-{uuid.uuid4().hex[:6].upper()}"
+        supply = getattr(self.report, "supply_source", "")
+        if supply in ("OTHER_SUPPLY", "EXISTING_MACHINE"):
+            self.warranty_months = 0
+            self.warranty_end_date = None
+        elif self.warranty_months > 0 and self.installation_date:
+            self.warranty_end_date = self.installation_date + timedelta(days=30 * self.warranty_months)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.product_name} ({self.serial_no or self.machine_code})"
+
+
+class InstallationPart(models.Model):
+    """Catalogue parts / accessories used during installation"""
+
+    machine = models.ForeignKey(
+        InstalledMachine,
+        on_delete=models.CASCADE,
+        related_name="parts_used",
+    )
+    part_name = models.CharField(max_length=255)
+    qty = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("1.00"))
+    unit_price = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    is_billable = models.BooleanField(default=False)
+
+    @property
+    def line_total(self):
+        return self.qty * self.unit_price if self.is_billable else Decimal("0.00")
+
+    def __str__(self):
+        return f"{self.part_name} x {self.qty}"
