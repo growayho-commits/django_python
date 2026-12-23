@@ -1,0 +1,30 @@
+================================================================================
+GRONEXO (HYBRID MARKETPLACE) - MERCHANT ROLE DEFINITION
+Target Folder: apps/users/merchants/documents/merchant_definition.txt
+================================================================================
+
+1. ROLE IDENTITY ("WHO IS MERCHANT?")
+- Strictly B2B (Business-to-Business) Catalogue Suppliers.
+- Supplies B2B Catalogues (MOQ, Bulk Pricing Tiers, Transport Rules) to Sellers
+  and institutional/B2B buyers.
+
+2. MERCHANT BUSINESS TYPES (B2B ONLY)
+- Large & B2B Manufacturers:
+  Large / Industrial Manufacturer, MSME Manufacturer (B2B Bulk), OEM / ODM,
+  White-Label / Private-Label Maker, Job Worker / Toll Manufacturer,
+  Raw Material & Tier-1/2/3 Component Supplier, Scrap & Recycling Vendor.
+- Global Trade:
+  Merchant Exporter, Importer / National Distributor, Trading House / EMC,
+  SEZ / FTZ Operator, Ship Chandler.
+- Bulk Stockists & B2B Agents:
+  Master Franchisee, Super Stockist, Authorized Distributor, Distributor,
+  Sub-Distributor (B2B supply to local shops & sub-dealers),
+  Wholesaler / Cash & Carry, C&F Agent, CSA, Del Credere Agent (DCA).
+
+3. SCHEDULE, OPTIONAL KYC & ADD-ON
+- Store / Warehouse Schedule: Working hours, break, weekly off, leave dates,
+  holiday list, dispatch cutoff (Superuser/Executive approved).
+- Optional KYC (all optional initially, mandatory via config later):
+  GSTIN, PAN, Aadhaar, Udyam/MSME, IEC, FSSAI, Drug License, Brand
+  Authorization Letter (grants Brand Authorized Badge), Cancelled Cheque.
+- Hybrid Add-On: Can offer B2B/machinery services in Professional Network.

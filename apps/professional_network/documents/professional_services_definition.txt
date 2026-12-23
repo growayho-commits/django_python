@@ -1,0 +1,26 @@
+================================================================================
+GRONEXO - PROFESSIONAL SERVICES (ADDITIONAL CHARACTER) DEFINITION
+Target Folder: apps/professional_network/documents/professional_services_definition.txt
+================================================================================
+
+1. CORE ARCHITECTURAL RULE
+- Strictly for NON-CATALOGUE SERVICES ONLY (Enquiry-First, BuyLeads, Slots).
+- Service Provider is NOT a primary role and must NEVER be placed inside
+  Executive or primary role definitions.
+- It is an ADDITIONAL CHARACTER (Add-On) open to ANY role (Superuser,
+  Executive, Merchant, Seller, Member) after approval.
+
+2. SERVICE CATEGORIES (BEFORE + AFTER EXPANSION)
+- Current Categories: Healthcare & Wellness, Legal/Tax/GST, Engineering &
+  Architecture, Digital/IT/360 Photography, Education/Tuition, Local Technicians.
+- Supply Chain Expansion: Authorized Service Centers (Warranty/Installation/AMC),
+  3PL/4PL Logistics, Freight Forwarders & CHA, Consolidators, Bonded & Cold Chain
+  Warehousing, Last-Mile & Reverse Logistics, Buying Houses/Sourcing Agents,
+  Trade Brokers/Indenters/Mandi Agents, VAR/System Integrators/SaaS, Packaging,
+  QC/SGS Inspection, Fumigation, Trade Finance/LC/Factoring & Transit Insurance.
+
+3. COVERAGE, BADGES & SCHEDULE
+- 8-Level Coverage: 7 geographic scopes + 'online'.
+- Trust Badges: Verified Badge (TrustSEAL) + Brand Authorized Badge.
+- Advanced Schedule: Working hours, break, weekly off, leave dates, holiday
+  list, slot duration, 24x7 emergency, cutoff time, auto-reply notice.

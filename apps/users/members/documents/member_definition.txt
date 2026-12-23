@@ -1,0 +1,21 @@
+================================================================================
+GRONEXO (HYBRID MARKETPLACE) - MEMBER ROLE DEFINITION
+Target Folder: apps/users/members/documents/member_definition.txt
+================================================================================
+
+1. ROLE IDENTITY ("WHO IS MEMBER?")
+- Default role for all newly registered Guests on Gronexo.
+- End Buyers ('C') & Service Seekers purchasing catalogues and booking services.
+
+2. MEMBER BUYER TYPES
+- Individual Consumer ('C')
+- Corporate / Institutional Buyer (HoReCa / Hospital / School / Office)
+- Buying Group (GPO - Group Purchasing Organization)
+- Government / B2G Buyer
+- Service Seeker
+
+3. PERMISSIONS & UPGRADE
+- 3-Tier Pincode Priority View: 1) Assigned Seller, 2) Local Sellers, 3) All-India.
+- Assigned Seller Rule: If referred/registered by a Seller -> auto-assigned.
+- Can request RoleUpgradeRequest anytime (Seller / Merchant / Executive).
+- Can also offer services in Professional Network as an add-on after approval.

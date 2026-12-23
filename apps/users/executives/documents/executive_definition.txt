@@ -1,0 +1,27 @@
+================================================================================
+GRONEXO (HYBRID MARKETPLACE) - EXECUTIVE ROLE DEFINITION
+Target Folder: apps/users/executives/documents/executive_definition.txt
+================================================================================
+
+1. ROLE IDENTITY ("WHO IS EXECUTIVE?")
+- Strictly Company Employees (Salaried Staff) and Self-Employed Platform
+  Support Associates working for Gronexo.
+- IMPORTANT BOUNDARY: External Service Providers (Doctors, Brokers, 3PL,
+  Mechanics, Consultants) do NOT belong inside Executive. Service Provider
+  is strictly an additional character inside Professional Network.
+
+2. EXECUTIVE DEPARTMENTS & SUB-TYPES
+- 8 Departments:
+  merchant, marketing_leads, catalogs, finances, logistics,
+  customer_supports, professional_network, systems.
+- Sub-Types:
+  Department Head, Platform Staff Employee (Salaried), Self-Employed Platform
+  Support Associate, Field Inspection Officer, Marketing & Onboarding Executive,
+  Logistics & Warehouse Coordinator, Finance Officer, Catalog Moderator,
+  Customer Support Lead.
+
+3. TREE VIEW & APPROVALS
+- Views Assigned Tree (assigned Sellers -> Members, or assigned Merchants)
+  and personal Referred By list.
+- Moderates Schedules, Services, and Catalogs only when authorized by department.
+- Can also act as a Service Provider in Professional Network (add-on) after approval.

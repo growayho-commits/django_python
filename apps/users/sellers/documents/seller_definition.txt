@@ -1,0 +1,31 @@
+================================================================================
+GRONEXO (HYBRID MARKETPLACE) - SELLER ROLE DEFINITION
+Target Folder: apps/users/sellers/documents/seller_definition.txt
+================================================================================
+
+1. ROLE IDENTITY ("WHO IS SELLER?")
+- Any seller selling directly to the 'C' (End Consumer / Customer).
+- Covers BOTH B2C (Retailers, Dealers, Sub-Dealers, Dark Stores) AND D2C
+  (Direct-to-Consumer Brands, Small/Home Manufacturers, Dropshippers).
+
+2. SELLER BUSINESS TYPES ('C'-CUSTOMER FACING)
+- Small / Direct-'C' Manufacturers:
+  Small / Micro Manufacturer (Direct to C), Home-preneur / Artisan / Cottage
+  Maker, Local Custom Maker / Boutique / Bakery.
+- Dealers & Local Retail:
+  Authorized Dealer (Sales + Service), Sub-Dealer, Franchisee, Retailer /
+  Shopkeeper, Chain Store / Supermarket, Dark Store / Quick-Commerce,
+  Duty-Free / Travel Retail, Vending Machine / Kiosk Operator.
+- Digital & Specialized Sellers:
+  D2C Brand Seller, Dropshipper (Zero-Inventory), Social Reseller,
+  Live-Commerce / Influencer Seller, Field Sales Agent / Affiliate,
+  Refurbisher / Re-commerce Dealer, Surplus / Liquidation Dealer,
+  Parallel Importer.
+
+3. WITHOUT-GST COMPLIANCE & PLANNED ADD-ONS
+- Tax Modes: unregistered_enrolment (Without GSTIN, Intra-State only per
+  CBIC Notification 34/2023), composition, regular_gstin.
+- Planned 7 Modular Add-Ons: Smart POS (Offline+Online Sync), Mini-Manufacturing
+  BOM ERP, Purchase & Serial/IMEI ERP, Accounts & Khata, GST Filing (GSTR-1/3B),
+  Service/Repair Job-Card, Dropship & Social Reseller Toolkit.
+- Network Rule: Refers/registers Members -> auto-assigned under this Seller.

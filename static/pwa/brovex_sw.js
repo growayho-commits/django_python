@@ -3,7 +3,7 @@
  * - Network-First with cache fallback for GET HTML pages
  * - Never caches POST/PUT/DELETE or live payment/API JSON
  */
-const CACHE_NAME = "brovex-pwa-v2026-12-18-1";
+const CACHE_NAME = "brovex-pwa-v20261220.22";
 const PRECACHE = [
   "/static/css/brovex_ui.css?v=20261218.2",
   "/static/pwa/icon-192.png",

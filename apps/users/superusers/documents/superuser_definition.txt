@@ -1,0 +1,24 @@
+================================================================================
+GRONEXO (HYBRID MARKETPLACE) - SUPERUSER ROLE DEFINITION
+Target Folder: apps/users/superusers/documents/superuser_definition.txt
+================================================================================
+
+1. ROLE IDENTITY ("WHO IS SUPERUSER?")
+- Master Platform Owner & Core Administrator.
+- Complete authority across all apps, departments, users, catalogs, services,
+  finances, logistics, and system configurations.
+
+2. CORE RESPONSIBILITIES & PERMISSIONS
+- Full Network Tree View:
+  * Superuser -> Department Executives -> Merchants / Sellers -> Members.
+  * Views all referral networks (referred_by) across all users.
+- Approvals & Governance:
+  * Approves/rejects/clarifies RoleUpgradeRequests (Member/Seller/Merchant/Executive).
+  * Approves/rejects BusinessSchedules and ProviderAvailability (timing, leave,
+    holiday list, cutoff times).
+  * Grants Verified (TrustSEAL) Badges and Brand Authorized Badges.
+- Commission & Financial Control:
+  * Sets Superuser, Executive, and Seller Commissions (% or flat).
+  * Controls payouts, escrow, GST/Non-GST rules, and optional-to-mandatory KYC config.
+- Universal Access:
+  * Full purchase access in B2B & B2C/D2C Catalogues and Professional Network add-on.

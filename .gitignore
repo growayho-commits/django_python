@@ -10,4 +10,4 @@ venv/
 
 # Custom Inspector & Report Outputs
 project_tree_path_view.txt
-*.txt
+*.txtbackups/
