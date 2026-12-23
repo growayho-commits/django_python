@@ -337,7 +337,7 @@ def service_desk_api(request):
                 start_date=_parse_date(payload.get("start_date"), date.today()),
                 end_date=_parse_date(payload.get("end_date"), None),
                 contract_amount=_dec(payload.get("contract_amount")),
-                visits_allowed=int(payload.get("visits_allowed") or 4),
+                visits_allowed=int(payload.get("visits_allowed") or 0),
             )
             return JsonResponse({"ok": True, "id": obj.id, "contract_no": obj.contract_no})
 

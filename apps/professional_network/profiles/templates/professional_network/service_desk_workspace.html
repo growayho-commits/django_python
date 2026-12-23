@@ -314,7 +314,7 @@
   <div><label class="text-xs font-bold text-slate-600">Start Date</label><input name="start_date" type="date" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">End Date</label><input name="end_date" type="date" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Contract Amount (₹)</label><input name="contract_amount" type="number" step="0.01" value="0" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div><label class="text-xs font-bold text-slate-600">Visits Allowed</label><input name="visits_allowed" type="number" value="4" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Visits Allowed (0 = Unlimited)</label><input name="visits_allowed" type="number" min="0" value="0" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Status</label><select name="status" class="w-full border rounded-lg px-2.5 py-2"><option value="ACTIVE">Active</option><option value="DRAFT">Draft</option><option value="EXPIRED">Expired</option></select></div>
   <div class="md:col-span-2 flex justify-end gap-2 mt-1"><button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Save AMC Contract</button></div>
 </form>
@@ -449,7 +449,7 @@ function renderDesk() {
     canInvoice: false, invNo: "", id: x.id, phone: x.customer_phone || "", productName: x.product_name || "", endDate: x.warranty_end_date || "", isExp: !x.is_under_warranty
   }));
   (DESK_DATA.amcs || []).forEach(x => rows.push({
-    kind: "amc", filter: "amc", ref: x.contract_no, type: `AMC (${x.visits_used}/${x.visits_allowed})`,
+    kind: "amc", filter: "amc", ref: x.contract_no, type: `AMC (${x.visits_used}/${x.visits_allowed > 0 ? x.visits_allowed : "Unlimited"})`,
     customer: x.customer_name, product: `${x.product_name} ${x.serial_number ? '('+x.serial_number+')' : ''}`,
     amount: `₹${x.contract_amount.toFixed(2)}`,
     status: pill(x.status, x.status === "EXPIRED" ? "bg-rose-100 text-rose-700" : "bg-purple-100 text-purple-700"),

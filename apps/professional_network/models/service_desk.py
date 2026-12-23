@@ -92,7 +92,7 @@ class AMCContract(models.Model):
     start_date = models.DateField(default=date.today)
     end_date = models.DateField(null=True, blank=True)
     contract_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
-    visits_allowed = models.PositiveIntegerField(default=4)
+    visits_allowed = models.PositiveIntegerField(default=0, help_text='0 = Unlimited visits')
     visits_used = models.PositiveIntegerField(default=0)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="ACTIVE")
     invoice_doc_no = models.CharField(max_length=60, blank=True, default="")
