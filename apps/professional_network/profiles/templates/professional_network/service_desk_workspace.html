@@ -72,6 +72,7 @@
   <div class="flex gap-2 mb-3 flex-wrap">
     <button type="button" onclick="switchDeskTab('call')" id="dtCall" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Service Call Register</button>
     <button type="button" onclick="switchDeskTab('inst')" id="dtInst" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">Installation Report</button>
+  <button type="button" id="tabServiceReport" onclick="brxSwitchServiceReportTab()" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100">Service Report</button>
     <button type="button" onclick="switchDeskTab('amc')" id="dtAmc" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">AMC Contract</button>
   </div>
 
@@ -262,6 +263,47 @@
   <input type="hidden" name="serial_number" id="instTopSerialHidden" value="">
   <input type="hidden" name="warranty_months" id="instTopWarrantyHidden" value="0">
 </form>
+
+<form id="formServiceReport" style="display:none;" onsubmit="return brxSubmitServiceReport(event)" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-emerald-700 border-b pb-1">1. Link Service Call &amp; Customer</div>
+  <div class="md:col-span-2 bg-emerald-50/60 border border-emerald-200 rounded-lg p-2.5">
+    <label class="text-xs font-bold text-emerald-900 block mb-1">Link Call No from Service Call Register (Auto-Fill)</label>
+    <select id="srCallPicker" name="edit_id" onchange="brxApplyCallToServiceReport()" class="w-full border border-emerald-300 rounded-lg px-2.5 py-2 bg-white text-sm">
+      <option value="">-- Select Open / Pending Service Call --</option>
+    </select>
+  </div>
+  <div><label class="text-xs font-bold text-slate-600">Customer Name *</label><input name="customer_name" required autocomplete="off" placeholder="Pick or type customer" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Phone</label><input name="customer_phone" placeholder="Auto-filled on pick" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Machine / Product *</label><input name="product_name" list="dlDeskProducts" required autocomplete="off" placeholder="Pick or type product" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Serial Number</label><input name="serial_number" placeholder="SN / Machine ID" class="w-full border rounded-lg px-2.5 py-2"></div>
+
+  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-emerald-700 border-b pb-1 mt-1">2. Technicians, Visit Time &amp; Resolution</div>
+  <div><label class="text-xs font-bold text-slate-600">Lead Technician</label><input name="technician_name" list="dlDeskTechnicians" autocomplete="off" placeholder="Pick or type technician" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Additional Technicians</label><input name="additional_technicians" list="dlDeskTechnicians" autocomplete="off" placeholder="e.g., Kumar, Ravi" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Visit Date</label><input type="date" name="visit_date" id="srVisitDate" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div class="grid grid-cols-2 gap-2">
+    <div><label class="text-xs font-bold text-slate-600">In Time</label><input type="time" name="in_time" class="w-full border rounded-lg px-2 py-2"></div>
+    <div><label class="text-xs font-bold text-slate-600">Out Time</label><input type="time" name="out_time" class="w-full border rounded-lg px-2 py-2"></div>
+  </div>
+  <div><label class="text-xs font-bold text-slate-600">Actual Problem Found</label><textarea name="actual_problem" rows="2" placeholder="Root cause diagnosed at site..." class="w-full border rounded-lg px-2.5 py-2"></textarea></div>
+  <div><label class="text-xs font-bold text-slate-600">Work Done / Action Taken</label><textarea name="complaint" rows="2" placeholder="Repair, replacement, testing completed..." class="w-full border rounded-lg px-2.5 py-2"></textarea></div>
+
+  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-emerald-700 border-b pb-1 mt-1">3. Billing, Sign-Off &amp; Final Status</div>
+  <div><label class="text-xs font-bold text-slate-600">Service Charge (₹)</label><input type="number" step="0.01" name="service_charge" value="0" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">GST Rate (%)</label><input type="number" step="0.01" name="gst_rate" value="18" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div><label class="text-xs font-bold text-slate-600">Customer Sign-Off Name</label><input name="signoff_name" placeholder="Authorized person at site" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <div>
+    <label class="text-xs font-bold text-slate-600">Report Status</label>
+    <select name="status" class="w-full border rounded-lg px-2.5 py-2 bg-white font-semibold">
+      <option value="PENDING">Pending (Follow-up Needed)</option>
+      <option value="COMPLETED">Completed (Resolved &amp; Verified)</option>
+    </select>
+  </div>
+  <div class="md:col-span-2 flex justify-end gap-2 mt-1">
+    <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">Save Service Report</button>
+  </div>
+</form>
+
 <form id="formAmc" style="display:none;" onsubmit="return submitDeskForm(event, 'create_amc')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Customer &amp; Covered Machine</div>
   <div><label class="text-xs font-bold text-slate-600">Customer Name *</label><input name="customer_name" list="dlDeskCustomers" autocomplete="off" required placeholder="Pick or type customer" class="w-full border rounded-lg px-2.5 py-2"></div>
@@ -1658,6 +1700,90 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   });
 })();
+</script>
+
+
+<script>
+window.brxSwitchServiceReportTab = function() {
+  ['formCall', 'formInst', 'formAmc'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  var sr = document.getElementById('formServiceReport');
+  if (sr) sr.style.display = 'grid';
+
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+  var sel = document.getElementById('srCallPicker');
+  if (sel) {
+    var calls = d.calls || [];
+    sel.innerHTML = '<option value="">-- Select Open / Pending Service Call (' + calls.length + ') --</option>' +
+      calls.map(function(c) {
+        var lbl = (c.call_no || ('#' + c.id)) + ' — ' + (c.customer_name || '') + ' (' + (c.product_name || 'No machine') + ') [' + (c.status || '') + ']';
+        return '<option value="' + c.id + '">' + lbl.replace(/</g, '&lt;') + '</option>';
+      }).join('');
+  }
+  var vd = document.getElementById('srVisitDate');
+  if (vd && !vd.value) vd.value = new Date().toISOString().slice(0, 10);
+};
+
+window.brxApplyCallToServiceReport = function() {
+  var sel = document.getElementById('srCallPicker');
+  var form = document.getElementById('formServiceReport');
+  if (!sel || !form || !sel.value) return;
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+  var call = (d.calls || []).find(function(c) { return String(c.id) === String(sel.value); });
+  if (!call) return;
+  ['customer_name', 'customer_phone', 'product_name', 'serial_number', 'technician_name', 'service_charge', 'gst_rate'].forEach(function(k) {
+    var inp = form.querySelector('[name="' + k + '"]');
+    if (inp && call[k] !== undefined && call[k] !== null && call[k] !== '') inp.value = call[k];
+  });
+};
+
+window.brxSubmitServiceReport = function(e) {
+  e.preventDefault();
+  var form = document.getElementById('formServiceReport');
+  if (!form) return false;
+  var fd = new FormData(form);
+  var payload = { action: 'create_call' };
+  fd.forEach(function(v, k) { payload[k] = v; });
+
+  // Combine rich visit details into complaint notes cleanly so nothing is lost without schema change
+  var notes = [];
+  if (payload.actual_problem) notes.push('Problem Found: ' + payload.actual_problem);
+  if (payload.complaint) notes.push('Work Done: ' + payload.complaint);
+  if (payload.additional_technicians) notes.push('Add. Techs: ' + payload.additional_technicians);
+  if (payload.visit_date || payload.in_time || payload.out_time) {
+    notes.push('Visit: ' + (payload.visit_date || '') + ' ' + (payload.in_time || '') + '-' + (payload.out_time || ''));
+  }
+  if (payload.signoff_name) notes.push('Sign-Off: ' + payload.signoff_name);
+  payload.complaint = notes.join(' | ');
+
+  fetch(typeof DESK_API !== 'undefined' ? DESK_API : '/professional-network/api/desk/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).then(function(r) { return r.json(); }).then(function(res) {
+    if (res && res.ok) {
+      form.reset();
+      if (typeof loadDesk === 'function') loadDesk();
+      alert('Service Report saved successfully!');
+    } else {
+      alert('Error saving Service Report: ' + ((res && res.error) || 'Unknown'));
+    }
+  });
+  return false;
+};
+
+// Hide #formServiceReport whenever user clicks any other tab button
+document.addEventListener('click', function(e) {
+  var btn = e.target.closest('button');
+  if (!btn || btn.id === 'tabServiceReport') return;
+  var txt = (btn.textContent || '').trim();
+  if (txt === 'Service Call Register' || txt === 'Installation Report' || txt === 'AMC Contract') {
+    var sr = document.getElementById('formServiceReport');
+    if (sr) sr.style.display = 'none';
+  }
+});
 </script>
 
 {% endblock %}
