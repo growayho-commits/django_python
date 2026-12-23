@@ -175,6 +175,12 @@
   
   
   <div><label class="text-xs font-bold text-slate-600">Technician</label><input name="technician_name" list="dlDeskTechnicians" autocomplete="off" placeholder="Pick or type technician" class="w-full border rounded-lg px-2.5 py-2"></div>
+
+  <div>
+    <label class="text-xs font-bold text-slate-600">Additional Technicians</label>
+    <input name="additional_technicians" list="dlDeskTechnicians" autocomplete="off" placeholder="e.g., Kumar, Ravi (comma separated)" class="w-full border rounded-lg px-2.5 py-2">
+  </div>
+
   <div><label class="text-xs font-bold text-slate-600">Installed Date</label><input name="installed_on" type="date" class="w-full border rounded-lg px-2.5 py-2"></div>
   
 
@@ -185,8 +191,7 @@
     </div>
     <div id="instExtraMachines" class="space-y-2"></div>
     <input type="hidden" name="extra_machines_json" id="instExtraMachinesJson" value="[]">
-    <p class="text-[11px] text-slate-500 mt-1">Product டைப் செய்தால் அடுத்த வரிசை தானாகத் திறக்கும். பழைய QR இருந்தால் Scan/Paste செய்யுங்கள்; இல்லையென்றால் QR பட்டனை அழுத்தி Brovex QR உருவாக்குங்கள்.</p>
-  </div>
+    </div>
 
   <div class="md:col-span-2 border border-emerald-200 bg-emerald-50/40 rounded-lg p-3 mt-1">
     <div class="flex items-center justify-between mb-2">
@@ -195,14 +200,43 @@
     </div>
     <div id="instPartsUsed" class="space-y-2"></div>
     <input type="hidden" name="parts_used_json" id="instPartsUsedJson" value="[]">
-    <p class="text-[11px] text-slate-500 mt-1">பயன்படுத்திய உதிரிபாகங்களை இங்கே சேர்த்தால் Save ஆன பிறகு ⋮ → Create / Open DC மூலம் உடனே Delivery Challan போடலாம்.</p>
-  </div>
+    </div>
 
 
 
 
   <div><label class="text-xs font-bold text-slate-600">Status</label><select name="status" class="w-full border rounded-lg px-2.5 py-2"><option value="COMPLETED">Completed</option><option value="SCHEDULED">Scheduled</option><option value="PENDING">Pending</option></select></div>
-  <div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Checklist / Remarks</label><textarea name="checklist_notes" rows="2" placeholder="Power check, alignment, demo completed..." class="w-full border rounded-lg px-2.5 py-2"></textarea></div>
+  
+  <div class="md:col-span-2 border border-sky-200 bg-sky-50/40 rounded-lg p-3 mt-1">
+    <div class="flex items-center justify-between mb-2">
+      <div class="flex items-center gap-3">
+        <label class="text-xs font-bold text-sky-900">3. Visit Log / Timesheet (In Time &amp; Out Time)</label>
+        <span id="instTotalHoursBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-600 text-white">Total: 0.00 hrs</span>
+      </div>
+      <button type="button" onclick="brxAddVisitLogRow()" class="text-xs px-2.5 py-1 rounded bg-sky-600 text-white font-bold">+ Add Visit</button>
+    </div>
+    <div class="hidden md:grid md:grid-cols-12 gap-2 px-2 pb-1 text-[10px] font-bold uppercase text-slate-500">
+      <div class="col-span-2">Date</div>
+      <div class="col-span-2">Technician</div>
+      <div class="col-span-2">In Time</div>
+      <div class="col-span-2">Out Time</div>
+      <div class="col-span-1">Hrs</div>
+      <div class="col-span-2">Status</div>
+      <div class="col-span-1"></div>
+    </div>
+    <div id="instVisitLogs" class="space-y-2"></div>
+    <input type="hidden" name="visit_logs_json" id="instVisitLogsJson" value="[]">
+  </div>
+  <div>
+    <label class="text-xs font-bold text-slate-600">Customer Sign-Off Name</label>
+    <input name="signoff_name" placeholder="Authorized person at site" class="w-full border rounded-lg px-2.5 py-2">
+  </div>
+  <div>
+    <label class="text-xs font-bold text-slate-600">Handover / Completion Date</label>
+    <input type="date" name="completed_on" class="w-full border rounded-lg px-2.5 py-2">
+  </div>
+
+<div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Checklist / Remarks</label><textarea name="checklist_notes" rows="2" placeholder="Power check, alignment, demo completed..." class="w-full border rounded-lg px-2.5 py-2"></textarea></div>
   <div class="md:col-span-2 flex justify-end gap-2 mt-1">
   
 
@@ -1209,6 +1243,85 @@ document.addEventListener('DOMContentLoaded', function() {
     wrap.innerHTML = '';
     window.brxAddInstMachineRow();
   }
+});
+</script>
+
+
+<script>
+function brxCalcRowHrs(inVal, outVal) {
+  if (!inVal || !outVal) return 0;
+  var p1 = inVal.split(':'), p2 = outVal.split(':');
+  if (p1.length < 2 || p2.length < 2) return 0;
+  var m1 = parseInt(p1[0], 10) * 60 + parseInt(p1[1], 10);
+  var m2 = parseInt(p2[0], 10) * 60 + parseInt(p2[1], 10);
+  if (m2 < m1) return 0;
+  return (m2 - m1) / 60;
+}
+window.brxAddVisitLogRow = function() {
+  var wrap = document.getElementById('instVisitLogs');
+  if (!wrap) return;
+  var today = new Date().toISOString().slice(0, 10);
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-12 gap-2 items-center bg-white p-2 rounded border inst-v-row';
+  row.innerHTML =
+    '<input type="date" value="' + today + '" class="md:col-span-2 border rounded px-2 py-1 text-xs v-date" oninput="brxOnVisitInput(this)">' +
+    '<input type="text" list="dlDeskTechnicians" placeholder="Tech" class="md:col-span-2 border rounded px-2 py-1 text-xs v-tech" oninput="brxOnVisitInput(this)">' +
+    '<input type="time" class="md:col-span-2 border rounded px-2 py-1 text-xs v-in" oninput="brxOnVisitInput(this)">' +
+    '<input type="time" class="md:col-span-2 border rounded px-2 py-1 text-xs v-out" oninput="brxOnVisitInput(this)">' +
+    '<div class="md:col-span-1 text-xs font-bold text-sky-700 text-center v-hrs">0.00</div>' +
+    '<select class="md:col-span-2 border rounded px-2 py-1 text-xs v-status bg-white" onchange="brxSyncVisitLogs()">' +
+      '<option value="PENDING">Pending</option>' +
+      '<option value="COMPLETED">Completed</option>' +
+    '</select>' +
+    '<button type="button" class="md:col-span-1 text-xs text-red-600 font-bold" onclick="this.parentElement.remove(); brxSyncVisitLogs();">✕</button>';
+  wrap.appendChild(row);
+  brxSyncVisitLogs();
+};
+window.brxOnVisitInput = function(inp) {
+  var wrap = document.getElementById('instVisitLogs');
+  if (wrap && inp.value && inp.classList.contains('v-out')) {
+    var rows = wrap.querySelectorAll('.inst-v-row');
+    if (rows.length && rows[rows.length - 1].contains(inp)) {
+      brxAddVisitLogRow();
+    }
+  }
+  brxSyncVisitLogs();
+};
+window.brxSyncVisitLogs = function() {
+  var out = [];
+  var totalHrs = 0;
+  document.querySelectorAll('#instVisitLogs .inst-v-row').forEach(function(r) {
+    var d = (r.querySelector('.v-date') || {}).value || '';
+    var t = (r.querySelector('.v-tech') || {}).value || '';
+    var iv = (r.querySelector('.v-in') || {}).value || '';
+    var ov = (r.querySelector('.v-out') || {}).value || '';
+    var st = (r.querySelector('.v-status') || {}).value || 'PENDING';
+    var hrs = brxCalcRowHrs(iv, ov);
+    var hrsEl = r.querySelector('.v-hrs');
+    if (hrsEl) hrsEl.textContent = hrs.toFixed(2);
+    totalHrs += hrs;
+
+    // Lock time inputs when marked Completed
+    var lock = (st === 'COMPLETED');
+    ['.v-date', '.v-in', '.v-out'].forEach(function(sel) {
+      var el = r.querySelector(sel);
+      if (el) el.readOnly = lock;
+    });
+    if (lock) { r.classList.add('bg-emerald-50'); r.classList.remove('bg-white'); }
+    else { r.classList.remove('bg-emerald-50'); r.classList.add('bg-white'); }
+
+    if (d || iv || ov || t) {
+      out.push({ date: d, technician: t.trim(), in_time: iv, out_time: ov, hours: Number(hrs.toFixed(2)), status: st });
+    }
+  });
+  var badge = document.getElementById('instTotalHoursBadge');
+  if (badge) badge.textContent = 'Total: ' + totalHrs.toFixed(2) + ' hrs';
+  var hid = document.getElementById('instVisitLogsJson');
+  if (hid) hid.value = JSON.stringify(out);
+};
+document.addEventListener('DOMContentLoaded', function() {
+  var vw = document.getElementById('instVisitLogs');
+  if (vw && vw.querySelectorAll('.inst-v-row').length === 0) brxAddVisitLogRow();
 });
 </script>
 
