@@ -309,6 +309,23 @@ def service_desk_api(request):
                 checklist_notes=(payload.get("checklist_notes") or "").strip(),
                 status=payload.get("status") or "INSTALLED",
             )
+
+        # Save extra machines into InstalledMachine (with auto QR machine_code)
+        try:
+            import json as _json
+            from apps.professional_network.models.service_desk import InstalledMachine as _IM
+            _extra = _json.loads(request.POST.get("extra_machines_json") or "[]")
+            for _m in _extra:
+                if _m.get("product_name"):
+                    _IM.objects.create(
+                        report=obj,
+                        product_name=_m["product_name"],
+                        model_no=_m.get("model_no", ""),
+                        serial_no=_m.get("serial_no", ""),
+                        warranty_months=int(_m.get("warranty_months") or 0),
+                    )
+        except Exception:
+            pass
             return JsonResponse({"ok": True, "id": obj.id, "report_no": obj.report_no, "warranty_end_date": str(obj.warranty_end_date)})
 
         if action == "create_amc":

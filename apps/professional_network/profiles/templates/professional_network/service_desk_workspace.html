@@ -140,18 +140,32 @@
   <div><label class="text-xs font-bold text-slate-600">Customer Name *</label><input name="customer_name" list="dlDeskCustomers" autocomplete="off" required placeholder="Pick or type customer" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Phone</label><input name="customer_phone" placeholder="Auto-filled on pick" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Site Address</label><input name="site_address" placeholder="Full installation address / landmark" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div>
-    <label class="text-xs font-bold text-slate-600">Supply Source</label>
-    <select name="supply_source" onchange="var v=document.getElementById('instVendorWrap'); if(v) v.style.display=(this.value==='OUR_SUPPLY_OTHER_VENDOR')?'block':'none';" class="w-full border rounded-lg px-2.5 py-2 bg-white">
-      <option value="OUR_SUPPLY">Supply from Our Invoice</option>
-      <option value="OTHER_SUPPLY">Supply from Others</option>
-      <option value="EXISTING_MACHINE">Existing Machine Entry</option>
-      <option value="OUR_SUPPLY_OTHER_VENDOR">Our Supply — Installed by Other Vendor</option>
-    </select>
-  </div>
-  <div id="instVendorWrap" style="display:none;">
-    <label class="text-xs font-bold text-slate-600">Other Vendor Name</label>
-    <input name="vendor_name" placeholder="Vendor who installed" class="w-full border rounded-lg px-2.5 py-2">
+  <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50 border rounded-lg p-2.5">
+    <div>
+      <label class="text-xs font-bold text-slate-700">Supply Source</label>
+      <select name="supply_source" id="instSupplySource" onchange="brxSyncSupplySourceUI()" class="w-full border rounded-lg px-2.5 py-2 bg-white">
+        <option value="OUR_SUPPLY">Supply from Our Invoice</option>
+        <option value="OUR_SUPPLY_OTHER_VENDOR">Our Supply — Installed by Other Vendor</option>
+        <option value="OTHER_SUPPLY">Supply from Others</option>
+        <option value="EXISTING_MACHINE">Existing Machine Entry</option>
+      </select>
+    </div>
+    <div id="instOurInvoiceWrap">
+      <label class="text-xs font-bold text-blue-700">Our Invoice No</label>
+      <input name="sales_doc_no" id="instInvoiceNo" placeholder="e.g., INV-2026-001" class="w-full border border-blue-300 rounded-lg px-2.5 py-2 bg-white">
+    </div>
+    <div id="instVendorWrap" style="display:none;">
+      <label class="text-xs font-bold text-amber-700">Other Vendor Name (Installed By)</label>
+      <input name="vendor_name" id="instVendorName" placeholder="Vendor who installed" class="w-full border border-amber-300 rounded-lg px-2.5 py-2 bg-white">
+    </div>
+    <div id="instOtherSupplierWrap" style="display:none;">
+      <label class="text-xs font-bold text-slate-700">Third-Party Supplier / Bill Ref</label>
+      <input name="other_supplier_ref" placeholder="Supplier name / external bill no" class="w-full border rounded-lg px-2.5 py-2 bg-white">
+    </div>
+    <div id="instExistingWrap" style="display:none;">
+      <label class="text-xs font-bold text-slate-700">Approx. Purchase Year / Old Ref</label>
+      <input name="existing_ref" placeholder="e.g., 2023 / Old unit" class="w-full border rounded-lg px-2.5 py-2 bg-white">
+    </div>
   </div>
 
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1 mt-1">2. Machine, Warranty &amp; Technician</div>
@@ -770,6 +784,93 @@ function brxSyncInstMachines() {
   var hid = document.getElementById('instExtraMachinesJson');
   if (hid) hid.value = JSON.stringify(out);
 }
+</script>
+
+
+<script>
+function brxSyncSupplySourceUI() {
+  var src = (document.getElementById('instSupplySource') || {}).value || 'OUR_SUPPLY';
+  var inv = document.getElementById('instOurInvoiceWrap');
+  var ven = document.getElementById('instVendorWrap');
+  var oth = document.getElementById('instOtherSupplierWrap');
+  var exi = document.getElementById('instExistingWrap');
+  if (inv) inv.style.display = (src === 'OUR_SUPPLY' || src === 'OUR_SUPPLY_OTHER_VENDOR') ? 'block' : 'none';
+  if (ven) ven.style.display = (src === 'OUR_SUPPLY_OTHER_VENDOR') ? 'block' : 'none';
+  if (oth) oth.style.display = (src === 'OTHER_SUPPLY') ? 'block' : 'none';
+  if (exi) exi.style.display = (src === 'EXISTING_MACHINE') ? 'block' : 'none';
+  // Business rule: zero free warranty for OTHER_SUPPLY / EXISTING_MACHINE
+  document.querySelectorAll('#instExtraMachines .m-warr').forEach(function(w) {
+    if (src === 'OTHER_SUPPLY' || src === 'EXISTING_MACHINE') {
+      w.value = 0; w.readOnly = true;
+    } else {
+      if (w.readOnly) w.value = 12;
+      w.readOnly = false;
+    }
+  });
+}
+
+function brxAddInstMachineRow() {
+  var wrap = document.getElementById('instExtraMachines');
+  if (!wrap) return;
+  var code = 'BRX-MCH-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-6 gap-2 items-center bg-slate-50 p-2 rounded border';
+  row.setAttribute('data-qcode', code);
+  row.innerHTML =
+    '<input type="text" placeholder="Machine / Product" class="border rounded px-2 py-1 text-xs m-name" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Model No" class="border rounded px-2 py-1 text-xs m-model" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Serial No" class="border rounded px-2 py-1 text-xs m-serial" oninput="brxSyncInstMachines()">' +
+    '<input type="number" placeholder="Warranty (Mo)" value="12" class="border rounded px-2 py-1 text-xs m-warr" oninput="brxSyncInstMachines()">' +
+    '<button type="button" class="text-xs px-2 py-1 rounded bg-indigo-600 text-white font-bold" onclick="brxShowMachineQR(this)">QR</button>' +
+    '<button type="button" class="text-xs text-red-600 font-bold" onclick="this.parentElement.remove(); brxSyncInstMachines();">Remove</button>';
+  wrap.appendChild(row);
+  brxSyncSupplySourceUI();
+  brxSyncInstMachines();
+}
+
+function brxSyncInstMachines() {
+  var out = [];
+  document.querySelectorAll('#instExtraMachines > div').forEach(function(r) {
+    var name = (r.querySelector('.m-name') || {}).value || '';
+    if (!name.trim()) return;
+    out.push({
+      machine_code: r.getAttribute('data-qcode') || '',
+      product_name: name.trim(),
+      model_no: ((r.querySelector('.m-model') || {}).value || '').trim(),
+      serial_no: ((r.querySelector('.m-serial') || {}).value || '').trim(),
+      warranty_months: parseInt((r.querySelector('.m-warr') || {}).value || '0', 10) || 0
+    });
+  });
+  var hid = document.getElementById('instExtraMachinesJson');
+  if (hid) hid.value = JSON.stringify(out);
+}
+
+function brxShowMachineQR(btn) {
+  var r = btn.closest('[data-qcode]');
+  var code = r ? r.getAttribute('data-qcode') : 'BRX-MCH-001';
+  var name = (r && r.querySelector('.m-name')) ? r.querySelector('.m-name').value : 'Machine';
+  var model = (r && r.querySelector('.m-model')) ? r.querySelector('.m-model').value : '';
+  var serial = (r && r.querySelector('.m-serial')) ? r.querySelector('.m-serial').value : '';
+  var payload = encodeURIComponent('BROVEX|' + code + '|' + name + '|M:' + model + '|S:' + serial);
+  var qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + payload;
+  var win = window.open('', '_blank', 'width=360,height=440');
+  if (!win) { alert('Popup blocked! Allow popups to print QR Sticker.'); return; }
+  win.document.write(
+    '<html><head><title>QR Sticker - ' + code + '</title></head>' +
+    '<body style="font-family:sans-serif;text-align:center;padding:20px;">' +
+    '<div style="border:2px solid #0f172a;border-radius:10px;padding:16px;display:inline-block;">' +
+    '<div style="font-weight:900;font-size:15px;">BROVEX SERVICE TAG</div>' +
+    '<img src="' + qrUrl + '" style="margin:10px auto;display:block;" alt="QR">' +
+    '<div style="font-weight:bold;font-size:13px;">' + code + '</div>' +
+    '<div style="font-size:12px;">' + name + '</div>' +
+    '<div style="font-size:11px;color:#475569;">Model: ' + (model || '-') + ' | Serial: ' + (serial || '-') + '</div>' +
+    '</div><br><button onclick="window.print()" style="margin-top:14px;padding:8px 18px;font-weight:bold;">Print Sticker</button>' +
+    '</body></html>'
+  );
+  win.document.close();
+}
+
+document.addEventListener('DOMContentLoaded', brxSyncSupplySourceUI);
 </script>
 
 {% endblock %}
