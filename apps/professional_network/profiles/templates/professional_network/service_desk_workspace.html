@@ -171,16 +171,16 @@
   </div>
 
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1 mt-1">2. Machine, Warranty &amp; Technician</div>
-  <div><label class="text-xs font-bold text-slate-600">Product *</label><input name="product_name" list="dlDeskProducts" autocomplete="off" required placeholder="Pick or type product" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div><label class="text-xs font-bold text-slate-600">Serial Number</label><input name="serial_number" placeholder="SN / Machine ID" class="w-full border rounded-lg px-2.5 py-2"></div>
+  
+  
   
   <div><label class="text-xs font-bold text-slate-600">Technician</label><input name="technician_name" list="dlDeskTechnicians" autocomplete="off" placeholder="Pick or type technician" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Installed Date</label><input name="installed_on" type="date" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div><label class="text-xs font-bold text-slate-600">Warranty Months</label><input name="warranty_months" type="number" value="12" class="w-full border rounded-lg px-2.5 py-2"></div>
+  
 
   <div class="md:col-span-2 border border-indigo-200 bg-indigo-50/40 rounded-lg p-3 mt-1">
     <div class="flex items-center justify-between mb-2">
-      <label class="text-xs font-bold text-indigo-900">Additional Machines (Auto-Add Row &amp; Existing / Generate QR)</label>
+      <label class="text-xs font-bold text-indigo-900">Machines &amp; Individual Warranty (One Area — Auto-Add Row &amp; QR)</label>
       <button type="button" onclick="brxAddInstMachineRow()" class="text-xs px-2.5 py-1 rounded bg-indigo-600 text-white font-bold">+ Add Machine</button>
     </div>
     <div id="instExtraMachines" class="space-y-2"></div>
@@ -207,6 +207,10 @@
   
 
 <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Save Installation Report</button></div>
+
+  <input type="hidden" name="product_name" id="instTopProductHidden" value="">
+  <input type="hidden" name="serial_number" id="instTopSerialHidden" value="">
+  <input type="hidden" name="warranty_months" id="instTopWarrantyHidden" value="0">
 </form>
 <form id="formAmc" style="display:none;" onsubmit="return submitDeskForm(event, 'create_amc')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Customer &amp; Covered Machine</div>
@@ -1134,6 +1138,77 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 document.addEventListener('click', function() {
   setTimeout(brxPopulateDeskDatalists, 200);
+});
+</script>
+
+
+<script>
+window.brxAddInstMachineRow = function() {
+  var wrap = document.getElementById('instExtraMachines');
+  if (!wrap) return;
+  var code = 'BRX-MCH-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-8 gap-2 items-center bg-white p-2 rounded border inst-m-row';
+  row.setAttribute('data-qcode', code);
+  row.innerHTML =
+    '<input type="text" list="dlDeskProducts" placeholder="Machine / Product *" class="md:col-span-2 border rounded px-2 py-1 text-xs m-name" oninput="brxOnMachineInput(this)">' +
+    '<input type="text" placeholder="Model No" class="border rounded px-2 py-1 text-xs m-model" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Serial No" class="border rounded px-2 py-1 text-xs m-serial" oninput="brxSyncInstMachines()">' +
+    '<select class="border rounded px-2 py-1 text-xs m-wtype bg-white" onchange="brxSyncInstMachines()">' +
+      '<option value="STANDARD">Standard Warranty</option>' +
+      '<option value="EXTENDED">Extended Warranty</option>' +
+      '<option value="AMC_ONLY">AMC Only</option>' +
+      '<option value="NO_WARRANTY">No Warranty / Paid</option>' +
+    '</select>' +
+    '<input type="number" placeholder="Mo" value="12" class="border rounded px-2 py-1 text-xs m-warr" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Existing QR" class="border border-emerald-300 rounded px-2 py-1 text-xs m-exist-qr bg-white" oninput="brxSyncInstMachines()">' +
+    '<div class="flex gap-1">' +
+      '<button type="button" class="text-xs px-2 py-1 rounded bg-indigo-600 text-white font-bold" onclick="brxShowMachineQR(this)">QR</button>' +
+      '<button type="button" class="text-xs text-red-600 font-bold px-1" onclick="brxRemoveMachineRow(this)">✕</button>' +
+    '</div>';
+  wrap.appendChild(row);
+  if (typeof brxSyncSupplySourceUI === 'function') brxSyncSupplySourceUI();
+  brxSyncInstMachines();
+};
+
+window.brxSyncInstMachines = function() {
+  var out = [];
+  document.querySelectorAll('#instExtraMachines .inst-m-row').forEach(function(r) {
+    var name = (r.querySelector('.m-name') || {}).value || '';
+    if (!name.trim()) return;
+    var wtype = (r.querySelector('.m-wtype') || {}).value || 'STANDARD';
+    var wmonths = parseInt((r.querySelector('.m-warr') || {}).value || '0', 10) || 0;
+    if (wtype === 'NO_WARRANTY') wmonths = 0;
+    out.push({
+      machine_code: r.getAttribute('data-qcode') || '',
+      existing_qr_data: ((r.querySelector('.m-exist-qr') || {}).value || '').trim(),
+      product_name: name.trim(),
+      model_no: ((r.querySelector('.m-model') || {}).value || '').trim(),
+      serial_no: ((r.querySelector('.m-serial') || {}).value || '').trim(),
+      warranty_type: wtype,
+      warranty_months: wmonths
+    });
+  });
+  var hid = document.getElementById('instExtraMachinesJson');
+  if (hid) hid.value = JSON.stringify(out);
+
+  // Auto-sync Row 1 into legacy top fields so backend never fails validation
+  var first = out[0] || { product_name: '', serial_no: '', warranty_months: 0 };
+  var tp = document.getElementById('instTopProductHidden');
+  var ts = document.getElementById('instTopSerialHidden');
+  var tw = document.getElementById('instTopWarrantyHidden');
+  if (tp) tp.value = first.product_name;
+  if (ts) ts.value = first.serial_no;
+  if (tw) tw.value = first.warranty_months;
+};
+
+// Re-render first row cleanly with the new Warranty Type column on load
+document.addEventListener('DOMContentLoaded', function() {
+  var wrap = document.getElementById('instExtraMachines');
+  if (wrap) {
+    wrap.innerHTML = '';
+    window.brxAddInstMachineRow();
+  }
 });
 </script>
 
