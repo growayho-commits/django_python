@@ -41,6 +41,14 @@ class InstallationReport(models.Model):
     class Meta:
         ordering = ["-id"]
 
+    delivery_challan = models.ForeignKey(
+        "taxes.ERPDeliveryChallan",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="%(class)s_records",
+    )
+
     def save(self, *args, **kwargs):
         if not self.report_no:
             self.report_no = _next_no(InstallationReport, self.owner, "report_no", "INST")
@@ -145,6 +153,14 @@ class ServiceCall(models.Model):
 
     class Meta:
         ordering = ["-id"]
+
+    delivery_challan = models.ForeignKey(
+        "taxes.ERPDeliveryChallan",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="%(class)s_records",
+    )
 
     def save(self, *args, **kwargs):
         if not self.call_no:

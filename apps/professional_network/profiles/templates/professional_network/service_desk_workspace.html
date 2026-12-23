@@ -337,7 +337,9 @@ function renderDesk() {
           <button type="button" style="display:block;width:100%;text-align:left;padding:7px 12px;background:transparent;border:0;cursor:pointer;white-space:nowrap;" onclick="closeDeskRowMenus(); deskClone('${r.kind}', ${r.id})" class="w-full px-3 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50">Duplicate / Clone</button>
           <button type="button" style="display:block;width:100%;text-align:left;padding:7px 12px;background:transparent;border:0;cursor:pointer;white-space:nowrap;" onclick="closeDeskRowMenus(); deskPrint('${r.kind}', ${r.id})" class="w-full px-3 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50">Print / PDF</button>
           ${r.endDate ? `<button type="button" style="display:block;width:100%;text-align:left;padding:7px 12px;background:transparent;border:0;cursor:pointer;white-space:nowrap;" onclick="closeDeskRowMenus(); deskWaRenew('${r.phone}', '${(r.customer||'').replace(/'/g,'')}', '${(r.productName||'').replace(/'/g,'')}', '${r.ref}', '${r.endDate}')" class="w-full px-3 py-1.5 text-left text-xs font-semibold text-emerald-700 hover:bg-emerald-50">WhatsApp</button>` : ''}
-          ${r.canInvoice ? `<button type="button" style="display:block;width:100%;text-align:left;padding:7px 12px;background:transparent;border:0;cursor:pointer;white-space:nowrap;" onclick="closeDeskRowMenus(); deskInvoice('${r.invAction}', ${r.id})" class="w-full px-3 py-1.5 text-left text-xs font-semibold text-indigo-700 hover:bg-indigo-50">1-Click Invoice</button>` : ''}
+          ${r.canInvoice ? `<button type="button" style="display:block;width:100%;text-align:left;padding:7px 12px;background:transparent;border:0;cursor:pointer;white-space:nowrap;" onclick="closeDeskRowMenus(); deskInvoice('${r.invAction}', ${r.id})" class="w-full px-3 py-1.5 text-left text-xs font-semibold text-indigo-700 hover:bg-indigo-50">1-Click Invoice</button>
+
+      <button type="button" class="brx-menu-item" onclick="brxCreateOrOpenDC(this)" data-type="service_call">📦 Create / Open DC</button>` : ''}
           <button type="button" style="display:block;width:100%;text-align:left;padding:7px 12px;background:transparent;border:0;cursor:pointer;white-space:nowrap;" onclick="closeDeskRowMenus(); deskDelete('${r.kind}', ${r.id})" class="w-full px-3 py-1.5 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 border-t border-slate-100 mt-1 pt-1.5">Delete</button>
         </div>
       </div>
@@ -678,4 +680,41 @@ document.addEventListener("DOMContentLoaded", () => {
   loadDesk();
 });
 </script>
+
+<script>
+function brxCreateOrOpenDC(btn) {
+  var row = btn.closest('tr[data-id], [data-record-id], [data-id]');
+  var recordId = row ? (row.getAttribute('data-record-id') || row.getAttribute('data-id')) : btn.getAttribute('data-id');
+  var recordType = row ? (row.getAttribute('data-type') || row.getAttribute('data-record-type') || 'service_call') : (btn.getAttribute('data-type') || 'service_call');
+  if (!recordId) {
+    alert('Record ID கிடைக்கவில்லை. தயவுசெய்து refresh செய்து மீண்டும் முயற்சிக்கவும்.');
+    return;
+  }
+  var csrf = (document.querySelector('[name=csrfmiddlewaretoken]') || {}).value || '';
+  var fd = new FormData();
+  fd.append('action', 'create_dc');
+  fd.append('record_type', recordType);
+  fd.append('record_id', recordId);
+  fetch('/professional-network/api/desk/', {
+    method: 'POST',
+    headers: csrf ? { 'X-CSRFToken': csrf } : {},
+    body: fd
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(d) {
+    if (!d.ok) {
+      alert('DC Error: ' + (d.error || 'Unknown error'));
+      return;
+    }
+    var msg = d.existing
+      ? 'ஏற்கனவே DC உள்ளது: ' + d.dc_number + ' (ID: ' + d.dc_id + ')'
+      : 'புதிய DC உருவானது: ' + d.dc_number + ' (Value: ₹' + (d.total_value || 0) + ')';
+    alert(msg);
+  })
+  .catch(function(err) {
+    alert('Network Error: ' + err);
+  });
+}
+</script>
+
 {% endblock %}

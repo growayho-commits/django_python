@@ -105,6 +105,22 @@ def service_desk_workspace_view(request):
 @csrf_exempt
 @login_required
 def service_desk_api(request):
+    if request.POST.get("action") == "create_dc" or request.GET.get("action") == "create_dc":
+        rtype = request.POST.get("record_type") or request.GET.get("record_type") or "service_call"
+        rid = request.POST.get("record_id") or request.GET.get("record_id")
+        if not rid:
+            from django.http import JsonResponse
+            return JsonResponse({"ok": False, "error": "Missing record_id"}, status=400)
+        return _create_or_get_dc_for_record(request, rtype, int(rid))
+
+    if request.POST.get("action") == "create_dc" or request.GET.get("action") == "create_dc":
+        rtype = request.POST.get("record_type") or request.GET.get("record_type") or "service_call"
+        rid = request.POST.get("record_id") or request.GET.get("record_id")
+        if not rid:
+            from django.http import JsonResponse
+            return JsonResponse({"ok": False, "error": "Missing record_id"}, status=400)
+        return _create_or_get_dc_for_record(request, rtype, int(rid))
+
     user = request.user
     ERPItem = apps.get_model("taxes", "ERPItem")
 
@@ -397,3 +413,82 @@ def service_desk_api(request):
                 return JsonResponse({"ok": True})
 
     return JsonResponse({"ok": False, "error": "Unknown action"}, status=400)
+
+
+# --- AUTO-ADDED: Create / Open Delivery Challan (DC) from Service Desk ---
+from decimal import Decimal as _Dec
+from django.utils import timezone as _tz
+from apps.finances.taxes.models.erp_models import ERPDeliveryChallan as _ERPDC
+
+def _create_or_get_dc_for_record(request, record_type, record_id):
+    from django.shortcuts import get_object_or_404
+    from django.http import JsonResponse
+    from apps.professional_network.models.service_desk import InstallationReport, ServiceCall
+
+    if record_type == "installation":
+        rec = get_object_or_404(InstallationReport, pk=record_id)
+        ref_no = getattr(rec, "report_no", f"INS-{rec.id}")
+        party = getattr(rec, "customer", None)
+        party_name = getattr(rec, "customer_name", "") or (party.name if party else "")
+        items = []
+        if hasattr(rec, "machines"):
+            for m in rec.machines.all():
+                if hasattr(m, "parts_used"):
+                    for p in m.parts_used.all():
+                        items.append({
+                            "name": getattr(p, "part_name", ""),
+                            "qty": float(getattr(p, "qty", 1) or 1),
+                            "rate": float(getattr(p, "unit_price", 0) or 0),
+                            "amount": float((getattr(p, "qty", 1) or 1) * (getattr(p, "unit_price", 0) or 0)),
+                        })
+    else:
+        rec = get_object_or_404(ServiceCall, pk=record_id)
+        ref_no = getattr(rec, "call_no", f"SRV-{rec.id}")
+        party = getattr(rec, "customer", None)
+        party_name = getattr(rec, "customer_name", "") or (party.name if party else "")
+        items = []
+        if hasattr(rec, "lines"):
+            for ln in rec.lines.all():
+                if hasattr(ln, "spares"):
+                    for s in ln.spares.all():
+                        items.append({
+                            "name": getattr(s, "part_name", ""),
+                            "qty": float(getattr(s, "qty", 1) or 1),
+                            "rate": float(getattr(s, "unit_price", 0) or 0),
+                            "amount": float((getattr(s, "qty", 1) or 1) * (getattr(s, "unit_price", 0) or 0)),
+                        })
+
+    if getattr(rec, "delivery_challan_id", None):
+        dc = rec.delivery_challan
+        return JsonResponse({
+            "ok": True,
+            "existing": True,
+            "dc_id": dc.id,
+            "dc_number": getattr(dc, "dc_number", f"DC-{dc.id}"),
+        })
+
+    total_val = sum((_Dec(str(i["amount"])) for i in items), _Dec("0.00"))
+    dc_no = f"DC-SD-{ref_no}"
+    dc = _ERPDC.objects.create(
+        owner=request.user if request.user.is_authenticated else None,
+        dc_direction="OUTWARD",
+        dc_type="SERVICE_PARTS",
+        dc_number=dc_no,
+        party=party,
+        party_name=party_name,
+        dc_date=_tz.localdate(),
+        items_json=items,
+        total_value=total_val,
+        status="OPEN",
+        notes=f"Generated from Service Desk {ref_no}",
+    )
+    rec.delivery_challan = dc
+    rec.save(update_fields=["delivery_challan"])
+
+    return JsonResponse({
+        "ok": True,
+        "existing": False,
+        "dc_id": dc.id,
+        "dc_number": dc.dc_number,
+        "total_value": float(total_val),
+    })
