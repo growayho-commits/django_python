@@ -873,4 +873,106 @@ function brxShowMachineQR(btn) {
 document.addEventListener('DOMContentLoaded', brxSyncSupplySourceUI);
 </script>
 
+
+<script>
+// Auto-append next blank machine row as soon as user types in the last row
+function brxAddInstMachineRow(isAuto) {
+  var wrap = document.getElementById('instExtraMachines');
+  if (!wrap) return;
+  var code = 'BRX-MCH-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-7 gap-2 items-center bg-slate-50 p-2 rounded border inst-m-row';
+  row.setAttribute('data-qcode', code);
+  row.innerHTML =
+    '<input type="text" placeholder="Machine / Product *" class="border rounded px-2 py-1 text-xs m-name" oninput="brxOnMachineInput(this)">' +
+    '<input type="text" placeholder="Model No" class="border rounded px-2 py-1 text-xs m-model" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Serial No" class="border rounded px-2 py-1 text-xs m-serial" oninput="brxSyncInstMachines()">' +
+    '<input type="number" placeholder="Warranty (Mo)" value="12" class="border rounded px-2 py-1 text-xs m-warr" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Existing QR (Scan/Paste)" class="border border-emerald-300 rounded px-2 py-1 text-xs m-exist-qr bg-white" oninput="brxSyncInstMachines()">' +
+    '<button type="button" class="text-xs px-2 py-1 rounded bg-indigo-600 text-white font-bold" onclick="brxShowMachineQR(this)">QR</button>' +
+    '<button type="button" class="text-xs text-red-600 font-bold" onclick="brxRemoveMachineRow(this)">✕</button>';
+  wrap.appendChild(row);
+  if (typeof brxSyncSupplySourceUI === 'function') brxSyncSupplySourceUI();
+  brxSyncInstMachines();
+}
+
+function brxOnMachineInput(inp) {
+  var wrap = document.getElementById('instExtraMachines');
+  if (wrap && inp.value.trim() !== '') {
+    var rows = wrap.querySelectorAll('.inst-m-row');
+    var lastRow = rows[rows.length - 1];
+    if (lastRow && lastRow.contains(inp)) {
+      brxAddInstMachineRow(true); // Automatically open next blank box!
+    }
+  }
+  brxSyncInstMachines();
+}
+
+function brxRemoveMachineRow(btn) {
+  var wrap = document.getElementById('instExtraMachines');
+  btn.parentElement.remove();
+  if (wrap && wrap.querySelectorAll('.inst-m-row').length === 0) {
+    brxAddInstMachineRow(true); // Always keep 1 ready blank row
+  }
+  brxSyncInstMachines();
+}
+
+function brxSyncInstMachines() {
+  var out = [];
+  document.querySelectorAll('#instExtraMachines .inst-m-row').forEach(function(r) {
+    var name = (r.querySelector('.m-name') || {}).value || '';
+    if (!name.trim()) return; // Leave blank rows ignored and proceed to next step
+    var existingQr = ((r.querySelector('.m-exist-qr') || {}).value || '').trim();
+    out.push({
+      machine_code: r.getAttribute('data-qcode') || '',
+      existing_qr_data: existingQr,
+      product_name: name.trim(),
+      model_no: ((r.querySelector('.m-model') || {}).value || '').trim(),
+      serial_no: ((r.querySelector('.m-serial') || {}).value || '').trim(),
+      warranty_months: parseInt((r.querySelector('.m-warr') || {}).value || '0', 10) || 0
+    });
+  });
+  var hid = document.getElementById('instExtraMachinesJson');
+  if (hid) hid.value = JSON.stringify(out);
+}
+
+function brxShowMachineQR(btn) {
+  var r = btn.closest('.inst-m-row');
+  var existingQr = (r && r.querySelector('.m-exist-qr')) ? r.querySelector('.m-exist-qr').value.trim() : '';
+  var code = r ? r.getAttribute('data-qcode') : 'BRX-MCH-001';
+  var name = (r && r.querySelector('.m-name')) ? r.querySelector('.m-name').value : 'Machine';
+  var model = (r && r.querySelector('.m-model')) ? r.querySelector('.m-model').value : '';
+  var serial = (r && r.querySelector('.m-serial')) ? r.querySelector('.m-serial').value : '';
+
+  // Option A: Use Existing QR data as-is if present; Option B: Generate Brovex QR otherwise
+  var qrLabel = existingQr ? 'EXISTING QR (ORIGINAL DATA)' : 'BROVEX GENERATED QR';
+  var rawPayload = existingQr ? existingQr : ('BROVEX|' + code + '|' + name + '|M:' + model + '|S:' + serial);
+  var qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(rawPayload);
+
+  var win = window.open('', '_blank', 'width=380,height=470');
+  if (!win) { alert('Popup blocked! Allow popups to view/print QR.'); return; }
+  win.document.write(
+    '<html><head><title>QR - ' + (existingQr ? 'Existing' : code) + '</title></head>' +
+    '<body style="font-family:sans-serif;text-align:center;padding:20px;">' +
+    '<div style="border:2px solid #0f172a;border-radius:10px;padding:16px;display:inline-block;max-width:300px;">' +
+    '<div style="font-weight:900;font-size:13px;color:' + (existingQr ? '#047857' : '#1e3a8a') + ';">' + qrLabel + '</div>' +
+    '<img src="' + qrUrl + '" style="margin:10px auto;display:block;" alt="QR">' +
+    '<div style="font-weight:bold;font-size:12px;word-break:break-all;">' + (existingQr || code) + '</div>' +
+    '<div style="font-size:12px;margin-top:4px;">' + name + '</div>' +
+    '<div style="font-size:11px;color:#475569;">Model: ' + (model || '-') + ' | Serial: ' + (serial || '-') + '</div>' +
+    '</div><br><button onclick="window.print()" style="margin-top:14px;padding:8px 18px;font-weight:bold;">Print Sticker</button>' +
+    '</body></html>'
+  );
+  win.document.close();
+}
+
+// Automatically initialize the first blank row when page loads
+document.addEventListener('DOMContentLoaded', function() {
+  var wrap = document.getElementById('instExtraMachines');
+  if (wrap && wrap.querySelectorAll('.inst-m-row').length === 0) {
+    brxAddInstMachineRow(true);
+  }
+});
+</script>
+
 {% endblock %}

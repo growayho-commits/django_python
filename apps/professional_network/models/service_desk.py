@@ -198,6 +198,7 @@ class InstalledMachine(models.Model):
         on_delete=models.CASCADE,
         related_name="machines",
     )
+    existing_qr_data = models.TextField(blank=True, default="", help_text="Raw data from existing QR/Barcode on machine")
     machine_code = models.CharField(max_length=40, unique=True, blank=True)
     product_name = models.CharField(max_length=255)
     serial_no = models.CharField(max_length=120, blank=True, db_index=True)

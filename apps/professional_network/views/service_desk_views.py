@@ -323,6 +323,7 @@ def service_desk_api(request):
                         model_no=_m.get("model_no", ""),
                         serial_no=_m.get("serial_no", ""),
                         warranty_months=int(_m.get("warranty_months") or 0),
+                        existing_qr_data=_m.get("existing_qr_data", ""),
                     )
         except Exception:
             pass
