@@ -446,6 +446,20 @@
             </div>
         </div>
 
+        <div class="brx-u-card brx-theme-slate">
+            <div class="brx-card-title"><i class="fa-solid fa-shield-halved" style="color:#334155;"></i> Governance &amp; Systems</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                {% for m in enterprise_modules %}
+                    {% if "User" in m.name or "System" in m.name %}
+                        {% for app in m.sub_apps %}
+                        <a href="{{ app.url }}" class="brx-chip">{{ app.title }}</a>
+                        {% endfor %}
+                    {% endif %}
+                {% endfor %}
+                <a href="/api/v1/users/superusers/manage-roles/" class="brx-chip">Manage Roles</a>
+            </div>
+        </div>
+
         <div class="brx-u-card brx-theme-rose">
             <div class="brx-card-title"><i class="fa-solid fa-headset" style="color:#e11d48;"></i> Support &amp; Alerts</div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
@@ -463,20 +477,6 @@
                         {% endfor %}
                     {% endif %}
                 {% endfor %}
-            </div>
-        </div>
-
-        <div class="brx-u-card brx-theme-slate">
-            <div class="brx-card-title"><i class="fa-solid fa-shield-halved" style="color:#334155;"></i> Governance &amp; Systems</div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                {% for m in enterprise_modules %}
-                    {% if "User" in m.name or "System" in m.name %}
-                        {% for app in m.sub_apps %}
-                        <a href="{{ app.url }}" class="brx-chip">{{ app.title }}</a>
-                        {% endfor %}
-                    {% endif %}
-                {% endfor %}
-                <a href="/api/v1/users/superusers/manage-roles/" class="brx-chip">Manage Roles</a>
             </div>
         </div>
     </div>
