@@ -109,7 +109,6 @@ def service_desk_api(request):
         rtype = request.POST.get("record_type") or request.GET.get("record_type") or "service_call"
         rid = request.POST.get("record_id") or request.GET.get("record_id")
         if not rid:
-            from django.http import JsonResponse
             return JsonResponse({"ok": False, "error": "Missing record_id"}, status=400)
         return _create_or_get_dc_for_record(request, rtype, int(rid))
 
@@ -117,7 +116,6 @@ def service_desk_api(request):
         rtype = request.POST.get("record_type") or request.GET.get("record_type") or "service_call"
         rid = request.POST.get("record_id") or request.GET.get("record_id")
         if not rid:
-            from django.http import JsonResponse
             return JsonResponse({"ok": False, "error": "Missing record_id"}, status=400)
         return _create_or_get_dc_for_record(request, rtype, int(rid))
 
@@ -444,7 +442,6 @@ from apps.finances.taxes.models.erp_models import ERPDeliveryChallan as _ERPDC
 
 def _create_or_get_dc_for_record(request, record_type, record_id):
     from django.shortcuts import get_object_or_404
-    from django.http import JsonResponse
     from apps.professional_network.models.service_desk import InstallationReport, ServiceCall
 
     if record_type == "installation":
