@@ -1547,4 +1547,117 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
+
+<style>
+#brxCustDrop {
+  position: fixed;
+  z-index: 100000;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgba(15,23,42,0.18);
+  max-height: 240px;
+  overflow-y: auto;
+  display: none;
+  font-size: 13px;
+}
+#brxCustDrop .brx-c-item {
+  padding: 8px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid #f1f5f9;
+}
+#brxCustDrop .brx-c-item:hover {
+  background: #eef2ff;
+  color: #3730a3;
+}
+</style>
+<div id="brxCustDrop"></div>
+<script>
+(function() {
+  var activeInp = null;
+  function getCustPool() {
+    var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+    var map = {};
+    function add(name, phone, addr) {
+      var n = (name || '').toString().trim();
+      if (!n) return;
+      var k = n.toLowerCase();
+      if (!map[k]) map[k] = { name: n, phone: (phone || '').toString().trim(), address: (addr || '').toString().trim() };
+      else {
+        if (!map[k].phone && phone) map[k].phone = phone.toString().trim();
+        if (!map[k].address && addr) map[k].address = addr.toString().trim();
+      }
+    }
+    (d.customers || []).forEach(function(c) { add(c.name || c.customer_name || c, c.phone || c.mobile, c.address || c.site_address); });
+    (d.installations || []).forEach(function(x) { add(x.customer_name, x.customer_phone, x.site_address); });
+    (d.calls || []).forEach(function(x) { add(x.customer_name, x.customer_phone, x.site_address); });
+    (d.amcs || []).forEach(function(x) { add(x.customer_name, x.customer_phone, x.site_address); });
+    return Object.keys(map).sort().map(function(k) { return map[k]; });
+  }
+
+  function renderCustDrop(inp) {
+    var drop = document.getElementById('brxCustDrop');
+    if (!drop || !inp) return;
+    var q = (inp.value || '').trim().toLowerCase();
+    var list = getCustPool().filter(function(c) {
+      return !q || c.name.toLowerCase().indexOf(q) !== -1 || (c.phone && c.phone.indexOf(q) !== -1);
+    });
+    if (!list.length) { drop.style.display = 'none'; return; }
+    var rect = inp.getBoundingClientRect();
+    drop.style.left = rect.left + 'px';
+    drop.style.top = (rect.bottom + 2) + 'px';
+    drop.style.width = Math.max(rect.width, 260) + 'px';
+    drop.innerHTML = list.slice(0, 40).map(function(c, i) {
+      return '<div class="brx-c-item" data-idx="' + i + '">' +
+        '<div style="font-weight:600;">' + c.name.replace(/</g, '&lt;') + '</div>' +
+        (c.phone ? '<div style="font-size:11px;color:#64748b;">' + c.phone.replace(/</g, '&lt;') + '</div>' : '') +
+      '</div>';
+    }).join('');
+    drop._list = list;
+    drop.style.display = 'block';
+  }
+
+  document.addEventListener('focusin', function(e) {
+    if (e.target && e.target.name === 'customer_name') {
+      activeInp = e.target;
+      renderCustDrop(activeInp);
+    }
+  });
+  document.addEventListener('click', function(e) {
+    var drop = document.getElementById('brxCustDrop');
+    if (e.target && e.target.name === 'customer_name') {
+      activeInp = e.target;
+      renderCustDrop(activeInp);
+      return;
+    }
+    var item = e.target && e.target.closest ? e.target.closest('#brxCustDrop .brx-c-item') : null;
+    if (item && drop && activeInp) {
+      var c = (drop._list || [])[parseInt(item.getAttribute('data-idx'), 10)];
+      if (c) {
+        activeInp.value = c.name;
+        var form = activeInp.closest('form');
+        if (form) {
+          var ph = form.querySelector('[name="customer_phone"]');
+          var ad = form.querySelector('[name="site_address"]');
+          if (ph && c.phone) ph.value = c.phone;
+          if (ad && c.address) ad.value = c.address;
+        }
+        activeInp.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      drop.style.display = 'none';
+      return;
+    }
+    if (drop && (!e.target.closest || !e.target.closest('#brxCustDrop'))) {
+      drop.style.display = 'none';
+    }
+  });
+  document.addEventListener('input', function(e) {
+    if (e.target && e.target.name === 'customer_name') {
+      activeInp = e.target;
+      renderCustDrop(activeInp);
+    }
+  });
+})();
+</script>
+
 {% endblock %}
