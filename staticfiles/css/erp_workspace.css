@@ -1,8 +1,0 @@
-/* Brovex erp_workspace Styles (extracted verbatim) */
-
-form .form-control, form .form-select, form input:not([type=checkbox]):not([type=radio]):not([type=hidden]), form select, form textarea {
-    border-radius: 8px; padding: 8px 12px; border: 1px solid #cbd5e1;
-  }
-  .brovex-msg-stack { max-width: 1140px; margin: 10px auto 0; padding: 0 12px; }
-  .brovex-msg-item { background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; padding: 10px 14px; border-radius: 8px; margin-bottom: 8px; font-size: 13px; display:flex; justify-content:space-between; align-items:center; }
-  .brovex-msg-item.error, .brovex-msg-item.danger { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }

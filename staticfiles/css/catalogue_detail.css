@@ -1,7 +1,0 @@
-/* Brovex catalogue_detail Styles (extracted verbatim) */
-
-.stage-3d { perspective: 1200px; }
-    .viewer-card-3d { transition: transform 0.22s ease-out; transform-style: preserve-3d; }
-    #mainStageImg { transition: opacity 0.35s ease, transform 0.35s ease; }
-    .zoom-img { transition: transform 0.35s ease; }
-    .zoom-wrap:hover .zoom-img { transform: scale(1.12); }
