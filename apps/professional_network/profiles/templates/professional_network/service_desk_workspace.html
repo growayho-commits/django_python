@@ -205,7 +205,11 @@
 
 
 
-  <div><label class="text-xs font-bold text-slate-600">Status</label><select name="status" class="w-full border rounded-lg px-2.5 py-2"><option value="COMPLETED">Completed</option><option value="SCHEDULED">Scheduled</option><option value="PENDING">Pending</option></select></div>
+  <div><label class="text-xs font-bold text-slate-600">Status</label><select name="status" id="instMainStatus" onchange="brxSyncInstStatusUI()" class="w-full border rounded-lg px-2.5 py-2 bg-white font-semibold">
+  <option value="SCHEDULED">Scheduled (Entry Only — Serial Optional)</option>
+  <option value="PENDING">Pending (In Progress — Save &amp; Continue)</option>
+  <option value="COMPLETED">Completed (Running &amp; Handed Over)</option>
+</select></div>
   
   <div class="md:col-span-2 border border-sky-200 bg-sky-50/40 rounded-lg p-3 mt-1">
     <div class="flex items-center justify-between mb-2">
@@ -1322,6 +1326,59 @@ window.brxSyncVisitLogs = function() {
 document.addEventListener('DOMContentLoaded', function() {
   var vw = document.getElementById('instVisitLogs');
   if (vw && vw.querySelectorAll('.inst-v-row').length === 0) brxAddVisitLogRow();
+});
+</script>
+
+
+<script>
+window.brxSyncInstStatusUI = function() {
+  var sel = document.getElementById('instMainStatus');
+  if (!sel) return;
+  var st = sel.value;
+  // In SCHEDULED mode, keep form light (serial optional); in COMPLETED, visually highlight green
+  if (st === 'COMPLETED') {
+    sel.classList.add('border-emerald-500', 'text-emerald-800', 'bg-emerald-50');
+    sel.classList.remove('border-amber-500', 'text-amber-800', 'bg-amber-50');
+  } else if (st === 'PENDING') {
+    sel.classList.add('border-amber-500', 'text-amber-800', 'bg-amber-50');
+    sel.classList.remove('border-emerald-500', 'text-emerald-800', 'bg-emerald-50');
+  } else {
+    sel.classList.remove('border-emerald-500', 'text-emerald-800', 'bg-emerald-50', 'border-amber-500', 'text-amber-800', 'bg-amber-50');
+  }
+};
+
+// Auto-fill BOTH phone and site_address when a saved customer is picked
+document.addEventListener('change', function(e) {
+  if (!e.target || e.target.name !== 'customer_name') return;
+  var form = e.target.closest('form');
+  if (!form) return;
+  var val = e.target.value.trim().toLowerCase();
+  var d = window.DESK_DATA || {};
+  var pool = [].concat(d.customers || [], d.installations || [], d.calls || [], d.amcs || []);
+  for (var i = 0; i < pool.length; i++) {
+    var r = pool[i] || {};
+    var nm = (r.name || r.customer_name || '').toString().trim().toLowerCase();
+    if (nm && nm === val) {
+      var phoneInp = form.querySelector('[name="customer_phone"]');
+      var addrInp = form.querySelector('[name="site_address"]');
+      var ph = (r.phone || r.customer_phone || '').toString().trim();
+      var ad = (r.address || r.site_address || '').toString().trim();
+      if (phoneInp && !phoneInp.value.trim() && ph) phoneInp.value = ph;
+      if (addrInp && !addrInp.value.trim() && ad) addrInp.value = ad;
+      break;
+    }
+  }
+});
+
+// Fallback direct hydration of saved customers if datalist is still empty when opening modal
+document.addEventListener('click', function() {
+  var dl = document.getElementById('dlDeskCustomers');
+  if (dl && dl.options.length === 0 && typeof brxPopulateDeskDatalists === 'function') {
+    brxPopulateDeskDatalists();
+  }
+});
+document.addEventListener('DOMContentLoaded', function() {
+  if (typeof brxSyncInstStatusUI === 'function') brxSyncInstStatusUI();
 });
 </script>
 
