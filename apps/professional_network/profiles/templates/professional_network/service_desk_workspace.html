@@ -364,6 +364,8 @@ function toggleCallAmc(v) {
 async function loadDesk() {
   const res = await fetch(DESK_API);
   DESK_DATA = await res.json();
+  window.DESK_DATA = DESK_DATA;
+  if (typeof brxPopulateDeskDatalists === 'function') brxPopulateDeskDatalists();
   const c = DESK_DATA.counts || {};
   document.getElementById("sdCntAll").textContent = c.all || 0;
   document.getElementById("sdCntInst").textContent = c.installations || 0;
@@ -1118,7 +1120,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <script>
 function brxPopulateDeskDatalists() {
-  var d = window.DESK_DATA || {};
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
   function fill(id, vals) {
     var el = document.getElementById(id);
     if (!el) return;
@@ -1168,7 +1170,7 @@ document.addEventListener('change', function(e) {
   var phoneInp = form.querySelector('[name="customer_phone"]');
   if (!phoneInp || phoneInp.value.trim() !== '') return;
   var val = e.target.value.trim().toLowerCase();
-  var d = window.DESK_DATA || {};
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
   var pool = [].concat(d.customers || [], d.installations || [], d.calls || [], d.amcs || []);
   for (var i = 0; i < pool.length; i++) {
     var r = pool[i] || {};
@@ -1365,7 +1367,7 @@ document.addEventListener('change', function(e) {
   var form = e.target.closest('form');
   if (!form) return;
   var val = e.target.value.trim().toLowerCase();
-  var d = window.DESK_DATA || {};
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
   var pool = [].concat(d.customers || [], d.installations || [], d.calls || [], d.amcs || []);
   for (var i = 0; i < pool.length; i++) {
     var r = pool[i] || {};
@@ -1491,7 +1493,7 @@ window.brxPopulateCustomerMachines = function(custName) {
   var target = (custName || '').trim().toLowerCase();
   if (!target) { wrap.style.display = 'none'; return; }
 
-  var d = window.DESK_DATA || {};
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
   var insts = d.installations || [];
   var options = [];
   insts.forEach(function(inst) {
