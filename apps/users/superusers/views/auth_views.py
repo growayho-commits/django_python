@@ -96,7 +96,16 @@ def guest_home_view(request):
         pass
 
     try:
-        providers = SuperuserPortalSelector.get_guest_providers(6)
+        raw_providers = list(SuperuserPortalSelector.get_guest_providers(12))
+        seen_titles = set()
+        providers = []
+        for p in raw_providers:
+            key = (getattr(p, 'skill_title', None) or getattr(p, 'business_name', None) or getattr(p, 'title', None) or getattr(p, 'name', None) or str(p.pk)).strip().lower()
+            if key not in seen_titles:
+                seen_titles.add(key)
+                providers.append(p)
+            if len(providers) >= 6:
+                break
     except Exception:
         pass
 
