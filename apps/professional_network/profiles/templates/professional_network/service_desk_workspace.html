@@ -163,7 +163,17 @@
   <div><label class="text-xs font-bold text-slate-600">Warranty Months</label><input name="warranty_months" type="number" value="12" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Status</label><select name="status" class="w-full border rounded-lg px-2.5 py-2"><option value="COMPLETED">Completed</option><option value="SCHEDULED">Scheduled</option><option value="PENDING">Pending</option></select></div>
   <div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Checklist / Remarks</label><textarea name="checklist_notes" rows="2" placeholder="Power check, alignment, demo completed..." class="w-full border rounded-lg px-2.5 py-2"></textarea></div>
-  <div class="md:col-span-2 flex justify-end gap-2 mt-1"><button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Save Installation Report</button></div>
+  <div class="md:col-span-2 flex justify-end gap-2 mt-1">
+  <div class="md:col-span-2 border-t pt-2 mt-1">
+    <div class="flex items-center justify-between mb-1">
+      <label class="text-xs font-bold text-slate-700">Additional Machines (Multi-Machine Entry)</label>
+      <button type="button" onclick="brxAddInstMachineRow()" class="text-xs px-2 py-1 rounded bg-slate-900 text-white">+ Add Machine</button>
+    </div>
+    <div id="instExtraMachines" class="space-y-2"></div>
+    <input type="hidden" name="extra_machines_json" id="instExtraMachinesJson" value="[]">
+  </div>
+
+<button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Save Installation Report</button></div>
 </form>
 <form id="formAmc" style="display:none;" onsubmit="return submitDeskForm(event, 'create_amc')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Customer &amp; Covered Machine</div>
@@ -728,6 +738,37 @@ function brxCreateOrOpenDC(btn) {
   .catch(function(err) {
     alert('Network Error: ' + err);
   });
+}
+</script>
+
+
+<script>
+function brxAddInstMachineRow() {
+  var wrap = document.getElementById('instExtraMachines');
+  if (!wrap) return;
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-4 gap-2 items-center bg-slate-50 p-2 rounded border';
+  row.innerHTML =
+    '<input type="text" placeholder="Machine / Product Name" class="border rounded px-2 py-1 text-xs m-name" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Serial No" class="border rounded px-2 py-1 text-xs m-serial" oninput="brxSyncInstMachines()">' +
+    '<input type="number" placeholder="Warranty (Months)" value="12" class="border rounded px-2 py-1 text-xs m-warr" oninput="brxSyncInstMachines()">' +
+    '<button type="button" class="text-xs text-red-600 font-bold" onclick="this.parentElement.remove(); brxSyncInstMachines();">Remove</button>';
+  wrap.appendChild(row);
+  brxSyncInstMachines();
+}
+function brxSyncInstMachines() {
+  var out = [];
+  document.querySelectorAll('#instExtraMachines > div').forEach(function(r) {
+    var name = (r.querySelector('.m-name') || {}).value || '';
+    if (!name.trim()) return;
+    out.push({
+      product_name: name.trim(),
+      serial_no: ((r.querySelector('.m-serial') || {}).value || '').trim(),
+      warranty_months: parseInt((r.querySelector('.m-warr') || {}).value || '0', 10) || 0
+    });
+  });
+  var hid = document.getElementById('instExtraMachinesJson');
+  if (hid) hid.value = JSON.stringify(out);
 }
 </script>
 
