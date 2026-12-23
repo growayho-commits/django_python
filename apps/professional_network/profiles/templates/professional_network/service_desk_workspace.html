@@ -78,7 +78,7 @@
   <!-- CALL FORM -->
   <form id="formCall" onsubmit="return submitDeskForm(event, 'create_call')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Call &amp; Customer Details</div>
-  <div><label class="text-xs font-bold text-slate-600">Call Type *</label><select name="call_type" id="dcType" onchange="toggleCallAmc(this.value); calcCallTotal();" class="w-full border rounded-lg px-2.5 py-2"><option value="WARRANTY">Warranty Service (₹0 service)</option><option value="AMC">AMC Visit (₹0 service)</option><option value="PAID">Paid / Outside Warranty</option><option value="INSTALLATION">Installation Call</option></select></div>
+  
   <div><label class="text-xs font-bold text-slate-600">Status</label><select name="status" id="callMainStatus" onchange="brxSyncCallStatusUI()" class="w-full border rounded-lg px-2.5 py-2 bg-white font-semibold">
   <option value="SCHEDULED">Scheduled (Call Logged)</option>
   <option value="PENDING">Pending (In Progress)</option>
