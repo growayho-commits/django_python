@@ -1383,8 +1383,23 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 
 
+
 <style>
-/* True full-screen expand mode for Service Desk modals */
+/* Default: Open modal at comfortable MEDIUM size (never tiny) */
+#deskModal > div,
+#deskModal .rounded-xl,
+#deskModal .rounded-2xl {
+  width: 92vw !important;
+  max-width: 1180px !important;
+  max-height: 90vh !important;
+}
+
+/* Expanded: True EDGE-TO-EDGE FULL SCREEN (100vw x 100vh) */
+.brx-overlay-expanded {
+  padding: 0 !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+}
 .brx-modal-expanded,
 [data-brx-expanded="1"] {
   position: fixed !important;
@@ -1394,12 +1409,14 @@ document.addEventListener('DOMContentLoaded', function() {
   right: 0 !important;
   bottom: 0 !important;
   width: 100vw !important;
+  min-width: 100vw !important;
   max-width: 100vw !important;
   height: 100vh !important;
+  min-height: 100vh !important;
   max-height: 100vh !important;
   margin: 0 !important;
   border-radius: 0 !important;
-  z-index: 9999 !important;
+  z-index: 99999 !important;
   overflow-y: auto !important;
 }
 </style>
@@ -1413,9 +1430,9 @@ document.addEventListener('click', function(e) {
   var isExpand = (txt === '↗' || txt === '↙' || title.indexOf('expand') !== -1 || title.indexOf('fullscreen') !== -1 || aria.indexOf('expand') !== -1);
   if (!isExpand) return;
 
-  // Find the modal card wrapping this button
-  var modal = btn.closest('.rounded-xl, .rounded-2xl, .max-w-2xl, .max-w-3xl, .max-w-4xl, .max-w-5xl, [role="dialog"]') || btn.closest('.fixed > div');
+  var modal = btn.closest('.rounded-xl, .rounded-2xl, .max-w-2xl, .max-w-3xl, .max-w-4xl, .max-w-5xl, .max-w-6xl, [role="dialog"]') || btn.closest('.fixed > div');
   if (!modal) return;
+  var overlay = modal.closest('.fixed');
 
   e.preventDefault();
   e.stopPropagation();
@@ -1423,12 +1440,14 @@ document.addEventListener('click', function(e) {
   if (!expanded) {
     modal.setAttribute('data-brx-expanded', '1');
     modal.classList.add('brx-modal-expanded');
+    if (overlay) overlay.classList.add('brx-overlay-expanded');
     btn.textContent = '↙';
-    btn.title = 'Restore size';
+    btn.title = 'Back to medium size';
     document.body.style.overflow = 'hidden';
   } else {
     modal.removeAttribute('data-brx-expanded');
     modal.classList.remove('brx-modal-expanded');
+    if (overlay) overlay.classList.remove('brx-overlay-expanded');
     btn.textContent = '↗';
     btn.title = 'Expand to full screen';
     document.body.style.overflow = '';
