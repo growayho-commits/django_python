@@ -79,10 +79,22 @@
   <form id="formCall" onsubmit="return submitDeskForm(event, 'create_call')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Call &amp; Customer Details</div>
   <div><label class="text-xs font-bold text-slate-600">Call Type *</label><select name="call_type" id="dcType" onchange="toggleCallAmc(this.value); calcCallTotal();" class="w-full border rounded-lg px-2.5 py-2"><option value="WARRANTY">Warranty Service (₹0 service)</option><option value="AMC">AMC Visit (₹0 service)</option><option value="PAID">Paid / Outside Warranty</option><option value="INSTALLATION">Installation Call</option></select></div>
-  <div><label class="text-xs font-bold text-slate-600">Status</label><select name="status" class="w-full border rounded-lg px-2.5 py-2"><option value="OPEN">Open</option><option value="ASSIGNED">Assigned</option><option value="IN_PROGRESS">In Progress</option><option value="WAITING_SPARE">Waiting for Spare</option><option value="RESOLVED">Resolved</option><option value="CLOSED">Closed</option></select></div>
+  <div><label class="text-xs font-bold text-slate-600">Status</label><select name="status" id="callMainStatus" onchange="brxSyncCallStatusUI()" class="w-full border rounded-lg px-2.5 py-2 bg-white font-semibold">
+  <option value="SCHEDULED">Scheduled (Call Logged)</option>
+  <option value="PENDING">Pending (In Progress)</option>
+  <option value="COMPLETED">Completed (Resolved &amp; Verified)</option>
+</select></div>
   <div id="dcAmcWrap" style="display:none;" class="md:col-span-2"><label class="text-xs font-bold text-slate-600">AMC Contract</label><select name="amc_contract_id" id="dcAmcSelect" class="w-full border rounded-lg px-2.5 py-2"></select></div>
   <div><label class="text-xs font-bold text-slate-600">Customer Name *</label><input name="customer_name" list="dlDeskCustomers" autocomplete="off" required placeholder="Pick or type customer" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Phone</label><input name="customer_phone" placeholder="Auto-filled on pick" class="w-full border rounded-lg px-2.5 py-2"></div>
+
+  <div id="callMachinePickWrap" class="md:col-span-2 bg-indigo-50/60 border border-indigo-200 rounded-lg p-2.5" style="display:none;">
+    <label class="text-xs font-bold text-indigo-900 block mb-1">Auto-Pick from Customer's Installed Machines (Warranty Auto-Sync)</label>
+    <select id="callMachinePicker" onchange="brxApplyPickedMachine()" class="w-full border border-indigo-300 rounded-lg px-2.5 py-2 bg-white text-sm">
+      <option value="">-- Select Installed Machine --</option>
+    </select>
+  </div>
+
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1 mt-1">2. Machine, Invoice &amp; Technician</div>
   <div><label class="text-xs font-bold text-slate-600">Product *</label><input name="product_name" list="dlDeskProducts" autocomplete="off" required placeholder="Pick or type product" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Serial Number</label><input name="serial_number" placeholder="SN / Machine ID" class="w-full border rounded-lg px-2.5 py-2"></div>
@@ -1453,6 +1465,84 @@ document.addEventListener('click', function(e) {
     document.body.style.overflow = '';
   }
 }, true);
+</script>
+
+
+<script>
+window.brxSyncCallStatusUI = function() {
+  var sel = document.getElementById('callMainStatus');
+  if (!sel) return;
+  var st = sel.value;
+  if (st === 'COMPLETED') {
+    sel.classList.add('border-emerald-500', 'text-emerald-800', 'bg-emerald-50');
+    sel.classList.remove('border-amber-500', 'text-amber-800', 'bg-amber-50');
+  } else if (st === 'PENDING') {
+    sel.classList.add('border-amber-500', 'text-amber-800', 'bg-amber-50');
+    sel.classList.remove('border-emerald-500', 'text-emerald-800', 'bg-emerald-50');
+  } else {
+    sel.classList.remove('border-emerald-500', 'text-emerald-800', 'bg-emerald-50', 'border-amber-500', 'text-amber-800', 'bg-amber-50');
+  }
+};
+
+window.brxPopulateCustomerMachines = function(custName) {
+  var wrap = document.getElementById('callMachinePickWrap');
+  var sel = document.getElementById('callMachinePicker');
+  if (!wrap || !sel) return;
+  var target = (custName || '').trim().toLowerCase();
+  if (!target) { wrap.style.display = 'none'; return; }
+
+  var d = window.DESK_DATA || {};
+  var insts = d.installations || [];
+  var options = [];
+  insts.forEach(function(inst) {
+    if ((inst.customer_name || '').trim().toLowerCase() !== target) return;
+    if (inst.product_name) {
+      options.push({
+        product: inst.product_name,
+        serial: inst.serial_number || '',
+        inv: inst.sales_doc_no || '',
+        warr_end: inst.warranty_end_date || '',
+        label: inst.product_name + (inst.serial_number ? ' | SN: ' + inst.serial_number : '') + (inst.warranty_end_date ? ' | Warr till ' + inst.warranty_end_date : '')
+      });
+    }
+  });
+
+  if (options.length === 0) {
+    wrap.style.display = 'none';
+    return;
+  }
+  window._brxPickedMachines = options;
+  sel.innerHTML = '<option value="">-- Select Installed Machine (' + options.length + ' found) --</option>' +
+    options.map(function(o, idx) {
+      return '<option value="' + idx + '">' + o.label.replace(/</g, '&lt;') + '</option>';
+    }).join('');
+  wrap.style.display = 'block';
+};
+
+window.brxApplyPickedMachine = function() {
+  var sel = document.getElementById('callMachinePicker');
+  var form = document.getElementById('formCall');
+  if (!sel || !form || sel.value === '') return;
+  var m = (window._brxPickedMachines || [])[parseInt(sel.value, 10)];
+  if (!m) return;
+  var p = form.querySelector('[name="product_name"]');
+  var s = form.querySelector('[name="serial_number"]');
+  var inv = form.querySelector('[name="sales_doc_no"]');
+  if (p) p.value = m.product;
+  if (s) s.value = m.serial;
+  if (inv && m.inv) inv.value = m.inv;
+};
+
+document.addEventListener('change', function(e) {
+  if (!e.target || e.target.name !== 'customer_name') return;
+  if (e.target.closest('#formCall')) {
+    brxPopulateCustomerMachines(e.target.value);
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+  if (typeof brxSyncCallStatusUI === 'function') brxSyncCallStatusUI();
+});
 </script>
 
 {% endblock %}
