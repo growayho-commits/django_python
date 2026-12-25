@@ -1,0 +1,388 @@
+{% extends "master.html" %}
+{% load static %}
+
+{% block title %}New Catalogue Item — Brovex{% endblock %}
+
+{% block extra_css %}
+<style>
+  .brx-cat-fp-wrap {
+    max-width: 1020px;
+    margin: 0 auto 90px;
+    padding: 0 4px;
+  }
+  .brx-cat-fp-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 8px 0 16px;
+  }
+  .brx-cat-fp-card {
+    background: var(--brx-surface, #fff);
+    border: 1px solid var(--brx-border, #e2e8f0);
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    overflow: visible;
+  }
+  .brx-cat-fp-card .brx-modal-body {
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 20px !important;
+  }
+  .brx-cat-fp-card .brx-modal-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 30;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    background: var(--brx-surface, #fff);
+    border-top: 1px solid var(--brx-border, #e2e8f0);
+    padding: 14px 20px;
+    border-radius: 0 0 14px 14px;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.06);
+  }
+  .brx-cat-fp-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border: 1px solid var(--brx-border, #cbd5e1);
+    border-radius: 10px;
+    color: var(--brx-text, #0f172a);
+    text-decoration: none;
+    font-weight: 600;
+    background: var(--brx-surface, #fff);
+  }
+</style>
+{% endblock %}
+
+{% block master_content %}
+<div class="brx-cat-fp-wrap">
+  <div class="brx-cat-fp-header">
+    <div>
+      <a href="/api/v1/catalogs/core_catalogs/workspace/" class="brx-cat-fp-back">← Back to Catalogues</a>
+    </div>
+    <div style="text-align:right;">
+      <h2 style="margin:0;font-size:20px;font-weight:800;color:var(--brx-text,#0f172a);">Add New Catalogue Item</h2>
+      <div style="font-size:13px;color:var(--brx-muted,#64748b);">POS Item · Online Marketplace Product · Variants · Photo</div>
+    </div>
+  </div>
+
+  <div class="brx-cat-fp-card">
+    <form id="brxFreshCatForm" method="POST" enctype="multipart/form-data" style="display:flex;flex-direction:column;width:100%;overflow:visible;">
+      {% csrf_token %}
+      <input type="hidden" name="edit_catalogue_id" id="fcEditId" value="">
+      <input type="hidden" name="listing_mode" id="fcMode" value="pos_only">
+      <div class="brx-modal-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
+        <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Item / Product Name *
+          <input type="text" name="name" id="fcName" required placeholder="e.g. Britannia Good Day 200g"
+                 style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Selling Price (&#8377;) *
+          <input type="number" step="0.01" min="0" name="base_price" id="fcPrice" required value="0.00"
+                 style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          MRP (&#8377;)
+          <input type="number" step="0.01" min="0" name="mrp_price" id="fcMrp" placeholder="0.00"
+                 style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          GST (%)
+          <select name="gst_percentage" id="fcGst"
+                  style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+            <option value="0.00">0% GST</option>
+            <option value="5.00" selected>5% GST</option>
+            <option value="12.00">12% GST</option>
+            <option value="18.00">18% GST</option>
+            <option value="28.00">28% GST</option>
+          </select>
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Stock Quantity
+          <input type="number" min="0" name="initial_stock" id="fcStock" value="100"
+                 style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          Barcode / GTIN (GS1 External)
+          <input type="text" name="barcode_gtin" id="fcBarcode" placeholder="Scan EAN/UPC/GTIN"
+                 style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          SKU / Internal Code
+          <input type="text" name="sku" id="fcSku" placeholder="Auto or internal code"
+                 style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          HSN / SAC (Optional)
+          <input type="text" name="hsn_sac_code" id="fcHsn" placeholder="e.g. 1905"
+                 style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <div style="grid-column:1/-1;position:relative;display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          <span>Category <small style="font-weight:400;color:var(--brx-muted);">(Optional for POS &middot; Recommended for Online)</small></span>
+          <input type="hidden" name="category" id="fcCategoryId" value="">
+          <input type="text" id="fcCategorySearch" autocomplete="off" placeholder="Search 5,600+ categories..."
+                 oninput="brxSearchCategories(this.value)"
+                 style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+          <div id="fcCategorySuggest" hidden
+               style="position:absolute;left:0;right:0;top:100%;z-index:1090;max-height:220px;overflow-y:auto;background:var(--brx-surface);border:1px solid var(--brx-border);border-radius:10px;box-shadow:var(--brx-shadow);margin-top:4px;"></div>
+        </div>
+        <label style="grid-column:1/-1;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface-2);">
+          <input type="checkbox" id="fcOnlineToggle" onchange="brxSyncOnlineFields(this.checked)" style="width:18px;height:18px;">
+          Sell Online on Brovex Marketplace (Unchecked = POS Only)
+        </label>
+
+        <div id="fcOnlineDetailsBox" hidden style="grid-column:1/-1;display:none;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;padding:14px;border:1px dashed var(--brx-accent);border-radius:12px;background:var(--brx-accent-soft);">
+          <div style="grid-column:1/-1;font-weight:700;color:var(--brx-accent);">Online Marketplace Details</div>
+          <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+            Brand Name
+            <input type="text" name="brand_name" id="fcBrand" placeholder="e.g. Britannia / Generic"
+                   style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+            Unit
+            <select name="unit" id="fcUnit"
+                    style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              <option value="unit">Unit</option>
+              <option value="pc">Piece (pc)</option>
+              <option value="box">Box</option>
+              <option value="kg">Kilogram (kg)</option>
+              <option value="ltr">Liter (ltr)</option>
+              <option value="set">Set</option>
+            </select>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+            Weight (grams)
+            <input type="number" min="0" name="weight_grams" id="fcWeight" value="500"
+                   style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+            Min Order Qty (MOQ)
+            <input type="number" min="1" name="min_order_quantity" id="fcMoq" value="1"
+                   style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+            Delivery Scope
+            <select name="delivery_scope" id="fcScope"
+                    style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              <option value="all_india">All Over India</option>
+              <option value="state">Selected State</option>
+              <option value="city">Selected City</option>
+              <option value="local">Local Area Only</option>
+            </select>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+            Delivery Locations (Optional)
+            <input type="text" name="delivery_locations_text" id="fcLocs" placeholder="e.g. Coimbatore, Chennai"
+                   style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+          </label>
+          <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">
+            Description
+            <textarea name="description" id="fcDesc" rows="3" placeholder="Short product description for online buyers..."
+                      style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"></textarea>
+          </label>
+          <div id="brxSellerPayoutBox" style="grid-column:1/-1;padding:12px 14px;border:1px solid var(--brx-border);border-radius:12px;background:var(--brx-surface);display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--brx-border);padding-bottom:6px;">
+              <strong style="color:var(--brx-accent);">Live Commission &amp; Payout Preview <small style="font-weight:400;color:var(--brx-muted);">(Seller only)</small></strong>
+              <span id="brxPvMrpWarn" hidden style="color:#dc2626;font-weight:700;font-size:13px;">Warning: Selling Price exceeds MRP!</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end;">
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px;">
+                Preview Payment Mode
+                <select id="brxPvPayMode" onchange="brxRecalcPayout()"
+                        style="padding:8px 10px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);">
+                  <option value="upi">Dynamic UPI QR (0% Fee)</option>
+                  <option value="razorpay">Razorpay Card / NB (2%)</option>
+                </select>
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;cursor:pointer;padding:8px 0;">
+                <input type="checkbox" id="brxPvWithoutGst" onchange="brxRecalcPayout()" style="width:16px;height:16px;">
+                Without-GST Seller
+              </label>
+              <div style="font-size:13px;color:var(--brx-muted);">Vol. Weight: <strong id="brxPvVolWt" style="color:var(--brx-text);">0.20 kg</strong></div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;font-size:13px;color:var(--brx-muted);">
+              <div>Online Price: <strong id="brxPvPrice" style="color:var(--brx-text);">&#8377;0.00</strong></div>
+              <div>Brovex Fee (5%): <strong id="brxPvComm" style="color:var(--brx-text);">-&#8377;0.00</strong></div>
+              <div>Gateway Fee: <strong id="brxPvGw" style="color:var(--brx-text);">-&#8377;0.00</strong></div>
+              <div>NimbusPost Est.: <strong id="brxPvShip" style="color:var(--brx-text);">-&#8377;0.00</strong></div>
+              <div>GST on Fees (18%): <strong id="brxPvFeeGst" style="color:var(--brx-text);">-&#8377;0.00</strong></div>
+              <div>TCS / TDS: <strong id="brxPvTcs" style="color:var(--brx-text);">-&#8377;0.00</strong></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--brx-border);padding-top:8px;font-weight:800;">
+              <span>Estimated Net Seller Payout (T+7 Safe Window)</span>
+              <span id="brxPvNet" style="color:#059669;font-size:18px;">&#8377;0.00</span>
+            </div>
+          </div>
+
+          <details style="grid-column:1/-1;border:1px solid var(--brx-border);border-radius:10px;padding:10px 12px;background:var(--brx-surface);">
+            <summary style="font-weight:700;cursor:pointer;">Dimensions, Carton &amp; Shipping (Optional)</summary>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:12px;">
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Length (cm)
+                <input type="number" step="0.01" min="0" name="length_cm" id="fcLength" placeholder="10"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Width (cm)
+                <input type="number" step="0.01" min="0" name="width_cm" id="fcWidth" placeholder="10"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Height (cm)
+                <input type="number" step="0.01" min="0" name="height_cm" id="fcHeight" placeholder="10"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Master Carton Qty
+                <input type="number" min="1" name="master_carton_qty" id="fcCartonQty" value="1"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Lead Time (Days)
+                <input type="number" min="1" name="lead_time_days" id="fcLeadTime" value="2"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Expiry Date (Optional)
+                <input type="date" name="expiry_date" id="fcExpiry"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Transport Mode
+                <select name="transport_mode" id="fcTransport"
+                        style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+                  <option value="brovex_nimbuspost_extra">Courier (NimbusPost) — Extra</option>
+                  <option value="brovex_nimbuspost_free">Courier (NimbusPost) — Free</option>
+                  <option value="seller_free">Seller Delivery — Free</option>
+                  <option value="customer_pickup">Customer Pickup</option>
+                </select>
+              </label>
+            </div>
+          </details>
+
+          <details style="grid-column:1/-1;border:1px solid var(--brx-border);border-radius:10px;padding:10px 12px;background:var(--brx-surface);">
+            <summary style="font-weight:700;cursor:pointer;">Warranty, Policies &amp; Extra Details (Optional)</summary>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px;">
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Warranty Summary
+                <input type="text" name="warranty_summary" id="fcWarranty" placeholder="6 Months Standard Warranty"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Return Policy
+                <input type="text" name="return_policy" id="fcReturn" placeholder="7 Days Replacement"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Country of Origin
+                <input type="text" name="country_of_origin" id="fcOrigin" value="India"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                In-Box Contents
+                <input type="text" name="in_box_contents" id="fcInBox" placeholder="e.g. 1 Unit, Manual"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Certifications
+                <input type="text" name="certifications" id="fcCerts" placeholder="e.g. BIS, FSSAI, ISO"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Search Tags
+                <input type="text" name="search_tags" id="fcTags" placeholder="comma separated tags"
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Key Features (1 per line, max 8)
+                <textarea name="key_features_text" id="fcFeatures" rows="3" placeholder="Highlight 1&#10;Highlight 2"
+                          style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"></textarea>
+              </label>
+              <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                External Source URL (Optional)
+                <input type="url" name="external_source_url" id="fcExtUrl" placeholder="https://..."
+                       style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+              </label>
+              <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">
+                Extra Image URLs (1 per line, Optional)
+                <textarea name="media_urls_text" id="fcMediaUrls" rows="2" placeholder="https://example.com/image.jpg"
+                          style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);"></textarea>
+              </label>
+              <label style="grid-column:1/-1;display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;">
+                <input type="checkbox" name="sample_available" value="1" style="width:16px;height:16px;">
+                Sample Available for B2B Buyers
+              </label>
+            </div>
+          </details>
+
+          <details style="grid-column:1/-1;border:1px solid var(--brx-border);border-radius:10px;padding:10px 12px;background:var(--brx-surface);">
+            <summary style="font-weight:700;cursor:pointer;">Specifications &amp; Variants (Optional)</summary>
+            <div style="margin-top:12px;display:flex;flex-direction:column;gap:12px;">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:600;">
+                  <span>Specifications</span>
+                  <button type="button" onclick="var r=this.closest('div').nextElementSibling;var d=document.createElement('div');d.style.cssText='display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:6px;';d.innerHTML='<input name=&quot;spec_group[]&quot; placeholder=&quot;Group&quot; style=&quot;padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);&quot;><input name=&quot;spec_key[]&quot; placeholder=&quot;Key (e.g. Color)&quot; style=&quot;padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);&quot;><input name=&quot;spec_value[]&quot; placeholder=&quot;Value (e.g. Blue)&quot; style=&quot;padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);&quot;>';r.appendChild(d);" style="padding:4px 10px;border-radius:8px;border:1px solid var(--brx-border);background:var(--brx-surface-2);color:var(--brx-text);cursor:pointer;">+ Add Spec</button>
+                </div>
+                <div id="fcSpecsWrap">
+                  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+                    <input name="spec_group[]" placeholder="Group (e.g. General)" style="padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);">
+                    <input name="spec_key[]" placeholder="Key (e.g. Color)" style="padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);">
+                    <input name="spec_value[]" placeholder="Value (e.g. Blue)" style="padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);">
+                  </div>
+                </div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:600;">
+                  <span>Variants (Size / Color / Pack)</span>
+                  <button type="button" onclick="var r=this.closest('div').nextElementSibling;var d=document.createElement('div');d.style.cssText='display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-top:6px;';d.innerHTML='<input name=&quot;variant_name[]&quot; placeholder=&quot;Variant (e.g. Large / Red)&quot; style=&quot;padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);&quot;><input type=&quot;number&quot; step=&quot;0.01&quot; name=&quot;variant_price_adj[]&quot; placeholder=&quot;+Price&quot; style=&quot;padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);&quot;><input type=&quot;number&quot; min=&quot;0&quot; name=&quot;variant_stock[]&quot; placeholder=&quot;Stock&quot; style=&quot;padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);&quot;>';r.appendChild(d);" style="padding:4px 10px;border-radius:8px;border:1px solid var(--brx-border);background:var(--brx-surface-2);color:var(--brx-text);cursor:pointer;">+ Add Variant</button>
+                </div>
+                <div id="fcVariantsWrap">
+                  <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;">
+                    <input name="variant_name[]" placeholder="Variant (e.g. Large / Red)" style="padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);">
+                    <input type="number" step="0.01" name="variant_price_adj[]" placeholder="+Price" style="padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);">
+                    <input type="number" min="0" name="variant_stock[]" placeholder="Stock" style="padding:8px;border:1px solid var(--brx-border);border-radius:8px;background:var(--brx-surface);color:var(--brx-text);">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-weight:600;">
+            Product Photo (Optional)
+            <input type="file" name="media_files" id="fcPhoto" accept="image/*" multiple
+                   style="padding:8px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+          </label>
+        </div>
+      </div>
+      <div class="brx-modal-footer">
+        <button type="button" class="brx-btn-text" onclick="window.location.href='/api/v1/catalogs/core_catalogs/workspace/'">Cancel</button>
+        <button type="button" class="brx-btn brx-btn-ghost" onclick="this.closest('form')?.reset()">Clear</button>
+        <button type="button" class="brx-btn brx-btn-ghost" style="border:1px solid #818cf8;color:#4338ca;" onclick="brxPreviewCatForm()">Preview</button>
+        <button type="submit" name="submit_mode" value="draft" class="brx-btn-outline" style="min-height:40px;padding:0 16px;">Save as Draft</button>
+        <button type="submit" id="brxMainSubmitBtn" name="submit_mode" value="" class="brx-btn-primary">Save POS Item</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+window.brxCloseCatModal = function() {
+  window.location.href = "/api/v1/catalogs/core_catalogs/workspace/";
+};
+if (typeof window.brxPreviewCatForm !== "function") {
+  window.brxPreviewCatForm = function() {
+    var name = (document.getElementById("fcName") || {}).value || "(No Name)";
+    var price = (document.getElementById("fcPrice") || {}).value || "0.00";
+    var stock = (document.getElementById("fcStock") || {}).value || "0";
+    alert("Preview:\n\nItem: " + name + "\nSelling Price: ₹" + price + "\nStock: " + stock);
+  };
+}
+</script>
+{% endblock %}

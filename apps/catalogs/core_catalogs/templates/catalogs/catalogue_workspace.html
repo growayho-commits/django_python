@@ -187,62 +187,7 @@
 </div>
 
 {# Clean Auto-Close Add / Quick Edit Modal (opens strictly from + Add Catalogue or ⋮ Quick Edit) #}
-{% if full_page_new %}
-<!-- BRX_FULL_PAGE_NEW_STYLE -->
-<style>
-  .brx-master-shell > *:not(#brxFreshCatModal):not(#brxCatFullPageHeader):not(script):not(style) {
-    display: none !important;
-  }
-  #brxCatFullPageHeader {
-    max-width: 1020px;
-    margin: 0 auto 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 4px 2px;
-  }
-  #brxFreshCatModal {
-    position: static !important;
-    inset: auto !important;
-    display: block !important;
-    background: transparent !important;
-    backdrop-filter: none !important;
-    padding: 0 !important;
-    z-index: 1 !important;
-    overflow: visible !important;
-  }
-  #brxFreshCatModalCard {
-    max-width: 1020px !important;
-    width: 100% !important;
-    margin: 0 auto 88px !important;
-    max-height: none !important;
-    height: auto !important;
-    border-radius: 14px !important;
-    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06) !important;
-    border: 1px solid var(--brx-border) !important;
-    overflow: visible !important;
-  }
-  #brxFreshCatForm {
-    overflow: visible !important;
-  }
-  #brxFreshCatModal .brx-modal-footer {
-    position: sticky !important;
-    bottom: 0 !important;
-    z-index: 30 !important;
-    background: var(--brx-surface) !important;
-    border-top: 1px solid var(--brx-border) !important;
-    padding: 12px 16px !important;
-    border-radius: 0 0 14px 14px !important;
-    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.06) !important;
-  }
-</style>
-<div id="brxCatFullPageHeader">
-  <a href="/api/v1/catalogs/core_catalogs/workspace/" class="brx-btn-outline" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;">← Back to Catalogues</a>
-  <span style="font-size:13px;color:var(--brx-muted);font-weight:600;">New Catalogue Item (Full Page)</span>
-</div>
-{% endif %}
-<div id="brxFreshCatModal" class="brx-modal-backdrop" role="dialog" aria-modal="{% if full_page_new %}false{% else %}true{% endif %}" {% if not full_page_new %}hidden{% endif %}>
+<div id="brxFreshCatModal" class="brx-modal-backdrop" role="dialog" aria-modal="true" hidden>
   <div id="brxFreshCatModalCard" class="brx-modal-card">
     <div class="brx-modal-header">
       <h3 id="brxFreshCatModalTitle" class="brx-modal-title">Add Catalogue</h3>
@@ -695,7 +640,7 @@
   var searchInp = document.getElementById("brxCatSearch");
   if (searchInp) searchInp.addEventListener("input", applyFilterAndSearch);
   document.addEventListener("brx:search", applyFilterAndSearch);
-  document.addEventListener("brx:add", window.brxOpenAddCatModal);
+  document.addEventListener("brx:add", function() { window.location.href = "/api/v1/catalogs/core_catalogs/new/"; });
 
   // List / Grid toggle
   var listBtn = document.getElementById("brxViewListBtn");
@@ -1080,15 +1025,3 @@ function brxPreviewCatForm() {
 {% endblock %}
 
 
-{% if full_page_new %}
-<script>
-(function() {
-  var backUrl = "/api/v1/catalogs/core_catalogs/workspace/";
-  window.brxCloseCatModal = function() { window.location.href = backUrl; };
-  document.addEventListener("DOMContentLoaded", function() {
-    var m = document.getElementById("brxFreshCatModal");
-    if (m) m.removeAttribute("hidden");
-  });
-})();
-</script>
-{% endif %}

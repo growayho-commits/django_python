@@ -346,7 +346,7 @@ def catalogue_workspace_view(request, full_page_new=False):
         if mp.user
     ]
     sp = getattr(request.user, "seller_profile", None)
-    return render(request, "catalogs/catalogue_workspace.html", {
+    return render(request, "catalogs/catalogue_form.html" if full_page_new else "catalogs/catalogue_workspace.html", {
         'full_page_new': full_page_new,
         "pos_catalogues_json": json.dumps(pos_catalogues),
         "pos_summary": pos_summary,
