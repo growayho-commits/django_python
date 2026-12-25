@@ -187,6 +187,7 @@
 </div>
 
 {# Clean Auto-Close Add / Quick Edit Modal (opens strictly from + Add Catalogue or ⋮ Quick Edit) #}
+<style>#brxFreshCatModal[hidden] { display: none !important; }</style>
 <div id="brxFreshCatModal" class="brx-modal-backdrop" role="dialog" aria-modal="true" hidden>
   <div id="brxFreshCatModalCard" class="brx-modal-card">
     <div class="brx-modal-header">
@@ -567,7 +568,7 @@
     applyFilterAndSearch();
   }
 
-  window.brxOpenAddCatModal = function () {
+  window.brxOpenAddCatModal = function () { window.location.href = "/api/v1/catalogs/core_catalogs/new/"; return;
     document.getElementById("brxFreshCatForm").reset();
     document.getElementById("fcEditId").value = "";
     document.getElementById("fcMode").value = "pos_only";
