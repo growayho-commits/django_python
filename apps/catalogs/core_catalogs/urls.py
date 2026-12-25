@@ -32,6 +32,7 @@ urlpatterns = [
     path("api/marketplace-autocomplete/", marketplace_autocomplete_api, name="marketplace_autocomplete"),
     path('core-catalog-list-create-a-p-i/', CoreCatalogListCreateAPIView.as_view(), name='core_catalog_list_create_a_p_i'),
     path('workspace/', catalogue_workspace_view, name='catalogue_workspace'),
+    path('new/', catalogue_workspace_view, {'full_page_new': True}, name='catalogue_new'),
     path('manage-details/<int:pk>/', manage_catalogue_details_view, name='manage_catalogue_details'),
     path('categories/', manage_categories_view, name='manage_categories'),
     path('categories-search/', category_autocomplete_api, name='category_autocomplete_api'),

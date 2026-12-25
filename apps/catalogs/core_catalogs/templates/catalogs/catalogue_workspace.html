@@ -44,7 +44,7 @@
 {% endblock %}
 
 {% block master_search %}
-{% include "search.html" with search_id="brxCatSearch" placeholder="Search catalogues, SKU, barcode or use + to add, upload, scan... (Press /)" add_label="Add Catalogue" upload_label="Upload Product Photo" scan_label="Scan Barcode / QR" %}
+{% include "search.html" with search_id="brxCatSearch" placeholder="Search catalogues, SKU, barcode or use + to add, upload, scan... (Press /)" add_label="Add Catalogue" add_url="/api/v1/catalogs/core_catalogs/new/" upload_label="Upload Product Photo" scan_label="Scan Barcode / QR" %}
 {% endblock %}
 
 {% block master_body %}
@@ -187,8 +187,63 @@
 </div>
 
 {# Clean Auto-Close Add / Quick Edit Modal (opens strictly from + Add Catalogue or ⋮ Quick Edit) #}
-<div id="brxFreshCatModal" class="brx-modal-backdrop" role="dialog" aria-modal="true" hidden>
-  <div id="brxFreshCatModalCard" class="brx-modal-card" style="width:min(760px,100%);transition:width .15s ease,height .15s ease;">
+{% if full_page_new %}
+<!-- BRX_FULL_PAGE_NEW_STYLE -->
+<style>
+  .brx-master-shell > *:not(#brxFreshCatModal):not(#brxCatFullPageHeader):not(script):not(style) {
+    display: none !important;
+  }
+  #brxCatFullPageHeader {
+    max-width: 1020px;
+    margin: 0 auto 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 2px;
+  }
+  #brxFreshCatModal {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+    z-index: 1 !important;
+    overflow: visible !important;
+  }
+  #brxFreshCatModalCard {
+    max-width: 1020px !important;
+    width: 100% !important;
+    margin: 0 auto 88px !important;
+    max-height: none !important;
+    height: auto !important;
+    border-radius: 14px !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06) !important;
+    border: 1px solid var(--brx-border) !important;
+    overflow: visible !important;
+  }
+  #brxFreshCatForm {
+    overflow: visible !important;
+  }
+  #brxFreshCatModal .brx-modal-footer {
+    position: sticky !important;
+    bottom: 0 !important;
+    z-index: 30 !important;
+    background: var(--brx-surface) !important;
+    border-top: 1px solid var(--brx-border) !important;
+    padding: 12px 16px !important;
+    border-radius: 0 0 14px 14px !important;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.06) !important;
+  }
+</style>
+<div id="brxCatFullPageHeader">
+  <a href="/api/v1/catalogs/core_catalogs/workspace/" class="brx-btn-outline" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;">← Back to Catalogues</a>
+  <span style="font-size:13px;color:var(--brx-muted);font-weight:600;">New Catalogue Item (Full Page)</span>
+</div>
+{% endif %}
+<div id="brxFreshCatModal" class="brx-modal-backdrop" role="dialog" aria-modal="{% if full_page_new %}false{% else %}true{% endif %}" {% if not full_page_new %}hidden{% endif %}>
+  <div id="brxFreshCatModalCard" class="brx-modal-card">
     <div class="brx-modal-header">
       <h3 id="brxFreshCatModalTitle" class="brx-modal-title">Add Catalogue</h3>
       <div style="display:flex;align-items:center;gap:6px;">
@@ -233,8 +288,13 @@
                  style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
         </label>
         <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
-          Barcode / SKU
-          <input type="text" name="barcode_gtin" id="fcBarcode" placeholder="Scan or auto"
+          Barcode / GTIN (GS1 External)
+          <input type="text" name="barcode_gtin" id="fcBarcode" placeholder="Scan EAN/UPC/GTIN"
+                 style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
+          SKU / Internal Code
+          <input type="text" name="sku" id="fcSku" placeholder="Auto or internal code"
                  style="padding:10px 12px;border:1px solid var(--brx-border);border-radius:10px;background:var(--brx-surface);color:var(--brx-text);">
         </label>
         <label style="display:flex;flex-direction:column;gap:4px;font-weight:600;">
@@ -481,6 +541,8 @@
       </div>
       <div class="brx-modal-footer">
         <button type="button" class="brx-btn-text" onclick="brxCloseCatModal()">Cancel</button>
+        <button type="button" class="brx-btn brx-btn-ghost" onclick="this.closest('form')?.reset()">Clear</button>
+        <button type="button" class="brx-btn brx-btn-ghost" style="border:1px solid #818cf8;color:#4338ca;" onclick="brxPreviewCatForm()">Preview</button>
         <button type="submit" name="submit_mode" value="draft" class="brx-btn-outline" style="min-height:40px;padding:0 16px;">Save as Draft</button>
         <button type="submit" id="brxMainSubmitBtn" name="submit_mode" value="" class="brx-btn-primary">Save POS Item</button>
       </div>
@@ -985,5 +1047,48 @@ function brxPrefillMissingQc(id) {
 }
 </script>
 
+
+<script>
+function brxPreviewCatForm() {
+  const modal = document.getElementById("brxFreshCatModal");
+  const form = modal ? modal.querySelector("form") : null;
+  const overlay = document.getElementById("brxGlobalPreviewOverlay");
+  const body = document.getElementById("brxPrevBody");
+  if (!form || !overlay || !body) return;
+  const titleEl = document.getElementById("brxPrevTitle");
+  if (titleEl) titleEl.textContent = "Catalogue Item — Preview";
+  document.getElementById("brxPrevTime").textContent = new Date().toLocaleString("en-IN");
+  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  const items = [];
+  form.querySelectorAll("input, select, textarea").forEach(el => {
+    if (el.type === "hidden" || el.type === "submit" || el.type === "button" || el.type === "reset") return;
+    const lbl = (el.closest("label")?.firstChild?.textContent || el.name || "Field").trim();
+    const val = el.type === "checkbox" ? (el.checked ? "Yes (Sell Online)" : "No (POS Only)")
+              : (el.tagName === "SELECT" && el.options[el.selectedIndex] ? el.options[el.selectedIndex].text : (el.value || "—"));
+    items.push(`<div class="brx-v2-preview-item"><div class="brx-v2-preview-label">${esc(lbl)}</div><div class="brx-v2-preview-val">${esc(val)}</div></div>`);
+  });
+  body.innerHTML = `<div class="brx-v2-preview-grid">${items.join("")}</div>`;
+  overlay.hidden = false;
+  const cBtn = document.getElementById("brxPrevConfirmBtn");
+  if (cBtn) cBtn.onclick = function(ev) {
+    ev.stopImmediatePropagation();
+    overlay.hidden = true;
+    form.requestSubmit ? form.requestSubmit() : form.submit();
+  };
+}
+</script>
 {% endblock %}
 
+
+{% if full_page_new %}
+<script>
+(function() {
+  var backUrl = "/api/v1/catalogs/core_catalogs/workspace/";
+  window.brxCloseCatModal = function() { window.location.href = backUrl; };
+  document.addEventListener("DOMContentLoaded", function() {
+    var m = document.getElementById("brxFreshCatModal");
+    if (m) m.removeAttribute("hidden");
+  });
+})();
+</script>
+{% endif %}

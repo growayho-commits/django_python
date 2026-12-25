@@ -71,7 +71,7 @@ def _missing_marketplace_fields(catalogue, files=None, media_urls_text=""):
     return missing
 
 @login_required
-def catalogue_workspace_view(request):
+def catalogue_workspace_view(request, full_page_new=False):
     current_role = (get_user_current_role(request.user) or "member").lower()
     if request.user.is_superuser:
         current_role = "superuser"
@@ -347,6 +347,7 @@ def catalogue_workspace_view(request):
     ]
     sp = getattr(request.user, "seller_profile", None)
     return render(request, "catalogs/catalogue_workspace.html", {
+        'full_page_new': full_page_new,
         "pos_catalogues_json": json.dumps(pos_catalogues),
         "pos_summary": pos_summary,
         "recent_pos_bills": recent_pos_bills,
