@@ -1,0 +1,155 @@
+{% extends "master.html" %}
+{% block title %}New BOM / Job Work DC | Brovex{% endblock %}
+{% block topbar_title %}New BOM / Job Work DC{% endblock %}
+
+{% block master_top %}
+<div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+  <div>
+    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100">New BOM / Job Work DC</h1>
+    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Create a Job Work Delivery Challan (Outward / Inward) or a Bill of Materials (BOM) recipe.</p>
+  </div>
+  <a href="{% url 'manufacturing:manufacturing_workspace' %}" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">&larr; Back to Manufacturing</a>
+</div>
+{% endblock %}
+
+{% block master_body %}
+<form id="mfgFullForm" class="space-y-4 pb-24">
+  {% csrf_token %}
+
+  <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5">
+    <h2 class="text-sm font-extrabold text-slate-800 dark:text-slate-100 mb-3">1. Document Type</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <button type="button" id="btnModeJw" onclick="setMfgMode('jw')" class="px-4 py-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 text-left">
+        <div class="text-sm font-extrabold text-indigo-700 dark:text-indigo-300">Job Work DC (Returnable)</div>
+        <div class="text-xs text-slate-500 dark:text-slate-400">Send raw material Outward or receive finished goods Inward</div>
+      </button>
+      <button type="button" id="btnModeBom" onclick="setMfgMode('bom')" class="px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-left">
+        <div class="text-sm font-extrabold text-slate-800 dark:text-slate-100">Bill of Materials (BOM)</div>
+        <div class="text-xs text-slate-500 dark:text-slate-400">Define raw material quantity required per finished product</div>
+      </button>
+    </div>
+  </section>
+
+  <section id="secJw" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
+    <h2 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">2. Job Work Challan Details</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">DC Direction *</label>
+        <select id="jw_direction" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+          <option value="OUTWARD">Outward (Send to Job Worker)</option>
+          <option value="INWARD">Inward (Receive from Job Worker)</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Job Worker / Party Name *</label>
+        <input type="text" id="jw_party" list="mfgPartyDatalist" placeholder="e.g. Sri Murugan Dyeing" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+        <datalist id="mfgPartyDatalist">
+          {% for p in parties %}<option value="{{ p.name }}"></option>{% endfor %}
+        </datalist>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Select Inventory Item (optional)</label>
+        <select id="jw_item_id" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+          <option value="">-- Manual Material Name --</option>
+          {% for i in items %}<option value="{{ i.id }}">{{ i.name }} (Stock: {{ i.stock_qty|default:0 }})</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Material Name</label>
+        <input type="text" id="jw_item_name" placeholder="e.g. 40s Combed Cotton Yarn" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Quantity *</label>
+        <input type="number" step="0.01" min="0.01" id="jw_qty" value="1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Vehicle No (optional)</label>
+        <input type="text" id="jw_vehicle" placeholder="e.g. TN 37 AB 1234" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono uppercase">
+      </div>
+    </div>
+  </section>
+
+  <section id="secBom" class="hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
+    <h2 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">2. Bill of Materials (BOM) Details</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Finished Product *</label>
+        <input type="text" id="bom_finished" placeholder="e.g. Cotton Polo T-Shirt" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Raw Material *</label>
+        <input type="text" id="bom_raw" placeholder="e.g. 220 GSM Fabric" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Qty Required *</label>
+        <input type="number" step="0.01" min="0.01" id="bom_qty" value="1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
+      </div>
+    </div>
+  </section>
+
+  <div id="mfgErr" class="hidden rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-700"></div>
+
+  <div class="fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur px-4 py-3">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-end gap-2">
+      <a href="{% url 'manufacturing:manufacturing_workspace' %}" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">Cancel</a>
+      <button type="reset" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">Clear</button>
+      <button type="submit" id="mfgSaveBtn" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold">Save Job Work DC</button>
+    </div>
+  </div>
+</form>
+
+<script>
+let _mfgMode = "jw";
+function setMfgMode(mode) {
+  _mfgMode = mode;
+  document.getElementById("secJw").classList.toggle("hidden", mode !== "jw");
+  document.getElementById("secBom").classList.toggle("hidden", mode !== "bom");
+  document.getElementById("btnModeJw").className = mode === "jw"
+    ? "px-4 py-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 text-left"
+    : "px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-left";
+  document.getElementById("btnModeBom").className = mode === "bom"
+    ? "px-4 py-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 text-left"
+    : "px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-left";
+  document.getElementById("mfgSaveBtn").textContent = mode === "jw" ? "Save Job Work DC" : "Save BOM Recipe";
+}
+
+document.getElementById("mfgFullForm").addEventListener("submit", async function (e) {
+  e.preventDefault();
+  const errEl = document.getElementById("mfgErr");
+  errEl.classList.add("hidden");
+  const btn = document.getElementById("mfgSaveBtn");
+  btn.disabled = true;
+  let payload;
+  if (_mfgMode === "jw") {
+    const party = document.getElementById("jw_party").value.trim();
+    if (!party) { errEl.textContent = "Job Worker / Party Name is required."; errEl.classList.remove("hidden"); btn.disabled = false; return; }
+    payload = {
+      action: "create_jobwork",
+      dc_direction: document.getElementById("jw_direction").value,
+      party_name: party,
+      item_id: document.getElementById("jw_item_id").value || null,
+      item_name: document.getElementById("jw_item_name").value.trim(),
+      qty: document.getElementById("jw_qty").value || "1",
+      vehicle_no: document.getElementById("jw_vehicle").value.trim(),
+    };
+  } else {
+    const fin = document.getElementById("bom_finished").value.trim();
+    const raw = document.getElementById("bom_raw").value.trim();
+    if (!fin || !raw) { errEl.textContent = "Finished Product and Raw Material are required."; errEl.classList.remove("hidden"); btn.disabled = false; return; }
+    payload = { action: "create_bom", finished_name: fin, raw_name: raw, qty: document.getElementById("bom_qty").value || "1" };
+  }
+  try {
+    const r = await fetch("{% url 'manufacturing:manufacturing_api' %}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const d = await r.json();
+    if (d.ok) { window.location.href = "{% url 'manufacturing:manufacturing_workspace' %}"; }
+    else { errEl.textContent = d.error || "Could not save."; errEl.classList.remove("hidden"); btn.disabled = false; }
+  } catch (err) {
+    errEl.textContent = "Network error. Please retry."; errEl.classList.remove("hidden"); btn.disabled = false;
+  }
+});
+</script>
+{% endblock %}

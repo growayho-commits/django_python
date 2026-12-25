@@ -27,7 +27,7 @@
 {% endblock %}
 
 {% block master_search %}
-  {% include "search.html" with placeholder="Search BOM, Job Work DC, Party, Material..." add_label="New BOM / Job Work" %}
+  {% include "search.html" with search_id="brxMfgSearch" placeholder="Search BOM, Job Work DC, Party, Material..." add_label="New BOM / Job Work" add_url="manufacturing:manufacturing_new" %}
 {% endblock %}
 
 {% block master_body %}
@@ -137,8 +137,14 @@ function renderMfg() {
       <td class="px-3 py-2.5">${r.detail}</td>
       <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${sc}">${r.status}</span></td>
       <td class="px-3 py-2.5 text-right whitespace-nowrap">
-        ${r.kind !== "bom" && r.status === "OPEN" ? `<button type="button" onclick="markMfgReturned(${r.id})" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs font-bold mr-1">Returned</button>` : ""}
-        <button type="button" onclick="delMfg('${r.kind}', ${r.id})" class="px-2 py-1 rounded border text-xs text-rose-600 font-bold">Del</button>
+        <div class="inline-block text-left relative">
+          <button type="button" class="brx-icon-btn brx-kebab-trigger" onclick="this.nextElementSibling.hidden=!this.nextElementSibling.hidden" aria-label="Actions">&#8942;</button>
+          <div class="absolute right-0 mt-1 w-40 rounded-xl border border-slate-200 bg-white shadow-lg z-30 py-1 text-left" hidden>
+            ${r.kind !== "bom" && r.status === "OPEN" ? `<button type="button" onclick="markMfgReturned(${r.id})" class="block w-full text-left px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50">Mark Returned</button>` : ""}
+            ${r.kind !== "bom" ? `<a href="/api/v1/finances/erp/challans/${r.id}/print/" target="_blank" class="block w-full text-left px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50">Print Preview (DC)</a>` : ""}
+            <button type="button" onclick="delMfg('${r.kind}', ${r.id})" class="block w-full text-left px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50">Delete</button>
+          </div>
+        </div>
       </td>
     </tr>`;
   }).join("");
@@ -184,12 +190,14 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   const si = document.querySelector("[data-brx-search-input]");
   if (si) si.addEventListener("input", e => { MFG_QUERY = e.target.value; renderMfg(); });
-  const addBtn = document.querySelector('[data-brx-action="add"]');
-  if (addBtn) addBtn.addEventListener("click", () => {
+  const openMfgModal = () => {
+    const body = document.getElementById("brxMfgModalBody");
+    if (!body) return;
     if (window.BrovexMasterUI && BrovexMasterUI.openNodePopup) {
-      BrovexMasterUI.openNodePopup(document.getElementById("brxMfgModalBody"), "New BOM / Job Work DC");
+      BrovexMasterUI.openNodePopup(body, "New BOM / Job Work DC");
     }
-  });
+  };
+  document.addEventListener("brx:add", function () { window.location.href = "{% url 'manufacturing:manufacturing_new' %}"; });
   loadMfg();
 });
 </script>

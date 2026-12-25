@@ -174,3 +174,19 @@ def manufacturing_api(request):
             return JsonResponse({"ok": True})
 
     return JsonResponse({"ok": False, "error": "Unknown action"}, status=400)
+
+
+@login_required
+def manufacturing_form_view(request):
+    if not can_access_manufacturing(request.user):
+        raise PermissionDenied("Manufacturing access required.")
+    ERPItem = apps.get_model("taxes", "ERPItem")
+    ERPParty = apps.get_model("taxes", "ERPParty")
+    items = ERPItem.objects.filter(owner=request.user).order_by("name")[:300]
+    parties = ERPParty.objects.filter(owner=request.user).order_by("name")[:200]
+    return render(request, "manufacturing/manufacturing_form.html", {
+        "page_title": "New BOM / Job Work DC",
+        "active_nav": "manufacturing",
+        "items": items,
+        "parties": parties,
+    })
