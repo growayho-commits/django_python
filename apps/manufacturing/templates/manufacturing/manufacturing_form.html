@@ -69,20 +69,31 @@
     </div>
   </section>
 
+  <datalist id="mfgItemDatalist">
+    {% for nm in picker_names %}<option value="{{ nm }}"></option>{% endfor %}
+  </datalist>
   <section id="secBom" class="hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
-    <h2 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">2. Bill of Materials (BOM) Details</h2>
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Finished Product *</label>
-        <input type="text" id="bom_finished" placeholder="e.g. Cotton Polo T-Shirt" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Raw Material *</label>
-        <input type="text" id="bom_raw" placeholder="e.g. 220 GSM Fabric" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Qty Required *</label>
-        <input type="number" step="0.01" min="0.01" id="bom_qty" value="1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">2. Bill of Materials (BOM) Details</h2>
+      <button type="button" onclick="addBomRow()" class="px-3 py-1.5 rounded-xl border border-indigo-300 dark:border-indigo-700 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40">+ Add Raw Material</button>
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Finished Product * (Choose or type)</label>
+      <input type="text" id="bom_finished" list="mfgItemDatalist" placeholder="Search or type e.g. Cotton Polo T-Shirt" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+    </div>
+    <div id="bomRows" class="space-y-2.5">
+      <div class="bom-row grid grid-cols-12 gap-2 items-end">
+        <div class="col-span-7 sm:col-span-8">
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Raw Material * (Choose or type)</label>
+          <input type="text" list="mfgItemDatalist" data-bom="raw" placeholder="e.g. 220 GSM Fabric / Button / Thread" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+        </div>
+        <div class="col-span-3 sm:col-span-3">
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Qty *</label>
+          <input type="number" step="0.01" min="0.01" data-bom="qty" value="1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
+        </div>
+        <div class="col-span-2 sm:col-span-1 flex justify-end">
+          <button type="button" onclick="removeBomRow(this)" class="px-2.5 py-2.5 rounded-xl border border-rose-200 text-rose-600 text-xs font-bold hover:bg-rose-50" title="Remove">&times;</button>
+        </div>
       </div>
     </div>
   </section>
@@ -99,6 +110,20 @@
 </form>
 
 <script>
+function addBomRow() {
+  const wrap = document.getElementById("bomRows");
+  const div = document.createElement("div");
+  div.className = "bom-row grid grid-cols-12 gap-2 items-end";
+  div.innerHTML =
+    '<div class="col-span-7 sm:col-span-8"><input type="text" list="mfgItemDatalist" data-bom="raw" placeholder="e.g. Button / Thread / Label" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></div>' +
+    '<div class="col-span-3 sm:col-span-3"><input type="number" step="0.01" min="0.01" data-bom="qty" value="1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold"></div>' +
+    '<div class="col-span-2 sm:col-span-1 flex justify-end"><button type="button" onclick="removeBomRow(this)" class="px-2.5 py-2.5 rounded-xl border border-rose-200 text-rose-600 text-xs font-bold hover:bg-rose-50" title="Remove">&times;</button></div>';
+  wrap.appendChild(div);
+}
+function removeBomRow(btn) {
+  const rows = document.querySelectorAll("#bomRows .bom-row");
+  if (rows.length > 1) btn.closest(".bom-row").remove();
+}
 let _mfgMode = "jw";
 function setMfgMode(mode) {
   _mfgMode = mode;
@@ -134,9 +159,31 @@ document.getElementById("mfgFullForm").addEventListener("submit", async function
     };
   } else {
     const fin = document.getElementById("bom_finished").value.trim();
-    const raw = document.getElementById("bom_raw").value.trim();
-    if (!fin || !raw) { errEl.textContent = "Finished Product and Raw Material are required."; errEl.classList.remove("hidden"); btn.disabled = false; return; }
-    payload = { action: "create_bom", finished_name: fin, raw_name: raw, qty: document.getElementById("bom_qty").value || "1" };
+    const rows = Array.from(document.querySelectorAll("#bomRows .bom-row")).map(row => ({
+      raw: row.querySelector('[data-bom="raw"]').value.trim(),
+      qty: row.querySelector('[data-bom="qty"]').value || "1",
+    })).filter(x => x.raw);
+    if (!fin || rows.length === 0) {
+      errEl.textContent = "Finished Product and at least one Raw Material are required.";
+      errEl.classList.remove("hidden");
+      btn.disabled = false;
+      return;
+    }
+    try {
+      for (const item of rows) {
+        const r = await fetch("{% url 'manufacturing:manufacturing_api' %}", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "create_bom", finished_name: fin, raw_name: item.raw, qty: item.qty }),
+        });
+        const d = await r.json();
+        if (!d.ok) { errEl.textContent = d.error || "Could not save."; errEl.classList.remove("hidden"); btn.disabled = false; return; }
+      }
+      window.location.href = "{% url 'manufacturing:manufacturing_workspace' %}";
+      return;
+    } catch (err) {
+      errEl.textContent = "Network error. Please retry."; errEl.classList.remove("hidden"); btn.disabled = false; return;
+    }
   }
   try {
     const r = await fetch("{% url 'manufacturing:manufacturing_api' %}", {

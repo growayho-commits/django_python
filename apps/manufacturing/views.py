@@ -184,9 +184,21 @@ def manufacturing_form_view(request):
     ERPParty = apps.get_model("taxes", "ERPParty")
     items = ERPItem.objects.filter(owner=request.user).order_by("name")[:300]
     parties = ERPParty.objects.filter(owner=request.user).order_by("name")[:200]
+    names = {i.name for i in items if i.name}
+    try:
+        from apps.catalogs.core_catalogs.models import CoreCatalogProfile
+        cqs = CoreCatalogProfile.objects.all()
+        if not (request.user.is_superuser or request.user.is_staff):
+            cqs = cqs.filter(owner=request.user)
+        for nm in cqs.values_list("name", flat=True)[:300]:
+            if nm:
+                names.add(nm)
+    except Exception:
+        pass
     return render(request, "manufacturing/manufacturing_form.html", {
         "page_title": "New BOM / Job Work DC",
         "active_nav": "manufacturing",
         "items": items,
         "parties": parties,
+        "picker_names": sorted(names),
     })
