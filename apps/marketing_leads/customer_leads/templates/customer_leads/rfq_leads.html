@@ -31,16 +31,24 @@
     <h3 style="margin:0 0 12px 0;">Incoming B2B Leads ({{ incoming_leads|length }})</h3>
     {% if incoming_leads %}
     <table class="w-full text-left border-collapse">
-      <thead><tr><th>Buyer / Contact</th><th>Qty / Target Price</th><th>Status</th></tr></thead>
+      <thead><tr><th>Buyer / Contact</th><th>Qty / Target Price</th><th>Status</th><th style="text-align:right;width:48px;">Action</th></tr></thead>
       <tbody>
         {% for lead in incoming_leads %}
-        <tr class="brx-rfq-row" data-search="{{ lead.full_name|default:''|lower }} {{ lead.notes|default:''|lower }} {{ lead.status|default:''|lower }}">
-          <td>
+        <tr class="brx-rfq-row border-b border-slate-200 dark:border-slate-800" data-search="{{ lead.full_name|default:''|lower }} {{ lead.notes|default:''|lower }} {{ lead.status|default:''|lower }}">
+          <td class="py-2.5">
             <div style="font-weight:700;">{{ lead.full_name|default:"Buyer" }}</div>
-            <div style="color:var(--brx-muted);">{{ lead.phone_number|default:"-" }}</div>
+            <div style="color:var(--brx-muted);font-size:12px;">{{ lead.phone_number|default:"-" }}</div>
           </td>
-          <td>{{ lead.requested_quantity|default:"-" }} &middot; &#8377;{{ lead.target_unit_price|default:"-" }}</td>
-          <td>{{ lead.status|default:"New"|title }}</td>
+          <td class="py-2.5">{{ lead.requested_quantity|default:"-" }} &middot; &#8377;{{ lead.target_unit_price|default:"-" }}</td>
+          <td class="py-2.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">{{ lead.status|default:"New"|title }}</span></td>
+          <td class="py-2.5 text-right relative">
+            <button type="button" class="brx-icon-btn" onclick="brxToggleRfqMenu(this)" aria-label="Actions">&#8942;</button>
+            <div class="brx-rfq-menu hidden absolute right-0 top-9 z-30 w-44 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1 text-left text-xs font-semibold">
+              <a href="tel:{{ lead.phone_number|default:'' }}" class="block px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">Call Buyer</a>
+              <a href="{% url 'marketing_leads:customer_leads:rfq_new' %}" class="block px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">+ New Bulk RFQ</a>
+              <button type="button" onclick="window.print()" class="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">Print Preview</button>
+            </div>
+          </td>
         </tr>
         {% endfor %}
       </tbody>
@@ -54,13 +62,20 @@
     <h3 style="margin:0 0 12px 0;">My Submitted RFQs ({{ my_rfqs|length }})</h3>
     {% if my_rfqs %}
     <table class="w-full text-left border-collapse">
-      <thead><tr><th>Item / Notes</th><th>Qty / Target Price</th><th>Status</th></tr></thead>
+      <thead><tr><th>Item / Notes</th><th>Qty / Target Price</th><th>Status</th><th style="text-align:right;width:48px;">Action</th></tr></thead>
       <tbody>
         {% for rfq in my_rfqs %}
-        <tr class="brx-rfq-row" data-search="{{ rfq.notes|default:''|lower }} {{ rfq.status|default:''|lower }}">
-          <td style="font-weight:700;">{{ rfq.catalogue.name|default:rfq.notes|default:"RFQ" }}</td>
-          <td>{{ rfq.requested_quantity|default:"-" }} &middot; &#8377;{{ rfq.target_unit_price|default:"-" }}</td>
-          <td>{{ rfq.status|default:"Submitted"|title }}</td>
+        <tr class="brx-rfq-row border-b border-slate-200 dark:border-slate-800" data-search="{{ rfq.notes|default:''|lower }} {{ rfq.status|default:''|lower }}">
+          <td class="py-2.5" style="font-weight:700;">{{ rfq.catalogue.name|default:rfq.notes|default:"RFQ" }}</td>
+          <td class="py-2.5">{{ rfq.requested_quantity|default:"-" }} &middot; &#8377;{{ rfq.target_unit_price|default:"-" }}</td>
+          <td class="py-2.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">{{ rfq.status|default:"Submitted"|title }}</span></td>
+          <td class="py-2.5 text-right relative">
+            <button type="button" class="brx-icon-btn" onclick="brxToggleRfqMenu(this)" aria-label="Actions">&#8942;</button>
+            <div class="brx-rfq-menu hidden absolute right-0 top-9 z-30 w-44 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1 text-left text-xs font-semibold">
+              <a href="{% url 'marketing_leads:customer_leads:rfq_new' %}" class="block px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">+ Submit Similar RFQ</a>
+              <button type="button" onclick="window.print()" class="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">Print Preview</button>
+            </div>
+          </td>
         </tr>
         {% endfor %}
       </tbody>
