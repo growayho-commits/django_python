@@ -77,3 +77,16 @@ def rfq_leads_view(request):
         "status_choices": CustomerLeadProfile.STATUS_CHOICES,
         "can_manage_all": can_manage_all,
     })
+
+
+@login_required
+def rfq_new_view(request):
+    if request.method == "POST":
+        return rfq_leads_view(request)
+    from apps.catalogs.core_catalogs.models import CoreCatalogProfile
+    catalogues = CoreCatalogProfile.objects.all().order_by("name")[:300]
+    return render(request, "customer_leads/rfq_form.html", {
+        "page_title": "Submit Bulk RFQ",
+        "active_nav": "rfq_leads",
+        "catalogues": catalogues,
+    })

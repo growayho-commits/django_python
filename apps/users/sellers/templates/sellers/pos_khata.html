@@ -22,7 +22,7 @@
 {% endblock %}
 
 {% block master_search %}
-{% include "search.html" with search_id="brxPosSearch" placeholder="Search bill, customer, phone or use + to create POS bill, scan... (Press /)" add_label="New POS Bill" upload_label="Upload Bill Photo" scan_label="Scan Barcode / QR" %}
+{% include "search.html" with search_id="brxPosSearch" placeholder="Search bill, customer, phone or use + to create POS bill, scan... (Press /)" add_label="New POS Bill" add_url="users:sellers:pos_bill_new" upload_label="Upload Bill Photo" scan_label="Scan Barcode / QR" %}
 {% endblock %}
 
 {% block master_body %}
@@ -172,7 +172,7 @@
   var si = document.getElementById("brxPosSearch");
   if (si) si.addEventListener("input", filterPos);
   document.addEventListener("brx:search", filterPos);
-  document.addEventListener("brx:add", function () { document.getElementById("brxPosModal").hidden = false; });
+  document.addEventListener("brx:add", function () { window.location.href = "{% url 'users:sellers:pos_bill_new' %}"; });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") { document.getElementById("brxPosModal").hidden = true; document.getElementById("brxPosKhataModal").hidden = true; }
   });

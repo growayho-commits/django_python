@@ -1,4 +1,5 @@
-﻿from django.urls import path
+from .views.pos_khata_views import pos_bill_new_view
+from django.urls import path
 from . import views
 
 app_name = 'sellers'
@@ -12,6 +13,7 @@ urlpatterns = [
     path('payouts/', views.payouts_view, name='payouts'),
     path('support/', views.support_view, name='support'),
     path('pos-khata/', views.pos_khata_view, name='pos_khata'),
+    path('pos-khata/new/', pos_bill_new_view, name='pos_bill_new'),
     path('bom-gst/', views.bom_gst_view, name='bom_gst'),
     path('erp-toolkit/', views.erp_toolkit_view, name='erp_toolkit'),
     path('erp-sso/', views.erp_sso_redirect_view, name='erp_sso_redirect'),

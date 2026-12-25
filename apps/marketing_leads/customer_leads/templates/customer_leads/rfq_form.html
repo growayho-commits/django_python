@@ -1,0 +1,67 @@
+{% extends "master.html" %}
+{% block title %}Submit Bulk RFQ | Brovex{% endblock %}
+{% block topbar_title %}Submit Bulk RFQ{% endblock %}
+
+{% block master_top %}
+<div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+  <div>
+    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100">Submit Bulk RFQ</h1>
+    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Request bulk pricing and custom specs from verified Brovex suppliers.</p>
+  </div>
+  <a href="{% url 'marketing_leads:customer_leads:rfq_leads' %}" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">&larr; Back to RFQs</a>
+</div>
+{% endblock %}
+
+{% block master_body %}
+<form method="POST" action="{% url 'marketing_leads:customer_leads:rfq_leads' %}" class="space-y-4 pb-24">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="submit_rfq">
+
+  <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
+    <h2 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">1. Requirement & Contact</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="sm:col-span-2">
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Catalogue Item (optional)</label>
+        <select name="catalogue_id" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+          <option value="">Select catalogue (optional)</option>
+          {% for cat in catalogues %}<option value="{{ cat.pk }}">{{ cat.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Full Name *</label>
+        <input type="text" name="full_name" required placeholder="Buyer or company contact" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Phone Number *</label>
+        <input type="text" name="phone_number" required placeholder="10-digit mobile" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+    </div>
+  </section>
+
+  <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
+    <h2 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">2. Quantity, Target Price & Notes</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Requested Quantity *</label>
+        <input type="number" min="1" name="requested_quantity" value="10" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Target Unit Price (&#8377;)</label>
+        <input type="number" step="0.01" min="0" name="target_unit_price" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Notes</label>
+        <textarea name="notes" rows="3" placeholder="Delivery city, custom specs..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <div class="fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur px-4 py-3">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-end gap-2">
+      <a href="{% url 'marketing_leads:customer_leads:rfq_leads' %}" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">Cancel</a>
+      <button type="reset" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">Clear</button>
+      <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold">Submit RFQ</button>
+    </div>
+  </div>
+</form>
+{% endblock %}

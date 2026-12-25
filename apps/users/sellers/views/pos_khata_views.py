@@ -59,3 +59,18 @@ def pos_khata_view(request):
         "recent_bills": recent_bills,
         "ledger_entries": ledger_entries,
     })
+
+
+@login_required
+def pos_bill_new_view(request):
+    if request.method == "POST":
+        return pos_khata_view(request)
+    from apps.catalogs.core_catalogs.models import CoreCatalogProfile
+    qs = CoreCatalogProfile.objects.all()
+    if not (request.user.is_superuser or request.user.is_staff):
+        qs = qs.filter(owner=request.user)
+    return render(request, "sellers/pos_bill_form.html", {
+        "page_title": "New POS Bill",
+        "active_nav": "pos_khata",
+        "catalogues": qs.order_by("name")[:300],
+    })

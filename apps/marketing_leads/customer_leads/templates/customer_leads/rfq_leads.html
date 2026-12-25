@@ -22,7 +22,7 @@
 {% endblock %}
 
 {% block master_search %}
-{% include "search.html" with search_id="brxRfqSearch" placeholder="Search leads, RFQs, buyer name or use + to submit Bulk RFQ... (Press /)" add_label="Submit Bulk RFQ" upload_label="Upload Requirement Doc" scan_label="Scan QR" %}
+{% include "search.html" with search_id="brxRfqSearch" placeholder="Search leads, RFQs, buyer name or use + to submit Bulk RFQ... (Press /)" add_label="Submit Bulk RFQ" add_url="marketing_leads:customer_leads:rfq_new" upload_label="Upload Requirement Doc" scan_label="Scan QR" %}
 {% endblock %}
 
 {% block master_body %}
@@ -152,7 +152,7 @@
   var si = document.getElementById("brxRfqSearch");
   if (si) si.addEventListener("input", filterRfq);
   document.addEventListener("brx:search", filterRfq);
-  document.addEventListener("brx:add", function () { document.getElementById("brxRfqModal").hidden = false; });
+  document.addEventListener("brx:add", function () { window.location.href = "{% url 'marketing_leads:customer_leads:rfq_new' %}"; });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") document.getElementById("brxRfqModal").hidden = true; });
   document.documentElement.classList.add("brx-ready");
 })();
