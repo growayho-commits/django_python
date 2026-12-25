@@ -44,7 +44,7 @@
 {% endblock %}
 
 {% block master_search %}
-{% include "search.html" with search_id="brxCatSearch" placeholder="Search catalogues, SKU, barcode or use + to add, upload, scan... (Press /)" add_label="Add Catalogue" add_url="/api/v1/catalogs/core_catalogs/new/" upload_label="Upload Product Photo" scan_label="Scan Barcode / QR" %}
+{% include "search.html" with search_id="brxCatSearch" placeholder="Search catalogues, SKU, barcode or use + to add, upload, scan... (Press /)" add_label="Add Catalogue" add_url="catalogs:core_catalogs:catalogue_new" upload_label="Upload Product Photo" scan_label="Scan Barcode / QR" %}
 {% endblock %}
 
 {% block master_body %}
