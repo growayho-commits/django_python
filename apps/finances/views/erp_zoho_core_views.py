@@ -156,8 +156,7 @@ def erp_parties_api(request):
     if not name:
         return JsonResponse({"error": "Party name required"}, status=400)
     gstin = (d.get("gstin") or "").strip().upper()[:20]
-    p = ERPParty.objects.create(
-        owner=request.user,
+    vals = dict(
         name=name[:160],
         party_role=(d.get("party_role") or "BOTH").upper(),
         phone=(d.get("phone") or "").strip()[:30],
@@ -172,7 +171,15 @@ def erp_parties_api(request):
         payment_terms_days=int(d.get("payment_terms_days") or 30),
         credit_limit=Decimal(str(d.get("credit_limit") or 0)),
     )
-    return JsonResponse({"ok": True, "id": p.id, "name": p.name})
+    edit_id = d.get("id")
+    if edit_id:
+        p = get_object_or_404(ERPParty, owner=request.user, pk=edit_id)
+        for k, v in vals.items():
+            setattr(p, k, v)
+        p.save()
+        return JsonResponse({"ok": True, "id": p.id, "name": p.name, "updated": True})
+    p = ERPParty.objects.create(owner=request.user, **vals)
+    return JsonResponse({"ok": True, "id": p.id, "name": p.name, "created": True})
 
 
 @login_required

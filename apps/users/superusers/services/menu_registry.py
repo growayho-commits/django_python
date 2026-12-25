@@ -58,6 +58,7 @@ def get_base_modules() -> dict[str, dict]:
             "main_url": "/api/v1/finances/portal/escrow/",
             "sub_apps": sorted([
                 {"title": "Bank Accounts", "url": "/api/v1/finances/portal/bank-accounts/"},
+                {"title": "Parties (Customer / Vendor)", "url": "/api/v1/finances/portal/parties/"},
                 {"title": "Commissions & Payouts", "url": "/api/v1/finances/portal/payouts/"},
                 {"title": "Escrow & Settlements", "url": "/api/v1/finances/portal/escrow/"},
                 {"title": "In-House GST Invoices", "url": "/api/v1/finances/portal/gst-invoices/"},

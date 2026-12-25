@@ -1,0 +1,158 @@
+{% extends "master.html" %}
+{% block title %}{% if party %}Edit Party · {{ party.name }}{% else %}New Party{% endif %} | Brovex{% endblock %}
+{% block topbar_title %}{% if party %}Edit Party{% else %}New Party{% endif %}{% endblock %}
+
+{% block master_top %}
+<div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+  <div>
+    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100">{% if party %}Edit Party: {{ party.name }}{% else %}New Party (Customer / Vendor){% endif %}</h1>
+    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Unified Tally-style master for Customers, Vendors &amp; Both — drives PO, GST Invoice, DC &amp; Ledger Netting.</p>
+  </div>
+  <a href="/api/v1/finances/portal/parties/" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">&larr; Back to Parties</a>
+</div>
+{% endblock %}
+
+{% block master_body %}
+<form method="post" id="brxFullPartyForm" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-6 pb-24">
+  {% csrf_token %}
+
+  <!-- 1. Basic Identity -->
+  <div>
+    <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-3">1. Basic Identity</div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="md:col-span-2">
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Party Name *</label>
+        <input type="text" name="name" required value="{{ party.name|default:'' }}" placeholder="e.g. Sri Murugan Textiles" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Party Role</label>
+        <select name="party_role" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium">
+          <option value="BOTH" {% if not party or party.party_role == "BOTH" %}selected{% endif %}>Both (Customer &amp; Vendor)</option>
+          <option value="CUSTOMER" {% if party.party_role == "CUSTOMER" %}selected{% endif %}>Customer</option>
+          <option value="VENDOR" {% if party.party_role == "VENDOR" %}selected{% endif %}>Vendor</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Phone</label>
+        <input type="text" name="phone" value="{{ party.phone|default:'' }}" placeholder="10-digit mobile" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+      <div class="md:col-span-2">
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Email</label>
+        <input type="email" name="email" value="{{ party.email|default:'' }}" placeholder="accounts@company.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. GST & Compliance -->
+  <div class="border-t border-slate-200 dark:border-slate-800 pt-5">
+    <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-3">2. GST &amp; Compliance</div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">GSTIN</label>
+        <input type="text" name="gstin" id="pf_gstin" maxlength="15" value="{{ party.gstin|default:'' }}" placeholder="33ABCDE1234F1Z5" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm uppercase font-mono">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">GST Treatment</label>
+        <select name="gst_treatment" id="pf_gst_treatment" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+          <option value="UNREGISTERED" {% if not party or party.gst_treatment == "UNREGISTERED" %}selected{% endif %}>Unregistered / Consumer</option>
+          <option value="REGULAR" {% if party.gst_treatment == "REGULAR" %}selected{% endif %}>Registered Business - Regular</option>
+          <option value="COMPOSITION" {% if party.gst_treatment == "COMPOSITION" %}selected{% endif %}>Registered Business - Composition</option>
+          <option value="SEZ" {% if party.gst_treatment == "SEZ" %}selected{% endif %}>SEZ</option>
+          <option value="OVERSEAS" {% if party.gst_treatment == "OVERSEAS" %}selected{% endif %}>Overseas / Export</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Place of Supply (State Code)</label>
+        <input type="text" name="place_of_supply" id="pf_pos" maxlength="4" value="{{ party.place_of_supply|default:'33' }}" placeholder="33 (TN)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono">
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Addresses -->
+  <div class="border-t border-slate-200 dark:border-slate-800 pt-5">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">3. Billing &amp; Shipping Address</div>
+      <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
+        <input type="checkbox" name="same_as_billing" id="pf_same_addr" class="w-4 h-4 rounded">
+        Shipping same as Billing
+      </label>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Billing Address</label>
+        <textarea name="billing_address" id="pf_billing_addr" rows="3" placeholder="Door No, Street, City, State - Pincode" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">{{ party.billing_address|default:'' }}</textarea>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Shipping / Delivery Address</label>
+        <textarea name="shipping_address" id="pf_shipping_addr" rows="3" placeholder="Leave blank if same as billing" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">{{ party.shipping_address|default:'' }}</textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. MSME, TDS, Opening Balance & Credit Terms -->
+  <div class="border-t border-slate-200 dark:border-slate-800 pt-5">
+    <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-3">4. MSME, TDS, Opening Balance &amp; Terms</div>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="flex items-center gap-2 pt-6">
+        <input type="checkbox" name="is_msme" id="pf_is_msme" {% if party.is_msme %}checked{% endif %} class="w-4 h-4 rounded">
+        <label for="pf_is_msme" class="text-xs font-bold text-slate-700 dark:text-slate-300">MSME Registered</label>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Udyam Number</label>
+        <input type="text" name="udyam_number" value="{{ party.udyam_number|default:'' }}" placeholder="UDYAM-TN-..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">TDS Section</label>
+        <input type="text" name="tds_section" value="{{ party.tds_section|default:'' }}" placeholder="e.g. 194C / 194J" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">TDS Rate (%)</label>
+        <input type="number" step="0.01" min="0" name="tds_rate" value="{{ party.tds_rate|default:0 }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Opening Balance (₹)</label>
+        <input type="number" step="0.01" name="opening_balance" value="{{ party.opening_balance|default:0 }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Payment Terms (Days)</label>
+        <input type="number" min="0" name="payment_terms_days" value="{{ party.payment_terms_days|default:30 }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Credit Limit (₹)</label>
+        <input type="number" step="0.01" min="0" name="credit_limit" value="{{ party.credit_limit|default:0 }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Action Bar -->
+  <div class="sticky bottom-0 z-20 -mx-4 sm:-mx-6 -mb-6 mt-6 px-4 sm:px-6 py-3.5 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-end gap-2 rounded-b-2xl">
+    <a href="/api/v1/finances/portal/parties/" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold text-slate-700 dark:text-slate-200">Cancel</a>
+    <button type="reset" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold text-slate-700 dark:text-slate-200">Clear</button>
+    <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold">{% if party %}Update Party{% else %}Save Party{% endif %}</button>
+  </div>
+</form>
+
+<script>
+document.getElementById("pf_gstin")?.addEventListener("input", function() {
+  const v = this.value.trim().toUpperCase();
+  if (v.length >= 2) {
+    document.getElementById("pf_pos").value = v.slice(0, 2);
+    if (v.length === 15) document.getElementById("pf_gst_treatment").value = "REGULAR";
+  }
+});
+const sameCb = document.getElementById("pf_same_addr");
+const billTa = document.getElementById("pf_billing_addr");
+const shipTa = document.getElementById("pf_shipping_addr");
+if (sameCb && billTa && shipTa) {
+  sameCb.addEventListener("change", () => {
+    if (sameCb.checked) {
+      shipTa.value = billTa.value;
+      shipTa.readOnly = true;
+    } else {
+      shipTa.readOnly = false;
+    }
+  });
+  billTa.addEventListener("input", () => { if (sameCb.checked) shipTa.value = billTa.value; });
+}
+</script>
+{% endblock %}

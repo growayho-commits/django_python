@@ -1,0 +1,379 @@
+{% extends "master.html" %}
+{% block title %}Parties — Customer, Vendor &amp; Job Worker | Brovex{% endblock %}
+{% block topbar_title %}Parties (Customer / Vendor){% endblock %}
+
+{% block master_top %}
+<div class="space-y-3 mb-3">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100">Parties (Unified Master)</h1>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">One Tally-style master for Customers, Vendors, Job Workers &amp; Both — with GST, MSME, TDS &amp; Receivable/Payable netting.</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5">
+      <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Total Parties</div>
+      <div id="kpiPartyCount" class="text-2xl font-black text-slate-900 dark:text-slate-100 mt-0.5">0</div>
+    </div>
+    <div class="rounded-2xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/60 dark:bg-emerald-950/20 p-3.5">
+      <div class="text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">Total Receivable</div>
+      <div id="kpiReceivable" class="text-2xl font-black text-emerald-700 dark:text-emerald-300 mt-0.5">₹0.00</div>
+    </div>
+    <div class="rounded-2xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/60 dark:bg-amber-950/20 p-3.5">
+      <div class="text-[11px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">Total Payable</div>
+      <div id="kpiPayable" class="text-2xl font-black text-amber-700 dark:text-amber-300 mt-0.5">₹0.00</div>
+    </div>
+    <div class="rounded-2xl border border-indigo-200 dark:border-indigo-900/50 bg-indigo-50/60 dark:bg-indigo-950/20 p-3.5">
+      <div class="text-[11px] font-bold uppercase tracking-wide text-indigo-700 dark:text-indigo-400">Net Balance</div>
+      <div id="kpiNet" class="text-2xl font-black text-indigo-700 dark:text-indigo-300 mt-0.5">₹0.00</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block master_search %}
+  {% include "search.html" with search_id="brxPartySearch" placeholder="Search Party name, Phone, GSTIN..." add_label="New Party" add_url="finances:parties_new" %}
+{% endblock %}
+
+{% block master_body %}
+<div class="space-y-3">
+  <div id="brxPartyFilters" class="flex flex-wrap gap-2">
+    <button type="button" data-role="ALL" class="brx-p-chip px-3 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900">All</button>
+    <button type="button" data-role="CUSTOMER" class="brx-p-chip px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">Customers</button>
+    <button type="button" data-role="VENDOR" class="brx-p-chip px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">Vendors</button>
+    <button type="button" data-role="BOTH" class="brx-p-chip px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">Both</button>
+  </div>
+
+  <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse text-sm">
+        <thead class="bg-slate-50 dark:bg-slate-800/70 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <tr>
+            <th class="px-4 py-3 font-bold">Party</th>
+            <th class="px-3 py-3 font-bold">Role</th>
+            <th class="px-3 py-3 font-bold">GSTIN / State</th>
+            <th class="px-3 py-3 font-bold">Contact</th>
+            <th class="px-3 py-3 font-bold text-right">Receivable</th>
+            <th class="px-3 py-3 font-bold text-right">Payable</th>
+            <th class="px-3 py-3 font-bold text-right">Net</th>
+            <th class="px-3 py-3 font-bold text-center w-12">⋮</th>
+          </tr>
+        </thead>
+        <tbody id="brxPartyRows" class="divide-y divide-slate-100 dark:divide-slate-800">
+          <tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Loading parties…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Party Modal Template -->
+<div id="brxPartyModalTemplate" class="hidden">
+  <form id="brxPartyForm" class="space-y-5 p-1">
+    <input type="hidden" name="id" id="pf_id" value="">
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="md:col-span-2">
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Party Name *</label>
+        <input type="text" name="name" id="pf_name" required placeholder="e.g. Sri Murugan Textiles" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Party Role</label>
+        <select name="party_role" id="pf_role" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium">
+          <option value="BOTH">Both (Customer &amp; Vendor)</option>
+          <option value="CUSTOMER">Customer</option>
+          <option value="VENDOR">Vendor / Supplier</option>
+          <option value="JOB_WORKER">Job Worker</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Phone</label>
+        <input type="text" name="phone" id="pf_phone" placeholder="10-digit mobile" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+      <div class="md:col-span-2">
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Email</label>
+        <input type="email" name="email" id="pf_email" placeholder="accounts@company.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+    </div>
+
+    <div class="border-t border-slate-200 dark:border-slate-800 pt-4">
+      <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-3">GST &amp; Compliance</div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">GSTIN</label>
+          <input type="text" name="gstin" id="pf_gstin" maxlength="15" placeholder="33ABCDE1234F1Z5" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm uppercase font-mono">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">GST Treatment</label>
+          <select name="gst_treatment" id="pf_gst_treatment" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+            <option value="UNREGISTERED">Unregistered</option>
+            <option value="REGULAR">Registered - Regular</option>
+            <option value="COMPOSITION">Composition</option>
+            <option value="CONSUMER">Consumer</option>
+            <option value="SEZ">SEZ</option>
+            <option value="OVERSEAS">Overseas</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Place of Supply (State Code)</label>
+          <input type="text" name="place_of_supply" id="pf_pos" maxlength="4" value="33" placeholder="33 (TN)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono">
+        </div>
+      </div>
+    </div>
+
+    <div class="border-t border-slate-200 dark:border-slate-800 pt-4">
+      <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-3">MSME, TDS &amp; Credit Terms</div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="flex items-center gap-2 pt-5">
+          <input type="checkbox" name="is_msme" id="pf_is_msme" class="w-4 h-4 rounded">
+          <label for="pf_is_msme" class="text-xs font-bold text-slate-700 dark:text-slate-300">MSME Registered</label>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Udyam Number</label>
+          <input type="text" name="udyam_number" id="pf_udyam" placeholder="UDYAM-TN-..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">TDS Section</label>
+          <input type="text" name="tds_section" id="pf_tds_sec" placeholder="e.g. 194C / 194J" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">TDS Rate (%)</label>
+          <input type="number" step="0.01" min="0" name="tds_rate" id="pf_tds_rate" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Payment Terms (Days)</label>
+          <input type="number" min="0" name="payment_terms_days" id="pf_terms" value="30" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Credit Limit (₹)</label>
+          <input type="number" step="0.01" min="0" name="credit_limit" id="pf_credit" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+        </div>
+      </div>
+    </div>
+    <div id="pf_msg" class="text-xs font-bold text-rose-600 hidden"></div>
+  </form>
+</div>
+
+<!-- Row Kebab Floating Menu -->
+<div id="brxPartyKebabMenu" class="hidden fixed z-[9999] min-w-[175px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1 text-xs font-semibold">
+  <button type="button" data-action="edit" class="w-full text-left px-3.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">Edit Party</button>
+  <button type="button" data-action="netting" class="w-full text-left px-3.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">Net Rec / Pay</button>
+  <button type="button" data-action="print_preview" class="w-full text-left px-3.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">Print Preview</button>
+  <button type="button" data-action="delete" class="w-full text-left px-3.5 py-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40">Delete</button>
+</div>
+
+<script>
+(function() {
+  const API = "/api/v1/finances/erp/parties/";
+  let allParties = [];
+  let activeRole = "ALL";
+  let activeMenuParty = null;
+
+  function csrftoken() {
+    const m = document.cookie.match(/csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+  function fmtINR(n) {
+    return "₹" + Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function esc(s) {
+    return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  }
+  function roleBadge(r) {
+    const map = {
+      CUSTOMER: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300",
+      VENDOR: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
+      JOB_WORKER: "bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-300",
+      BOTH: "bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300",
+    };
+    const cls = map[r] || map.BOTH;
+    return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${cls}">${esc(r || "BOTH")}</span>`;
+  }
+
+  function render() {
+    const q = (document.getElementById("brxPartySearch")?.value || "").trim().toLowerCase();
+    const rows = allParties.filter(p => {
+      if (activeRole !== "ALL" && p.party_role !== activeRole) return false;
+      if (!q) return true;
+      return (p.name || "").toLowerCase().includes(q)
+        || (p.phone || "").toLowerCase().includes(q)
+        || (p.gstin || "").toLowerCase().includes(q);
+    });
+    let totRec = 0, totPay = 0;
+    allParties.forEach(p => { totRec += Number(p.receivable || 0); totPay += Number(p.payable || 0); });
+    document.getElementById("kpiPartyCount").textContent = allParties.length;
+    document.getElementById("kpiReceivable").textContent = fmtINR(totRec);
+    document.getElementById("kpiPayable").textContent = fmtINR(totPay);
+    document.getElementById("kpiNet").textContent = fmtINR(totRec - totPay);
+
+    const tbody = document.getElementById("brxPartyRows");
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-10 text-center text-slate-400">No parties yet. Click <strong>+ New Party</strong> to add your first Customer / Vendor / Job Worker.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = rows.map(p => `
+      <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+        <td class="px-4 py-3">
+          <div class="font-bold text-slate-900 dark:text-slate-100">${esc(p.name)}</div>
+          <div class="text-[11px] text-slate-500">${p.is_msme ? "MSME · " : ""}Terms: ${p.payment_terms_days || 30}d</div>
+        </td>
+        <td class="px-3 py-3">${roleBadge(p.party_role)}</td>
+        <td class="px-3 py-3 font-mono text-xs">${p.gstin ? esc(p.gstin) : '<span class="text-slate-400">Unregistered</span>'}<div class="text-[10px] text-slate-400">POS: ${esc(p.place_of_supply || "33")}</div></td>
+        <td class="px-3 py-3 text-xs">${esc(p.phone || "—")}<div class="text-[11px] text-slate-400">${esc(p.email || "")}</div></td>
+        <td class="px-3 py-3 text-right font-semibold text-emerald-700 dark:text-emerald-400">${fmtINR(p.receivable)}</td>
+        <td class="px-3 py-3 text-right font-semibold text-amber-700 dark:text-amber-400">${fmtINR(p.payable)}</td>
+        <td class="px-3 py-3 text-right font-bold ${p.net_balance >= 0 ? "text-slate-900 dark:text-slate-100" : "text-rose-600"}">${fmtINR(p.net_balance)}</td>
+        <td class="px-3 py-3 text-center">
+          <button type="button" class="brx-icon-btn brx-kebab-trigger" data-id="${p.id}" aria-label="Actions">&#8942;</button>
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  async function loadParties() {
+    const res = await fetch(API, { credentials: "same-origin" });
+    const data = await res.json();
+    allParties = data.parties || [];
+    render();
+  }
+
+  function openPartyModal(party) {
+    const src = document.getElementById("brxPartyModalTemplate");
+    const clone = src.firstElementChild.cloneNode(true);
+    clone.id = "brxActivePartyForm";
+    clone.querySelector("#pf_id").value = party ? party.id : "";
+    clone.querySelector("#pf_name").value = party ? (party.name || "") : "";
+    clone.querySelector("#pf_role").value = party ? (party.party_role || "BOTH") : "BOTH";
+    clone.querySelector("#pf_phone").value = party ? (party.phone || "") : "";
+    clone.querySelector("#pf_email").value = party ? (party.email || "") : "";
+    clone.querySelector("#pf_gstin").value = party ? (party.gstin || "") : "";
+    clone.querySelector("#pf_gst_treatment").value = party ? (party.gst_treatment || "UNREGISTERED") : "UNREGISTERED";
+    clone.querySelector("#pf_pos").value = party ? (party.place_of_supply || "33") : "33";
+    clone.querySelector("#pf_is_msme").checked = party ? Boolean(party.is_msme) : false;
+    clone.querySelector("#pf_udyam").value = party ? (party.udyam_number || "") : "";
+    clone.querySelector("#pf_tds_sec").value = party ? (party.tds_section || "") : "";
+    clone.querySelector("#pf_tds_rate").value = party ? (party.tds_rate || 0) : 0;
+    clone.querySelector("#pf_terms").value = party ? (party.payment_terms_days || 30) : 30;
+    clone.querySelector("#pf_credit").value = party ? (party.credit_limit || 0) : 0;
+
+    clone.querySelector("#pf_gstin").addEventListener("input", function() {
+      const v = this.value.trim().toUpperCase();
+      if (v.length >= 2) {
+        clone.querySelector("#pf_pos").value = v.slice(0, 2);
+        if (v.length === 15) clone.querySelector("#pf_gst_treatment").value = "REGULAR";
+      }
+    });
+
+    clone.addEventListener("submit", async function(ev) {
+      ev.preventDefault();
+      const msg = clone.querySelector("#pf_msg");
+      msg.classList.add("hidden");
+      const payload = {
+        id: clone.querySelector("#pf_id").value || undefined,
+        name: clone.querySelector("#pf_name").value.trim(),
+        party_role: clone.querySelector("#pf_role").value,
+        phone: clone.querySelector("#pf_phone").value.trim(),
+        email: clone.querySelector("#pf_email").value.trim(),
+        gstin: clone.querySelector("#pf_gstin").value.trim().toUpperCase(),
+        gst_treatment: clone.querySelector("#pf_gst_treatment").value,
+        place_of_supply: clone.querySelector("#pf_pos").value.trim() || "33",
+        is_msme: clone.querySelector("#pf_is_msme").checked,
+        udyam_number: clone.querySelector("#pf_udyam").value.trim(),
+        tds_section: clone.querySelector("#pf_tds_sec").value.trim(),
+        tds_rate: clone.querySelector("#pf_tds_rate").value || 0,
+        payment_terms_days: clone.querySelector("#pf_terms").value || 30,
+        credit_limit: clone.querySelector("#pf_credit").value || 0,
+      };
+      const res = await fetch(API, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": csrftoken() },
+        body: JSON.stringify(payload),
+      });
+      const out = await res.json();
+      if (!res.ok || out.error) {
+        msg.textContent = out.error || "Could not save party";
+        msg.classList.remove("hidden");
+        return;
+      }
+      if (window.BrovexMasterUI && window.BrovexMasterUI.closeModal) {
+        window.BrovexMasterUI.closeModal();
+      }
+      await loadParties();
+    });
+
+    if (window.BrovexMasterUI && window.BrovexMasterUI.openNodePopup) {
+      window.BrovexMasterUI.openNodePopup(party ? ("Edit Party · " + party.name) : "New Party (Customer / Vendor)", clone, { half: false });
+    }
+  }
+
+  document.addEventListener("brx:add", () => { window.location.href = "/api/v1/finances/portal/parties/new/"; });
+  document.getElementById("brxPartySearch")?.addEventListener("input", render);
+
+  document.getElementById("brxPartyFilters")?.addEventListener("click", (e) => {
+    const btn = e.target.closest(".brx-p-chip");
+    if (!btn) return;
+    activeRole = btn.dataset.role;
+    document.querySelectorAll(".brx-p-chip").forEach(b => {
+      const on = b.dataset.role === activeRole;
+      b.className = "brx-p-chip px-3 py-1.5 rounded-full text-xs font-bold " + (on
+        ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
+        : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300");
+    });
+    render();
+  });
+
+  const menu = document.getElementById("brxPartyKebabMenu");
+  document.addEventListener("click", async (e) => {
+    const trig = e.target.closest(".brx-kebab-trigger");
+    if (trig && trig.dataset.id) {
+      e.stopPropagation();
+      activeMenuParty = allParties.find(p => String(p.id) === String(trig.dataset.id));
+      const rect = trig.getBoundingClientRect();
+      menu.style.top = Math.min(window.innerHeight - 130, rect.bottom + 4) + "px";
+      menu.style.left = Math.max(8, rect.right - 175) + "px";
+      menu.classList.remove("hidden");
+      return;
+    }
+    const act = e.target.closest("#brxPartyKebabMenu [data-action]");
+    if (act && activeMenuParty) {
+      menu.classList.add("hidden");
+      const p = activeMenuParty;
+      if (act.dataset.action === "edit") {
+        window.location.href = "/api/v1/finances/portal/parties/" + p.id + "/edit/";
+      } else if (act.dataset.action === "netting") {
+        const amt = prompt(`Netting amount (₹) for ${p.name}
+Receivable: ${fmtINR(p.receivable)} | Payable: ${fmtINR(p.payable)}`, Math.min(p.receivable || 0, p.payable || 0).toFixed(2));
+        if (!amt || Number(amt) <= 0) return;
+        const r = await fetch(API, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", "X-CSRFToken": csrftoken() },
+          body: JSON.stringify({ action: "netting", party_id: p.id, amount: Number(amt) }),
+        });
+        const out = await r.json();
+        if (!r.ok || out.error) alert(out.error || "Netting failed");
+        else await loadParties();
+      } else if (act.dataset.action === "print_preview") {
+        const w = window.open("", "_blank", "width=820,height=640");
+        w.document.write(`<html><head><title>Party Statement · ${esc(p.name)}</title><style>body{font-family:system-ui,sans-serif;padding:32px;color:#0f172a;}h1{margin:0 0 4px;color:#312e81;}table{width:100%;border-collapse:collapse;margin-top:20px;}td,th{border:1px solid #cbd5e1;padding:10px;text-align:left;font-size:13px;}@media print{.np{display:none;}}</style></head><body><h1>${esc(p.name)}</h1><div>${esc(p.party_role)} · GSTIN: ${esc(p.gstin || "Unregistered")} · POS: ${esc(p.place_of_supply || "33")}</div><table><tr><th>Phone</th><td>${esc(p.phone || "—")}</td><th>Email</th><td>${esc(p.email || "—")}</td></tr><tr><th>Receivable</th><td>${fmtINR(p.receivable)}</td><th>Payable</th><td>${fmtINR(p.payable)}</td></tr><tr><th>Net Balance</th><td><strong>${fmtINR(p.net_balance)}</strong></td><th>Payment Terms</th><td>${p.payment_terms_days || 30} days</td></tr></table><div class="np" style="margin-top:20px;text-align:right;"><button onclick="window.print()" style="padding:8px 18px;font-weight:700;">Print</button></div></body></html>`);
+        w.document.close();
+      } else if (act.dataset.action === "delete") {
+        if (!confirm(`Delete party "${p.name}"?`)) return;
+        await fetch(API + "?id=" + encodeURIComponent(p.id), {
+          method: "DELETE",
+          credentials: "same-origin",
+          headers: { "X-CSRFToken": csrftoken() },
+        });
+        await loadParties();
+      }
+      return;
+    }
+    menu.classList.add("hidden");
+  });
+
+  loadParties();
+})();
+</script>
+{% endblock %}

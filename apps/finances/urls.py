@@ -1,3 +1,4 @@
+from .views.parties_portal_views import parties_portal_view, party_form_view
 from apps.finances.views.payout_wallet_views import executive_incentives_api
 from django.urls import include, path
 
@@ -48,6 +49,9 @@ urlpatterns = [
     path('taxes/', include('apps.finances.taxes.urls')),
     path('portal/escrow/', escrow_dashboard_view, name='escrow_dashboard'),
     path('portal/bank-accounts/', bank_accounts_portal_view, name='bank_portal'),
+    path('portal/parties/', parties_portal_view, name='parties_portal'),
+    path('portal/parties/new/', party_form_view, name='parties_new'),
+    path('portal/parties/<int:pk>/edit/', party_form_view, name='parties_edit'),
     path('portal/payouts/', payouts_portal_view, name='payout_portal'),
     path('portal/executive-incentives/', executive_incentives_api, name='executive_incentives_api'),
     path('portal/wallet/', loyalty_wallet_view, name='loyalty_wallet'),

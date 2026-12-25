@@ -1,0 +1,371 @@
+{% extends "master.html" %}
+{% block title %}{% if doc %}Edit {{ doc.doc_number }}{% else %}New Purchase Document{% endif %} | Brovex{% endblock %}
+{% block topbar_title %}{% if doc %}Edit {{ doc.doc_number }}{% else %}New Purchase Document{% endif %}{% endblock %}
+
+{% block master_top %}
+<div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+  <div>
+    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100">{% if doc %}Edit Purchase Doc: {{ doc.doc_number }}{% else %}New Purchase Document{% endif %}</h1>
+    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Essential-First Medium Standard — PO, Vendor Bill &amp; Debit Note with live Party/Catalog pickers, GST/IGST auto-switch &amp; Preview before issue.</p>
+  </div>
+  <a href="/api/v1/purchases/portal/" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">&larr; Back to Purchases</a>
+</div>
+{% endblock %}
+
+{% block master_body %}
+<form method="post" id="brxPurFullForm" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-6 pb-24">
+  {% csrf_token %}
+  <input type="hidden" name="action_mode" id="pfActionMode" value="ISSUE">
+  <input type="hidden" name="items_json_payload" id="pfItemsPayload" value="[]">
+
+  <!-- 1. Document Meta -->
+  <div>
+    <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-3">1. Document Details</div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Document Type *</label>
+        <select name="doc_type" id="pfDocType" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold">
+          <option value="PO" {% if not doc or doc.doc_type == "PO" %}selected{% endif %}>Purchase Order (PO)</option>
+          <option value="BILL" {% if doc.doc_type == "BILL" %}selected{% endif %}>Vendor Bill (Tax Invoice)</option>
+          <option value="DEBIT_NOTE" {% if doc.doc_type == "DEBIT_NOTE" %}selected{% endif %}>Debit Note (Return)</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Document No (Auto if blank)</label>
+        <input type="text" name="doc_number" id="pfDocNo" value="{{ doc.doc_number|default:'' }}" placeholder="Auto e.g. PO-U1-0001" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Document Date *</label>
+        <input type="date" name="doc_date" id="pfDocDate" value="{% if doc.doc_date %}{{ doc.doc_date|date:'Y-m-d' }}{% else %}{% now 'Y-m-d' %}{% endif %}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Due Date (Auto from Terms)</label>
+        <input type="date" name="due_date" id="pfDueDate" value="{% if doc.due_date %}{{ doc.due_date|date:'Y-m-d' }}{% endif %}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Party / Vendor Details -->
+  <div class="border-t border-slate-200 dark:border-slate-800 pt-5">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">2. Party (Vendor / Supplier)</div>
+      <a href="/api/v1/finances/portal/parties/new/" target="_blank" class="text-xs font-bold text-indigo-600 hover:underline">+ New Party</a>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div class="md:col-span-2">
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Select or Type Party *</label>
+        <input type="text" name="party_name" id="pfPartyName" list="brxPurPartyList" required value="{{ doc.party_name|default:'' }}" placeholder="Search unified Party Master..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium">
+        <datalist id="brxPurPartyList"></datalist>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Vendor GSTIN</label>
+        <input type="text" name="party_gstin" id="pfPartyGstin" maxlength="15" value="{{ doc.party_gstin|default:'' }}" placeholder="33XXXXXXXXXX1Z5" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm uppercase font-mono">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Place of Supply (State)</label>
+        <input type="text" name="place_of_supply" id="pfPOS" value="{{ doc.place_of_supply|default:'Tamil Nadu' }}" placeholder="Tamil Nadu" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+    </div>
+    <label class="inline-flex items-center gap-2 mt-3 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+      <input type="checkbox" name="itc_eligible" {% if not doc or doc.itc_eligible %}checked{% endif %} class="w-4 h-4 rounded">
+      Eligible for GST Input Tax Credit (ITC / GSTR-2B)
+    </label>
+  </div>
+
+  <!-- 3. Line Items ([ERP] + [Catalog]) -->
+  <div class="border-t border-slate-200 dark:border-slate-800 pt-5">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">3. Line Items ([ERP] + [Catalog])</div>
+      <button type="button" id="pfAddLineBtn" class="px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold">+ Add Line Item</button>
+    </div>
+    <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+      <table class="w-full text-left text-xs border-collapse min-w-[720px]">
+        <thead class="bg-slate-50 dark:bg-slate-800 text-[11px] uppercase text-slate-500">
+          <tr>
+            <th class="px-2 py-2.5 w-44">Pick ERP / Catalog</th>
+            <th class="px-2 py-2.5">Item Name *</th>
+            <th class="px-2 py-2.5 w-24">HSN</th>
+            <th class="px-2 py-2.5 w-20 text-right">Qty</th>
+            <th class="px-2 py-2.5 w-24 text-right">Rate (₹)</th>
+            <th class="px-2 py-2.5 w-20">GST %</th>
+            <th class="px-2 py-2.5 w-28 text-right">Total (₹)</th>
+            <th class="px-2 py-2.5 w-10"></th>
+          </tr>
+        </thead>
+        <tbody id="pfLineRows" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 4. Separate Structured Terms & Totals -->
+  <div class="border-t border-slate-200 dark:border-slate-800 pt-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-7 space-y-4">
+      <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">4. Terms &amp; Instructions</div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Payment Terms</label>
+          <select name="payment_terms" id="pfPayTerms" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+            <option value="Net 30">Net 30 (30 Days Credit)</option>
+            <option value="Due on Receipt">Due on Receipt</option>
+            <option value="1 Day EBD">1 Day EBD (Early Payment)</option>
+            <option value="Net 7">Net 7 (7 Days)</option>
+            <option value="Net 15">Net 15 (15 Days)</option>
+            <option value="Net 45">Net 45 (45 Days - MSME)</option>
+            <option value="Net 60">Net 60 (60 Days)</option>
+            <option value="Advance 100%">Advance 100% with PO</option>
+            <option value="50% Advance / 50% on Delivery">50% Advance / 50% on Delivery</option>
+            <option value="Custom">Custom</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Delivery Terms / Incoterms</label>
+          <select name="delivery_terms" id="pfDelTerms" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+            <option value="Within 7 Days from PO">Within 7 Days from PO</option>
+            <option value="Immediate / Ready Stock">Immediate / Ready Stock</option>
+            <option value="Within 3 Days from PO">Within 3 Days from PO</option>
+            <option value="Ex-Works">Ex-Works (Seller Pickup)</option>
+            <option value="FOR Destination">FOR Destination (Door Delivery)</option>
+            <option value="FOB">FOB</option>
+            <option value="CIF">CIF</option>
+            <option value="Custom">Custom</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Notes / Warranty &amp; QC Instructions</label>
+        <textarea name="notes_raw" id="pfNotesRaw" rows="3" placeholder="e.g. Warranty terms, packing specs, QC requirements..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></textarea>
+      </div>
+    </div>
+
+    <div class="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-4 space-y-2.5 text-sm">
+      <div class="flex justify-between"><span class="text-slate-500">Subtotal (Taxable)</span><span id="pfSubTot" class="font-bold">₹0.00</span></div>
+      <div id="pfIntraTaxRows" class="space-y-1.5">
+        <div class="flex justify-between"><span class="text-slate-500">CGST</span><span id="pfCgstTot" class="font-semibold">₹0.00</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">SGST</span><span id="pfSgstTot" class="font-semibold">₹0.00</span></div>
+      </div>
+      <div id="pfInterTaxRow" class="hidden flex justify-between"><span class="text-indigo-600 font-semibold">IGST (Inter-state)</span><span id="pfIgstTot" class="font-bold text-indigo-600">₹0.00</span></div>
+      <div class="flex justify-between items-center gap-3">
+        <label for="pfTds" class="text-slate-500">TDS Deduction (₹)</label>
+        <input type="number" step="0.01" min="0" name="tds_amount" id="pfTds" value="{{ doc.tds_amount|default:0 }}" class="w-28 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+      </div>
+      <div class="border-t border-slate-300 dark:border-slate-700 pt-2 flex justify-between text-base font-black">
+        <span>Grand Total</span><span id="pfGrandTot">₹0.00</span>
+      </div>
+      <div class="flex justify-between items-center gap-3 pt-1">
+        <label for="pfPaid" class="text-slate-500">Amount Paid (₹)</label>
+        <input type="number" step="0.01" min="0" name="amount_paid" id="pfPaid" value="{{ doc.amount_paid|default:0 }}" class="w-28 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+      </div>
+      <div class="flex justify-between font-bold text-amber-700 dark:text-amber-400">
+        <span>Balance Due</span><span id="pfBalTot">₹0.00</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Locked Universal Sticky Bottom Bar -->
+  <div class="sticky bottom-0 z-20 -mx-4 sm:-mx-6 -mb-6 mt-6 px-4 sm:px-6 py-3.5 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-end gap-2 rounded-b-2xl">
+    <a href="/api/v1/purchases/portal/" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold text-slate-700 dark:text-slate-200">Cancel</a>
+    <button type="reset" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold text-slate-700 dark:text-slate-200">Clear</button>
+    <button type="button" id="pfSaveDraftBtn" class="px-4 py-2 rounded-xl border border-amber-400 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-sm font-bold">Save as Draft</button>
+    <button type="button" id="pfPreviewBtn" class="px-4 py-2 rounded-xl border border-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-sm font-bold">Preview</button>
+    <button type="submit" id="pfIssueBtn" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold">Save &amp; Issue</button>
+  </div>
+</form>
+
+<!-- A4 Document Preview Overlay (Before Final Commit) -->
+<div id="pfPreviewOverlay" class="hidden fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+  <div class="bg-white text-slate-900 rounded-2xl shadow-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto p-6 sm:p-8 space-y-5">
+    <div class="flex items-start justify-between border-b border-slate-200 pb-4">
+      <div>
+        <div id="prvDocType" class="text-xl font-black uppercase tracking-wide text-indigo-700">PURCHASE ORDER</div>
+        <div id="prvMeta" class="text-xs text-slate-500 mt-1"></div>
+      </div>
+      <div class="text-right text-xs">
+        <div class="font-bold text-slate-900">Party / Vendor</div>
+        <div id="prvParty" class="font-semibold mt-0.5"></div>
+        <div id="prvPartyGstin" class="font-mono text-slate-500"></div>
+        <div id="prvPOS" class="text-slate-500"></div>
+      </div>
+    </div>
+    <table class="w-full text-xs border border-slate-200 border-collapse">
+      <thead class="bg-slate-100"><tr><th class="p-2 text-left border">Item</th><th class="p-2 border">HSN</th><th class="p-2 text-right border">Qty</th><th class="p-2 text-right border">Rate</th><th class="p-2 text-right border">GST%</th><th class="p-2 text-right border">Total</th></tr></thead>
+      <tbody id="prvRows"></tbody>
+    </table>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-2">
+      <div id="prvTerms" class="space-y-1 text-slate-600"></div>
+      <div id="prvTotals" class="space-y-1 text-right font-semibold"></div>
+    </div>
+    <div class="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4">
+      <button type="button" onclick="document.getElementById('pfPreviewOverlay').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold">Back to Edit</button>
+      <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl border border-slate-400 text-xs font-bold">Print Preview</button>
+      <button type="button" onclick="document.getElementById('pfPreviewOverlay').classList.add('hidden'); document.getElementById('pfIssueBtn').click();" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">Confirm &amp; Save &amp; Issue</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const PARTIES = {{ parties_json|safe }};
+  const CATALOG = {{ items_json_catalog|safe }};
+  const EXISTING = {{ existing_items_json|safe }};
+  const STATE_NAMES = {
+    "33": "Tamil Nadu", "29": "Karnataka", "32": "Kerala", "37": "Andhra Pradesh",
+    "36": "Telangana", "27": "Maharashtra", "24": "Gujarat", "07": "Delhi",
+    "09": "Uttar Pradesh", "19": "West Bengal", "08": "Rajasthan", "06": "Haryana",
+    "03": "Punjab", "23": "Madhya Pradesh", "21": "Odisha", "10": "Bihar", "34": "Puducherry"
+  };
+
+  // Populate Party datalist
+  const pMap = {};
+  const pList = document.getElementById("brxPurPartyList");
+  PARTIES.sort((a,b) => (a.party_role==="VENDOR"?0:a.party_role==="BOTH"?1:2) - (b.party_role==="VENDOR"?0:b.party_role==="BOTH"?1:2));
+  pList.innerHTML = PARTIES.map(p => {
+    pMap[(p.name || "").toLowerCase()] = p;
+    return `<option value="${(p.name || "").replace(/"/g, "&quot;")}">${p.party_role}${p.gstin ? " · " + p.gstin : ""}</option>`;
+  }).join("");
+
+  document.getElementById("pfPartyName").addEventListener("input", function() {
+    const p = pMap[this.value.trim().toLowerCase()];
+    if (!p) return;
+    if (p.gstin) document.getElementById("pfPartyGstin").value = p.gstin;
+    if (p.place_of_supply) document.getElementById("pfPOS").value = STATE_NAMES[p.place_of_supply] || p.place_of_supply;
+    recalc();
+  });
+
+  // Payment Terms -> Auto Due Date
+  function applyTermsDueDate() {
+    const map = { "Due on Receipt": 0, "1 Day EBD": 1, "Net 7": 7, "Net 15": 15, "Net 30": 30, "Net 45": 45, "Net 60": 60 };
+    const t = document.getElementById("pfPayTerms").value;
+    if (!(t in map)) return;
+    const base = document.getElementById("pfDocDate").value || new Date().toISOString().slice(0,10);
+    const d = new Date(base + "T00:00:00");
+    d.setDate(d.getDate() + map[t]);
+    document.getElementById("pfDueDate").value = d.toISOString().slice(0,10);
+  }
+  document.getElementById("pfPayTerms").addEventListener("change", applyTermsDueDate);
+  document.getElementById("pfDocDate").addEventListener("change", applyTermsDueDate);
+
+  function catOptions() {
+    return `<option value="">-- Manual --</option>` + CATALOG.map(i =>
+      `<option value="${i.id}">${(i.name || "").replace(/</g,"&lt;")}</option>`
+    ).join("");
+  }
+
+  const tbody = document.getElementById("pfLineRows");
+  function addRow(preset) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="px-2 py-2"><select class="ln-sel w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2 py-1.5">${catOptions()}</select></td>
+      <td class="px-2 py-2"><input class="ln-name w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2 py-1.5" placeholder="Item name" required></td>
+      <td class="px-2 py-2"><input class="ln-hsn w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2 py-1.5 font-mono" placeholder="HSN"></td>
+      <td class="px-2 py-2"><input type="number" step="0.01" min="0" class="ln-qty w-full text-right border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2 py-1.5" value="1"></td>
+      <td class="px-2 py-2"><input type="number" step="0.01" min="0" class="ln-rate w-full text-right border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2 py-1.5" value="0"></td>
+      <td class="px-2 py-2"><select class="ln-gst w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2 py-1.5"><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18" selected>18%</option><option value="28">28%</option></select></td>
+      <td class="px-2 py-2 text-right font-bold ln-tot">₹0.00</td>
+      <td class="px-2 py-2 text-center"><button type="button" class="ln-del text-rose-500 font-bold text-base">&times;</button></td>
+    `;
+    if (preset) {
+      if (preset.item_id) tr.querySelector(".ln-sel").value = preset.item_id;
+      tr.querySelector(".ln-name").value = preset.name || "";
+      tr.querySelector(".ln-hsn").value = preset.hsn || "";
+      tr.querySelector(".ln-qty").value = preset.qty ?? 1;
+      tr.querySelector(".ln-rate").value = preset.rate ?? 0;
+      tr.querySelector(".ln-gst").value = String(preset.gst_rate ?? 18);
+    }
+    tr.querySelector(".ln-sel").addEventListener("change", function() {
+      const it = CATALOG.find(x => String(x.id) === String(this.value));
+      if (!it) return;
+      tr.querySelector(".ln-name").value = it.raw_name || it.name;
+      tr.querySelector(".ln-hsn").value = it.hsn || "";
+      tr.querySelector(".ln-rate").value = it.rate || 0;
+      tr.querySelector(".ln-gst").value = String(it.gst_rate ?? 18);
+      recalc();
+    });
+    tr.querySelectorAll("input, select").forEach(el => el.addEventListener("input", recalc));
+    tr.querySelector(".ln-del").addEventListener("click", () => { if (tbody.children.length > 1) { tr.remove(); recalc(); } });
+    tbody.appendChild(tr);
+    recalc();
+  }
+
+  function isIntraState() {
+    const pos = (document.getElementById("pfPOS").value || "").trim().toLowerCase();
+    const g = (document.getElementById("pfPartyGstin").value || "").trim();
+    if (pos === "33" || pos.includes("tamil")) return true;
+    if (g && g.length >= 2 && !g.startsWith("33")) return false;
+    return !pos;
+  }
+
+  function fmt(n) { return "₹" + Number(n || 0).toFixed(2); }
+
+  function recalc() {
+    const intra = isIntraState();
+    let sub = 0, taxTot = 0;
+    const items = [];
+    tbody.querySelectorAll("tr").forEach(tr => {
+      const qty = Number(tr.querySelector(".ln-qty").value || 0);
+      const rate = Number(tr.querySelector(".ln-rate").value || 0);
+      const gst = Number(tr.querySelector(".ln-gst").value || 0);
+      const taxable = qty * rate;
+      const tax = taxable * gst / 100;
+      sub += taxable; taxTot += tax;
+      tr.querySelector(".ln-tot").textContent = fmt(taxable + tax);
+      items.push({
+        item_id: tr.querySelector(".ln-sel").value || "",
+        name: tr.querySelector(".ln-name").value.trim(),
+        hsn: tr.querySelector(".ln-hsn").value.trim(),
+        qty, rate, gst_rate: gst, amount: taxable + tax,
+      });
+    });
+    document.getElementById("pfItemsPayload").value = JSON.stringify(items);
+    const tds = Number(document.getElementById("pfTds").value || 0);
+    const paid = Number(document.getElementById("pfPaid").value || 0);
+    const grand = sub + taxTot - tds;
+
+    document.getElementById("pfSubTot").textContent = fmt(sub);
+    document.getElementById("pfIntraTaxRows").classList.toggle("hidden", !intra);
+    document.getElementById("pfInterTaxRow").classList.toggle("hidden", intra);
+    if (intra) {
+      document.getElementById("pfCgstTot").textContent = fmt(taxTot / 2);
+      document.getElementById("pfSgstTot").textContent = fmt(taxTot / 2);
+    } else {
+      document.getElementById("pfIgstTot").textContent = fmt(taxTot);
+    }
+    document.getElementById("pfGrandTot").textContent = fmt(grand);
+    document.getElementById("pfBalTot").textContent = fmt(grand - paid);
+    return { sub, taxTot, intra, tds, paid, grand, items };
+  }
+
+  document.getElementById("pfAddLineBtn").addEventListener("click", () => addRow(null));
+  ["pfPOS","pfPartyGstin","pfTds","pfPaid"].forEach(id => document.getElementById(id).addEventListener("input", recalc));
+
+  document.getElementById("pfSaveDraftBtn").addEventListener("click", () => {
+    document.getElementById("pfActionMode").value = "DRAFT";
+    recalc();
+    document.getElementById("brxPurFullForm").submit();
+  });
+  document.getElementById("brxPurFullForm").addEventListener("submit", () => { recalc(); });
+
+  document.getElementById("pfPreviewBtn").addEventListener("click", () => {
+    const c = recalc();
+    const dtSel = document.getElementById("pfDocType");
+    document.getElementById("prvDocType").textContent = dtSel.options[dtSel.selectedIndex].text;
+    document.getElementById("prvMeta").textContent = `No: ${document.getElementById("pfDocNo").value || "AUTO"} | Date: ${document.getElementById("pfDocDate").value} | Due: ${document.getElementById("pfDueDate").value || "—"}`;
+    document.getElementById("prvParty").textContent = document.getElementById("pfPartyName").value || "—";
+    document.getElementById("prvPartyGstin").textContent = document.getElementById("pfPartyGstin").value || "Unregistered";
+    document.getElementById("prvPOS").textContent = "Place of Supply: " + (document.getElementById("pfPOS").value || "Tamil Nadu");
+    document.getElementById("prvRows").innerHTML = c.items.filter(i => i.name).map(i =>
+      `<tr><td class="p-2 border">${i.name}</td><td class="p-2 border">${i.hsn}</td><td class="p-2 border text-right">${i.qty}</td><td class="p-2 border text-right">₹${i.rate.toFixed(2)}</td><td class="p-2 border text-right">${i.gst_rate}%</td><td class="p-2 border text-right">₹${i.amount.toFixed(2)}</td></tr>`
+    ).join("") || `<tr><td colspan="6" class="p-3 text-center text-slate-400">No items entered</td></tr>`;
+    document.getElementById("prvTerms").innerHTML = `<div><strong>Payment Terms:</strong> ${document.getElementById("pfPayTerms").value}</div><div><strong>Delivery Terms:</strong> ${document.getElementById("pfDelTerms").value}</div><div><strong>Notes:</strong> ${document.getElementById("pfNotesRaw").value || "—"}</div>`;
+    document.getElementById("prvTotals").innerHTML = `<div>Subtotal: ${fmt(c.sub)}</div>` +
+      (c.intra ? `<div>CGST: ${fmt(c.taxTot/2)} | SGST: ${fmt(c.taxTot/2)}</div>` : `<div>IGST: ${fmt(c.taxTot)}</div>`) +
+      (c.tds ? `<div>TDS: -${fmt(c.tds)}</div>` : "") +
+      `<div class="text-sm font-black pt-1">Grand Total: ${fmt(c.grand)}</div>`;
+    document.getElementById("pfPreviewOverlay").classList.remove("hidden");
+  });
+
+  if (EXISTING && EXISTING.length) EXISTING.forEach(addRow);
+  else addRow(null);
+  if (!document.getElementById("pfDueDate").value) applyTermsDueDate();
+})();
+</script>
+{% endblock %}

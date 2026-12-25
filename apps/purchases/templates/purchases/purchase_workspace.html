@@ -31,7 +31,7 @@
 {% endblock %}
 
 {% block master_search %}
-  {% include "search.html" with placeholder="Search PO, Vendor Bill, Vendor, Online Order..." add_label="New Purchase Doc" %}
+  {% include "search.html" with search_id="brxPurSearch" placeholder="Search PO, Vendor Bill, Vendor, Online Order..." add_label="New Purchase Doc" add_url="purchases:purchase_new" %}
 {% endblock %}
 
 {% block master_body %}
@@ -55,45 +55,104 @@
 </div>
 
 <div id="brxPurModalBody" style="display:none;">
-  <form id="brxPurForm" onsubmit="return saveStandalonePurchase(event)" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-    <div>
-      <label class="text-xs font-bold text-slate-600">Document Type</label>
-      <select name="doc_type" class="w-full border rounded-lg px-2.5 py-2">
-        <option value="PO">Purchase Order (PO)</option>
-        <option value="BILL">Vendor Bill (Auto Stock In)</option>
-        <option value="DEBIT_NOTE">Debit Note</option>
-      </select>
+  <form id="brxPurForm" onsubmit="return saveStandalonePurchase(event)" class="space-y-4 text-sm">
+    <!-- Section 1: Document Info -->
+    <div class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
+      <div>
+        <label class="block text-xs font-bold text-indigo-900 mb-1">Document Type *</label>
+        <select name="doc_type" id="purDocType" class="w-full border border-indigo-200 bg-white rounded-lg px-2.5 py-2 font-semibold">
+          <option value="PO">Purchase Order (PO)</option>
+          <option value="BILL">Vendor Bill (Auto Stock In)</option>
+          <option value="DEBIT_NOTE">Debit Note</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-indigo-900 mb-1">Document No (Auto if blank)</label>
+        <input name="doc_number" placeholder="Auto e.g. PO-U1-0001" class="w-full border border-indigo-200 bg-white rounded-lg px-2.5 py-2">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-indigo-900 mb-1">Document Date *</label>
+        <input name="doc_date" id="purDocDate" type="date" required class="w-full border border-indigo-200 bg-white rounded-lg px-2.5 py-2">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-indigo-900 mb-1">Due Date</label>
+        <input name="due_date" type="date" class="w-full border border-indigo-200 bg-white rounded-lg px-2.5 py-2">
+      </div>
     </div>
-    <div>
-      <label class="text-xs font-bold text-slate-600">Vendor Name *</label>
-      <input name="party_name" list="brxVendorList" required class="w-full border rounded-lg px-2.5 py-2">
-      <datalist id="brxVendorList"></datalist>
+
+    <!-- Section 2: Vendor & GST Details -->
+    <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
+      <div class="md:col-span-2">
+        <div class="flex items-center justify-between mb-1"><label class="block text-xs font-bold text-emerald-900">Vendor / Supplier Name *</label><a href="/api/v1/finances/portal/parties/new/" target="_blank" class="text-[11px] font-bold text-indigo-700 hover:underline">+ New Party</a></div>
+        <input name="party_name" list="brxVendorList" required placeholder="Type or select vendor..." class="w-full border border-emerald-200 bg-white rounded-lg px-2.5 py-2">
+        <datalist id="brxVendorList"></datalist>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-emerald-900 mb-1">Vendor GSTIN</label>
+        <input name="party_gstin" maxlength="15" placeholder="33XXXXXXXXXX1Z5" class="w-full border border-emerald-200 bg-white rounded-lg px-2.5 py-2 uppercase">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-emerald-900 mb-1">Place of Supply (State)</label>
+        <input name="place_of_supply" id="purPosState" value="Tamil Nadu" oninput="recalcPurTotals()" class="w-full border border-emerald-200 bg-white rounded-lg px-2.5 py-2">
+      </div>
+      <div class="md:col-span-4 flex items-center gap-2 pt-1">
+        <input type="checkbox" id="purItcEligible" name="itc_eligible" checked class="rounded border-emerald-400">
+        <label for="purItcEligible" class="text-xs font-bold text-emerald-900">Eligible for GST Input Tax Credit (ITC / GSTR-2B)</label>
+      </div>
     </div>
-    <div class="md:col-span-2">
-      <label class="text-xs font-bold text-slate-600">Pick Catalogue Item (Auto-fills &amp; updates Stock)</label>
-      <select name="item_id" id="purItemPicker" onchange="fillPurItem(this)" class="w-full border rounded-lg px-2.5 py-2">
-        <option value="">-- Select Item or type manually below --</option>
-      </select>
+
+    <!-- Section 3: Multi-Line Items -->
+    <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-2.5 bg-slate-100 border-b border-slate-200">
+        <span class="text-xs font-extrabold uppercase tracking-wide text-slate-700">Line Items</span>
+        <button type="button" onclick="addPurLine()" class="px-3 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">+ Add Line Item</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 text-slate-600 border-b">
+            <tr>
+              <th class="px-2 py-2 w-44">Catalogue Item</th>
+              <th class="px-2 py-2">Item Name *</th>
+              <th class="px-2 py-2 w-24">HSN</th>
+              <th class="px-2 py-2 w-20">Qty</th>
+              <th class="px-2 py-2 w-24">Rate (₹)</th>
+              <th class="px-2 py-2 w-20">GST %</th>
+              <th class="px-2 py-2 w-24 text-right">Total (₹)</th>
+              <th class="px-2 py-2 w-10"></th>
+            </tr>
+          </thead>
+          <tbody id="purLineRows" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
     </div>
-    <div>
-      <label class="text-xs font-bold text-slate-600">Item Name *</label>
-      <input name="item_name" id="purItemName" required class="w-full border rounded-lg px-2.5 py-2">
+
+    <!-- Section 4: Notes & Live Tax Summary -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="rounded-xl border border-slate-200 bg-white p-4">
+        <label class="block text-xs font-bold text-slate-700 mb-1">Notes / Payment &amp; Delivery Terms</label>
+        <textarea name="notes" rows="4" placeholder="e.g. Delivery within 7 days, 30 days credit, warranty terms..." class="w-full border border-slate-200 rounded-lg px-2.5 py-2 text-xs"></textarea>
+      </div>
+      <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-2 text-xs">
+        <div class="flex justify-between"><span>Subtotal (Taxable)</span><b id="purSumSub">₹0.00</b></div>
+        <div class="flex justify-between" id="purCgstRow"><span>CGST</span><b id="purSumCgst">₹0.00</b></div>
+        <div class="flex justify-between" id="purSgstRow"><span>SGST</span><b id="purSumSgst">₹0.00</b></div>
+        <div class="flex justify-between hidden" id="purIgstRow"><span>IGST</span><b id="purSumIgst">₹0.00</b></div>
+        <div class="flex justify-between items-center pt-1">
+          <span>TDS Deduction (₹)</span>
+          <input name="tds_amount" id="purTds" type="number" step="0.01" value="0" oninput="recalcPurTotals()" class="w-28 border border-amber-300 bg-white rounded px-2 py-1 text-right font-bold">
+        </div>
+        <div class="flex justify-between items-center text-base font-extrabold text-slate-900 border-t border-amber-300 pt-2">
+          <span>Grand Total</span>
+          <span id="purSumGrand">₹0.00</span>
+        </div>
+        <div class="flex justify-between items-center pt-1">
+          <span>Amount Paid (₹)</span>
+          <input name="amount_paid" id="purPaid" type="number" step="0.01" value="0" oninput="recalcPurTotals()" class="w-28 border border-amber-300 bg-white rounded px-2 py-1 text-right font-bold">
+        </div>
+        <div class="flex justify-between text-rose-700 font-bold"><span>Balance Due</span><span id="purSumBal">₹0.00</span></div>
+      </div>
     </div>
-    <div>
-      <label class="text-xs font-bold text-slate-600">Qty</label>
-      <input name="qty" type="number" step="0.01" value="1" class="w-full border rounded-lg px-2.5 py-2">
-    </div>
-    <div>
-      <label class="text-xs font-bold text-slate-600">Rate (₹)</label>
-      <input name="rate" id="purItemRate" type="number" step="0.01" value="0" class="w-full border rounded-lg px-2.5 py-2">
-    </div>
-    <div>
-      <label class="text-xs font-bold text-slate-600">GST %</label>
-      <input name="gst_rate" id="purItemGst" type="number" step="0.01" value="18" class="w-full border rounded-lg px-2.5 py-2">
-    </div>
-    <div class="md:col-span-2 flex justify-end">
-      <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white font-bold">Save Purchase Document</button>
-    </div>
+
   </form>
 </div>
 
@@ -104,12 +163,66 @@ let PUR_ITEMS = [];
 let PUR_FILTER = "all";
 let PUR_QUERY = "";
 
-function fillPurItem(sel) {
+function buildPurItemOptions() {
+  return `<option value="">-- Manual --</option>` + PUR_ITEMS.map(i => `<option value="${i.id}">${i.name} (${i.stock_qty})</option>`).join("");
+}
+
+function addPurLine(preset) {
+  const tb = document.getElementById("purLineRows");
+  if (!tb) return;
+  const tr = document.createElement("tr");
+  tr.innerHTML = `
+    <td class="px-2 py-1.5"><select class="pur-item-sel w-full border rounded px-1.5 py-1" onchange="onPurLineItemChange(this)">${buildPurItemOptions()}</select></td>
+    <td class="px-2 py-1.5"><input class="pur-name w-full border rounded px-2 py-1" required placeholder="Item name" value="${(preset && preset.name) || ''}"></td>
+    <td class="px-2 py-1.5"><input class="pur-hsn w-full border rounded px-2 py-1" placeholder="HSN" value="${(preset && preset.hsn) || ''}"></td>
+    <td class="px-2 py-1.5"><input class="pur-qty w-full border rounded px-2 py-1 text-right" type="number" step="0.01" value="${(preset && preset.qty) || 1}" oninput="recalcPurTotals()"></td>
+    <td class="px-2 py-1.5"><input class="pur-rate w-full border rounded px-2 py-1 text-right" type="number" step="0.01" value="${(preset && preset.rate) || 0}" oninput="recalcPurTotals()"></td>
+    <td class="px-2 py-1.5"><select class="pur-gst w-full border rounded px-1 py-1" onchange="recalcPurTotals()"><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18" selected>18%</option><option value="28">28%</option></select></td>
+    <td class="px-2 py-1.5 text-right font-bold pur-line-total">₹0.00</td>
+    <td class="px-2 py-1.5 text-center"><button type="button" onclick="this.closest('tr').remove();recalcPurTotals();" class="text-rose-600 font-bold">×</button></td>`;
+  tb.appendChild(tr);
+  recalcPurTotals();
+}
+
+function onPurLineItemChange(sel) {
   const it = PUR_ITEMS.find(x => String(x.id) === sel.value);
-  if (!it) return;
-  document.getElementById("purItemName").value = it.name;
-  document.getElementById("purItemRate").value = it.purchase_price || 0;
-  document.getElementById("purItemGst").value = it.gst_rate || 18;
+  const tr = sel.closest("tr");
+  if (!it || !tr) return;
+  tr.querySelector(".pur-name").value = it.name || "";
+  tr.querySelector(".pur-rate").value = it.purchase_price || 0;
+  const g = tr.querySelector(".pur-gst");
+  if (g) g.value = String(Math.round(it.gst_rate || 18));
+  recalcPurTotals();
+}
+
+function recalcPurTotals() {
+  let sub = 0, tax = 0;
+  document.querySelectorAll("#purLineRows tr").forEach(tr => {
+    const qty = parseFloat(tr.querySelector(".pur-qty")?.value || 0) || 0;
+    const rate = parseFloat(tr.querySelector(".pur-rate")?.value || 0) || 0;
+    const gst = parseFloat(tr.querySelector(".pur-gst")?.value || 0) || 0;
+    const lsub = qty * rate;
+    const ltax = lsub * gst / 100;
+    sub += lsub; tax += ltax;
+    const lt = tr.querySelector(".pur-line-total");
+    if (lt) lt.textContent = "₹" + (lsub + ltax).toFixed(2);
+  });
+  const pos = (document.getElementById("purPosState")?.value || "Tamil Nadu").toLowerCase();
+  const isIntra = pos.includes("tamil") || pos.startsWith("33");
+  const cgst = isIntra ? tax / 2 : 0;
+  const sgst = isIntra ? tax - cgst : 0;
+  const igst = isIntra ? 0 : tax;
+  const tds = parseFloat(document.getElementById("purTds")?.value || 0) || 0;
+  const paid = parseFloat(document.getElementById("purPaid")?.value || 0) || 0;
+  const grand = sub + tax - tds;
+  const bal = Math.max(0, grand - paid);
+
+  const f = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = "₹" + v.toFixed(2); };
+  f("purSumSub", sub); f("purSumCgst", cgst); f("purSumSgst", sgst); f("purSumIgst", igst);
+  f("purSumGrand", grand); f("purSumBal", bal);
+  document.getElementById("purCgstRow")?.classList.toggle("hidden", !isIntra);
+  document.getElementById("purSgstRow")?.classList.toggle("hidden", !isIntra);
+  document.getElementById("purIgstRow")?.classList.toggle("hidden", isIntra);
 }
 
 async function loadPurchases() {
@@ -127,7 +240,14 @@ async function loadPurchases() {
   document.getElementById("pcDn").textContent = docs.filter(d => d.doc_type === "DEBIT_NOTE").length;
 
   document.getElementById("brxVendorList").innerHTML = (data.vendors || []).map(v => `<option value="${v.name}">`).join("");
-  document.getElementById("purItemPicker").innerHTML = `<option value="">-- Select Item --</option>` + PUR_ITEMS.map(i => `<option value="${i.id}">${i.name} (Stock: ${i.stock_qty})</option>`).join("");
+  document.querySelectorAll(".pur-item-sel").forEach(sel => {
+    const cur = sel.value;
+    sel.innerHTML = buildPurItemOptions();
+    sel.value = cur;
+  });
+  if (!document.querySelector("#purLineRows tr")) addPurLine();
+  const dt = document.getElementById("purDocDate");
+  if (dt && !dt.value) dt.value = new Date().toISOString().slice(0, 10);
   renderPurchases();
 }
 
@@ -144,7 +264,7 @@ function renderPurchases() {
     return;
   }
   tb.innerHTML = list.map(r => {
-    const sc = r.status === "CONVERTED" || r.status === "DELIVERED" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800";
+    const sc = r.status === "CONVERTED" || r.status === "DELIVERED" || r.status === "PAID" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800";
     return `<tr>
       <td class="px-3 py-2.5 font-bold">${r.doc_number}</td>
       <td class="px-3 py-2.5">${r.doc_type.replace("_", " ")}</td>
@@ -152,9 +272,16 @@ function renderPurchases() {
       <td class="px-3 py-2.5">${r.doc_date}</td>
       <td class="px-3 py-2.5 font-bold">₹${Number(r.grand_total).toFixed(2)}</td>
       <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${sc}">${r.status}</span></td>
-      <td class="px-3 py-2.5 text-right whitespace-nowrap">
-        ${r.source === "PURCHASE" && r.doc_type === "PO" && r.status !== "CONVERTED" ? `<button type="button" onclick="convertPo(${r.id})" class="px-2 py-1 rounded bg-indigo-600 text-white text-xs font-bold mr-1">Convert Bill</button>` : ""}
-        ${r.source === "PURCHASE" ? `<button type="button" onclick="delPurchase(${r.id})" class="px-2 py-1 rounded border text-xs text-rose-600 font-bold">Del</button>` : ""}
+      <td class="px-3 py-2.5 text-right whitespace-nowrap relative">
+        <div class="inline-block text-left">
+          <button type="button" class="brx-icon-btn brx-kebab-trigger" onclick="this.nextElementSibling.hidden=!this.nextElementSibling.hidden" aria-label="Actions">&#8942;</button>
+          <div class="absolute right-0 mt-1 w-40 rounded-xl border border-slate-200 bg-white shadow-lg z-30 py-1 text-left" hidden>
+            ${r.source === "PURCHASE" ? `<a href="/api/v1/purchases/portal/${r.id}/edit/" class="block w-full text-left px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50">Edit</a>` : ""}
+            ${r.source === "PURCHASE" && r.doc_type === "PO" && r.status !== "CONVERTED" ? `<button type="button" onclick="convertPo(${r.id})" class="block w-full text-left px-3 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-50">Convert to Bill</button>` : ""}
+            ${r.source === "PURCHASE" ? `<button type="button" onclick="window.print()" class="block w-full text-left px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50">Print Preview</button>` : ""}
+            ${r.source === "PURCHASE" ? `<button type="button" onclick="delPurchase(${r.id})" class="block w-full text-left px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50">Delete</button>` : `<span class="block px-3 py-1.5 text-xs text-slate-400">Online Order</span>`}
+          </div>
+        </div>
       </td>
     </tr>`;
   }).join("");
@@ -162,12 +289,24 @@ function renderPurchases() {
 
 async function saveStandalonePurchase(e) {
   e.preventDefault();
-  const data = Object.fromEntries(new FormData(e.target).entries());
+  const fd = new FormData(e.target);
+  const data = Object.fromEntries(fd.entries());
+  data.itc_eligible = !!document.getElementById("purItcEligible")?.checked;
   data.action = "create";
+  data.items = [...document.querySelectorAll("#purLineRows tr")].map(tr => ({
+    item_id: tr.querySelector(".pur-item-sel")?.value || null,
+    name: tr.querySelector(".pur-name")?.value || "Item",
+    hsn: tr.querySelector(".pur-hsn")?.value || "",
+    qty: tr.querySelector(".pur-qty")?.value || "1",
+    rate: tr.querySelector(".pur-rate")?.value || "0",
+    gst_rate: tr.querySelector(".pur-gst")?.value || "18",
+  }));
   const res = await fetch(PUR_API, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)});
   const out = await res.json();
   if (!out.ok) { alert(out.error || "Failed"); return false; }
   e.target.reset();
+  document.getElementById("purLineRows").innerHTML = "";
+  addPurLine();
   if (window.BrovexMasterUI && BrovexMasterUI.closeModal) BrovexMasterUI.closeModal();
   if (window.BrovexMasterUI && BrovexMasterUI.toast) BrovexMasterUI.toast("Saved: " + out.doc_number);
   loadPurchases();
@@ -199,12 +338,62 @@ document.addEventListener("DOMContentLoaded", () => {
   const si = document.querySelector("[data-brx-search-input]");
   if (si) si.addEventListener("input", e => { PUR_QUERY = e.target.value; renderPurchases(); });
   const addBtn = document.querySelector('[data-brx-action="add"]');
-  if (addBtn) addBtn.addEventListener("click", () => {
+  const openPurModal = () => {
+    const body = document.getElementById("brxPurModalBody");
+    if (!body) return;
     if (window.BrovexMasterUI && BrovexMasterUI.openNodePopup) {
-      BrovexMasterUI.openNodePopup(document.getElementById("brxPurModalBody"), "New Purchase Document");
+      BrovexMasterUI.openNodePopup(body, "New Purchase Document");
     }
-  });
+  };
+  document.addEventListener("brx:add", function() { window.location.href = "/api/v1/purchases/portal/new/"; });
   loadPurchases();
 });
+</script>
+
+<script>
+(function() {
+  var _brxPartiesByName = {};
+  var STATE_NAMES = {
+    "33": "Tamil Nadu", "29": "Karnataka", "32": "Kerala", "37": "Andhra Pradesh",
+    "36": "Telangana", "27": "Maharashtra", "24": "Gujarat", "07": "Delhi",
+    "09": "Uttar Pradesh", "19": "West Bengal", "08": "Rajasthan", "06": "Haryana",
+    "03": "Punjab", "23": "Madhya Pradesh", "21": "Odisha", "10": "Bihar", "34": "Puducherry"
+  };
+  async function loadPartyDatalist() {
+    try {
+      const res = await fetch("/api/v1/finances/erp/parties/", { credentials: "same-origin" });
+      if (!res.ok) return;
+      const data = await res.json();
+      const dl = document.getElementById("brxVendorList");
+      if (!dl) return;
+      const parties = (data.parties || []).sort((a, b) => {
+        const wa = a.party_role === "VENDOR" ? 0 : (a.party_role === "BOTH" ? 1 : 2);
+        const wb = b.party_role === "VENDOR" ? 0 : (b.party_role === "BOTH" ? 1 : 2);
+        return wa - wb || (a.name || "").localeCompare(b.name || "");
+      });
+      _brxPartiesByName = {};
+      dl.innerHTML = parties.map(pt => {
+        _brxPartiesByName[(pt.name || "").toLowerCase()] = pt;
+        return `<option value="${(pt.name || "").replace(/"/g, "&quot;")}">${pt.party_role}${pt.gstin ? " · " + pt.gstin : ""}</option>`;
+      }).join("");
+    } catch (e) {}
+  }
+  document.addEventListener("input", function(e) {
+    const inp = e.target;
+    if (!inp || inp.name !== "party_name") return;
+    const pt = _brxPartiesByName[(inp.value || "").trim().toLowerCase()];
+    if (!pt) return;
+    const form = inp.closest("form");
+    if (!form) return;
+    const g = form.querySelector('[name="party_gstin"]');
+    if (g && pt.gstin) g.value = pt.gstin;
+    const pos = form.querySelector('[name="place_of_supply"]');
+    if (pos && pt.place_of_supply) {
+      pos.value = STATE_NAMES[pt.place_of_supply] || pt.place_of_supply;
+    }
+  });
+  document.addEventListener("brx:add", loadPartyDatalist);
+  loadPartyDatalist();
+})();
 </script>
 {% endblock %}
