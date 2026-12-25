@@ -89,7 +89,11 @@
     {% include "search.html" with search_id="brxErpSearch" placeholder="Search item, SKU, barcode for POS billing... (Press /)" add_label="New POS Bill" add_url="users:sellers:pos_bill_new" upload_label="Import" scan_label="Scan Barcode / QR" %}
   {% elif request.GET.tab == 'dc' %}
     {% include "search.html" with search_id="brxErpSearch" placeholder="Search Delivery Challan (DC), party or use + to create... (Press /)" add_label="New DC" upload_label="Upload Doc" scan_label="Scan Barcode" %}
+  {% else %}
+    {% include "search.html" with search_id="brxErpSearch" placeholder="Search POS bill, invoice, PO, DC, party or use + to create... (Press /)" add_label="New POS Bill" add_url="users:sellers:pos_bill_new" upload_label="Upload Bill Photo" scan_label="Scan Barcode / QR" %}
   {% endif %}
+{% else %}
+  {% include "search.html" with search_id="brxErpSearch" placeholder="Search POS bill, invoice, PO, DC, party or use + to create... (Press /)" add_label="New POS Bill" add_url="users:sellers:pos_bill_new" upload_label="Upload Bill Photo" scan_label="Scan Barcode / QR" %}
 {% endif %}
 {% endblock %}
 
