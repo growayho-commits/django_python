@@ -16,6 +16,8 @@
 <form method="post" action="/api/v1/catalogs/core_catalogs/workspace/" enctype="multipart/form-data" id="brxFullCatForm" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-6 pb-28">
   {% csrf_token %}
   <input type="hidden" name="edit_catalogue_id" value="{% if item %}{{ item.pk }}{% endif %}">
+  <input type="hidden" name="min_order_quantity" value="{{ item_min_qty|default:1 }}">
+  <input type="hidden" name="weight_grams" value="{{ item_weight|default:500 }}">
   <input type="hidden" name="listing_mode" id="cf_listing_mode" value="{% if item %}{{ item.listing_mode|default:'pos_only' }}{% else %}pos_only{% endif %}">
 
   <!-- 1. Basic Identity & Listing Mode -->
@@ -54,7 +56,7 @@
       </div>
       <div>
         <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">MRP (&#8377;)</label>
-        <input type="number" step="0.01" min="0" name="mrp" id="cf_mrp" value="{% if item and item.mrp %}{{ item.mrp }}{% endif %}" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+        <input type="number" step="0.01" min="0" name="mrp_price" id="cf_mrp" value="{{ item_mrp_price }}" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
       </div>
       <div>
         <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">GST (%)</label>
@@ -117,6 +119,16 @@
       <button type="submit" name="submit_mode" value="" id="cfSubmitBtn" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold">{% if item %}Update Catalogue{% else %}Save POS Item{% endif %}</button>
     </div>
   </div>
+<script>
+(function(){
+  var f = document.getElementById("brxFullCatForm");
+  if (!f) return;
+  f.addEventListener("submit", function(){
+    var p = document.getElementById("cf_price"), m = document.getElementById("cf_mrp");
+    if (m && p && (!m.value || parseFloat(m.value) <= 0)) { m.value = p.value || "0.00"; }
+  });
+})();
+</script>
 </form>
 
 <script>

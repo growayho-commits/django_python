@@ -35,6 +35,9 @@ def catalogue_form_view(request, pk=None):
             "item_gst_int": gst_val,
             "item_category_name": item.category.name if (item and getattr(item, "category", None)) else "",
             "item_barcode": getattr(item, "barcode_gtin", "") or "" if item else "",
-            "item_hsn": getattr(item, "hsn_code", "") or "" if item else "",
+            "item_hsn": (getattr(item, "hsn_sac_code", "") or getattr(item, "hsn_code", "") or "") if item else "",
+            "item_mrp_price": (getattr(item, "mrp_price", None) or getattr(item, "mrp", None) or "") if item else "",
+            "item_min_qty": (getattr(item, "min_order_quantity", None) or 1) if item else 1,
+            "item_weight": (getattr(item, "weight_grams", None) or 500) if item else 500,
         },
     )
