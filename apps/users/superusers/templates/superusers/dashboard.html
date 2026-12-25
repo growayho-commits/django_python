@@ -206,7 +206,7 @@
         <div class="flex flex-wrap gap-2">
             <a href="/api/v1/catalogs/core_catalogs/workspace/" class="brx-chip" style="background:#4f46e5;color:#fff;border-color:#4f46e5;">+ Add Product</a>
             <a href="{% url 'purchases:purchase_workspace' %}" class="brx-chip" style="background:#059669;color:#fff;border-color:#059669;">+ PO / Bill</a>
-            <a href="/api/v1/finances/portal/erp/?tab=pos&amp;focus=1" class="brx-chip" style="background:#2563eb;color:#fff;border-color:#2563eb;">+ POS / Invoice</a>
+            <a href="/api/v1/finances/portal/sales/new/" class="brx-chip" style="background:#2563eb;color:#fff;border-color:#2563eb;">+ POS / Invoice</a>
         </div>
     </div>
 
@@ -324,9 +324,9 @@
             <div class="brx-step-card">
                 <div class="brx-card-title" style="color:#1e40af;">Leads, Quotes &amp; Offers</div>
                 <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                    <a href="/api/v1/finances/portal/erp/?tab=sales&amp;doc=estimate&amp;focus=1" class="brx-chip brx-chip-out">Estimate</a>
-                    <a href="/api/v1/finances/portal/erp/?tab=sales&amp;doc=quotation&amp;focus=1" class="brx-chip brx-chip-out">Quotation</a>
-                    <a href="/api/v1/finances/portal/erp/?tab=sales&amp;doc=proforma&amp;focus=1" class="brx-chip brx-chip-out">Proforma</a>
+                    <a href="/api/v1/finances/portal/sales/" class="brx-chip brx-chip-out">Estimate</a>
+                    <a href="/api/v1/finances/portal/sales/" class="brx-chip brx-chip-out">Quotation</a>
+                    <a href="/api/v1/finances/portal/sales/" class="brx-chip brx-chip-out">Proforma</a>
                     {% for m in enterprise_modules %}
                         {% if "Order" in m.name or "Marketing" in m.name %}
                             {% for app in m.sub_apps %}
@@ -347,8 +347,8 @@
             <div class="brx-step-card">
                 <div class="brx-card-title" style="color:#1e40af;">Invoices &amp; Billing <span style="font-size:12px;font-weight:600;opacity:0.78;">(Online + POS)</span></div>
                 <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                    <a href="/api/v1/finances/portal/erp/?tab=sales&amp;doc=invoice&amp;focus=1" class="brx-chip brx-chip-out">Sales Bill</a>
-                    <a href="/api/v1/finances/portal/erp/?tab=pos&amp;focus=1" class="brx-chip brx-chip-out">POS Invoice</a>
+                    <a href="/api/v1/finances/portal/sales/" class="brx-chip brx-chip-out">Sales Bill</a>
+                    <a href="/api/v1/users/sellers/pos-khata/" class="brx-chip brx-chip-out">POS Invoice</a>
                     <a href="/api/v1/finances/portal/erp/?tab=dc&amp;focus=1" class="brx-chip brx-chip-out">DC</a>
                     {% for m in enterprise_modules %}
                         {% if "Finance" in m.name %}
