@@ -1,0 +1,74 @@
+{% extends "master.html" %}
+{% block title %}Sales (Billing / Stock Out) | Brovex{% endblock %}
+{% block topbar_title %}Sales (Billing / Stock Out){% endblock %}
+
+{% block master_top %}
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 mb-3">
+  <button type="button" onclick="filterSales('ALL')" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-left hover:border-indigo-400">
+    <div class="text-xs font-bold text-slate-500">All Sales</div>
+    <div class="text-xl font-extrabold text-slate-900 dark:text-slate-100">{{ counts.all }}</div>
+  </button>
+  <button type="button" onclick="filterSales('QUOTE')" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-left hover:border-indigo-400">
+    <div class="text-xs font-bold text-slate-500">Quotes / Est</div>
+    <div class="text-xl font-extrabold text-slate-900 dark:text-slate-100">{{ counts.quote }}</div>
+  </button>
+  <button type="button" onclick="filterSales('SALES_ORDER')" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-left hover:border-indigo-400">
+    <div class="text-xs font-bold text-slate-500">Sales Orders</div>
+    <div class="text-xl font-extrabold text-slate-900 dark:text-slate-100">{{ counts.so }}</div>
+  </button>
+  <button type="button" onclick="filterSales('INVOICE')" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-left hover:border-indigo-400">
+    <div class="text-xs font-bold text-slate-500">Tax Invoices</div>
+    <div class="text-xl font-extrabold text-slate-900 dark:text-slate-100">{{ counts.invoice }}</div>
+  </button>
+  <button type="button" onclick="filterSales('CREDIT_NOTE')" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-left hover:border-indigo-400">
+    <div class="text-xs font-bold text-slate-500">Credit Notes</div>
+    <div class="text-xl font-extrabold text-slate-900 dark:text-slate-100">{{ counts.credit_note }}</div>
+  </button>
+</div>
+{% endblock %}
+
+{% block master_search %}
+{% include "search.html" with search_id="brxSalesSearch" placeholder="Search Invoice, Quote, SO, Customer or use + to create... (Press /)" add_label="New Sales Document" add_url="finances:sales_new" upload_label="Upload Doc" scan_label="Scan Barcode / QR" %}
+{% endblock %}
+
+{% block master_body %}
+<div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
+  {% if docs %}
+  <table class="w-full text-left border-collapse text-sm">
+    <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs font-bold text-slate-500 uppercase">
+      <tr><th class="px-4 py-3">Doc No</th><th class="px-3 py-3">Type</th><th class="px-3 py-3">Customer / Party</th><th class="px-3 py-3">Date</th><th class="px-3 py-3 text-right">Amount</th><th class="px-3 py-3">Status</th><th class="px-3 py-3 text-right w-12"></th></tr>
+    </thead>
+    <tbody>
+      {% for d in docs %}
+      <tr class="brx-sales-row border-t border-slate-100 dark:border-slate-800 hover:bg-slate-50/70 dark:hover:bg-slate-800/40" data-type="{{ d.doc_type }}" data-search="{{ d.doc_number|lower }} {{ d.party_name|lower }} {{ d.doc_type|lower }} {{ d.status|lower }}">
+        <td class="px-4 py-3 font-mono font-bold">{{ d.doc_number }}</td>
+        <td class="px-3 py-3 text-xs font-bold text-slate-500">{{ d.doc_type }}</td>
+        <td class="px-3 py-3 font-semibold">{{ d.party_name }}</td>
+        <td class="px-3 py-3 text-xs text-slate-500">{{ d.doc_date|date:"Y-m-d" }}</td>
+        <td class="px-3 py-3 text-right font-extrabold">&#8377;{{ d.grand_total }}</td>
+        <td class="px-3 py-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold {% if d.status == 'PAID' %}bg-emerald-50 text-emerald-700{% elif d.status == 'VOID' %}bg-rose-50 text-rose-700{% elif d.status == 'CONVERTED' %}bg-indigo-50 text-indigo-700{% else %}bg-amber-50 text-amber-700{% endif %}">{{ d.status }}</span></td>
+        <td class="px-3 py-3 text-right relative">
+          <button type="button" class="brx-icon-btn" onclick="toggleSalesMenu(this)" aria-label="Actions">&#8942;</button>
+          <div class="brx-sales-menu hidden absolute right-2 top-11 z-30 w-48 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1 text-left text-xs font-semibold">
+            <a href="{% url 'finances:sales_edit' d.pk %}" class="block px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">Edit Document</a>
+            {% if d.doc_type == 'QUOTE' or d.doc_type == 'SALES_ORDER' %}<form method="POST" action="{% url 'finances:sales_action' d.pk %}">{% csrf_token %}<input type="hidden" name="act" value="convert_invoice"><button type="submit" class="w-full text-left px-3 py-2 hover:bg-slate-100 text-indigo-600">Convert to Invoice</button></form>{% endif %}
+            {% if d.status != 'PAID' and d.status != 'VOID' %}<form method="POST" action="{% url 'finances:sales_action' d.pk %}">{% csrf_token %}<input type="hidden" name="act" value="mark_paid"><button type="submit" class="w-full text-left px-3 py-2 hover:bg-slate-100 text-emerald-600">Mark Paid</button></form>{% endif %}
+            <button type="button" onclick="window.print()" class="w-full text-left px-3 py-2 hover:bg-slate-100">Print Preview</button>
+            {% if d.status != 'VOID' %}<form method="POST" action="{% url 'finances:sales_action' d.pk %}">{% csrf_token %}<input type="hidden" name="act" value="void"><button type="submit" class="w-full text-left px-3 py-2 hover:bg-rose-50 text-rose-600">Void (Soft-Void)</button></form>{% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="p-10 text-center text-sm text-slate-500">No sales documents yet. Click <strong>+ &rarr; New Sales Document</strong> to create your first Quote, Order, or Tax Invoice.</div>
+  {% endif %}
+</div>
+<script>
+function toggleSalesMenu(btn){var m=btn.nextElementSibling,w=m.classList.contains("hidden");document.querySelectorAll(".brx-sales-menu").forEach(function(el){el.classList.add("hidden");});if(w)m.classList.remove("hidden");}
+document.addEventListener("click",function(e){if(!e.target.closest(".brx-sales-menu")&&!e.target.closest("button[aria-label='Actions']"))document.querySelectorAll(".brx-sales-menu").forEach(function(el){el.classList.add("hidden");});});
+function filterSales(type){document.querySelectorAll(".brx-sales-row").forEach(function(row){var t=row.dataset.type||"";row.style.display=(type==="ALL")||(t===type)||(type==="INVOICE"&&(t==="INVOICE"||t==="BILL_OF_SUPPLY"||t==="RETAINER"))?"":"none";});}
+document.addEventListener("brx:search",function(e){var q=((e.detail&&e.detail.query)||"").toLowerCase().trim();document.querySelectorAll(".brx-sales-row").forEach(function(row){row.style.display=(!q||(row.dataset.search||"").includes(q))?"":"none";});});
+</script>
+{% endblock %}

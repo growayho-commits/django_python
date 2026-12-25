@@ -1,0 +1,79 @@
+{% extends "master.html" %}
+{% block title %}{% if doc %}Edit Sales Document{% else %}New Sales Document{% endif %} | Brovex{% endblock %}
+{% block topbar_title %}{% if doc %}Edit Sales Document{% else %}New Sales Document{% endif %}{% endblock %}
+{% block master_top %}
+<div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+  <div>
+    <h1 class="text-xl sm:text-2xl font-extrabold">{% if doc %}Edit Sales Document{% else %}New Sales Document{% endif %}</h1>
+    <p class="text-xs sm:text-sm text-slate-500">Quote, Sales Order, Tax Invoice &amp; Credit Note with live Party/Catalog pickers, GST/IGST auto-switch &amp; Preview.</p>
+  </div>
+  <a href="{% url 'finances:sales_workspace' %}" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold">&larr; Back to Sales</a>
+</div>
+{% endblock %}
+{% block master_body %}
+<form method="POST" id="salesDocForm" class="space-y-4 pb-28">
+  {% csrf_token %}
+  <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+    <h2 class="text-sm font-extrabold">1. Document Details</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div><label class="block text-xs font-bold text-slate-500 mb-1">Document Type *</label><select name="doc_type" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold">{% for val, lbl in doc_types %}<option value="{{ val }}" {% if doc and doc.doc_type == val %}selected{% elif not doc and val == 'INVOICE' %}selected{% endif %}>{{ lbl }}</option>{% endfor %}</select></div>
+      <div><label class="block text-xs font-bold text-slate-500 mb-1">Document No</label><input type="text" name="doc_number" value="{% if doc %}{{ doc.doc_number }}{% endif %}" placeholder="Auto e.g. INV-U1-0001" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono"></div>
+      <div><label class="block text-xs font-bold text-slate-500 mb-1">Document Date *</label><input type="date" name="doc_date" value="{{ today_str }}" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></div>
+      <div><label class="block text-xs font-bold text-slate-500 mb-1">Due Date</label><input type="date" name="due_date" value="{{ due_str }}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></div>
+    </div>
+  </section>
+  <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+    <div class="flex items-center justify-between"><h2 class="text-sm font-extrabold">2. Party (Customer / Buyer)</h2><a href="{% url 'finances:parties_new' %}" class="px-3 py-1 rounded-xl border border-indigo-300 text-xs font-bold text-indigo-700">+ New Party</a></div>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div><label class="block text-xs font-bold text-slate-500 mb-1">Select or Type Party *</label><input type="text" name="party_name" id="sfPartyName" list="sfPartyList" required value="{% if doc %}{{ doc.party_name }}{% endif %}" placeholder="Search Party Master..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"><datalist id="sfPartyList">{% for p in parties %}<option value="{{ p.name }}"></option>{% endfor %}</datalist></div>
+      <div><label class="block text-xs font-bold text-slate-500 mb-1">Customer GSTIN</label><input type="text" name="party_gstin" id="sfPartyGstin" value="{% if doc %}{{ doc.party_gstin }}{% endif %}" placeholder="33XXXXXXXXXX1Z5" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono uppercase"></div>
+      <div><label class="block text-xs font-bold text-slate-500 mb-1">Place of Supply (State Code)</label><input type="text" name="place_of_supply" id="sfPos" value="{% if doc %}{{ doc.place_of_supply }}{% else %}33{% endif %}" onchange="recalcSales()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono"></div>
+    </div>
+  </section>
+  <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+    <div class="flex items-center justify-between"><h2 class="text-sm font-extrabold">3. Line Items ([ERP] + [Catalog])</h2><button type="button" onclick="addSalesRow()" class="px-3 py-1.5 rounded-xl border border-indigo-300 text-xs font-bold text-indigo-700">+ Add Line Item</button></div>
+    <datalist id="sfItemList">{% for it in picker_items %}<option value="{{ it.name }}">[{{ it.src }}] &#8377;{{ it.rate }}</option>{% endfor %}</datalist>
+    <div id="salesRows" class="space-y-2">{% for line in default_items %}
+      <div class="sales-row grid grid-cols-12 gap-2 items-center">
+        <input type="text" name="item_name[]" list="sfItemList" oninput="onSalesItemPick(this)" value="{{ line.name }}" placeholder="Choose or type item" class="col-span-12 sm:col-span-4 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+        <input type="text" name="item_hsn[]" value="{{ line.hsn|default:'' }}" placeholder="HSN" class="col-span-3 sm:col-span-2 px-2 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono">
+        <input type="number" step="0.01" min="0" name="item_qty[]" oninput="recalcSales()" value="{{ line.qty|default:1 }}" class="col-span-3 sm:col-span-1 px-2 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
+        <input type="number" step="0.01" min="0" name="item_rate[]" oninput="recalcSales()" value="{{ line.rate|default:0 }}" class="col-span-3 sm:col-span-2 px-2 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
+        <select name="item_gst[]" onchange="recalcSales()" class="col-span-3 sm:col-span-1 px-1.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold"><option value="0" {% if line.gst == 0 %}selected{% endif %}>0%</option><option value="5" {% if line.gst == 5 %}selected{% endif %}>5%</option><option value="12" {% if line.gst == 12 %}selected{% endif %}>12%</option><option value="18" {% if not line.gst or line.gst == 18 %}selected{% endif %}>18%</option><option value="28" {% if line.gst == 28 %}selected{% endif %}>28%</option></select>
+        <div class="col-span-10 sm:col-span-1 text-right text-xs font-extrabold row-amt">&#8377;0.00</div>
+        <button type="button" onclick="removeSalesRow(this)" class="col-span-2 sm:col-span-1 py-2 text-rose-600 font-bold">&times;</button>
+      </div>{% endfor %}
+    </div>
+  </section>
+  <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div><h2 class="text-sm font-extrabold mb-2">4. Terms &amp; Instructions</h2><textarea name="notes" rows="4" placeholder="Payment terms, warranty, delivery notes..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">{% if doc %}{{ doc.notes }}{% endif %}</textarea></div>
+    <div class="space-y-1.5 text-sm">
+      <div class="flex justify-between"><span>Subtotal</span><span id="sfSubtotal" class="font-bold">&#8377;0.00</span></div>
+      <div class="flex justify-between"><span>CGST / SGST</span><span><b id="sfCgst">&#8377;0.00</b> + <b id="sfSgst">&#8377;0.00</b></span></div>
+      <div class="flex justify-between"><span>IGST</span><span id="sfIgst" class="font-bold">&#8377;0.00</span></div>
+      <div class="flex justify-between items-center"><span>TDS / TCS (&#8377;)</span><input type="number" step="0.01" name="tds_tcs_amount" id="sfTcs" oninput="recalcSales()" value="{% if doc %}{{ doc.tds_tcs_amount }}{% else %}0{% endif %}" class="w-28 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></div>
+      <div class="flex justify-between border-t pt-2 text-base font-extrabold"><span>Grand Total</span><span id="sfGrand">&#8377;0.00</span></div>
+      <div class="flex justify-between items-center"><span>Amount Paid (&#8377;)</span><input type="number" step="0.01" min="0" name="amount_paid" id="sfPaid" oninput="recalcSales()" value="{% if doc %}{{ doc.amount_paid }}{% else %}0{% endif %}" class="w-28 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></div>
+      <div class="flex justify-between font-bold text-indigo-600"><span>Balance Due</span><span id="sfBalance">&#8377;0.00</span></div>
+    </div>
+  </section>
+  <div class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-4 py-3">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-end gap-2">
+      <a href="{% url 'finances:sales_workspace' %}" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600">Cancel</a>
+      <button type="reset" onclick="setTimeout(recalcSales,10)" class="px-4 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold">Clear</button>
+      <button type="submit" name="submit_mode" value="draft" class="px-4 py-2 rounded-xl border border-slate-400 text-xs sm:text-sm font-bold">Save as Draft</button>
+      <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl border border-indigo-300 text-xs sm:text-sm font-bold text-indigo-700">Preview</button>
+      <button type="submit" name="submit_mode" value="issue" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-extrabold">Save &amp; Issue</button>
+    </div>
+  </div>
+</form>
+<script>
+const SF_PARTIES={{ parties_json|safe }},SF_ITEMS={{ picker_items_json|safe }};
+document.getElementById("sfPartyName").addEventListener("input",function(){const m=SF_PARTIES.find(p=>p.name.toLowerCase()===this.value.trim().toLowerCase());if(m){document.getElementById("sfPartyGstin").value=m.gstin||"";document.getElementById("sfPos").value=m.pos||"33";recalcSales();}});
+function onSalesItemPick(inp){const m=SF_ITEMS.find(i=>i.name.toLowerCase()===inp.value.trim().toLowerCase());if(!m)return;const r=inp.closest(".sales-row");r.querySelector('[name="item_hsn[]"]').value=m.hsn||"";r.querySelector('[name="item_rate[]"]').value=m.rate||0;r.querySelector('[name="item_gst[]"]').value=String(Math.round(m.gst||18));recalcSales();}
+function addSalesRow(){const w=document.getElementById("salesRows"),t=w.querySelector(".sales-row").cloneNode(true);t.querySelector('[name="item_name[]"]').value="";t.querySelector('[name="item_hsn[]"]').value="";t.querySelector('[name="item_qty[]"]').value="1";t.querySelector('[name="item_rate[]"]').value="0";t.querySelector('[name="item_gst[]"]').value="18";w.appendChild(t);recalcSales();}
+function removeSalesRow(b){if(document.querySelectorAll("#salesRows .sales-row").length>1){b.closest(".sales-row").remove();recalcSales();}}
+function recalcSales(){let sub=0,tax=0,ig=(document.getElementById("sfPos").value.trim()||"33")!=="33";document.querySelectorAll("#salesRows .sales-row").forEach(function(r){const q=parseFloat(r.querySelector('[name="item_qty[]"]').value)||0,p=parseFloat(r.querySelector('[name="item_rate[]"]').value)||0,g=parseFloat(r.querySelector('[name="item_gst[]"]').value)||0,ls=q*p,lt=ls*g/100;sub+=ls;tax+=lt;r.querySelector(".row-amt").innerHTML="&#8377;"+(ls+lt).toFixed(2);});const tcs=parseFloat(document.getElementById("sfTcs").value)||0,gr=sub+tax+tcs,pd=parseFloat(document.getElementById("sfPaid").value)||0;document.getElementById("sfSubtotal").innerHTML="&#8377;"+sub.toFixed(2);document.getElementById("sfCgst").innerHTML="&#8377;"+(ig?0:tax/2).toFixed(2);document.getElementById("sfSgst").innerHTML="&#8377;"+(ig?0:tax/2).toFixed(2);document.getElementById("sfIgst").innerHTML="&#8377;"+(ig?tax:0).toFixed(2);document.getElementById("sfGrand").innerHTML="&#8377;"+gr.toFixed(2);document.getElementById("sfBalance").innerHTML="&#8377;"+Math.max(0,gr-pd).toFixed(2);}
+recalcSales();
+</script>
+{% endblock %}

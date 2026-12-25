@@ -1,0 +1,164 @@
+import json
+from datetime import date, timedelta
+from decimal import Decimal
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect, render
+from apps.finances.taxes.models.erp_models import ERPItem, ERPParty, ERPSalesDocument
+
+
+def _dec(val, default="0.00"):
+    try:
+        return Decimal(default) if val in (None, "") else Decimal(str(val))
+    except Exception:
+        return Decimal(default)
+
+
+def _next_doc_no(user, doc_type):
+    pm = {"QUOTE": "QTN", "SALES_ORDER": "SO", "INVOICE": "INV", "BILL_OF_SUPPLY": "BOS", "RETAINER": "RET", "CREDIT_NOTE": "CN"}
+    prefix = pm.get(doc_type, "INV")
+    last = ERPSalesDocument.objects.filter(owner=user).order_by("-id").first()
+    seq = (last.id + 1) if last else 1
+    cand = f"{prefix}-U{user.id}-{seq:04d}"
+    while ERPSalesDocument.objects.filter(owner=user, doc_number=cand).exists():
+        seq += 1
+        cand = f"{prefix}-U{user.id}-{seq:04d}"
+    return cand
+
+
+@login_required
+def sales_workspace_view(request):
+    docs = ERPSalesDocument.objects.filter(owner=request.user).order_by("-doc_date", "-id")[:300]
+    counts = {"all": 0, "quote": 0, "so": 0, "invoice": 0, "credit_note": 0}
+    for d in docs:
+        counts["all"] += 1
+        if d.doc_type == "QUOTE":
+            counts["quote"] += 1
+        elif d.doc_type == "SALES_ORDER":
+            counts["so"] += 1
+        elif d.doc_type in ("INVOICE", "BILL_OF_SUPPLY", "RETAINER"):
+            counts["invoice"] += 1
+        elif d.doc_type == "CREDIT_NOTE":
+            counts["credit_note"] += 1
+    return render(request, "finances/sales_workspace.html", {
+        "page_title": "Sales (Billing / Stock Out)",
+        "active_nav": "sales",
+        "docs": docs,
+        "counts": counts,
+    })
+
+
+@login_required
+def sales_form_view(request, pk=None):
+    doc = get_object_or_404(ERPSalesDocument, owner=request.user, pk=pk) if pk else None
+    if request.method == "POST":
+        doc_type = (request.POST.get("doc_type") or "INVOICE").strip().upper()
+        if doc_type not in dict(ERPSalesDocument.DOC_TYPES):
+            doc_type = "INVOICE"
+        doc_number = (request.POST.get("doc_number") or "").strip() or (doc.doc_number if doc else _next_doc_no(request.user, doc_type))
+        party_name = (request.POST.get("party_name") or "").strip() or "Walk-in Customer"
+        party_gstin = (request.POST.get("party_gstin") or "").strip().upper()[:20]
+        pos_state = (request.POST.get("place_of_supply") or "33").strip()[:4] or "33"
+        submit_mode = (request.POST.get("submit_mode") or "issue").strip().lower()
+        status = "DRAFT" if submit_mode == "draft" else ("PAID" if (doc and doc.status == "PAID") else "ISSUED")
+
+        names = request.POST.getlist("item_name[]")
+        hsns = request.POST.getlist("item_hsn[]")
+        qtys = request.POST.getlist("item_qty[]")
+        rates = request.POST.getlist("item_rate[]")
+        gsts = request.POST.getlist("item_gst[]")
+        items_list, subtotal, tax_total = [], Decimal("0.00"), Decimal("0.00")
+        for i, nm in enumerate(names):
+            nm = (nm or "").strip()
+            if not nm:
+                continue
+            q = _dec(qtys[i] if i < len(qtys) else "1", "1")
+            r = _dec(rates[i] if i < len(rates) else "0", "0")
+            g = _dec(gsts[i] if i < len(gsts) else "0", "0")
+            ls = (q * r).quantize(Decimal("0.01"))
+            lt = (ls * g / Decimal("100")).quantize(Decimal("0.01"))
+            subtotal += ls
+            tax_total += lt
+            items_list.append({"name": nm, "hsn": (hsns[i] if i < len(hsns) else "").strip(), "qty": float(q), "rate": float(r), "gst": float(g), "amount": float(ls + lt)})
+
+        is_igst = pos_state != "33"
+        cgst = Decimal("0.00") if is_igst else (tax_total / Decimal("2")).quantize(Decimal("0.01"))
+        sgst = Decimal("0.00") if is_igst else (tax_total - cgst)
+        igst = tax_total if is_igst else Decimal("0.00")
+        tcs = _dec(request.POST.get("tds_tcs_amount"), "0")
+        grand = (subtotal + tax_total + tcs).quantize(Decimal("0.01"))
+        paid = _dec(request.POST.get("amount_paid"), "0")
+        if paid >= grand and grand > 0 and status != "DRAFT":
+            status = "PAID"
+
+        if not doc:
+            doc = ERPSalesDocument(owner=request.user)
+        doc.doc_type, doc.doc_number = doc_type, doc_number
+        doc.party = ERPParty.objects.filter(owner=request.user, name__iexact=party_name).first()
+        doc.party_name, doc.party_gstin, doc.place_of_supply = party_name, party_gstin, pos_state
+        try:
+            doc.doc_date = date.fromisoformat((request.POST.get("doc_date") or "").strip())
+        except Exception:
+            doc.doc_date = date.today()
+        try:
+            doc.due_date = date.fromisoformat((request.POST.get("due_date") or "").strip())
+        except Exception:
+            doc.due_date = doc.doc_date + timedelta(days=30)
+        doc.items_json, doc.subtotal = items_list, subtotal
+        doc.cgst_total, doc.sgst_total, doc.igst_total = cgst, sgst, igst
+        doc.tds_tcs_amount, doc.grand_total, doc.amount_paid = tcs, grand, paid
+        doc.status, doc.notes = status, (request.POST.get("notes") or "").strip()
+        doc.save()
+        messages.success(request, f"{doc.get_doc_type_display()} {doc.doc_number} saved ({doc.status}).")
+        return redirect("finances:sales_workspace")
+
+    parties = ERPParty.objects.filter(owner=request.user).order_by("name")[:300]
+    picker_items = [{"name": i.name, "hsn": getattr(i, "hsn_code", "") or "", "rate": float(getattr(i, "sale_price", 0) or 0), "gst": float(getattr(i, "gst_rate", 18) or 18), "src": "ERP"} for i in ERPItem.objects.filter(owner=request.user).order_by("name")[:300] if i.name]
+    try:
+        from apps.catalogs.core_catalogs.models import CoreCatalogProfile
+        cqs = CoreCatalogProfile.objects.all() if (request.user.is_superuser or request.user.is_staff) else CoreCatalogProfile.objects.filter(owner=request.user)
+        for c in cqs.order_by("name")[:300]:
+            picker_items.append({"name": c.name, "hsn": getattr(c, "hsn_sac_code", "") or getattr(c, "hsn_code", "") or "", "rate": float(c.base_price or 0), "gst": float(getattr(c, "gst_percentage", 5) or 5), "src": "Catalog"})
+    except Exception:
+        pass
+    return render(request, "finances/sales_form.html", {
+        "page_title": "Edit Sales Document" if doc else "New Sales Document",
+        "active_nav": "sales",
+        "doc": doc,
+        "doc_types": ERPSalesDocument.DOC_TYPES,
+        "parties": parties,
+        "parties_json": json.dumps([{"name": p.name, "gstin": getattr(p, "gstin", "") or "", "pos": getattr(p, "place_of_supply", "33") or "33"} for p in parties]),
+        "picker_items": picker_items,
+        "picker_items_json": json.dumps(picker_items),
+        "default_items": (doc.items_json if (doc and doc.items_json) else [{"name": "", "hsn": "", "qty": 1, "rate": 0, "gst": 18}]),
+        "today_str": (doc.doc_date.isoformat() if doc else date.today().isoformat()),
+        "due_str": (doc.due_date.isoformat() if (doc and doc.due_date) else (date.today() + timedelta(days=30)).isoformat()),
+    })
+
+
+@login_required
+def sales_status_action_view(request, pk):
+    if request.method != "POST":
+        return redirect("finances:sales_workspace")
+    doc = get_object_or_404(ERPSalesDocument, owner=request.user, pk=pk)
+    act = (request.POST.get("act") or "").strip().lower()
+    if act == "mark_paid":
+        doc.amount_paid, doc.status = doc.grand_total, "PAID"
+        doc.save(update_fields=["amount_paid", "status"])
+        messages.success(request, f"{doc.doc_number} marked PAID.")
+    elif act == "void":
+        doc.status = "VOID"
+        doc.save(update_fields=["status"])
+        messages.warning(request, f"{doc.doc_number} voided.")
+    elif act == "convert_invoice" and doc.doc_type in ("QUOTE", "SALES_ORDER"):
+        inv = ERPSalesDocument.objects.create(
+            owner=request.user, doc_type="INVOICE", doc_number=_next_doc_no(request.user, "INVOICE"),
+            party=doc.party, party_name=doc.party_name, party_gstin=doc.party_gstin, place_of_supply=doc.place_of_supply,
+            source_doc=doc, doc_date=date.today(), due_date=date.today() + timedelta(days=30),
+            items_json=doc.items_json, subtotal=doc.subtotal, cgst_total=doc.cgst_total, sgst_total=doc.sgst_total,
+            igst_total=doc.igst_total, tds_tcs_amount=doc.tds_tcs_amount, grand_total=doc.grand_total, status="ISSUED", notes=doc.notes,
+        )
+        doc.status = "CONVERTED"
+        doc.save(update_fields=["status"])
+        messages.success(request, f"Converted to Invoice {inv.doc_number}.")
+    return redirect("finances:sales_workspace")
