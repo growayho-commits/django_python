@@ -35,8 +35,9 @@
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="{% static 'css/brovex_tailwind.css' %}?v=20261220.1">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"><link rel="stylesheet" href="{% static 'css/brovex_ui.css' %}?v=20261222.3"><link rel="stylesheet" href="{% static 'css/brovex_actions.css' %}?v=20261219.2"><link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css" rel="stylesheet">{% block extra_css %}{% endblock %}  <link rel="stylesheet" href="{% static 'css/brovex_master_ui.css' %}?v=20261220.15">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"><link rel="stylesheet" href="{% static 'css/brovex_ui.css' %}?v=20261222.3"><link rel="stylesheet" href="{% static 'css/brovex_actions.css' %}?v=20261219.2"><link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css" rel="stylesheet">{% block extra_css %}{% endblock %}  <link rel="stylesheet" href="{% static 'css/brovex_master_ui.css' %}?v=20261225.3">
   <link rel="stylesheet" href="{% static 'css/brovex_design_system.css' %}?v=20261222.4">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f46e5'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='Arial,sans-serif' font-size='38' font-weight='bold'%3EB%3C/text%3E%3C/svg%3E">
 </head>
 <body data-brx-uid="{{ request.user.id|default:'' }}" data-brx-role="{% if request.user.is_authenticated %}{% if request.user.is_superuser or request.user.superuser_profile %}superuser{% elif request.user.executive_profile %}executive{% elif request.user.merchants_profile %}merchant{% elif request.user.seller_profile %}seller{% else %}member{% endif %}{% endif %}" data-brx-exec-sub="{% if request.user.is_authenticated and request.user.executive_profile %}{{ request.user.executive_profile.executive_type|default:'' }}{% endif %}" class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col justify-between transition-colors duration-200">
 
@@ -562,7 +563,7 @@
 </script>
 <script src="{% static 'js/brovex_offline_queue.js' %}?v=20261218.1" defer></script>
 <script src="{% static 'js/brovex_actions.js' %}?v=20261221.1" defer></script>
-  <script src="{% static 'js/brovex_master_ui.js' %}?v=20261220.15" defer></script>
+  <script src="{% static 'js/brovex_master_ui.js' %}?v=20261225.3" defer></script>
 <!-- BRX_COMFORT_JS -->
 <script>
 (function () {

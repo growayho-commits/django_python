@@ -80,12 +80,12 @@
     }
   }
 
-  window.BrovexMasterUI = {
-    version: '20261219.1',
+  window.BrovexMasterUI = Object.assign({
+    version: '20261225.2',
     showToast: showToast,
     openModal: openModal,
     closeModal: closeModal
-  };
+  }, window.BrovexMasterUI || {});
 
   /* Global DRY Gemini-Style Search enhancer across ALL pages */
   function enhanceAllSearchBars() {
@@ -271,8 +271,11 @@
               }
             });
           } else if (action === "add") {
+            const addUrl = bar.dataset.addUrl;
             const target = bar.dataset.addTarget;
-            if (target && document.querySelector(target)) {
+            if (addUrl) {
+              window.location.href = addUrl;
+            } else if (target && document.querySelector(target)) {
               document.querySelector(target).click();
             } else {
               document.dispatchEvent(new CustomEvent("brx:add", { detail: { barId: bar.dataset.brxGeminiBar } }));
@@ -414,4 +417,102 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", enhanceGeminiState);
   else enhanceGeminiState();
+})();
+
+
+/* BROVEX V2 GLOBAL PREVIEW & DEDUPE */
+(function() {
+  function getActiveModalForm() {
+    const body = document.getElementById("brxMasterModalBody") || document.querySelector(".brx-modal-body");
+    return body ? body.querySelector("form") : null;
+  }
+
+  function escHtml(v) {
+    return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+
+  function labelForField(el, form) {
+    if (el.id) {
+      const l = form.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+      if (l && l.textContent.trim()) return l.textContent.trim();
+    }
+    const wrap = el.closest("div");
+    const l2 = wrap ? wrap.querySelector("label") : null;
+    if (l2 && l2.textContent.trim()) return l2.textContent.trim();
+    return (el.name || el.placeholder || "Field").replace(/_/g, " ");
+  }
+
+  function openGlobalPreview() {
+    const form = getActiveModalForm();
+    const overlay = document.getElementById("brxGlobalPreviewOverlay");
+    const body = document.getElementById("brxPrevBody");
+    const titleEl = document.getElementById("brxMasterModalTitle");
+    if (!overlay || !body || !form) return;
+
+    document.getElementById("brxPrevTitle").textContent = (titleEl ? titleEl.textContent : "Document") + " — Preview";
+    document.getElementById("brxPrevTime").textContent = new Date().toLocaleString("en-IN");
+
+    const fields = [];
+    form.querySelectorAll("input, select, textarea").forEach(el => {
+      if (el.type === "hidden" || el.type === "password" || el.type === "submit" || el.type === "button" || el.type === "reset") return;
+      if (el.closest("table")) return;
+      let val = "";
+      if (el.type === "checkbox") val = el.checked ? "Yes" : "No";
+      else if (el.tagName === "SELECT") val = el.options[el.selectedIndex] ? el.options[el.selectedIndex].text : el.value;
+      else if (el.type === "file") val = el.files && el.files.length ? el.files[0].name : "—";
+      else val = (el.value || "").trim();
+      if (!val && el.type !== "checkbox") return;
+      fields.push({ label: labelForField(el, form), val });
+    });
+
+    let html = '<div class="brx-v2-preview-grid">' + fields.map(f =>
+      `<div class="brx-v2-preview-item"><div class="brx-v2-preview-label">${escHtml(f.label)}</div><div class="brx-v2-preview-val">${escHtml(f.val)}</div></div>`
+    ).join("") + "</div>";
+
+    // Include any line-item table inside the form
+    form.querySelectorAll("table").forEach(tbl => {
+      const rows = Array.from(tbl.querySelectorAll("tbody tr")).map(tr => {
+        const cells = Array.from(tr.querySelectorAll("td")).slice(0, -1).map(td => {
+          const inp = td.querySelector("input, select");
+          if (inp) return inp.tagName === "SELECT" && inp.options[inp.selectedIndex] ? inp.options[inp.selectedIndex].text : inp.value;
+          return td.textContent.trim();
+        });
+        return cells.some(Boolean) ? "<tr>" + cells.map(c => `<td style="border:1px solid #cbd5e1;padding:6px 8px;">${escHtml(c)}</td>`).join("") + "</tr>" : "";
+      }).filter(Boolean);
+      if (rows.length) {
+        const head = Array.from(tbl.querySelectorAll("thead th")).slice(0, -1).map(th => `<th style="border:1px solid #cbd5e1;padding:6px 8px;background:#f1f5f9;text-align:left;">${escHtml(th.textContent.trim())}</th>`).join("");
+        html += `<table style="width:100%;border-collapse:collapse;margin-top:16px;font-size:12px;"><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
+      }
+    });
+
+    body.innerHTML = html || '<p style="color:#64748b;padding:16px 0;">No details entered yet.</p>';
+    overlay.hidden = false;
+  }
+
+  document.addEventListener("click", function(e) {
+    if (e.target.closest("[data-brx-modal-preview]")) {
+      e.preventDefault();
+      openGlobalPreview();
+      return;
+    }
+    if (e.target.closest("#brxPrevBackBtn")) {
+      document.getElementById("brxGlobalPreviewOverlay").hidden = true;
+      return;
+    }
+    if (e.target.closest("#brxPrevPrintBtn")) {
+      document.body.classList.add("brx-v2-printing");
+      window.print();
+      setTimeout(() => document.body.classList.remove("brx-v2-printing"), 400);
+      return;
+    }
+    if (e.target.closest("#brxPrevConfirmBtn")) {
+      document.getElementById("brxGlobalPreviewOverlay").hidden = true;
+      const saveBtn = document.querySelector("[data-brx-modal-save], #brxMasterModalSave");
+      if (saveBtn) saveBtn.click();
+      else {
+        const form = getActiveModalForm();
+        if (form) form.requestSubmit ? form.requestSubmit() : form.submit();
+      }
+    }
+  });
 })();

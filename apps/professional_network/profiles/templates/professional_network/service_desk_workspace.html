@@ -39,7 +39,7 @@
 {% endblock %}
 
 {% block master_search %}
-  {% include "search.html" with placeholder="Search Call No, Customer, Product, Serial, Invoice..." add_label="New Service Entry" %}
+  {% include "search.html" with search_id="brxDeskSearch" placeholder="Search Call No, Customer, Product, Serial, Invoice..." add_label="New Service Entry" %}
 {% endblock %}
 
 {% block master_body %}
@@ -797,6 +797,12 @@ document.addEventListener("DOMContentLoaded", () => {
       DESK_FILTER = btn.dataset.sfilter;
       renderDesk();
     });
+  });
+  document.addEventListener("brx:add", () => {
+    const node = document.getElementById("brxDeskModalBody");
+    if (node && window.BrovexMasterUI && typeof window.BrovexMasterUI.openNodePopup === "function") {
+      window.BrovexMasterUI.openNodePopup(node, "New Service Desk Entry");
+    }
   });
   const si = document.querySelector("[data-brx-search-input]");
   if (si) si.addEventListener("input", e => { DESK_QUERY = e.target.value; renderDesk(); });

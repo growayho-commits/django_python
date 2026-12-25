@@ -43,7 +43,9 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
       <div class="brx-modal-footer" id="brxMasterModalFooter">
         {% block master_modal_footer %}
         <button type="button" class="brx-btn-text" data-brx-modal-close>Cancel</button>
-        <button type="button" class="brx-btn-outline" data-brx-modal-draft hidden>Save as Draft</button>
+        <button type="button" class="brx-btn-text" data-brx-modal-clear>Clear</button>
+        <button type="button" class="brx-btn-outline" data-brx-modal-draft>Save as Draft</button>
+        <button type="button" data-brx-modal-preview class="px-4 py-2 rounded-xl border border-indigo-400 bg-indigo-50 text-indigo-700 text-sm font-bold">Preview</button>
         <button type="button" class="brx-btn-primary" data-brx-modal-save>Save</button>
         {% endblock %}
       </div>
@@ -202,7 +204,7 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
       sizeBtn.hidden = false;
       sizeBtn.onclick = null;
     }
-    if (footerEl) footerEl.style.display = "none";
+    if (footerEl) footerEl.style.display = node.querySelector("form") ? "" : "none";
 
     bodyEl.classList.remove("is-iframe-mode");
     bodyEl.innerHTML = "";
@@ -214,6 +216,50 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
 
   // Bind close buttons, backdrop click, and Escape key
   function bindMasterPopup() {
+    function activeModalForm() {
+      var body = document.getElementById("brxMasterModalBody");
+      if (!body) return null;
+      var forms = body.querySelectorAll("form");
+      for (var i = 0; i < forms.length; i++) {
+        if (forms[i].offsetParent !== null) return forms[i];
+      }
+      return forms[0] || null;
+    }
+    function setHiddenField(form, name, val) {
+      var el = form.querySelector('input[name="' + name + '"]');
+      if (!el) {
+        el = document.createElement("input");
+        el.type = "hidden";
+        el.name = name;
+        form.appendChild(el);
+      }
+      el.value = val;
+    }
+    document.querySelectorAll("[data-brx-modal-clear]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var f = activeModalForm();
+        if (f) { f.reset(); f.dispatchEvent(new Event("input", { bubbles: true })); }
+      });
+    });
+    document.querySelectorAll("[data-brx-modal-draft]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var f = activeModalForm();
+        if (!f) return;
+        setHiddenField(f, "submit_mode", "draft");
+        setHiddenField(f, "status", "DRAFT");
+        if (f.requestSubmit) f.requestSubmit(); else f.submit();
+      });
+    });
+    document.querySelectorAll("[data-brx-modal-save]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var f = activeModalForm();
+        if (!f) return;
+        setHiddenField(f, "submit_mode", "save");
+        var st = f.querySelector('input[name="status"][type="hidden"]');
+        if (st && st.value === "DRAFT") st.value = "";
+        if (f.requestSubmit) f.requestSubmit(); else f.submit();
+      });
+    });
     document.querySelectorAll("[data-brx-modal-close]").forEach(function (btn) {
       btn.addEventListener("click", resetPopupState);
     });
@@ -464,3 +510,21 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
 
 
 
+
+<div id="brxGlobalPreviewOverlay" class="brx-v2-preview-overlay" hidden>
+  <div class="brx-v2-preview-sheet">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #e2e8f0;padding-bottom:12px;">
+      <div>
+        <div id="brxPrevTitle" style="font-size:20px;font-weight:900;color:#312e81;">Document Preview</div>
+        <div style="font-size:11px;color:#64748b;margin-top:2px;">Brovex Essential-First Preview — verify all details before final save.</div>
+      </div>
+      <div style="font-size:11px;color:#64748b;text-align:right;">GROWAY SOLUTIONS<br><span id="brxPrevTime"></span></div>
+    </div>
+    <div id="brxPrevBody"></div>
+    <div class="brx-v2-preview-actions" style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;border-top:1px solid #e2e8f0;margin-top:18px;padding-top:12px;">
+      <button type="button" id="brxPrevBackBtn" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold">Back to Edit</button>
+      <button type="button" id="brxPrevPrintBtn" class="px-4 py-2 rounded-xl border border-slate-400 text-xs font-bold">Print Preview</button>
+      <button type="button" id="brxPrevConfirmBtn" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">Confirm &amp; Save</button>
+    </div>
+  </div>
+</div>

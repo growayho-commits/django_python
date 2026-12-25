@@ -82,11 +82,11 @@
 {% block master_search %}
 {% if request.GET.focus == '1' %}
   {% if request.GET.tab == 'purchase' %}
-    {% include "search.html" with search_id="brxErpSearch" placeholder="Search PO, Vendor Bill, supplier or use + to create... (Press /)" add_label="New PO / Bill" upload_label="Snap Bill Photo" scan_label="Scan Bill QR" %}
+    {% include "search.html" with search_id="brxErpSearch" placeholder="Search PO, Vendor Bill, supplier or use + to create... (Press /)" add_label="New PO / Bill" add_url="purchases:purchase_new" upload_label="Snap Bill Photo" scan_label="Scan Bill QR" %}
   {% elif request.GET.tab == 'sales' %}
     {% include "search.html" with search_id="brxErpSearch" placeholder="Search Estimate, Quotation, Proforma, Invoice or use + to create... (Press /)" add_label="New Quote / Invoice" upload_label="Upload Doc" scan_label="Scan Barcode" %}
   {% elif request.GET.tab == 'pos' %}
-    {% include "search.html" with search_id="brxErpSearch" placeholder="Search item, SKU, barcode for POS billing... (Press /)" add_label="New POS Bill" upload_label="Import" scan_label="Scan Barcode / QR" %}
+    {% include "search.html" with search_id="brxErpSearch" placeholder="Search item, SKU, barcode for POS billing... (Press /)" add_label="New POS Bill" add_url="users:sellers:pos_bill_new" upload_label="Import" scan_label="Scan Barcode / QR" %}
   {% elif request.GET.tab == 'dc' %}
     {% include "search.html" with search_id="brxErpSearch" placeholder="Search Delivery Challan (DC), party or use + to create... (Press /)" add_label="New DC" upload_label="Upload Doc" scan_label="Scan Barcode" %}
   {% endif %}
@@ -1077,12 +1077,18 @@ async function submitDocSender() {
       formCol.style.display = 'none';
       listCol.style.gridColumn = '1 / -1';
       const titleText = document.querySelector('title')?.textContent.split('|')[0].trim() || 'Create';
-      document.querySelectorAll('[data-brx-action="add"], [data-brx-action="upload"], [data-brx-action="scan"]').forEach(btn => {
+      const _brxOpenErpForm = () => {
+          if (window.BrovexMasterUI && typeof window.BrovexMasterUI.openNodePopup === 'function') {
+            window.BrovexMasterUI.openNodePopup(titleText, formCol, { half: true });
+          }
+      };
+      document.addEventListener('brx:add', _brxOpenErpForm);
+      document.querySelectorAll('[data-brx-action="upload"], [data-brx-action="scan"]').forEach(btn => {
         btn.addEventListener('click', () => {
           const menu = btn.closest('[data-brx-plus-menu]');
           if (menu) menu.hidden = true;
           if (window.BrovexMasterUI && typeof window.BrovexMasterUI.openNodePopup === 'function') {
-            window.BrovexMasterUI.openNodePopup(formCol, titleText, { half: true });
+            window.BrovexMasterUI.openNodePopup(titleText, formCol, { half: true });
           } else {
             formCol.style.display = '';
           }
