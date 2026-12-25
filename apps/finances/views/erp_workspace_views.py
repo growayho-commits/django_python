@@ -8,7 +8,7 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Q, Sum
 from django.http import HttpResponse, JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
@@ -39,6 +39,9 @@ def _json_body(request):
 
 @login_required
 def erp_workspace_view(request):
+    _tab = (request.GET.get("tab") or "").strip().lower()
+    if (not _tab or _tab == "sales") and request.GET.get("legacy") != "1":
+        return redirect("finances:sales_workspace")
     profile = get_or_create_business_profile(request.user)
     rule = get_active_gst_rule()
     gst_summary = build_gst_returns_summary(request.user)
