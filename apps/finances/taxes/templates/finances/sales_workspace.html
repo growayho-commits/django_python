@@ -3,26 +3,27 @@
 {% block topbar_title %}Sales (Billing / Stock Out){% endblock %}
 
 {% block master_top %}
-<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 mb-3">
-  <button type="button" onclick="filterSales('ALL')" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-left hover:border-indigo-400">
-    <div class="text-xs font-bold text-slate-500">All Sales</div>
-    <div class="text-xl font-extrabold text-slate-900 dark:text-slate-100">{{ counts.all }}</div>
+<div id="brxSalesCards" role="tablist" aria-label="Sales Filters"
+     style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;width:100%;">
+  <button type="button" class="brx-smart-card is-active" onclick="filterSales('ALL', this)">
+    <span class="brx-card-label">All Sales</span>
+    <span class="brx-card-value">{{ counts.all }}</span>
   </button>
-  <button type="button" onclick="filterSales('QUOTE')" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-left hover:border-indigo-400">
-    <div class="text-xs font-bold text-slate-500">Quotes / Est</div>
-    <div class="text-xl font-extrabold text-slate-900 dark:text-slate-100">{{ counts.quote }}</div>
+  <button type="button" class="brx-smart-card" onclick="filterSales('QUOTE', this)">
+    <span class="brx-card-label">Quotes / Est</span>
+    <span class="brx-card-value">{{ counts.quote }}</span>
   </button>
-  <button type="button" onclick="filterSales('SALES_ORDER')" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-left hover:border-indigo-400">
-    <div class="text-xs font-bold text-slate-500">Sales Orders</div>
-    <div class="text-xl font-extrabold text-slate-900 dark:text-slate-100">{{ counts.so }}</div>
+  <button type="button" class="brx-smart-card" onclick="filterSales('SALES_ORDER', this)">
+    <span class="brx-card-label">Sales Orders</span>
+    <span class="brx-card-value">{{ counts.so }}</span>
   </button>
-  <button type="button" onclick="filterSales('INVOICE')" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-left hover:border-indigo-400">
-    <div class="text-xs font-bold text-slate-500">Tax Invoices</div>
-    <div class="text-xl font-extrabold text-slate-900 dark:text-slate-100">{{ counts.invoice }}</div>
+  <button type="button" class="brx-smart-card" onclick="filterSales('INVOICE', this)">
+    <span class="brx-card-label">Tax Invoices</span>
+    <span class="brx-card-value">{{ counts.invoice }}</span>
   </button>
-  <button type="button" onclick="filterSales('CREDIT_NOTE')" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-left hover:border-indigo-400">
-    <div class="text-xs font-bold text-slate-500">Credit Notes</div>
-    <div class="text-xl font-extrabold text-slate-900 dark:text-slate-100">{{ counts.credit_note }}</div>
+  <button type="button" class="brx-smart-card" onclick="filterSales('CREDIT_NOTE', this)">
+    <span class="brx-card-label">Credit Notes</span>
+    <span class="brx-card-value">{{ counts.credit_note }}</span>
   </button>
 </div>
 {% endblock %}
@@ -68,7 +69,7 @@
 <script>
 function toggleSalesMenu(btn){var m=btn.nextElementSibling,w=m.classList.contains("hidden");document.querySelectorAll(".brx-sales-menu").forEach(function(el){el.classList.add("hidden");});if(w)m.classList.remove("hidden");}
 document.addEventListener("click",function(e){if(!e.target.closest(".brx-sales-menu")&&!e.target.closest("button[aria-label='Actions']"))document.querySelectorAll(".brx-sales-menu").forEach(function(el){el.classList.add("hidden");});});
-function filterSales(type){document.querySelectorAll(".brx-sales-row").forEach(function(row){var t=row.dataset.type||"";row.style.display=(type==="ALL")||(t===type)||(type==="INVOICE"&&(t==="INVOICE"||t==="BILL_OF_SUPPLY"||t==="RETAINER"))?"":"none";});}
+function filterSales(type,btn){if(btn){document.querySelectorAll("#brxSalesCards .brx-smart-card").forEach(function(c){c.classList.remove("is-active");});btn.classList.add("is-active");}document.querySelectorAll(".brx-sales-row").forEach(function(row){var t=row.dataset.type||"";row.style.display=(type==="ALL")||(t===type)||(type==="INVOICE"&&(t==="INVOICE"||t==="BILL_OF_SUPPLY"||t==="RETAINER"))?"":"none";});}
 document.addEventListener("brx:search",function(e){var q=((e.detail&&e.detail.query)||"").toLowerCase().trim();document.querySelectorAll(".brx-sales-row").forEach(function(row){row.style.display=(!q||(row.dataset.search||"").includes(q))?"":"none";});});
 </script>
 {% endblock %}
