@@ -579,6 +579,7 @@
 
   window.brxOpenQuickEdit = function (btn) {
     document.querySelectorAll(".brx-row-menu").forEach(function (m) { m.hidden = true; });
+    if (btn && btn.dataset && btn.dataset.id) { window.location.href = "/api/v1/catalogs/core_catalogs/" + btn.dataset.id + "/edit/"; return; }
     document.getElementById("fcEditId").value = btn.dataset.id || "";
     document.getElementById("fcName").value = btn.dataset.name || "";
     document.getElementById("fcPrice").value = btn.dataset.price || "0.00";
