@@ -1,8 +1,49 @@
 {% extends "master.html" %}
-{% block title %}Sales (Billing / Stock Out) | Brovex{% endblock %}
-{% block topbar_title %}Sales (Billing / Stock Out){% endblock %}
+{% block title %}{{ page_title|default:'Sales (Billing / Stock Out)' }} | Brovex{% endblock %}
+{% block topbar_title %}{{ page_title|default:'Sales (Billing / Stock Out)' }}{% endblock %}
 
 {% block master_top %}
+{% if list_type == "DC" %}
+<div id="brxSalesCards" role="tablist" aria-label="Delivery Challan Filters"
+     style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;width:100%;">
+  <button type="button" class="brx-smart-card is-active" onclick="filterDcStatus('ALL', this)">
+    <span class="brx-card-label">All DCs</span>
+    <span class="brx-card-value">{{ dc_counts.all|default:0 }}</span>
+  </button>
+  <button type="button" class="brx-smart-card" onclick="filterDcStatus('OPEN', this)">
+    <span class="brx-card-label">Open / Draft</span>
+    <span class="brx-card-value">{{ dc_counts.open|default:0 }}</span>
+  </button>
+  <button type="button" class="brx-smart-card" onclick="filterDcStatus('PARTIAL', this)">
+    <span class="brx-card-label">Partial</span>
+    <span class="brx-card-value">{{ dc_counts.partial|default:0 }}</span>
+  </button>
+  <button type="button" class="brx-smart-card" onclick="filterDcStatus('RETURNED', this)">
+    <span class="brx-card-label">Returned</span>
+    <span class="brx-card-value">{{ dc_counts.returned|default:0 }}</span>
+  </button>
+</div>
+{% elif list_type %}
+<div id="brxSalesCards" role="tablist" aria-label="Status Filters"
+     style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;width:100%;">
+  <button type="button" class="brx-smart-card is-active" onclick="filterSalesStatus('ALL', this)">
+    <span class="brx-card-label">Total</span>
+    <span class="brx-card-value">{{ doc_counts.all|default:0 }}</span>
+  </button>
+  <button type="button" class="brx-smart-card" onclick="filterSalesStatus('DRAFT', this)">
+    <span class="brx-card-label">Draft</span>
+    <span class="brx-card-value">{{ doc_counts.draft|default:0 }}</span>
+  </button>
+  <button type="button" class="brx-smart-card" onclick="filterSalesStatus('ISSUED', this)">
+    <span class="brx-card-label">Issued / Approved</span>
+    <span class="brx-card-value">{{ doc_counts.issued|default:0 }}</span>
+  </button>
+  <button type="button" class="brx-smart-card" onclick="filterSalesStatus('PAID', this)">
+    <span class="brx-card-label">Paid</span>
+    <span class="brx-card-value">{{ doc_counts.paid|default:0 }}</span>
+  </button>
+</div>
+{% else %}
 <div id="brxSalesCards" role="tablist" aria-label="Sales Filters"
      style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;width:100%;">
   <button type="button" class="brx-smart-card is-active" onclick="filterSales('ALL', this)">
@@ -30,13 +71,15 @@
     <span class="brx-card-value">{{ counts.credit_note }}</span>
   </button>
 </div>
+{% endif %}
 {% endblock %}
 
 {% block master_search %}
-{% include "search.html" with search_id="brxSalesSearch" placeholder="Search Invoice, Quote, SO, Customer or use + to create... (Press /)" add_label="New Sales Document" add_url="finances:sales_new" upload_label="Upload Doc" scan_label="Scan Barcode / QR" %}
+{% include "search.html" with search_id="brxSalesSearch" placeholder=search_placeholder add_label=add_label add_href=add_href upload_label="Upload Doc" scan_label="Scan Barcode / QR" %}
 {% endblock %}
 
 {% block master_body %}
+{% if list_type != "DC" %}
 <div class="flex flex-wrap items-center justify-end gap-2 mb-2 px-1">
   <a href="/api/v1/finances/portal/sales/new/?type=DC" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold">+ Sample / Trial DC (Before Quote)</a>
 </div>
@@ -82,7 +125,8 @@ function filterSales(type,btn){if(btn){document.querySelectorAll("#brxSalesCards
 document.addEventListener("brx:search",function(e){var q=((e.detail&&e.detail.query)||"").toLowerCase().trim();document.querySelectorAll(".brx-sales-row").forEach(function(row){row.style.display=(!q||(row.dataset.search||"").includes(q))?"":"none";});});
 </script>
 
-<div id="brxSalesDcTableWrap" hidden class="mt-3 rounded-2xl border border-sky-200 dark:border-sky-900 bg-white dark:bg-slate-900 overflow-x-auto">
+{% endif %}
+<div id="brxSalesDcTableWrap" {% if list_type != "DC" %}hidden{% endif %} class="mt-3 rounded-2xl border border-sky-200 dark:border-sky-900 bg-white dark:bg-slate-900 overflow-x-auto">
   <div class="flex items-center justify-between px-4 py-2.5 border-b border-slate-200 dark:border-slate-800">
     <strong class="text-sm text-sky-900 dark:text-sky-200">Delivery Challans (No Prices on Print)</strong>
     <a href="/api/v1/finances/portal/sales/new/?type=DC" class="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">+ New DC</a>
@@ -100,7 +144,7 @@ document.addEventListener("brx:search",function(e){var q=((e.detail&&e.detail.qu
     </thead>
     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
       {% for c in challans %}
-      <tr>
+      <tr class="brx-dc-row" data-status="{{ c.status|upper }}" data-search="{{ c.dc_number|lower }} {{ c.dc_type|lower }} {{ c.party_name|lower }} {{ c.status|lower }}">
         <td class="px-4 py-2.5 font-bold">{{ c.dc_number }}</td>
         <td class="px-4 py-2.5">{{ c.dc_type }}</td>
         <td class="px-4 py-2.5">{{ c.party_name }}</td>
@@ -181,4 +225,31 @@ function brxDcAction(dcId, action, btn) {
     if (btn) btn.disabled = false;
   });
 }
+</script>
+
+<script>
+function filterDcStatus(st, btn) {
+  document.querySelectorAll("#brxSalesCards .brx-smart-card").forEach(function (c) { c.classList.remove("is-active"); });
+  if (btn) btn.classList.add("is-active");
+  document.querySelectorAll(".brx-dc-row").forEach(function (row) {
+    var rs = (row.dataset.status || "").toUpperCase();
+    var show = (st === "ALL") || (st === "OPEN" && (rs === "OPEN" || rs === "DRAFT" || rs === "DISPATCHED")) || (rs === st);
+    row.style.display = show ? "" : "none";
+  });
+}
+function filterSalesStatus(st, btn) {
+  document.querySelectorAll("#brxSalesCards .brx-smart-card").forEach(function (c) { c.classList.remove("is-active"); });
+  if (btn) btn.classList.add("is-active");
+  document.querySelectorAll(".brx-sales-row").forEach(function (row) {
+    var rs = ((row.innerText || "").toUpperCase());
+    var show = (st === "ALL") || (st === "DRAFT" && rs.includes("DRAFT")) || (st === "PAID" && rs.includes("PAID")) || (st === "ISSUED" && (rs.includes("ISSUED") || rs.includes("APPROVED") || rs.includes("SENT") || rs.includes("OPEN")));
+    row.style.display = show ? "" : "none";
+  });
+}
+document.addEventListener("brx:search", function (e) {
+  var q = ((e.detail && e.detail.query) || "").toLowerCase().trim();
+  document.querySelectorAll(".brx-dc-row").forEach(function (row) {
+    row.style.display = (!q || (row.dataset.search || "").includes(q)) ? "" : "none";
+  });
+});
 </script>

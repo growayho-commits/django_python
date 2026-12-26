@@ -28,11 +28,15 @@ def _next_doc_no(user, doc_type):
 
 @login_required
 def sales_workspace_view(request):
-    docs = ERPSalesDocument.objects.filter(owner=request.user).order_by("-doc_date", "-id")[:300]
+    req_type = (request.GET.get("type") or "").strip().upper()
+    valid_list_types = {"DC", "QUOTE", "SALES_ORDER", "INVOICE", "CREDIT_NOTE"}
+    list_type = req_type if req_type in valid_list_types else ""
+
+    all_docs = list(ERPSalesDocument.objects.filter(owner=request.user).order_by("-doc_date", "-id")[:300])
     challans = list(ERPDeliveryChallan.objects.filter(owner=request.user).order_by("-dc_date", "-id")[:200])
-    counts = {"all": 0, "quote": 0, "so": 0, "invoice": 0, "credit_note": 0, "dc": len(challans)}
-    for d in docs:
-        counts["all"] += 1
+
+    counts = {"all": len(all_docs), "quote": 0, "so": 0, "invoice": 0, "credit_note": 0, "dc": len(challans)}
+    for d in all_docs:
         if d.doc_type == "QUOTE":
             counts["quote"] += 1
         elif d.doc_type == "SALES_ORDER":
@@ -41,11 +45,61 @@ def sales_workspace_view(request):
             counts["invoice"] += 1
         elif d.doc_type == "CREDIT_NOTE":
             counts["credit_note"] += 1
+
+    dc_counts = {
+        "all": len(challans),
+        "open": sum(1 for c in challans if (c.status or "").upper() in ("OPEN", "DRAFT", "DISPATCHED")),
+        "partial": sum(1 for c in challans if (c.status or "").upper() == "PARTIAL"),
+        "returned": sum(1 for c in challans if (c.status or "").upper() == "RETURNED"),
+    }
+
+    if list_type == "QUOTE":
+        docs = [d for d in all_docs if d.doc_type == "QUOTE"]
+    elif list_type == "SALES_ORDER":
+        docs = [d for d in all_docs if d.doc_type == "SALES_ORDER"]
+    elif list_type == "INVOICE":
+        docs = [d for d in all_docs if d.doc_type in ("INVOICE", "BILL_OF_SUPPLY", "RETAINER")]
+    elif list_type == "CREDIT_NOTE":
+        docs = [d for d in all_docs if d.doc_type == "CREDIT_NOTE"]
+    elif list_type == "DC":
+        docs = []
+    else:
+        docs = all_docs
+
+    doc_counts = {
+        "all": len(docs),
+        "draft": sum(1 for d in docs if (d.status or "").upper() == "DRAFT"),
+        "issued": sum(1 for d in docs if (d.status or "").upper() in ("ISSUED", "APPROVED", "SENT", "OPEN")),
+        "paid": sum(1 for d in docs if (d.status or "").upper() == "PAID"),
+    }
+
+    meta = {
+        "DC": ("Delivery Challans (DC)", "Search DC No, Party, Type or use + to create...", "New Delivery Challan (DC)"),
+        "QUOTE": ("Quotes / Estimates", "Search Quote No, Customer or use + to create...", "New Quote / Estimate"),
+        "SALES_ORDER": ("Sales Orders", "Search SO No, Customer or use + to create...", "New Sales Order"),
+        "INVOICE": ("Tax Invoices / Sales Bills", "Search Invoice No, Customer or use + to create...", "New Tax Invoice"),
+        "CREDIT_NOTE": ("Credit Notes", "Search Credit Note No, Customer or use + to create...", "New Credit Note"),
+    }
+    if list_type in meta:
+        page_title, search_placeholder, add_label = meta[list_type]
+        add_href = f"/api/v1/finances/portal/sales/new/?type={list_type}"
+    else:
+        page_title = "Sales (Billing / Stock Out)"
+        search_placeholder = "Search Invoice, Quote, SO, Customer or use + to create... (Press /)"
+        add_label = "New Sales Document"
+        add_href = "/api/v1/finances/portal/sales/new/"
+
     return render(request, "finances/sales_workspace.html", {
-        "page_title": "Sales (Billing / Stock Out)",
+        "page_title": page_title,
+        "list_type": list_type,
+        "search_placeholder": search_placeholder,
+        "add_label": add_label,
+        "add_href": add_href,
         "active_nav": "sales",
         "docs": docs,
         "counts": counts,
+        "dc_counts": dc_counts,
+        "doc_counts": doc_counts,
         "challans": challans,
     })
 

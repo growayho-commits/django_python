@@ -4,7 +4,7 @@ Reusable Gemini-Style Command/Search Bar (inside master.html OR standalone).
 Popover order: [Add Info FIRST] Add · Upload · Add URL Link · Scan Barcode / QR | [Search Info SECOND] Search
 Mic/Send behavior: Empty input = Mic only; After typing or speaking = Mic + Send appear.
 {% endcomment %}
-<div class="brx-gemini-wrap" data-brx-gemini-bar="{{ search_id|default:'brxSearchBar' }}" data-add-target="{{ add_target|default:'' }}" data-add-url="{% if add_url %}{% url add_url %}{% endif %}">
+<div class="brx-gemini-wrap" data-brx-gemini-bar="{{ search_id|default:'brxSearchBar' }}" data-add-target="{{ add_target|default:'' }}" data-add-url="{% if add_href %}{{ add_href }}{% elif add_url %}{% url add_url %}{% endif %}">
   <form
     class="brx-gemini-pill"
     action="{{ search_form_action|default:'' }}"

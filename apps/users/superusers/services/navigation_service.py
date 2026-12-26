@@ -56,11 +56,11 @@ def _with_sub_apps(base_module, extra_apps):
 
 
 _FINANCES_SUB_APPS = [
-    {"title": "Delivery Challan (DC)", "url": "/api/v1/finances/portal/sales/new/?type=DC"},
-    {"title": "Quote / Estimate", "url": "/api/v1/finances/portal/sales/new/?type=QUOTE"},
-    {"title": "Sales Order", "url": "/api/v1/finances/portal/sales/new/?type=SALES_ORDER"},
-    {"title": "Tax Invoice / Sales Bill", "url": "/api/v1/finances/portal/sales/new/?type=INVOICE"},
-    {"title": "Credit Note", "url": "/api/v1/finances/portal/sales/new/?type=CREDIT_NOTE"},
+    {"title": "Delivery Challan (DC)", "url": "/api/v1/finances/portal/sales/?type=DC"},
+    {"title": "Quote / Estimate", "url": "/api/v1/finances/portal/sales/?type=QUOTE"},
+    {"title": "Sales Order", "url": "/api/v1/finances/portal/sales/?type=SALES_ORDER"},
+    {"title": "Tax Invoice / Sales Bill", "url": "/api/v1/finances/portal/sales/?type=INVOICE"},
+    {"title": "Credit Note", "url": "/api/v1/finances/portal/sales/?type=CREDIT_NOTE"},
     {"title": "Sales Hub (All Docs)", "url": "/api/v1/finances/portal/sales/"},
     {"title": "POS & Khata", "url": "/api/v1/users/sellers/pos-khata/"},
     {"title": "Double-Entry Accounts, P&L & Balance Sheet", "url": "/api/v1/finances/portal/accounting/"},
