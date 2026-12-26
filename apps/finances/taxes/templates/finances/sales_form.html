@@ -1,17 +1,18 @@
 {% extends "master.html" %}
-{% block title %}{% if doc %}Edit Sales Document{% else %}New Sales Document{% endif %} | Brovex{% endblock %}
-{% block topbar_title %}{% if doc %}Edit Sales Document{% else %}New Sales Document{% endif %}{% endblock %}
+{% block title %}{{ form_title|default:"New Sales Document" }} | Brovex{% endblock %}
+{% block topbar_title %}{{ form_title|default:"New Sales Document" }}{% endblock %}
 {% block master_top %}
 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
   <div>
-    <h1 class="text-xl sm:text-2xl font-extrabold">{% if doc %}Edit Sales Document{% else %}New Sales Document{% endif %}</h1>
+    <h1 class="text-xl sm:text-2xl font-extrabold">{{ form_title|default:"New Sales Document" }}</h1>
     <p class="text-xs sm:text-sm text-slate-500">{{ form_sub|default:'Live Party/Catalog pickers, GST/IGST auto-switch & Preview.' }}</p>
   </div>
   <a href="{% url 'finances:sales_workspace' %}" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold">&larr; Back to Sales</a>
 </div>
 {% endblock %}
 {% block master_body %}
-<div id="brxSalesTypePills" {% if locked_type %}hidden{% endif %} class="flex flex-wrap items-center gap-2 mb-3">
+{% if not locked_type %}
+<div id="brxSalesTypePills" class="flex flex-wrap items-center gap-2 mb-3">
   <button type="button" data-stype="DC" onclick="brxSetSalesDocType('DC')" class="px-3 py-1.5 rounded-xl border text-xs font-bold">DC (Challan)</button>
   <button type="button" data-stype="QUOTE" onclick="brxSetSalesDocType('QUOTE')" class="px-3 py-1.5 rounded-xl border text-xs font-bold">Quote / Est</button>
   <button type="button" data-stype="SALES_ORDER" onclick="brxSetSalesDocType('SALES_ORDER')" class="px-3 py-1.5 rounded-xl border text-xs font-bold">Sales Order</button>
@@ -19,12 +20,13 @@
   <button type="button" data-stype="CREDIT_NOTE" onclick="brxSetSalesDocType('CREDIT_NOTE')" class="px-3 py-1.5 rounded-xl border text-xs font-bold">Credit Note</button>
   <a href="/api/v1/users/sellers/pos-khata/" class="px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-bold">POS Quick &nearr;</a>
 </div>
+{% endif %}
 <form method="POST" id="salesDocForm" class="space-y-4 pb-28">
   {% csrf_token %}
   <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
     <h2 class="text-sm font-extrabold">1. Document Details</h2>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-      <div {% if locked_type %}hidden{% endif %}><label class="block text-xs font-bold text-slate-500 mb-1">Document Type *</label><select name="doc_type" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold">{% for val, lbl in doc_types %}<option value="{{ val }}" {% if doc and doc.doc_type == val %}selected{% elif not doc and val == initial_type %}selected{% endif %}>{{ lbl }}</option>{% endfor %}</select></div>
+      <div {% if locked_type %}style="display:none"{% endif %}><label class="block text-xs font-bold text-slate-500 mb-1">Document Type *</label><select name="doc_type" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold">{% for val, lbl in doc_types %}<option value="{{ val }}" {% if doc and doc.doc_type == val %}selected{% elif not doc and val == initial_type %}selected{% endif %}>{{ lbl }}</option>{% endfor %}</select></div>
       <div><label class="block text-xs font-bold text-slate-500 mb-1">Document No</label><input type="text" name="doc_number" value="{% if doc %}{{ doc.doc_number }}{% endif %}" placeholder="Auto e.g. INV-U1-0001" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono"></div>
       <div><label class="block text-xs font-bold text-slate-500 mb-1">Document Date *</label><input type="date" name="doc_date" value="{{ today_str }}" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></div>
       <div><label class="block text-xs font-bold text-slate-500 mb-1">Due Date</label><input type="date" name="due_date" value="{{ due_str }}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></div>
@@ -62,7 +64,7 @@
       <div class="flex justify-between items-center"><span>TDS / TCS (&#8377;)</span><input type="number" step="0.01" name="tds_tcs_amount" id="sfTcs" oninput="recalcSales()" value="{% if doc %}{{ doc.tds_tcs_amount }}{% else %}0{% endif %}" class="w-28 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></div>
       <div class="flex justify-between border-t pt-2 text-base font-extrabold"><span>Grand Total</span><span id="sfGrand">&#8377;0.00</span></div>
       <div class="flex justify-between items-center"><span>Amount Paid (&#8377;)</span><input type="number" step="0.01" min="0" name="amount_paid" id="sfPaid" oninput="recalcSales()" value="{% if doc %}{{ doc.amount_paid }}{% else %}0{% endif %}" class="w-28 text-right px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></div>
-      <div class="flex justify-between font-bold text-indigo-600"><span>Balance Due</span><span id="sfBalance">&#8377;0.00</span></div>
+      <div id="sfBalanceRow" class="flex justify-between font-bold text-indigo-600"><span>Balance Due</span><span id="sfBalance">&#8377;0.00</span></div>
     </div>
   </section>
   <div class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-4 py-3">
@@ -113,6 +115,7 @@ recalcSales();
     toggleFieldBox("due_date", m.due);
     toggleFieldBox("tds_tcs_amount", m.pay);
     toggleFieldBox("amount_paid", m.pay);
+    var br = document.getElementById("sfBalanceRow"); if (br) br.style.display = m.pay ? "" : "none";
 
     // Highlight active quick-switch pill
     document.querySelectorAll("#brxSalesTypePills [data-stype]").forEach(function (b) {
