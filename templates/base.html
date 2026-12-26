@@ -606,5 +606,139 @@
 </script>
 <!-- /BRX_COMFORT_JS -->
   <script src="{% static 'js/brovex_design_system.js' %}?v=20261220.22" defer></script>
+
+<!-- BRX_GLOBAL_BARCODE_QR_SCANNER -->
+<div id="brxCamScannerOverlay" hidden style="position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.82);display:flex;align-items:center;justify-content:center;padding:16px;">
+  <div style="width:min(420px,100%);background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35);">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #e2e8f0;">
+      <strong style="font-size:14px;color:#0f172a;">Scan Barcode / QR</strong>
+      <button type="button" onclick="window.brxCloseScanner()" style="border:0;background:#f1f5f9;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer;">&times;</button>
+    </div>
+    <div style="position:relative;background:#000;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;">
+      <video id="brxCamVideo" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover;"></video>
+      <div style="position:absolute;inset:18%;border:2px solid #6366f1;border-radius:12px;pointer-events:none;box-shadow:0 0 0 999px rgba(0,0,0,.28);"></div>
+    </div>
+    <div style="padding:12px 16px;display:flex;flex-direction:column;gap:8px;">
+      <div id="brxCamStatus" style="font-size:12px;color:#475569;font-weight:600;">Point camera at Barcode or QR, or scan with USB/Bluetooth gun below.</div>
+      <div style="display:flex;gap:8px;">
+        <input id="brxCamManualInput" type="text" placeholder="USB/BT Scanner or type code + Enter"
+               onkeydown="if(event.key==='Enter'){event.preventDefault();window.brxApplyScannedValue(this.value);}"
+               style="flex:1;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;font-size:13px;">
+        <button type="button" onclick="window.brxApplyScannedValue(document.getElementById('brxCamManualInput').value)"
+                style="background:#4f46e5;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;">Use</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var _stream = null, _raf = null, _target = null, _cb = null, _active = false;
+
+  function stopStream() {
+    _active = false;
+    if (_raf) { cancelAnimationFrame(_raf); _raf = null; }
+    if (_stream) { _stream.getTracks().forEach(function (t) { t.stop(); }); _stream = null; }
+  }
+
+  window.brxCloseScanner = function () {
+    stopStream();
+    var ov = document.getElementById("brxCamScannerOverlay");
+    if (ov) { ov.hidden = true; ov.style.display = "none"; }
+  };
+
+  window.brxApplyScannedValue = function (val) {
+    var clean = String(val || "").trim();
+    if (!clean) return;
+    if (_target) {
+      _target.value = clean;
+      _target.dispatchEvent(new Event("input", { bubbles: true }));
+      _target.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    var cb = _cb;
+    window.brxCloseScanner();
+    if (typeof cb === "function") cb(clean);
+  };
+
+  window.brxOpenScanner = async function (targetInput, onScanned) {
+    _target = typeof targetInput === "string" ? document.getElementById(targetInput) : targetInput;
+    _cb = onScanned || null;
+    var ov = document.getElementById("brxCamScannerOverlay");
+    var vid = document.getElementById("brxCamVideo");
+    var st = document.getElementById("brxCamStatus");
+    var mi = document.getElementById("brxCamManualInput");
+    if (!ov || !vid) return;
+    ov.hidden = false;
+    ov.style.display = "flex";
+    if (mi) { mi.value = ""; setTimeout(function () { mi.focus(); }, 120); }
+    if (st) st.textContent = "Starting camera...";
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (st) st.textContent = "Camera unavailable — use USB/Bluetooth scanner or type above.";
+      return;
+    }
+    try {
+      _stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+      vid.srcObject = _stream;
+      await vid.play();
+      _active = true;
+      if ("BarcodeDetector" in window) {
+        var formats = ["qr_code", "code_128", "code_39", "ean_13", "ean_8", "upc_a", "upc_e", "itf", "codabar"];
+        var detector;
+        try { detector = new BarcodeDetector({ formats: formats }); } catch (_) { detector = new BarcodeDetector(); }
+        if (st) st.textContent = "Camera ready — align Barcode or QR inside box.";
+        var tick = async function () {
+          if (!_active) return;
+          try {
+            var codes = await detector.detect(vid);
+            if (codes && codes.length && codes[0].rawValue) {
+              window.brxApplyScannedValue(codes[0].rawValue);
+              return;
+            }
+          } catch (_) {}
+          _raf = requestAnimationFrame(tick);
+        };
+        _raf = requestAnimationFrame(tick);
+      } else {
+        if (st) st.textContent = "Live camera open (this browser uses USB/BT scanner or manual entry).";
+      }
+    } catch (err) {
+      if (st) st.textContent = "Camera permission blocked — use USB/Bluetooth scanner or type above.";
+    }
+  };
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") window.brxCloseScanner();
+  });
+
+  // Auto-enhance any input marked with data-brx-scan or name="barcode_code" with a camera Scan icon button
+  function attachScanButtons() {
+    var sel = 'input[data-brx-scan], input[name="barcode_code"], input#brxUniversalBarcodeSearch';
+    document.querySelectorAll(sel).forEach(function (inp) {
+      if (inp.dataset.brxScanBound) return;
+      inp.dataset.brxScanBound = "1";
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.title = "Scan Barcode / QR (Camera or Device)";
+      btn.setAttribute("aria-label", "Scan Barcode or QR");
+      btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>';
+      btn.style.cssText = "display:inline-flex;align-items:center;justify-content:center;padding:6px 8px;border:1px solid #a5b4fc;border-radius:8px;background:#eef2ff;color:#4338ca;cursor:pointer;flex-shrink:0;";
+      btn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        window.brxOpenScanner(inp, function () {
+          if (inp.id === "brxUniversalBarcodeSearch" && typeof window.brxLookupUniversalBarcode === "function") {
+            window.brxLookupUniversalBarcode();
+          }
+        });
+      });
+      if (inp.nextSibling) inp.parentNode.insertBefore(btn, inp.nextSibling);
+      else inp.parentNode.appendChild(btn);
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", attachScanButtons);
+  setTimeout(attachScanButtons, 400);
+})();
+</script>
+
 </body>
 </html>
