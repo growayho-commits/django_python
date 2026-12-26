@@ -22,21 +22,6 @@
 </div>
 {% endif %}
 <form method="POST" id="salesDocForm" class="space-y-4 pb-28">
-  {% if locked_type == "DC" %}
-  <div id="brxDcVisualHeader" class="rounded-2xl border border-sky-200 dark:border-sky-800 bg-gradient-to-r from-sky-50 via-white to-indigo-50 dark:from-slate-900 dark:via-slate-900 dark:to-sky-950/40 px-4 py-3 flex flex-wrap items-center justify-between gap-2 shadow-sm">
-    <div>
-      <div class="flex items-center gap-2">
-        <span class="px-2 py-0.5 rounded-md bg-sky-600 text-white text-[11px] font-extrabold tracking-wide uppercase">Delivery Challan</span>
-        <span class="text-xs font-bold text-slate-500">GST Rule 55 &middot; Transit Document</span>
-      </div>
-      <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Sample, Trial, Job Work, Approval &amp; Dispatch &mdash; Prices are automatically hidden on <b>Print DC</b>.</p>
-    </div>
-    <div class="text-right">
-      <div class="text-sm font-black tracking-widest text-indigo-700 dark:text-indigo-300 uppercase">Brovex</div>
-      <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase">No Prices on Print</span>
-    </div>
-  </div>
-  {% endif %}
   {% csrf_token %}
   <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
     <h2 class="text-sm font-extrabold">{% if locked_type == "DC" %}1. Challan Number &amp; Date{% else %}1. Document Details{% endif %}</h2>
@@ -48,8 +33,8 @@
     </div>
   </section>
   {% if locked_type == "DC" %}
-  <section id="brxDcMetaSection" class="rounded-2xl border border-sky-200 dark:border-sky-900 bg-sky-50/40 dark:bg-sky-950/20 p-4 space-y-3">
-    <h2 class="text-sm font-extrabold text-sky-900 dark:text-sky-200">DC Purpose, Pick From &amp; Transport (Rule 55)</h2>
+  <section id="brxDcMetaSection" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+    <h2 class="text-sm font-extrabold">2. Purpose, Source &amp; Dispatch</h2>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       <div>
         <label class="block text-xs font-bold text-slate-600 mb-1">Purpose of DC *</label>
@@ -86,7 +71,7 @@
   </section>
   {% endif %}
   <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
-    <div class="flex items-center justify-between"><h2 class="text-sm font-extrabold">{% if locked_type == "DC" %}2. Consignee / Party Details{% else %}2. Party (Customer / Buyer){% endif %}</h2><a href="{% url 'finances:parties_new' %}" class="px-3 py-1 rounded-xl border border-indigo-300 text-xs font-bold text-indigo-700">+ New Party</a></div>
+    <div class="flex items-center justify-between"><h2 class="text-sm font-extrabold">{% if locked_type == "DC" %}3. Consignee / Party{% else %}2. Party (Customer / Buyer){% endif %}</h2><a href="{% url 'finances:parties_new' %}" class="px-3 py-1 rounded-xl border border-indigo-300 text-xs font-bold text-indigo-700">+ New Party</a></div>
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <div><label class="block text-xs font-bold text-slate-500 mb-1">Select or Type Party *</label><input type="text" name="party_name" id="sfPartyName" list="sfPartyList" required value="{% if doc %}{{ doc.party_name }}{% endif %}" placeholder="Search Party Master..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"><datalist id="sfPartyList">{% for p in parties %}<option value="{{ p.name }}"></option>{% endfor %}</datalist></div>
       <div><label class="block text-xs font-bold text-slate-500 mb-1">Customer GSTIN</label><input type="text" name="party_gstin" id="sfPartyGstin" value="{% if doc %}{{ doc.party_gstin }}{% endif %}" placeholder="33XXXXXXXXXX1Z5" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono uppercase"></div>
@@ -94,7 +79,7 @@
     </div>
   </section>
   <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
-    <div class="flex items-center justify-between"><h2 class="text-sm font-extrabold">{% if locked_type == "DC" %}3. Goods / Items Sent on Challan{% else %}3. Line Items ([ERP] + [Catalog]){% endif %}</h2><button type="button" onclick="addSalesRow()" class="px-3 py-1.5 rounded-xl border border-indigo-300 text-xs font-bold text-indigo-700">+ Add Line Item</button></div>
+    <div class="flex items-center justify-between"><h2 class="text-sm font-extrabold">{% if locked_type == "DC" %}4. Goods / Items{% else %}3. Line Items ([ERP] + [Catalog]){% endif %}</h2><button type="button" onclick="addSalesRow()" class="px-3 py-1.5 rounded-xl border border-indigo-300 text-xs font-bold text-indigo-700">+ Add Line Item</button></div>
     <datalist id="sfItemList">{% for it in picker_items %}<option value="{{ it.name }}">[{{ it.src }}] &#8377;{{ it.rate }}</option>{% endfor %}</datalist>
     <div class="hidden sm:grid grid-cols-12 gap-2 px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/70 text-[11px] font-extrabold uppercase tracking-wide text-slate-500">
       <div class="col-span-4">Item / Description</div>
@@ -118,9 +103,8 @@
     </div>
   </section>
   <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-    <div><h2 class="text-sm font-extrabold mb-2">4. Terms &amp; Instructions</h2><textarea name="notes" rows="4" placeholder="Payment terms, warranty, delivery notes..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">{% if doc %}{{ doc.notes }}{% endif %}</textarea></div>
+    <div><h2 class="text-sm font-extrabold mb-2">{% if locked_type == "DC" %}5. Terms &amp; Notes{% else %}4. Terms &amp; Instructions{% endif %}</h2><textarea name="notes" rows="4" placeholder="Payment terms, warranty, delivery notes..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">{% if doc %}{{ doc.notes }}{% endif %}</textarea></div>
     <div class="space-y-1.5 text-sm">
-      {% if locked_type == "DC" %}<div class="text-[11px] font-bold text-sky-700 dark:text-sky-300 pb-1">Transit / E-Way Bill Value (Prices hidden on Print DC)</div>{% endif %}
       <div class="flex justify-between"><span>Subtotal</span><span id="sfSubtotal" class="font-bold">&#8377;0.00</span></div>
       <div class="flex justify-between"><span>CGST / SGST</span><span><b id="sfCgst">&#8377;0.00</b> + <b id="sfSgst">&#8377;0.00</b></span></div>
       <div class="flex justify-between"><span>IGST</span><span id="sfIgst" class="font-bold">&#8377;0.00</span></div>
