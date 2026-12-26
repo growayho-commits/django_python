@@ -17,6 +17,10 @@
     <span class="brx-card-label">Sales Orders</span>
     <span class="brx-card-value">{{ counts.so }}</span>
   </button>
+  <button type="button" class="brx-smart-card" onclick="showSalesDcCard(this)">
+    <span class="brx-card-label">DC / Challans</span>
+    <span class="brx-card-value">{{ counts.dc|default:0 }}</span>
+  </button>
   <button type="button" class="brx-smart-card" onclick="filterSales('INVOICE', this)">
     <span class="brx-card-label">Tax Invoices</span>
     <span class="brx-card-value">{{ counts.invoice }}</span>
@@ -77,4 +81,59 @@ document.addEventListener("click",function(e){if(!e.target.closest(".brx-sales-m
 function filterSales(type,btn){if(btn){document.querySelectorAll("#brxSalesCards .brx-smart-card").forEach(function(c){c.classList.remove("is-active");});btn.classList.add("is-active");}document.querySelectorAll(".brx-sales-row").forEach(function(row){var t=row.dataset.type||"";row.style.display=(type==="ALL")||(t===type)||(type==="INVOICE"&&(t==="INVOICE"||t==="BILL_OF_SUPPLY"||t==="RETAINER"))?"":"none";});}
 document.addEventListener("brx:search",function(e){var q=((e.detail&&e.detail.query)||"").toLowerCase().trim();document.querySelectorAll(".brx-sales-row").forEach(function(row){row.style.display=(!q||(row.dataset.search||"").includes(q))?"":"none";});});
 </script>
+
+<div id="brxSalesDcTableWrap" hidden class="mt-3 rounded-2xl border border-sky-200 dark:border-sky-900 bg-white dark:bg-slate-900 overflow-x-auto">
+  <div class="flex items-center justify-between px-4 py-2.5 border-b border-slate-200 dark:border-slate-800">
+    <strong class="text-sm text-sky-900 dark:text-sky-200">Delivery Challans (No Prices on Print)</strong>
+    <a href="/api/v1/finances/portal/erp/?tab=dc" class="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">+ New DC</a>
+  </div>
+  <table class="w-full text-sm text-left">
+    <thead class="bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-500">
+      <tr>
+        <th class="px-4 py-2">DC No</th>
+        <th class="px-4 py-2">Type</th>
+        <th class="px-4 py-2">Party</th>
+        <th class="px-4 py-2">Date</th>
+        <th class="px-4 py-2">Status</th>
+        <th class="px-4 py-2 text-right">Action</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+      {% for c in challans %}
+      <tr>
+        <td class="px-4 py-2.5 font-bold">{{ c.dc_number }}</td>
+        <td class="px-4 py-2.5">{{ c.dc_type }}</td>
+        <td class="px-4 py-2.5">{{ c.party_name }}</td>
+        <td class="px-4 py-2.5">{{ c.dc_date }}</td>
+        <td class="px-4 py-2.5">{{ c.status }}</td>
+        <td class="px-4 py-2.5 text-right">
+          <a href="{% url 'finances:erp_challan_print' c.pk %}" target="_blank" class="px-2.5 py-1 rounded-lg border border-sky-300 bg-sky-50 text-sky-800 text-xs font-bold">Print DC</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No Delivery Challans yet. Use <strong>+ Sample / Trial DC (Before Quote)</strong> or <strong>⋮ &rarr; Create &amp; Print DC</strong>.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<script>
+function showSalesDcCard(btn) {
+  document.querySelectorAll("#brxSalesCards .brx-smart-card").forEach(function (b) { b.classList.remove("is-active"); });
+  if (btn) btn.classList.add("is-active");
+  var dcWrap = document.getElementById("brxSalesDcTableWrap");
+  if (dcWrap) dcWrap.hidden = false;
+  document.querySelectorAll("tr[data-dtype]").forEach(function (r) { r.style.display = "none"; });
+}
+(function () {
+  var orig = window.filterSales;
+  if (typeof orig === "function") {
+    window.filterSales = function (t, btn) {
+      var dcWrap = document.getElementById("brxSalesDcTableWrap");
+      if (dcWrap) dcWrap.hidden = true;
+      return orig(t, btn);
+    };
+  }
+})();
+</script>
+
 {% endblock %}
