@@ -1,13 +1,13 @@
 {% extends "master.html" %}
 {% block title %}{{ form_title|default:"New Sales Document" }} | Brovex{% endblock %}
-{% block topbar_title %}{% if locked_type == "DC" %}Delivery Challan{% elif locked_type == "QUOTE" %}Quote / Estimate{% elif locked_type == "SALES_ORDER" %}Sales Order{% elif locked_type == "INVOICE" %}Tax Invoice{% elif locked_type == "CREDIT_NOTE" %}Credit Note{% else %}{{ form_title|default:"Sales Document" }}{% endif %}{% endblock %}
+{% block topbar_title %}Sales{% endblock %}
 {% block master_top %}
 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
   <div>
     <h1 class="text-xl sm:text-2xl font-extrabold">{{ form_title|default:"New Sales Document" }}</h1>
     <p class="text-xs sm:text-sm text-slate-500">{{ form_sub|default:'Live Party/Catalog pickers, GST/IGST auto-switch & Preview.' }}</p>
   </div>
-  <a href="{% if locked_type %}/api/v1/finances/portal/sales/?type={{ locked_type }}{% else %}{% url 'finances:sales_workspace' %}{% endif %}" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold">{% if locked_type == "DC" %}&larr; Back to Delivery Challans{% elif locked_type == "QUOTE" %}&larr; Back to Quotes{% elif locked_type == "SALES_ORDER" %}&larr; Back to Sales Orders{% elif locked_type == "INVOICE" %}&larr; Back to Tax Invoices{% elif locked_type == "CREDIT_NOTE" %}&larr; Back to Credit Notes{% else %}&larr; Back to Sales{% endif %}</a>
+  <a href="{% if locked_type %}/api/v1/finances/portal/sales/?type={{ locked_type }}{% else %}{% url 'finances:sales_workspace' %}{% endif %}" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold">&larr; Back</a>
 </div>
 {% endblock %}
 {% block master_body %}
