@@ -2,10 +2,10 @@
 {% block title %}{% if is_edit %}Edit Service{% else %}New Service{% endif %} — Brovex{% endblock %}
 {% block page_title %}{% if is_edit %}Edit Service{% else %}New Service{% endif %}{% endblock %}
 {% block master_body %}
-<div class="max-w-4xl mx-auto px-3 sm:px-4 pt-3 pb-28">
+<div class="max-w-4xl mx-auto px-3 sm:px-4 pt-4 pb-32">
   <div class="flex items-center justify-between gap-2 mb-4">
     <div>
-      <a href="{% url 'professional_network:service_workspace' %}" class="text-xs font-semibold text-indigo-600 hover:underline">&larr; Back to Service Workspace</a>
+      <a href="{% url 'professional_network:service_workspace' %}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-bold text-slate-800 mb-2">&larr; Back to Service Workspace</a>
       <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">{% if is_edit %}Edit Service{% else %}Add New Service{% endif %}</h1>
     </div>
     {% if is_edit and prof %}
@@ -106,7 +106,7 @@
       </div>
     </section>
 
-    <div class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-3 sm:px-6 py-3 shadow-lg">
+    <div class="brx-sticky-bar fixed bottom-0 left-0 right-0 z-[95] bg-white/95 backdrop-blur border-t border-slate-200 px-3 sm:px-6 py-3 shadow-lg">
       <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <a href="{% url 'professional_network:service_workspace' %}" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50">Cancel</a>
