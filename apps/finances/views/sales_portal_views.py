@@ -52,10 +52,10 @@ def sales_workspace_view(request):
 
 @login_required
 def sales_form_view(request, pk=None):
-    doc = get_object_or_404(ERPDeliveryChallan, ERPSalesDocument, owner=request.user, pk=pk) if pk else None
+    doc = get_object_or_404(ERPSalesDocument, owner=request.user, pk=pk) if pk else None
     if request.method == "POST":
         doc_type = (request.POST.get("doc_type") or "INVOICE").strip().upper()
-        if doc_type not in dict(ERPSalesDocument.DOC_TYPES):
+        if doc_type != "DC" and doc_type not in dict(ERPSalesDocument.DOC_TYPES):
             doc_type = "INVOICE"
         doc_number = (request.POST.get("doc_number") or "").strip() or (doc.doc_number if doc else _next_doc_no(request.user, doc_type))
         party_name = (request.POST.get("party_name") or "").strip() or "Walk-in Customer"
@@ -93,6 +93,29 @@ def sales_form_view(request, pk=None):
         if paid >= grand and grand > 0 and status != "DRAFT":
             status = "PAID"
 
+        if doc_type == "DC" and not doc:
+            seq = ERPDeliveryChallan.objects.filter(owner=request.user).count() + 1
+            dc_no = (request.POST.get("doc_number") or "").strip() or f"DC-U{request.user.id}-{seq:04d}"
+            try:
+                dc_dt = date.fromisoformat((request.POST.get("doc_date") or "").strip())
+            except Exception:
+                dc_dt = date.today()
+            dc = ERPDeliveryChallan.objects.create(
+                owner=request.user,
+                dc_direction="OUTWARD",
+                dc_type="APPROVAL",
+                dc_number=dc_no,
+                party=ERPParty.objects.filter(owner=request.user, name__iexact=party_name).first(),
+                party_name=party_name,
+                dc_date=dc_dt,
+                items_json=items_list,
+                total_value=grand,
+                status="DRAFT" if submit_mode == "draft" else "OPEN",
+                notes=(request.POST.get("notes") or "").strip(),
+            )
+            messages.success(request, f"Delivery Challan {dc.dc_number} saved ({dc.status}).")
+            return redirect("finances:sales_workspace")
+
         if not doc:
             doc = ERPSalesDocument(owner=request.user)
         doc.doc_type, doc.doc_number = doc_type, doc_number
@@ -127,7 +150,7 @@ def sales_form_view(request, pk=None):
         "page_title": "Edit Sales Document" if doc else "New Sales Document",
         "active_nav": "sales",
         "doc": doc,
-        "doc_types": ERPSalesDocument.DOC_TYPES,
+        "doc_types": [("DC", "Delivery Challan (DC)")] + list(ERPSalesDocument.DOC_TYPES),
         "parties": parties,
         "parties_json": json.dumps([{"name": p.name, "gstin": getattr(p, "gstin", "") or "", "pos": getattr(p, "place_of_supply", "33") or "33"} for p in parties]),
         "picker_items": picker_items,
