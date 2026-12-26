@@ -5,13 +5,13 @@
 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
   <div>
     <h1 class="text-xl sm:text-2xl font-extrabold">{% if doc %}Edit Sales Document{% else %}New Sales Document{% endif %}</h1>
-    <p class="text-xs sm:text-sm text-slate-500">Quote, Sales Order, Tax Invoice &amp; Credit Note with live Party/Catalog pickers, GST/IGST auto-switch &amp; Preview.</p>
+    <p class="text-xs sm:text-sm text-slate-500">{{ form_sub|default:'Live Party/Catalog pickers, GST/IGST auto-switch & Preview.' }}</p>
   </div>
   <a href="{% url 'finances:sales_workspace' %}" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold">&larr; Back to Sales</a>
 </div>
 {% endblock %}
 {% block master_body %}
-<div id="brxSalesTypePills" class="flex flex-wrap items-center gap-2 mb-3">
+<div id="brxSalesTypePills" {% if locked_type %}hidden{% endif %} class="flex flex-wrap items-center gap-2 mb-3">
   <button type="button" data-stype="DC" onclick="brxSetSalesDocType('DC')" class="px-3 py-1.5 rounded-xl border text-xs font-bold">DC (Challan)</button>
   <button type="button" data-stype="QUOTE" onclick="brxSetSalesDocType('QUOTE')" class="px-3 py-1.5 rounded-xl border text-xs font-bold">Quote / Est</button>
   <button type="button" data-stype="SALES_ORDER" onclick="brxSetSalesDocType('SALES_ORDER')" class="px-3 py-1.5 rounded-xl border text-xs font-bold">Sales Order</button>
@@ -24,7 +24,7 @@
   <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
     <h2 class="text-sm font-extrabold">1. Document Details</h2>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-      <div><label class="block text-xs font-bold text-slate-500 mb-1">Document Type *</label><select name="doc_type" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold">{% for val, lbl in doc_types %}<option value="{{ val }}" {% if doc and doc.doc_type == val %}selected{% elif not doc and val == initial_type %}selected{% endif %}>{{ lbl }}</option>{% endfor %}</select></div>
+      <div {% if locked_type %}hidden{% endif %}><label class="block text-xs font-bold text-slate-500 mb-1">Document Type *</label><select name="doc_type" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold">{% for val, lbl in doc_types %}<option value="{{ val }}" {% if doc and doc.doc_type == val %}selected{% elif not doc and val == initial_type %}selected{% endif %}>{{ lbl }}</option>{% endfor %}</select></div>
       <div><label class="block text-xs font-bold text-slate-500 mb-1">Document No</label><input type="text" name="doc_number" value="{% if doc %}{{ doc.doc_number }}{% endif %}" placeholder="Auto e.g. INV-U1-0001" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono"></div>
       <div><label class="block text-xs font-bold text-slate-500 mb-1">Document Date *</label><input type="date" name="doc_date" value="{{ today_str }}" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></div>
       <div><label class="block text-xs font-bold text-slate-500 mb-1">Due Date</label><input type="date" name="due_date" value="{{ due_str }}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></div>

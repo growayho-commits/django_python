@@ -146,12 +146,37 @@ def sales_form_view(request, pk=None):
             picker_items.append({"name": c.name, "hsn": getattr(c, "hsn_sac_code", "") or getattr(c, "hsn_code", "") or "", "rate": float(c.base_price or 0), "gst": float(getattr(c, "gst_percentage", 5) or 5), "src": "Catalog"})
     except Exception:
         pass
+    req_type = (request.GET.get("type") or "").strip().upper()
+    valid_types = {"DC", "QUOTE", "SALES_ORDER", "INVOICE", "BILL_OF_SUPPLY", "RETAINER", "CREDIT_NOTE"}
+    locked_type = req_type if (not doc and req_type in valid_types) else ""
+    title_map = {
+        "DC": "New Delivery Challan (DC)",
+        "QUOTE": "New Quote / Estimate",
+        "SALES_ORDER": "New Sales Order",
+        "INVOICE": "New Tax Invoice / Sales Bill",
+        "BILL_OF_SUPPLY": "New Bill of Supply",
+        "RETAINER": "New Retainer Invoice",
+        "CREDIT_NOTE": "New Credit Note",
+    }
+    sub_map = {
+        "DC": "Sample, trial, demo, or dispatch challan — prices are hidden on Print DC.",
+        "QUOTE": "Price quotation for buyer approval. Convert to DC, SO, or Invoice from the Sales Hub ⋮ menu.",
+        "SALES_ORDER": "Confirmed buyer order prior to dispatch DC or Tax Invoice.",
+        "INVOICE": "GST/IGST auto-switch tax invoice with payment tracking.",
+        "CREDIT_NOTE": "Sales return or price adjustment against an issued invoice.",
+    }
+    eff_type = locked_type or (doc.doc_type if doc else "INVOICE")
+    form_title = title_map.get(eff_type, "New Sales Document") if not doc else f"Edit {doc.doc_number}"
+    form_sub = sub_map.get(eff_type, "")
     return render(request, "finances/sales_form.html", {
         "page_title": "Edit Sales Document" if doc else "New Sales Document",
         "active_nav": "sales",
         "doc": doc,
         "doc_types": [("DC", "Delivery Challan (DC)")] + list(ERPSalesDocument.DOC_TYPES),
-        "initial_type": (request.GET.get("type") or (doc.doc_type if doc else "INVOICE")).strip().upper(),
+        "initial_type": eff_type,
+        "locked_type": locked_type,
+        "form_title": form_title,
+        "form_sub": form_sub,
         "parties": parties,
         "parties_json": json.dumps([{"name": p.name, "gstin": getattr(p, "gstin", "") or "", "pos": getattr(p, "place_of_supply", "33") or "33"} for p in parties]),
         "picker_items": picker_items,
