@@ -33,6 +33,10 @@
 {% endblock %}
 
 {% block master_body %}
+<div class="flex flex-wrap items-center justify-end gap-2 mb-2 px-1">
+  <a href="/api/v1/finances/portal/erp/?tab=dc" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold">+ Sample / Trial DC (Before Quote)</a>
+</div>
+
 <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
   {% if docs %}
   <table class="w-full text-left border-collapse text-sm">
@@ -55,6 +59,7 @@
             {% if d.doc_type == 'QUOTE' or d.doc_type == 'SALES_ORDER' %}<form method="POST" action="{% url 'finances:sales_action' d.pk %}">{% csrf_token %}<input type="hidden" name="act" value="convert_invoice"><button type="submit" class="w-full text-left px-3 py-2 hover:bg-slate-100 text-indigo-600">Convert to Invoice</button></form>{% endif %}
             {% if d.status != 'PAID' and d.status != 'VOID' %}<form method="POST" action="{% url 'finances:sales_action' d.pk %}">{% csrf_token %}<input type="hidden" name="act" value="mark_paid"><button type="submit" class="w-full text-left px-3 py-2 hover:bg-slate-100 text-emerald-600">Mark Paid</button></form>{% endif %}
             <button type="button" onclick="window.print()" class="w-full text-left px-3 py-2 hover:bg-slate-100">Print Preview</button>
+            {% if d.status != 'VOID' %}<form method="POST" action="{% url 'finances:sales_action' d.pk %}">{% csrf_token %}<input type="hidden" name="act" value="create_dc"><button type="submit" class="w-full text-left px-3 py-2 hover:bg-slate-100 text-sky-700 font-semibold">Create &amp; Print DC</button></form>{% endif %}
             {% if d.status != 'VOID' %}<form method="POST" action="{% url 'finances:sales_action' d.pk %}">{% csrf_token %}<input type="hidden" name="act" value="void"><button type="submit" class="w-full text-left px-3 py-2 hover:bg-rose-50 text-rose-600">Void (Soft-Void)</button></form>{% endif %}
           </div>
         </td>

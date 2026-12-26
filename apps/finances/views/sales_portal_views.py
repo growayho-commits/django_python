@@ -50,7 +50,7 @@ def sales_workspace_view(request):
 
 @login_required
 def sales_form_view(request, pk=None):
-    doc = get_object_or_404(ERPSalesDocument, owner=request.user, pk=pk) if pk else None
+    doc = get_object_or_404(ERPDeliveryChallan, ERPSalesDocument, owner=request.user, pk=pk) if pk else None
     if request.method == "POST":
         doc_type = (request.POST.get("doc_type") or "INVOICE").strip().upper()
         if doc_type not in dict(ERPSalesDocument.DOC_TYPES):
@@ -161,4 +161,22 @@ def sales_status_action_view(request, pk):
         doc.status = "CONVERTED"
         doc.save(update_fields=["status"])
         messages.success(request, f"Converted to Invoice {inv.doc_number}.")
+    elif act == "create_dc":
+        seq = ERPDeliveryChallan.objects.filter(owner=request.user).count() + 1
+        dc_type = "SUPPLY" if doc.doc_type == "INVOICE" else "APPROVAL"
+        dc = ERPDeliveryChallan.objects.create(
+            owner=request.user,
+            dc_direction="OUTWARD",
+            dc_type=dc_type,
+            dc_number=f"DC-U{request.user.id}-{seq:04d}",
+            party=doc.party,
+            party_name=doc.party_name,
+            dc_date=date.today(),
+            items_json=doc.items_json or [],
+            total_value=doc.grand_total,
+            status="OPEN",
+            notes=f"Created from {doc.doc_type} {doc.doc_number}",
+        )
+        messages.success(request, f"Delivery Challan {dc.dc_number} created.")
+        return redirect("finances:erp_challan_print", pk=dc.pk)
     return redirect("finances:sales_workspace")
