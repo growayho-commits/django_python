@@ -608,7 +608,8 @@
   <script src="{% static 'js/brovex_design_system.js' %}?v=20261220.22" defer></script>
 
 <!-- BRX_GLOBAL_BARCODE_QR_SCANNER -->
-<div id="brxCamScannerOverlay" hidden style="position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.82);display:flex;align-items:center;justify-content:center;padding:16px;">
+<style>#brxCamScannerOverlay[hidden]{display:none !important;}</style>
+<div id="brxCamScannerOverlay" hidden style="position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.82);display:none;align-items:center;justify-content:center;padding:16px;">
   <div style="width:min(420px,100%);background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35);">
     <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #e2e8f0;">
       <strong style="font-size:14px;color:#0f172a;">Scan Barcode / QR</strong>
