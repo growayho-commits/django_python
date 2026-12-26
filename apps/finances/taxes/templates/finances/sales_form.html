@@ -152,8 +152,7 @@ recalcSales();
 
   function applyDocTypeUI(t) {
     var m = META[t] || META.INVOICE;
-    var h1 = document.querySelector("h1");
-    if (h1) h1.textContent = m.title;
+    // Never overwrite master.html topbar/brand <h1>
     var docNo = document.querySelector('#salesDocForm [name="doc_number"]');
     if (docNo) docNo.placeholder = m.ph;
 
