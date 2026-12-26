@@ -88,11 +88,12 @@
   {% if docs %}
   <table class="w-full text-left border-collapse text-sm">
     <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs font-bold text-slate-500 uppercase">
-      <tr><th class="px-4 py-3">Doc No</th><th class="px-3 py-3">Type</th><th class="px-3 py-3">Customer / Party</th><th class="px-3 py-3">Date</th><th class="px-3 py-3 text-right">Amount</th><th class="px-3 py-3">Status</th><th class="px-3 py-3 text-right w-12"></th></tr>
+      <tr><th class="px-3 py-3 w-10"><input type="checkbox" id="brxSelectAllDoc" onchange="brxToggleSelectAll('DOC', this.checked)" class="w-4 h-4 accent-indigo-600"></th><th class="px-4 py-3">Doc No</th><th class="px-3 py-3">Type</th><th class="px-3 py-3">Customer / Party</th><th class="px-3 py-3">Date</th><th class="px-3 py-3 text-right">Amount</th><th class="px-3 py-3">Status</th><th class="px-3 py-3 text-right w-12"></th></tr>
     </thead>
     <tbody>
       {% for d in docs %}
       <tr class="brx-sales-row border-t border-slate-100 dark:border-slate-800 hover:bg-slate-50/70 dark:hover:bg-slate-800/40" data-type="{{ d.doc_type }}" data-search="{{ d.doc_number|lower }} {{ d.party_name|lower }} {{ d.doc_type|lower }} {{ d.status|lower }}">
+        <td class="px-3 py-3 w-10"><input type="checkbox" class="brx-bulk-cb w-4 h-4 accent-indigo-600" data-kind="DOC" value="{{ d.pk }}" onchange="brxUpdateBulkBar()"></td>
         <td class="px-4 py-3 font-mono font-bold">{{ d.doc_number }}</td>
         <td class="px-3 py-3 text-xs font-bold text-slate-500">{{ d.doc_type }}</td>
         <td class="px-3 py-3 font-semibold">{{ d.party_name }}</td>
@@ -134,6 +135,7 @@ document.addEventListener("brx:search",function(e){var q=((e.detail&&e.detail.qu
   <table class="w-full text-sm text-left">
     <thead class="bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-500">
       <tr>
+        <th class="px-3 py-2 w-10"><input type="checkbox" id="brxSelectAllDc" onchange="brxToggleSelectAll('DC', this.checked)" class="w-4 h-4 accent-sky-600"></th>
         <th class="px-4 py-2">DC No</th>
         <th class="px-4 py-2">Type</th>
         <th class="px-4 py-2">Party</th>
@@ -145,6 +147,7 @@ document.addEventListener("brx:search",function(e){var q=((e.detail&&e.detail.qu
     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
       {% for c in challans %}
       <tr class="brx-dc-row" data-status="{{ c.status|upper }}" data-search="{{ c.dc_number|lower }} {{ c.dc_type|lower }} {{ c.party_name|lower }} {{ c.status|lower }}">
+        <td class="px-3 py-2.5 w-10"><input type="checkbox" class="brx-bulk-cb w-4 h-4 accent-sky-600" data-kind="DC" value="{{ c.pk }}" onchange="brxUpdateBulkBar()"></td>
         <td class="px-4 py-2.5 font-bold">{{ c.dc_number }}</td>
         <td class="px-4 py-2.5">{{ c.dc_type }}</td>
         <td class="px-4 py-2.5">{{ c.party_name }}</td>
@@ -163,7 +166,7 @@ document.addEventListener("brx:search",function(e){var q=((e.detail&&e.detail.qu
         </td>
       </tr>
       {% empty %}
-      <tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No Delivery Challans yet. Use <strong>+ Sample / Trial DC (Before Quote)</strong> or <strong>⋮ &rarr; Create &amp; Print DC</strong>.</td></tr>
+      <tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No Delivery Challans yet. Use <strong>+ Sample / Trial DC (Before Quote)</strong> or <strong>⋮ &rarr; Create &amp; Print DC</strong>.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -188,7 +191,6 @@ function showSalesDcCard(btn) {
 })();
 </script>
 
-{% endblock %}
 
 <script>
 function brxGetCsrf() {
@@ -253,3 +255,88 @@ document.addEventListener("brx:search", function (e) {
   });
 });
 </script>
+
+
+<div id="brxBulkBar" style="display:none;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:95;"
+     class="w-[95%] max-w-4xl rounded-2xl border border-indigo-300 dark:border-indigo-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+  <div class="flex items-center gap-2">
+    <span id="brxBulkCount" class="px-2.5 py-1 rounded-full bg-indigo-600 text-white text-xs font-extrabold">0 selected</span>
+    <span id="brxBulkKindLabel" class="text-xs font-bold text-slate-500"></span>
+  </div>
+  <div id="brxBulkActions" class="flex flex-wrap items-center gap-1.5"></div>
+  <button type="button" onclick="brxClearBulk()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-100">Clear</button>
+</div>
+<script>
+function brxActiveKind() {
+  var cbs = Array.from(document.querySelectorAll(".brx-bulk-cb:checked"));
+  if (!cbs.length) return { kind: "", ids: [] };
+  var kind = cbs[0].dataset.kind;
+  var ids = cbs.filter(function (c) { return c.dataset.kind === kind; }).map(function (c) { return c.value; });
+  return { kind: kind, ids: ids };
+}
+function brxToggleSelectAll(kind, checked) {
+  document.querySelectorAll('.brx-bulk-cb').forEach(function (c) {
+    if (c.dataset.kind === kind) {
+      var row = c.closest("tr");
+      if (!row || row.style.display !== "none") c.checked = checked;
+    } else if (checked) {
+      c.checked = false;
+    }
+  });
+  brxUpdateBulkBar();
+}
+function brxClearBulk() {
+  document.querySelectorAll(".brx-bulk-cb, #brxSelectAllDoc, #brxSelectAllDc").forEach(function (c) { c.checked = false; });
+  brxUpdateBulkBar();
+}
+function brxUpdateBulkBar() {
+  var sel = brxActiveKind();
+  var bar = document.getElementById("brxBulkBar");
+  var cnt = document.getElementById("brxBulkCount");
+  var lbl = document.getElementById("brxBulkKindLabel");
+  var act = document.getElementById("brxBulkActions");
+  if (!bar) return;
+  if (!sel.ids.length) { bar.style.display = "none"; return; }
+  bar.style.display = "flex";
+  cnt.textContent = sel.ids.length + " selected";
+  lbl.textContent = sel.kind === "DC" ? "DC Bulk Convert:" : "Sales Bulk Convert:";
+  var btns = sel.kind === "DC"
+    ? [
+        ["QUOTE", "&#8594; 1 Quote", "bg-indigo-600 text-white"],
+        ["SALES_ORDER", "&#8594; 1 Sales Order", "bg-sky-600 text-white"],
+        ["INVOICE", "&#8594; 1 Tax Invoice", "bg-emerald-600 text-white"],
+        ["MARK_RETURNED", "Mark Returned", "border border-emerald-400 text-emerald-700 bg-emerald-50"]
+      ]
+    : [
+        ["DC", "&#8594; 1 Merged DC", "bg-sky-600 text-white"],
+        ["DC_EACH", "&#8594; Separate DCs (1 each)", "border border-sky-400 text-sky-800 bg-sky-50"],
+        ["QUOTE", "&#8594; 1 Quote", "border border-indigo-300 text-indigo-700 bg-indigo-50"],
+        ["SALES_ORDER", "&#8594; 1 Sales Order", "border border-indigo-300 text-indigo-700 bg-indigo-50"],
+        ["INVOICE", "&#8594; 1 Tax Invoice", "bg-emerald-600 text-white"],
+        ["CREDIT_NOTE", "&#8594; 1 Credit Note", "border border-rose-300 text-rose-700 bg-rose-50"]
+      ];
+  act.innerHTML = btns.map(function (b) {
+    return '<button type="button" data-t="' + b[0] + '" onclick="brxBulkConvert(this.dataset.t)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold hover:opacity-90 ' + b[2] + '">' + b[1] + '</button>';
+  }).join("");
+}
+function brxBulkConvert(targetType) {
+  var sel = brxActiveKind();
+  if (!sel.ids.length) return;
+  if (!confirm("Convert " + sel.ids.length + " selected " + sel.kind + "(s) to " + targetType + "?")) return;
+  fetch("{% url 'finances:sales_bulk_convert' %}", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": brxGetCsrf() },
+    body: JSON.stringify({ source_kind: sel.kind, ids: sel.ids, target_type: targetType })
+  })
+  .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+  .then(function (res) {
+    if (!res.ok || !res.data.ok) {
+      alert((res.data && res.data.error) || "Bulk convert failed.");
+      return;
+    }
+    window.location.href = res.data.redirect_url || window.location.href;
+  })
+  .catch(function () { alert("Network error. Please try again."); });
+}
+</script>
+{% endblock %}

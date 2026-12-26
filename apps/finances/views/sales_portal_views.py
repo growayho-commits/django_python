@@ -312,3 +312,200 @@ def sales_status_action_view(request, pk):
         messages.success(request, f"Delivery Challan {dc.dc_number} created.")
         return redirect("finances:erp_challan_print", pk=dc.pk)
     return redirect("finances:sales_workspace")
+
+
+def _compute_doc_totals(items_list, pos_code="33", home_code="33"):
+    sub = Decimal("0.00")
+    tax = Decimal("0.00")
+    clean = []
+    for ln in (items_list or []):
+        qty = _dec(ln.get("qty"), "1")
+        rate = _dec(ln.get("rate"), "0")
+        gst = _dec(ln.get("gst"), "18")
+        amt = (qty * rate).quantize(Decimal("0.01"))
+        t = (amt * gst / Decimal("100")).quantize(Decimal("0.01"))
+        sub += amt
+        tax += t
+        clean.append({
+            "name": (ln.get("name") or ln.get("item_name") or "Item").strip(),
+            "hsn": (ln.get("hsn") or "").strip(),
+            "qty": float(qty),
+            "rate": float(rate),
+            "gst": float(gst),
+            "amount": float(amt),
+            **({"item_id": ln["item_id"]} if ln.get("item_id") else {}),
+        })
+    is_inter = bool(pos_code and home_code and str(pos_code).strip() != str(home_code).strip())
+    if is_inter:
+        cgst = sgst = Decimal("0.00")
+        igst = tax
+    else:
+        cgst = (tax / Decimal("2")).quantize(Decimal("0.01"))
+        sgst = tax - cgst
+        igst = Decimal("0.00")
+    grand = sub + cgst + sgst + igst
+    return clean, sub, cgst, sgst, igst, grand
+
+
+@login_required
+def sales_bulk_convert_view(request):
+    from django.http import JsonResponse
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "POST required"}, status=405)
+    try:
+        payload = json.loads(request.body.decode("utf-8") or "{}")
+    except Exception:
+        return JsonResponse({"ok": False, "error": "Invalid JSON"}, status=400)
+
+    source_kind = (payload.get("source_kind") or "DOC").strip().upper()
+    target_type = (payload.get("target_type") or "").strip().upper()
+    raw_ids = payload.get("ids") or []
+    ids = [int(i) for i in raw_ids if str(i).isdigit()]
+    if not ids:
+        return JsonResponse({"ok": False, "error": "Select at least 1 row."}, status=400)
+
+    if source_kind == "DC":
+        dcs = list(ERPDeliveryChallan.objects.filter(owner=request.user, pk__in=ids).order_by("dc_date", "id"))
+        if not dcs:
+            return JsonResponse({"ok": False, "error": "No matching Delivery Challans found."}, status=404)
+
+        if target_type == "MARK_RETURNED":
+            for dc in dcs:
+                if (dc.status or "").upper() != "RETURNED":
+                    dc.status = "RETURNED"
+                    dc.save(update_fields=["status"])
+            messages.success(request, f"Marked {len(dcs)} Delivery Challan(s) as RETURNED.")
+            return JsonResponse({"ok": True, "redirect_url": "/api/v1/finances/portal/sales/?type=DC"})
+
+        if target_type not in ("QUOTE", "SALES_ORDER", "INVOICE", "CREDIT_NOTE"):
+            return JsonResponse({"ok": False, "error": "Unsupported target type."}, status=400)
+
+        primary = dcs[0]
+        party_obj = primary.party
+        pos = (party_obj.place_of_supply if party_obj and party_obj.place_of_supply else "33")
+        merged_items = []
+        src_nums = []
+        for dc in dcs:
+            src_nums.append(dc.dc_number)
+            for ln in (dc.items_json or []):
+                merged_items.append(ln)
+
+        clean, sub, cgst, sgst, igst, grand = _compute_doc_totals(merged_items, pos_code=pos, home_code="33")
+        doc = ERPSalesDocument.objects.create(
+            owner=request.user,
+            doc_type=target_type,
+            doc_number=_next_doc_no(request.user, target_type),
+            party=party_obj,
+            party_name=primary.party_name,
+            party_gstin=party_obj.gstin if party_obj else "",
+            place_of_supply=pos,
+            doc_date=date.today(),
+            due_date=date.today() + timedelta(days=30),
+            items_json=clean,
+            subtotal=sub,
+            cgst_total=cgst,
+            sgst_total=sgst,
+            igst_total=igst,
+            grand_total=grand,
+            status="DRAFT",
+            notes=f"Converted from DC(s): {', '.join(src_nums)}",
+        )
+        if target_type == "INVOICE":
+            for dc in dcs:
+                dc.converted_invoice = doc
+                dc.save(update_fields=["converted_invoice"])
+        messages.success(request, f"Created {doc.doc_number} from {len(dcs)} DC(s). Please review and Save & Issue.")
+        return JsonResponse({"ok": True, "id": doc.id, "redirect_url": f"/api/v1/finances/portal/sales/{doc.id}/edit/"})
+
+    # source_kind == "DOC"
+    docs = list(ERPSalesDocument.objects.filter(owner=request.user, pk__in=ids).order_by("doc_date", "id"))
+    if not docs:
+        return JsonResponse({"ok": False, "error": "No matching Sales Documents found."}, status=404)
+
+    if target_type == "DC_EACH":
+        seq = ERPDeliveryChallan.objects.filter(owner=request.user).count()
+        created_nos = []
+        for sd in docs:
+            seq += 1
+            dc_no = f"DC-U{request.user.id}-{seq:04d}"
+            dc_purpose = "NON_RETURNABLE" if sd.doc_type in ("INVOICE", "BILL_OF_SUPPLY") else "APPROVAL_RETURNABLE"
+            dc = ERPDeliveryChallan.objects.create(
+                owner=request.user,
+                dc_direction="OUTWARD",
+                dc_type=dc_purpose,
+                dc_number=dc_no,
+                party=sd.party,
+                party_name=sd.party_name,
+                dc_date=date.today(),
+                items_json=sd.items_json or [],
+                total_value=sd.grand_total or Decimal("0.00"),
+                converted_invoice=sd if sd.doc_type in ("INVOICE", "BILL_OF_SUPPLY") else None,
+                status="OPEN",
+                notes=f"Converted from {sd.doc_type}: {sd.doc_number}",
+            )
+            created_nos.append(dc.dc_number)
+        messages.success(request, f"Created {len(created_nos)} Delivery Challan(s): {', '.join(created_nos)}")
+        return JsonResponse({"ok": True, "redirect_url": "/api/v1/finances/portal/sales/?type=DC"})
+
+    if target_type == "DC":
+        primary = docs[0]
+        seq = ERPDeliveryChallan.objects.filter(owner=request.user).count() + 1
+        merged_items = []
+        src_nums = []
+        total_val = Decimal("0.00")
+        for sd in docs:
+            src_nums.append(f"{sd.doc_type} {sd.doc_number}")
+            total_val += (sd.grand_total or Decimal("0.00"))
+            for ln in (sd.items_json or []):
+                merged_items.append(ln)
+        dc_purpose = "NON_RETURNABLE" if all(sd.doc_type in ("INVOICE", "BILL_OF_SUPPLY") for sd in docs) else "APPROVAL_RETURNABLE"
+        dc = ERPDeliveryChallan.objects.create(
+            owner=request.user,
+            dc_direction="OUTWARD",
+            dc_type=dc_purpose,
+            dc_number=f"DC-U{request.user.id}-{seq:04d}",
+            party=primary.party,
+            party_name=primary.party_name,
+            dc_date=date.today(),
+            items_json=merged_items,
+            total_value=total_val,
+            converted_invoice=primary if primary.doc_type in ("INVOICE", "BILL_OF_SUPPLY") else None,
+            status="OPEN",
+            notes=f"Merged from: {', '.join(src_nums)}",
+        )
+        messages.success(request, f"Created merged Delivery Challan {dc.dc_number} from {len(docs)} doc(s).")
+        return JsonResponse({"ok": True, "id": dc.id, "redirect_url": "/api/v1/finances/portal/sales/?type=DC"})
+
+    if target_type in ("QUOTE", "SALES_ORDER", "INVOICE", "CREDIT_NOTE"):
+        primary = docs[0]
+        pos = primary.place_of_supply or "33"
+        merged_items = []
+        src_nums = []
+        for sd in docs:
+            src_nums.append(f"{sd.doc_type} {sd.doc_number}")
+            for ln in (sd.items_json or []):
+                merged_items.append(ln)
+        clean, sub, cgst, sgst, igst, grand = _compute_doc_totals(merged_items, pos_code=pos, home_code="33")
+        new_doc = ERPSalesDocument.objects.create(
+            owner=request.user,
+            doc_type=target_type,
+            doc_number=_next_doc_no(request.user, target_type),
+            party=primary.party,
+            party_name=primary.party_name,
+            party_gstin=primary.party_gstin,
+            place_of_supply=pos,
+            doc_date=date.today(),
+            due_date=date.today() + timedelta(days=30),
+            items_json=clean,
+            subtotal=sub,
+            cgst_total=cgst,
+            sgst_total=sgst,
+            igst_total=igst,
+            grand_total=grand,
+            status="DRAFT",
+            notes=f"Merged from: {', '.join(src_nums)}",
+        )
+        messages.success(request, f"Created {new_doc.doc_number} from {len(docs)} doc(s). Please review and Save & Issue.")
+        return JsonResponse({"ok": True, "id": new_doc.id, "redirect_url": f"/api/v1/finances/portal/sales/{new_doc.id}/edit/"})
+
+    return JsonResponse({"ok": False, "error": "Unsupported target type."}, status=400)

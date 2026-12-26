@@ -1,4 +1,4 @@
-from .views.sales_portal_views import sales_workspace_view, sales_form_view, sales_status_action_view
+from .views.sales_portal_views import sales_workspace_view, sales_form_view, sales_status_action_view, sales_bulk_convert_view
 from .views.parties_portal_views import parties_portal_view, party_form_view
 from apps.finances.views.payout_wallet_views import executive_incentives_api
 from django.urls import include, path
@@ -57,6 +57,7 @@ urlpatterns = [
     path('portal/sales/new/', sales_form_view, name='sales_new'),
     path('portal/sales/<int:pk>/edit/', sales_form_view, name='sales_edit'),
     path('portal/sales/<int:pk>/action/', sales_status_action_view, name='sales_action'),
+    path('portal/sales/bulk-convert/', sales_bulk_convert_view, name='sales_bulk_convert'),
     path('portal/payouts/', payouts_portal_view, name='payout_portal'),
     path('portal/executive-incentives/', executive_incentives_api, name='executive_incentives_api'),
     path('portal/wallet/', loyalty_wallet_view, name='loyalty_wallet'),
