@@ -1,0 +1,129 @@
+{% extends "master.html" %}
+{% block title %}{% if is_edit %}Edit Service{% else %}New Service{% endif %} — Brovex{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Service{% else %}New Service{% endif %}{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto px-3 sm:px-4 pt-3 pb-28">
+  <div class="flex items-center justify-between gap-2 mb-4">
+    <div>
+      <a href="{% url 'professional_network:service_workspace' %}" class="text-xs font-semibold text-indigo-600 hover:underline">&larr; Back to Service Workspace</a>
+      <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">{% if is_edit %}Edit Service{% else %}Add New Service{% endif %}</h1>
+    </div>
+    {% if is_edit and prof %}
+      <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">{{ prof.get_approval_status_display }}</span>
+    {% endif %}
+  </div>
+
+  <form id="brxServiceForm" method="POST" enctype="multipart/form-data" class="space-y-4">
+    {% csrf_token %}
+    <input type="hidden" name="submit_mode" id="brxSvcSubmitMode" value="submit">
+
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="md:col-span-2">
+        <label class="block text-xs font-bold text-slate-700 mb-1">Service Title *</label>
+        <input type="text" name="skill_title" required value="{{ prof.skill_title|default:'' }}"
+               placeholder="e.g. AC Repair & Maintenance"
+               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Category</label>
+        <select name="service_category_id"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="">Select category</option>
+          {% for cat in categories %}
+          <option value="{{ cat.pk }}" {% if prof and prof.service_category_id == cat.pk %}selected{% endif %}>{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">SAC / HSN Service Code</label>
+        <input type="text" name="hsn_service_code" value="{{ prof.hsn_service_code|default:'' }}"
+               placeholder="e.g. 998719"
+               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Starting Fee (&#8377;)</label>
+        <input type="number" step="0.01" min="0" name="starting_fee" value="{{ prof.starting_fee|default:'0.00' }}"
+               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Experience (Years)</label>
+        <input type="number" min="0" name="experience_years" value="{{ prof.experience_years|default:'1' }}"
+               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">City</label>
+        <input type="text" name="city" value="{{ prof.city|default:'' }}"
+               placeholder="e.g. Coimbatore"
+               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Pincode</label>
+        <input type="text" name="pincode" value="{{ prof.pincode|default:'' }}"
+               placeholder="e.g. 641001"
+               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Delivery Scope</label>
+        <select name="delivery_scope"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          {% for val, lbl in scope_choices %}
+          <option value="{{ val }}" {% if prof and prof.delivery_scope == val %}selected{% elif not prof and val == 'district' %}selected{% endif %}>{{ lbl }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Service Locations (comma-separated)</label>
+        <input type="text" name="delivery_locations_text" value="{{ delivery_locations_text|default:'' }}"
+               placeholder="Coimbatore, Tiruppur, Erode"
+               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+
+      <div class="md:col-span-2">
+        <label class="block text-xs font-bold text-slate-700 mb-1">Description *</label>
+        <textarea name="description" rows="4" required placeholder="Brief description of the service, scope, warranty..."
+                  class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">{{ prof.description|default:'' }}</textarea>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Image URL (Optional)</label>
+        <input type="url" name="image_url" value="{{ prof.image_url|default:'' }}"
+               placeholder="https://..."
+               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Service Photo / Gallery Upload</label>
+        <input type="file" name="gallery_files" accept="image/*" multiple
+               class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+      </div>
+    </section>
+
+    <div class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-3 sm:px-6 py-3 shadow-lg">
+      <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <a href="{% url 'professional_network:service_workspace' %}" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50">Cancel</a>
+          <button type="button" onclick="document.getElementById('brxServiceForm').reset();" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50">Clear</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="document.getElementById('brxSvcSubmitMode').value='draft'; document.getElementById('brxServiceForm').submit();"
+                  class="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 text-xs sm:text-sm font-bold text-amber-800 hover:bg-amber-100">Save as Draft</button>
+          <button type="button" onclick="window.print();"
+                  class="px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-100">Preview</button>
+          <button type="submit" onclick="document.getElementById('brxSvcSubmitMode').value='submit';"
+                  class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm">
+            {% if is_edit %}Update Service{% else %}Save &amp; Submit{% endif %}
+          </button>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

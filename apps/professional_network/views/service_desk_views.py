@@ -102,6 +102,11 @@ def service_desk_workspace_view(request):
     return render(request, "professional_network/service_desk_workspace.html", {})
 
 
+@login_required
+def service_desk_form_view(request):
+    return render(request, "professional_network/service_desk_form.html", {})
+
+
 @csrf_exempt
 @login_required
 def service_desk_api(request):

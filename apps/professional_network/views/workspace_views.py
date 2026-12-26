@@ -209,3 +209,81 @@ def service_workspace_view(request):
         "categories": ServicePortalSelector.get_active_service_categories(),
         "scope_choices": SERVICE_SCOPE_CHOICES,
     })
+
+
+@login_required
+def service_form_view(request, pk=None):
+    """Full-Page Create/Edit Service view (replaces popup modal)."""
+    prof = None
+    if pk is not None:
+        prof = get_object_or_404(ProfessionalProfile, pk=pk)
+        if not (request.user.is_superuser or prof.user_id == request.user.id):
+            messages.error(request, "You do not have permission to edit this service.")
+            return redirect("professional_network:service_workspace")
+
+    if request.method == "POST":
+        skill_title = request.POST.get("skill_title", "").strip()
+        description = request.POST.get("description", "").strip()
+        raw_locs = request.POST.get("delivery_locations_text", "")
+        locs = [loc.strip() for loc in raw_locs.split(",") if loc.strip()]
+        is_draft = request.POST.get("submit_mode") == "draft"
+        img_url = request.POST.get("image_url", "").strip()
+
+        if not skill_title or not description:
+            messages.error(request, "Service title and description are required.")
+        elif prof is None:
+            prof = ServicePortalService.create_service_profile(
+                request.user,
+                request.POST.get("service_category_id") or None,
+                skill_title,
+                request.POST.get("hsn_service_code", "").strip(),
+                description,
+                max(0, int(request.POST.get("experience_years") or 0)),
+                request.POST.get("starting_fee") or 0,
+                request.POST.get("city", "").strip(),
+                request.POST.get("pincode", "").strip(),
+                request.POST.get("delivery_scope", "district"),
+                locs,
+                request.user.is_superuser,
+                initial_status="draft" if is_draft else None,
+            )
+            if img_url:
+                prof.image_url = img_url[:500]
+                prof.save(update_fields=["image_url"])
+            for gf in request.FILES.getlist("gallery_files"):
+                ProfessionalMedia.objects.create(profile=prof, media_type="image", file=gf, caption=prof.skill_title[:200])
+            messages.success(request, f"Service '{prof.skill_title}' saved ({prof.get_approval_status_display()}).")
+            return redirect("professional_network:service_workspace")
+        else:
+            prof.skill_title = skill_title
+            if request.POST.get("service_category_id"):
+                prof.service_category_id = request.POST.get("service_category_id")
+            if request.POST.get("starting_fee"):
+                prof.starting_fee = request.POST.get("starting_fee")
+            prof.hsn_service_code = request.POST.get("hsn_service_code", "").strip()
+            prof.experience_years = max(0, int(request.POST.get("experience_years") or 0))
+            prof.city = request.POST.get("city", "").strip()
+            prof.pincode = request.POST.get("pincode", "").strip()
+            prof.delivery_scope = request.POST.get("delivery_scope", prof.delivery_scope)
+            prof.delivery_locations = locs
+            prof.description = description
+            if img_url:
+                prof.image_url = img_url[:500]
+            for gf in request.FILES.getlist("gallery_files"):
+                ProfessionalMedia.objects.create(profile=prof, media_type="image", file=gf, caption=prof.skill_title[:200])
+            if is_draft:
+                prof.approval_status = "draft"
+            else:
+                prof.approval_status = "approved" if request.user.is_superuser else "pending"
+            prof.save()
+            messages.success(request, f"Service '{prof.skill_title}' updated ({prof.get_approval_status_display()}).")
+            return redirect("professional_network:service_workspace")
+
+    delivery_locations_text = ", ".join(prof.delivery_locations) if (prof and prof.delivery_locations) else ""
+    return render(request, "professional_network/service_form.html", {
+        "prof": prof,
+        "is_edit": prof is not None,
+        "categories": ServicePortalSelector.get_active_service_categories(),
+        "scope_choices": SERVICE_SCOPE_CHOICES,
+        "delivery_locations_text": delivery_locations_text,
+    })

@@ -27,7 +27,7 @@
 {% endblock %}
 
 {% block master_search %}
-{% include "search.html" with search_id="brxSvcSearch" placeholder="Search service, email, city or use + to add, upload, URL, scan... (Press /)" add_label="Add Service" upload_label="Upload Service Photo / Doc" scan_label="Scan Service QR" %}
+{% include "search.html" with search_id="brxSvcSearch" placeholder="Search service, email, city or use + to add, upload, URL, scan... (Press /)" add_url="professional_network:service_new" add_label="Add Service" upload_label="Upload Service Photo / Doc" scan_label="Scan Service QR" %}
 {% endblock %}
 
 {% block master_body %}
@@ -323,7 +323,7 @@
     document.getElementById("brxSvcActionForm").submit();
   };
 
-  window.brxOpenSvcModal = function () { document.getElementById("brxSvcModal").hidden = false; };
+  window.brxOpenSvcModal = function () { window.location.href = "{% url 'professional_network:service_new' %}"; };
   window.brxCloseSvcModal = function () { document.getElementById("brxSvcModal").hidden = true; };
   document.addEventListener("brx:add", window.brxOpenSvcModal);
 

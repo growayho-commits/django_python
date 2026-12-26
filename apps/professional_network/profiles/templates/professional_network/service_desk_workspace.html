@@ -39,7 +39,7 @@
 {% endblock %}
 
 {% block master_search %}
-  {% include "search.html" with search_id="brxDeskSearch" placeholder="Search Call No, Customer, Product, Serial, Invoice..." add_label="New Service Entry" %}
+  {% include "search.html" with search_id="brxDeskSearch" placeholder="Search Call No, Customer, Product, Serial, Invoice..." add_url="professional_network:service_desk_new" add_label="New Service Entry" %}
 {% endblock %}
 
 {% block master_body %}
@@ -798,12 +798,7 @@ document.addEventListener("DOMContentLoaded", () => {
       renderDesk();
     });
   });
-  document.addEventListener("brx:add", () => {
-    const node = document.getElementById("brxDeskModalBody");
-    if (node && window.BrovexMasterUI && typeof window.BrovexMasterUI.openNodePopup === "function") {
-      window.BrovexMasterUI.openNodePopup(node, "New Service Desk Entry");
-    }
-  });
+  document.addEventListener("brx:add", () => { window.location.href = "{% url 'professional_network:service_desk_new' %}"; });
   const si = document.querySelector("[data-brx-search-input]");
   if (si) si.addEventListener("input", e => { DESK_QUERY = e.target.value; renderDesk(); });
   document.addEventListener("click", (e) => {
@@ -817,7 +812,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (node) {
       if (window.BrovexMasterUI && typeof window.BrovexMasterUI.openNodePopup === "function") {
         node.style.display = "block";
-        window.BrovexMasterUI.openNodePopup(node, "New Service Desk Entry");
+        window.location.href = "{% url 'professional_network:service_desk_new' %}";
       } else {
         const modal = document.getElementById("brxMasterModal");
         const titleEl = document.getElementById("brxMasterModalTitle");
