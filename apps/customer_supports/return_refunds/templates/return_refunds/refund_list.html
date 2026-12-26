@@ -1,29 +1,28 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Returns & Refunds</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="container mt-5">
-    <h2 class="mb-4">Return & Refund Requests</h2>
-    
-    <a href="{% url 'customer_supports:return_refunds:refund_request' %}" class="btn btn-primary mb-3">Request Return/Refund</a>
-
-    <div class="list-group">
-        {% for refund in refunds %}
-            <div class="list-group-item list-group-item-action mb-2">
-                <div class="d-flex w-100 justify-content-between">
-                    <h5 class="mb-1">Order: {{ refund.order }}</h5>
-                    <small>Amount: ${{ refund.refund_amount }}</small>
-                </div>
-                <p class="mb-1">Reason: {{ refund.reason }}</p>
-                <small class="text-muted">{{ refund.description }}</small>
-            </div>
-        {% empty %}
-            <p class="text-muted">No return/refund requests found.</p>
-        {% endfor %}
+{% extends "master.html" %}
+{% block title %}Returns &amp; Refunds | Brovex{% endblock %}
+{% block topbar_title %}Return &amp; Refund Requests{% endblock %}
+{% block master_top %}
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;width:100%;">
+  <div class="brx-smart-card is-active"><span class="brx-card-label">All Requests</span><span class="brx-card-value">{{ refunds|length }}</span></div>
+</div>
+{% endblock %}
+{% block master_search %}
+{% include "search.html" with search_id="brxRefundSearch" placeholder="Search order, reason or description... (Press /)" add_label="Request Return / Refund" add_url="customer_supports:return_refunds:refund_request" %}
+{% endblock %}
+{% block master_body %}
+<div class="space-y-2.5">
+  {% for refund in refunds %}
+  <div class="brx-m-row rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4" data-search="{{ refund.order|lower }} {{ refund.reason|lower }} {{ refund.description|lower }}">
+    <div class="flex items-start justify-between gap-2">
+      <h3 class="text-sm font-extrabold text-slate-900 dark:text-slate-100">Order: {{ refund.order }}</h3>
+      <span class="text-sm font-extrabold text-emerald-700">&#8377;{{ refund.refund_amount }}</span>
     </div>
-</body>
-</html>
+    <p class="text-sm text-slate-700 dark:text-slate-300 mt-1">Reason: {{ refund.reason }}</p>
+    <div class="text-xs text-slate-500 mt-1">{{ refund.description }}</div>
+  </div>
+  {% empty %}
+  <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-sm text-slate-500">No return/refund requests found. Click <strong>+ &rarr; Request Return / Refund</strong>.</div>
+  {% endfor %}
+</div>
+<script>document.addEventListener("brx:search",function(e){var q=((e.detail&&e.detail.query)||"").toLowerCase().trim();document.querySelectorAll(".brx-m-row").forEach(function(r){r.style.display=(!q||(r.dataset.search||"").includes(q))?"":"none";});});</script>
+{% endblock %}
