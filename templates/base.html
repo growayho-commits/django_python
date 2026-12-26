@@ -711,8 +711,8 @@
   });
 
   // Auto-enhance any input marked with data-brx-scan or name="barcode_code" with a camera Scan icon button
-  function attachScanButtons() {
-    var sel = 'input[data-brx-scan], input[name="barcode_code"], input#brxUniversalBarcodeSearch';
+  window.brxAttachScanButtons = function attachScanButtons() {
+    var sel = 'input[data-brx-scan], input[name="barcode_code"], input[name="customer_name"], input[name="sales_doc_no"], input[name="serial_number"]';
     document.querySelectorAll(sel).forEach(function (inp) {
       if (inp.dataset.brxScanBound) return;
       inp.dataset.brxScanBound = "1";
@@ -730,13 +730,22 @@
           }
         });
       });
-      if (inp.nextSibling) inp.parentNode.insertBefore(btn, inp.nextSibling);
-      else inp.parentNode.appendChild(btn);
+      if (inp.parentNode && !inp.parentNode.classList.contains("brx-scan-wrap")) {
+        var wrap = document.createElement("div");
+        wrap.className = "brx-scan-wrap";
+        wrap.style.cssText = "display:flex;align-items:center;gap:4px;width:100%;";
+        inp.parentNode.insertBefore(wrap, inp);
+        wrap.appendChild(inp);
+        inp.style.flex = "1";
+        inp.style.minWidth = "0";
+        wrap.appendChild(btn);
+      }
     });
   }
 
   document.addEventListener("DOMContentLoaded", attachScanButtons);
-  setTimeout(attachScanButtons, 400);
+  setTimeout(window.brxAttachScanButtons, 400);
+  if (typeof MutationObserver !== 'undefined') { new MutationObserver(function(){ window.brxAttachScanButtons(); }).observe(document.body, { childList: true, subtree: true }); }
 })();
 </script>
 
