@@ -11,12 +11,20 @@
 </div>
 {% endblock %}
 {% block master_body %}
+<div id="brxSalesTypePills" class="flex flex-wrap items-center gap-2 mb-3">
+  <button type="button" data-stype="DC" onclick="brxSetSalesDocType('DC')" class="px-3 py-1.5 rounded-xl border text-xs font-bold">DC (Challan)</button>
+  <button type="button" data-stype="QUOTE" onclick="brxSetSalesDocType('QUOTE')" class="px-3 py-1.5 rounded-xl border text-xs font-bold">Quote / Est</button>
+  <button type="button" data-stype="SALES_ORDER" onclick="brxSetSalesDocType('SALES_ORDER')" class="px-3 py-1.5 rounded-xl border text-xs font-bold">Sales Order</button>
+  <button type="button" data-stype="INVOICE" onclick="brxSetSalesDocType('INVOICE')" class="px-3 py-1.5 rounded-xl border text-xs font-bold">Tax Invoice</button>
+  <button type="button" data-stype="CREDIT_NOTE" onclick="brxSetSalesDocType('CREDIT_NOTE')" class="px-3 py-1.5 rounded-xl border text-xs font-bold">Credit Note</button>
+  <a href="/api/v1/users/sellers/pos-khata/" class="px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-bold">POS Quick &nearr;</a>
+</div>
 <form method="POST" id="salesDocForm" class="space-y-4 pb-28">
   {% csrf_token %}
   <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
     <h2 class="text-sm font-extrabold">1. Document Details</h2>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-      <div><label class="block text-xs font-bold text-slate-500 mb-1">Document Type *</label><select name="doc_type" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold">{% for val, lbl in doc_types %}<option value="{{ val }}" {% if doc and doc.doc_type == val %}selected{% elif not doc and val == 'INVOICE' %}selected{% endif %}>{{ lbl }}</option>{% endfor %}</select></div>
+      <div><label class="block text-xs font-bold text-slate-500 mb-1">Document Type *</label><select name="doc_type" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold">{% for val, lbl in doc_types %}<option value="{{ val }}" {% if doc and doc.doc_type == val %}selected{% elif not doc and val == initial_type %}selected{% endif %}>{{ lbl }}</option>{% endfor %}</select></div>
       <div><label class="block text-xs font-bold text-slate-500 mb-1">Document No</label><input type="text" name="doc_number" value="{% if doc %}{{ doc.doc_number }}{% endif %}" placeholder="Auto e.g. INV-U1-0001" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono"></div>
       <div><label class="block text-xs font-bold text-slate-500 mb-1">Document Date *</label><input type="date" name="doc_date" value="{{ today_str }}" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></div>
       <div><label class="block text-xs font-bold text-slate-500 mb-1">Due Date</label><input type="date" name="due_date" value="{{ due_str }}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></div>
@@ -76,4 +84,58 @@ function removeSalesRow(b){if(document.querySelectorAll("#salesRows .sales-row")
 function recalcSales(){let sub=0,tax=0,ig=(document.getElementById("sfPos").value.trim()||"33")!=="33";document.querySelectorAll("#salesRows .sales-row").forEach(function(r){const q=parseFloat(r.querySelector('[name="item_qty[]"]').value)||0,p=parseFloat(r.querySelector('[name="item_rate[]"]').value)||0,g=parseFloat(r.querySelector('[name="item_gst[]"]').value)||0,ls=q*p,lt=ls*g/100;sub+=ls;tax+=lt;r.querySelector(".row-amt").innerHTML="&#8377;"+(ls+lt).toFixed(2);});const tcs=parseFloat(document.getElementById("sfTcs").value)||0,gr=sub+tax+tcs,pd=parseFloat(document.getElementById("sfPaid").value)||0;document.getElementById("sfSubtotal").innerHTML="&#8377;"+sub.toFixed(2);document.getElementById("sfCgst").innerHTML="&#8377;"+(ig?0:tax/2).toFixed(2);document.getElementById("sfSgst").innerHTML="&#8377;"+(ig?0:tax/2).toFixed(2);document.getElementById("sfIgst").innerHTML="&#8377;"+(ig?tax:0).toFixed(2);document.getElementById("sfGrand").innerHTML="&#8377;"+gr.toFixed(2);document.getElementById("sfBalance").innerHTML="&#8377;"+Math.max(0,gr-pd).toFixed(2);}
 recalcSales();
 </script>
+
+<script>
+(function () {
+  var META = {
+    DC:          { title: "New Delivery Challan (DC)", sub: "Sample, trial, demo, or dispatch challan — prices are hidden on Print DC.", ph: "Auto e.g. DC-U1-0001", due: false, pay: false, btn: "Save & Issue DC" },
+    QUOTE:       { title: "New Quote / Estimate", sub: "Price quotation for buyer approval. Convert to DC, SO, or Invoice anytime.", ph: "Auto e.g. QTN-U1-0001", due: false, pay: false, btn: "Save Quote" },
+    SALES_ORDER: { title: "New Sales Order", sub: "Confirmed buyer order before dispatch DC or Tax Invoice.", ph: "Auto e.g. SO-U1-0001", due: true, pay: false, btn: "Save Sales Order" },
+    INVOICE:     { title: "New Tax Invoice / Sales Bill", sub: "GST/IGST auto-switch tax invoice with payment tracking.", ph: "Auto e.g. INV-U1-0001", due: true, pay: true, btn: "Save & Issue Invoice" },
+    CREDIT_NOTE: { title: "New Credit Note", sub: "Sales return or price adjustment against an issued invoice.", ph: "Auto e.g. CN-U1-0001", due: false, pay: false, btn: "Save Credit Note" },
+  };
+
+  function toggleFieldBox(inputName, show) {
+    var el = document.querySelector('#salesDocForm [name="' + inputName + '"]');
+    if (!el) return;
+    var box = el.closest("div");
+    if (box) box.style.display = show ? "" : "none";
+  }
+
+  function applyDocTypeUI(t) {
+    var m = META[t] || META.INVOICE;
+    var h1 = document.querySelector("h1");
+    if (h1) h1.textContent = m.title;
+    var docNo = document.querySelector('#salesDocForm [name="doc_number"]');
+    if (docNo) docNo.placeholder = m.ph;
+
+    // Show/hide Due Date, TDS/TCS, Amount Paid based on document type
+    toggleFieldBox("due_date", m.due);
+    toggleFieldBox("tds_tcs_amount", m.pay);
+    toggleFieldBox("amount_paid", m.pay);
+
+    // Highlight active quick-switch pill
+    document.querySelectorAll("#brxSalesTypePills [data-stype]").forEach(function (b) {
+      var active = b.dataset.stype === t;
+      b.className = active
+        ? "px-3 py-1.5 rounded-xl border border-indigo-600 bg-indigo-600 text-white text-xs font-bold shadow-sm"
+        : "px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 text-xs font-bold";
+    });
+  }
+
+  window.brxSetSalesDocType = function (t) {
+    var sel = document.querySelector('#salesDocForm select[name="doc_type"]');
+    if (sel) sel.value = t;
+    applyDocTypeUI(t);
+  };
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var sel = document.querySelector('#salesDocForm select[name="doc_type"]');
+    if (!sel) return;
+    sel.addEventListener("change", function () { applyDocTypeUI(sel.value); });
+    applyDocTypeUI(sel.value || "INVOICE");
+  });
+})();
+</script>
+
 {% endblock %}

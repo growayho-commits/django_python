@@ -151,6 +151,7 @@ def sales_form_view(request, pk=None):
         "active_nav": "sales",
         "doc": doc,
         "doc_types": [("DC", "Delivery Challan (DC)")] + list(ERPSalesDocument.DOC_TYPES),
+        "initial_type": (request.GET.get("type") or (doc.doc_type if doc else "INVOICE")).strip().upper(),
         "parties": parties,
         "parties_json": json.dumps([{"name": p.name, "gstin": getattr(p, "gstin", "") or "", "pos": getattr(p, "place_of_supply", "33") or "33"} for p in parties]),
         "picker_items": picker_items,
