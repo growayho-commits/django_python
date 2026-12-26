@@ -200,6 +200,153 @@
 })();
 </script>
 
+
+<script>
+(function () {
+  var _INST_POOL = [];
+
+  function collectCustInstalledMachines(custName) {
+    var target = (custName || "").trim().toLowerCase();
+    var out = [], seen = {};
+    if (!target) return out;
+    (_INST_POOL || []).forEach(function (inst) {
+      if (String(inst.customer_name || "").trim().toLowerCase() !== target) return;
+      function pushOne(prod, serial) {
+        var pn = String(prod || "").trim();
+        var sn = String(serial || "").trim();
+        if (!pn) return;
+        var key = pn.toLowerCase() + "|" + sn.toLowerCase();
+        if (seen[key]) return;
+        seen[key] = true;
+        out.push({ product_name: pn, serial_number: sn });
+      }
+      pushOne(inst.product_name, inst.serial_number);
+      try {
+        var extra = typeof inst.extra_machines === "string" ? JSON.parse(inst.extra_machines || "[]") : (inst.extra_machines || []);
+        (extra || []).forEach(function (em) { pushOne(em.product_name, em.serial_no || em.serial_number); });
+      } catch (_) {}
+    });
+    return out;
+  }
+
+  function refreshAmcCustMachines() {
+    var form = document.getElementById("formAmc");
+    if (!form) return;
+    var cust = (form.querySelector('[name="customer_name"]') || {}).value || "";
+    var list = collectCustInstalledMachines(cust);
+    var hint = document.getElementById("amcInstHint");
+    var sel = document.getElementById("amcQuickMachinePick");
+    var dl = document.getElementById("dlAmcCustMachines");
+    if (dl) {
+      dl.innerHTML = "";
+      list.forEach(function (m) {
+        var o = document.createElement("option");
+        o.value = m.product_name;
+        o.label = m.serial_number ? ("SN: " + m.serial_number) : "Installed";
+        dl.appendChild(o);
+      });
+    }
+    if (sel) {
+      sel.innerHTML = '<option value="">+ Pick from Installed Machines (' + list.length + ')</option>';
+      list.forEach(function (m, i) {
+        var o = document.createElement("option");
+        o.value = i;
+        o.textContent = m.product_name + (m.serial_number ? " — SN: " + m.serial_number : "");
+        sel.appendChild(o);
+      });
+      sel.classList.toggle("hidden", list.length === 0);
+      sel._items = list;
+    }
+    if (hint) {
+      hint.textContent = !cust.trim()
+        ? "Pick a Customer above to load their installed machines"
+        : (list.length ? list.length + " installed machine(s) found for " + cust.trim() : "No installation records found for " + cust.trim() + " — type manually");
+    }
+  }
+
+  window.brxAmcPickInstalled = function (sel) {
+    if (!sel || sel.value === "" || !sel._items) return;
+    var m = sel._items[parseInt(sel.value, 10)];
+    sel.value = "";
+    if (!m) return;
+    window.brxAddAmcMachineRow(m.product_name, m.serial_number);
+  };
+
+  window.brxAddAmcMachineRow = function (prod, serial) {
+    var wrap = document.getElementById("amcMachinesWrap");
+    if (!wrap) return;
+    // Reuse first empty row if user picks from dropdown
+    if (prod) {
+      var rows = wrap.querySelectorAll(".amc-m-row");
+      if (rows.length === 1) {
+        var r0 = rows[0];
+        if (!r0.querySelector(".amc-prod").value.trim() && !r0.querySelector(".amc-sn").value.trim()) {
+          r0.querySelector(".amc-prod").value = prod;
+          r0.querySelector(".amc-sn").value = serial || "";
+          window.brxSyncAmcMachines();
+          return;
+        }
+      }
+    }
+    var row = document.createElement("div");
+    row.className = "grid grid-cols-1 sm:grid-cols-5 gap-2 items-center bg-white p-2 rounded-lg border border-slate-200 amc-m-row";
+    row.innerHTML =
+      '<input list="dlAmcCustMachines" placeholder="Product / Machine *" class="amc-prod sm:col-span-3 border rounded px-2 py-1.5 text-xs">' +
+      '<input placeholder="Serial No / Machine ID" class="amc-sn border rounded px-2 py-1.5 text-xs">' +
+      '<button type="button" class="text-xs font-bold text-rose-600 px-2 py-1">Remove</button>';
+    row.querySelector(".amc-prod").value = prod || "";
+    row.querySelector(".amc-sn").value = serial || "";
+    row.querySelector("button").onclick = function () {
+      row.remove();
+      if (wrap.querySelectorAll(".amc-m-row").length === 0) window.brxAddAmcMachineRow();
+      window.brxSyncAmcMachines();
+    };
+    row.querySelectorAll("input").forEach(function (inp) { inp.addEventListener("input", window.brxSyncAmcMachines); });
+    wrap.appendChild(row);
+    window.brxSyncAmcMachines();
+  };
+
+  window.brxSyncAmcMachines = function () {
+    var out = [];
+    document.querySelectorAll("#amcMachinesWrap .amc-m-row").forEach(function (r) {
+      var pn = (r.querySelector(".amc-prod") || {}).value || "";
+      var sn = (r.querySelector(".amc-sn") || {}).value || "";
+      if (!pn.trim()) return;
+      out.push({ product_name: pn.trim(), serial_number: sn.trim() });
+    });
+    var hp = document.getElementById("amcProductHidden");
+    var hs = document.getElementById("amcSerialHidden");
+    var hj = document.getElementById("amcMachinesJson");
+    if (hp) hp.value = out.map(function (x) { return x.product_name; }).join(", ");
+    if (hs) hs.value = out.map(function (x) { return x.serial_number; }).filter(Boolean).join(", ");
+    if (hj) hj.value = JSON.stringify(out);
+  };
+
+  document.addEventListener("change", function (e) {
+    if (e.target && e.target.name === "customer_name" && e.target.closest("#formAmc")) {
+      refreshAmcCustMachines();
+    }
+  });
+  document.addEventListener("input", function (e) {
+    if (e.target && e.target.name === "customer_name" && e.target.closest("#formAmc")) {
+      refreshAmcCustMachines();
+    }
+  });
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var wrap = document.getElementById("amcMachinesWrap");
+    if (wrap && wrap.querySelectorAll(".amc-m-row").length === 0) window.brxAddAmcMachineRow();
+    fetch(DESK_API)
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        _INST_POOL = (d && d.installations) || [];
+        refreshAmcCustMachines();
+      })
+      .catch(function (err) { console.error("AMC installations fetch error:", err); });
+  });
+})();
+</script>
+
 {% endblock %}
 {% block page_title %}New Service Desk Entry
 <script>
@@ -398,6 +545,153 @@
       .then(function (r) { return r.json(); })
       .then(hydratePickLists)
       .catch(function (err) { console.error("Desk picklist load error:", err); });
+  });
+})();
+</script>
+
+
+<script>
+(function () {
+  var _INST_POOL = [];
+
+  function collectCustInstalledMachines(custName) {
+    var target = (custName || "").trim().toLowerCase();
+    var out = [], seen = {};
+    if (!target) return out;
+    (_INST_POOL || []).forEach(function (inst) {
+      if (String(inst.customer_name || "").trim().toLowerCase() !== target) return;
+      function pushOne(prod, serial) {
+        var pn = String(prod || "").trim();
+        var sn = String(serial || "").trim();
+        if (!pn) return;
+        var key = pn.toLowerCase() + "|" + sn.toLowerCase();
+        if (seen[key]) return;
+        seen[key] = true;
+        out.push({ product_name: pn, serial_number: sn });
+      }
+      pushOne(inst.product_name, inst.serial_number);
+      try {
+        var extra = typeof inst.extra_machines === "string" ? JSON.parse(inst.extra_machines || "[]") : (inst.extra_machines || []);
+        (extra || []).forEach(function (em) { pushOne(em.product_name, em.serial_no || em.serial_number); });
+      } catch (_) {}
+    });
+    return out;
+  }
+
+  function refreshAmcCustMachines() {
+    var form = document.getElementById("formAmc");
+    if (!form) return;
+    var cust = (form.querySelector('[name="customer_name"]') || {}).value || "";
+    var list = collectCustInstalledMachines(cust);
+    var hint = document.getElementById("amcInstHint");
+    var sel = document.getElementById("amcQuickMachinePick");
+    var dl = document.getElementById("dlAmcCustMachines");
+    if (dl) {
+      dl.innerHTML = "";
+      list.forEach(function (m) {
+        var o = document.createElement("option");
+        o.value = m.product_name;
+        o.label = m.serial_number ? ("SN: " + m.serial_number) : "Installed";
+        dl.appendChild(o);
+      });
+    }
+    if (sel) {
+      sel.innerHTML = '<option value="">+ Pick from Installed Machines (' + list.length + ')</option>';
+      list.forEach(function (m, i) {
+        var o = document.createElement("option");
+        o.value = i;
+        o.textContent = m.product_name + (m.serial_number ? " — SN: " + m.serial_number : "");
+        sel.appendChild(o);
+      });
+      sel.classList.toggle("hidden", list.length === 0);
+      sel._items = list;
+    }
+    if (hint) {
+      hint.textContent = !cust.trim()
+        ? "Pick a Customer above to load their installed machines"
+        : (list.length ? list.length + " installed machine(s) found for " + cust.trim() : "No installation records found for " + cust.trim() + " — type manually");
+    }
+  }
+
+  window.brxAmcPickInstalled = function (sel) {
+    if (!sel || sel.value === "" || !sel._items) return;
+    var m = sel._items[parseInt(sel.value, 10)];
+    sel.value = "";
+    if (!m) return;
+    window.brxAddAmcMachineRow(m.product_name, m.serial_number);
+  };
+
+  window.brxAddAmcMachineRow = function (prod, serial) {
+    var wrap = document.getElementById("amcMachinesWrap");
+    if (!wrap) return;
+    // Reuse first empty row if user picks from dropdown
+    if (prod) {
+      var rows = wrap.querySelectorAll(".amc-m-row");
+      if (rows.length === 1) {
+        var r0 = rows[0];
+        if (!r0.querySelector(".amc-prod").value.trim() && !r0.querySelector(".amc-sn").value.trim()) {
+          r0.querySelector(".amc-prod").value = prod;
+          r0.querySelector(".amc-sn").value = serial || "";
+          window.brxSyncAmcMachines();
+          return;
+        }
+      }
+    }
+    var row = document.createElement("div");
+    row.className = "grid grid-cols-1 sm:grid-cols-5 gap-2 items-center bg-white p-2 rounded-lg border border-slate-200 amc-m-row";
+    row.innerHTML =
+      '<input list="dlAmcCustMachines" placeholder="Product / Machine *" class="amc-prod sm:col-span-3 border rounded px-2 py-1.5 text-xs">' +
+      '<input placeholder="Serial No / Machine ID" class="amc-sn border rounded px-2 py-1.5 text-xs">' +
+      '<button type="button" class="text-xs font-bold text-rose-600 px-2 py-1">Remove</button>';
+    row.querySelector(".amc-prod").value = prod || "";
+    row.querySelector(".amc-sn").value = serial || "";
+    row.querySelector("button").onclick = function () {
+      row.remove();
+      if (wrap.querySelectorAll(".amc-m-row").length === 0) window.brxAddAmcMachineRow();
+      window.brxSyncAmcMachines();
+    };
+    row.querySelectorAll("input").forEach(function (inp) { inp.addEventListener("input", window.brxSyncAmcMachines); });
+    wrap.appendChild(row);
+    window.brxSyncAmcMachines();
+  };
+
+  window.brxSyncAmcMachines = function () {
+    var out = [];
+    document.querySelectorAll("#amcMachinesWrap .amc-m-row").forEach(function (r) {
+      var pn = (r.querySelector(".amc-prod") || {}).value || "";
+      var sn = (r.querySelector(".amc-sn") || {}).value || "";
+      if (!pn.trim()) return;
+      out.push({ product_name: pn.trim(), serial_number: sn.trim() });
+    });
+    var hp = document.getElementById("amcProductHidden");
+    var hs = document.getElementById("amcSerialHidden");
+    var hj = document.getElementById("amcMachinesJson");
+    if (hp) hp.value = out.map(function (x) { return x.product_name; }).join(", ");
+    if (hs) hs.value = out.map(function (x) { return x.serial_number; }).filter(Boolean).join(", ");
+    if (hj) hj.value = JSON.stringify(out);
+  };
+
+  document.addEventListener("change", function (e) {
+    if (e.target && e.target.name === "customer_name" && e.target.closest("#formAmc")) {
+      refreshAmcCustMachines();
+    }
+  });
+  document.addEventListener("input", function (e) {
+    if (e.target && e.target.name === "customer_name" && e.target.closest("#formAmc")) {
+      refreshAmcCustMachines();
+    }
+  });
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var wrap = document.getElementById("amcMachinesWrap");
+    if (wrap && wrap.querySelectorAll(".amc-m-row").length === 0) window.brxAddAmcMachineRow();
+    fetch(DESK_API)
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        _INST_POOL = (d && d.installations) || [];
+        refreshAmcCustMachines();
+      })
+      .catch(function (err) { console.error("AMC installations fetch error:", err); });
   });
 })();
 </script>
@@ -659,8 +953,26 @@
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Customer &amp; Covered Machine</div>
   <div><label class="text-xs font-bold text-slate-600">Customer Name *</label><input name="customer_name" list="dlDeskCustomers" autocomplete="off" required placeholder="Pick or type customer" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Phone</label><input name="customer_phone" placeholder="Auto-filled on pick" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div><label class="text-xs font-bold text-slate-600">Product *</label><input name="product_name" list="dlDeskProducts" autocomplete="off" required placeholder="Pick or type product" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div><label class="text-xs font-bold text-slate-600">Serial Number</label><input name="serial_number" placeholder="SN / Machine ID" class="w-full border rounded-lg px-2.5 py-2"></div>
+    <div class="md:col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+      <div>
+        <div class="text-xs font-bold text-slate-800">Covered Machines / Products *</div>
+        <div id="amcInstHint" class="text-[11px] text-indigo-600 font-semibold">Pick a Customer above to load their installed machines</div>
+      </div>
+      <div class="flex items-center gap-2">
+        <select id="amcQuickMachinePick" onchange="brxAmcPickInstalled(this)" class="border border-indigo-200 rounded-lg px-2 py-1 text-xs bg-white hidden">
+          <option value="">+ Pick from Installed Machines</option>
+        </select>
+        <button type="button" onclick="brxAddAmcMachineRow()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">+ Add Machine</button>
+      </div>
+    </div>
+    <datalist id="dlAmcCustMachines"></datalist>
+    <div id="amcMachinesWrap" class="space-y-2"></div>
+    <input type="hidden" name="product_name" id="amcProductHidden">
+    <input type="hidden" name="serial_number" id="amcSerialHidden">
+    <input type="hidden" name="covered_machines_json" id="amcMachinesJson">
+  </div>
+  
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1 mt-1">2. Contract Period &amp; Billing</div>
   <div><label class="text-xs font-bold text-slate-600">Start Date</label><input name="start_date" type="date" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">End Date</label><input name="end_date" type="date" class="w-full border rounded-lg px-2.5 py-2"></div>
@@ -963,6 +1275,153 @@ document.addEventListener("DOMContentLoaded", () => {
       .then(function (r) { return r.json(); })
       .then(hydratePickLists)
       .catch(function (err) { console.error("Desk picklist load error:", err); });
+  });
+})();
+</script>
+
+
+<script>
+(function () {
+  var _INST_POOL = [];
+
+  function collectCustInstalledMachines(custName) {
+    var target = (custName || "").trim().toLowerCase();
+    var out = [], seen = {};
+    if (!target) return out;
+    (_INST_POOL || []).forEach(function (inst) {
+      if (String(inst.customer_name || "").trim().toLowerCase() !== target) return;
+      function pushOne(prod, serial) {
+        var pn = String(prod || "").trim();
+        var sn = String(serial || "").trim();
+        if (!pn) return;
+        var key = pn.toLowerCase() + "|" + sn.toLowerCase();
+        if (seen[key]) return;
+        seen[key] = true;
+        out.push({ product_name: pn, serial_number: sn });
+      }
+      pushOne(inst.product_name, inst.serial_number);
+      try {
+        var extra = typeof inst.extra_machines === "string" ? JSON.parse(inst.extra_machines || "[]") : (inst.extra_machines || []);
+        (extra || []).forEach(function (em) { pushOne(em.product_name, em.serial_no || em.serial_number); });
+      } catch (_) {}
+    });
+    return out;
+  }
+
+  function refreshAmcCustMachines() {
+    var form = document.getElementById("formAmc");
+    if (!form) return;
+    var cust = (form.querySelector('[name="customer_name"]') || {}).value || "";
+    var list = collectCustInstalledMachines(cust);
+    var hint = document.getElementById("amcInstHint");
+    var sel = document.getElementById("amcQuickMachinePick");
+    var dl = document.getElementById("dlAmcCustMachines");
+    if (dl) {
+      dl.innerHTML = "";
+      list.forEach(function (m) {
+        var o = document.createElement("option");
+        o.value = m.product_name;
+        o.label = m.serial_number ? ("SN: " + m.serial_number) : "Installed";
+        dl.appendChild(o);
+      });
+    }
+    if (sel) {
+      sel.innerHTML = '<option value="">+ Pick from Installed Machines (' + list.length + ')</option>';
+      list.forEach(function (m, i) {
+        var o = document.createElement("option");
+        o.value = i;
+        o.textContent = m.product_name + (m.serial_number ? " — SN: " + m.serial_number : "");
+        sel.appendChild(o);
+      });
+      sel.classList.toggle("hidden", list.length === 0);
+      sel._items = list;
+    }
+    if (hint) {
+      hint.textContent = !cust.trim()
+        ? "Pick a Customer above to load their installed machines"
+        : (list.length ? list.length + " installed machine(s) found for " + cust.trim() : "No installation records found for " + cust.trim() + " — type manually");
+    }
+  }
+
+  window.brxAmcPickInstalled = function (sel) {
+    if (!sel || sel.value === "" || !sel._items) return;
+    var m = sel._items[parseInt(sel.value, 10)];
+    sel.value = "";
+    if (!m) return;
+    window.brxAddAmcMachineRow(m.product_name, m.serial_number);
+  };
+
+  window.brxAddAmcMachineRow = function (prod, serial) {
+    var wrap = document.getElementById("amcMachinesWrap");
+    if (!wrap) return;
+    // Reuse first empty row if user picks from dropdown
+    if (prod) {
+      var rows = wrap.querySelectorAll(".amc-m-row");
+      if (rows.length === 1) {
+        var r0 = rows[0];
+        if (!r0.querySelector(".amc-prod").value.trim() && !r0.querySelector(".amc-sn").value.trim()) {
+          r0.querySelector(".amc-prod").value = prod;
+          r0.querySelector(".amc-sn").value = serial || "";
+          window.brxSyncAmcMachines();
+          return;
+        }
+      }
+    }
+    var row = document.createElement("div");
+    row.className = "grid grid-cols-1 sm:grid-cols-5 gap-2 items-center bg-white p-2 rounded-lg border border-slate-200 amc-m-row";
+    row.innerHTML =
+      '<input list="dlAmcCustMachines" placeholder="Product / Machine *" class="amc-prod sm:col-span-3 border rounded px-2 py-1.5 text-xs">' +
+      '<input placeholder="Serial No / Machine ID" class="amc-sn border rounded px-2 py-1.5 text-xs">' +
+      '<button type="button" class="text-xs font-bold text-rose-600 px-2 py-1">Remove</button>';
+    row.querySelector(".amc-prod").value = prod || "";
+    row.querySelector(".amc-sn").value = serial || "";
+    row.querySelector("button").onclick = function () {
+      row.remove();
+      if (wrap.querySelectorAll(".amc-m-row").length === 0) window.brxAddAmcMachineRow();
+      window.brxSyncAmcMachines();
+    };
+    row.querySelectorAll("input").forEach(function (inp) { inp.addEventListener("input", window.brxSyncAmcMachines); });
+    wrap.appendChild(row);
+    window.brxSyncAmcMachines();
+  };
+
+  window.brxSyncAmcMachines = function () {
+    var out = [];
+    document.querySelectorAll("#amcMachinesWrap .amc-m-row").forEach(function (r) {
+      var pn = (r.querySelector(".amc-prod") || {}).value || "";
+      var sn = (r.querySelector(".amc-sn") || {}).value || "";
+      if (!pn.trim()) return;
+      out.push({ product_name: pn.trim(), serial_number: sn.trim() });
+    });
+    var hp = document.getElementById("amcProductHidden");
+    var hs = document.getElementById("amcSerialHidden");
+    var hj = document.getElementById("amcMachinesJson");
+    if (hp) hp.value = out.map(function (x) { return x.product_name; }).join(", ");
+    if (hs) hs.value = out.map(function (x) { return x.serial_number; }).filter(Boolean).join(", ");
+    if (hj) hj.value = JSON.stringify(out);
+  };
+
+  document.addEventListener("change", function (e) {
+    if (e.target && e.target.name === "customer_name" && e.target.closest("#formAmc")) {
+      refreshAmcCustMachines();
+    }
+  });
+  document.addEventListener("input", function (e) {
+    if (e.target && e.target.name === "customer_name" && e.target.closest("#formAmc")) {
+      refreshAmcCustMachines();
+    }
+  });
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var wrap = document.getElementById("amcMachinesWrap");
+    if (wrap && wrap.querySelectorAll(".amc-m-row").length === 0) window.brxAddAmcMachineRow();
+    fetch(DESK_API)
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        _INST_POOL = (d && d.installations) || [];
+        refreshAmcCustMachines();
+      })
+      .catch(function (err) { console.error("AMC installations fetch error:", err); });
   });
 })();
 </script>
