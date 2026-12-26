@@ -1,6 +1,6 @@
 {% extends "master.html" %}
 {% block title %}{{ form_title|default:"New Sales Document" }} | Brovex{% endblock %}
-{% block topbar_title %}{{ form_title|default:"New Sales Document" }}{% endblock %}
+{% block topbar_title %}{% if locked_type == "DC" %}Delivery Challan{% elif locked_type == "QUOTE" %}Quote / Estimate{% elif locked_type == "SALES_ORDER" %}Sales Order{% elif locked_type == "INVOICE" %}Tax Invoice{% elif locked_type == "CREDIT_NOTE" %}Credit Note{% else %}{{ form_title|default:"Sales Document" }}{% endif %}{% endblock %}
 {% block master_top %}
 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
   <div>
