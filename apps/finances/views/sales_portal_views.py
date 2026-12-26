@@ -29,8 +29,8 @@ def _next_doc_no(user, doc_type):
 @login_required
 def sales_workspace_view(request):
     docs = ERPSalesDocument.objects.filter(owner=request.user).order_by("-doc_date", "-id")[:300]
-    challans = ERPDeliveryChallan.objects.filter(owner=request.user).order_by("-dc_date", "-id")[:200]
-    counts = {"all": 0, "quote": 0, "so": 0, "invoice": 0, "credit_note": 0, "dc": challans.count()}
+    challans = list(ERPDeliveryChallan.objects.filter(owner=request.user).order_by("-dc_date", "-id")[:200])
+    counts = {"all": 0, "quote": 0, "so": 0, "invoice": 0, "credit_note": 0, "dc": len(challans)}
     for d in docs:
         counts["all"] += 1
         if d.doc_type == "QUOTE":
