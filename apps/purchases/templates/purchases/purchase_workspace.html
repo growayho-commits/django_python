@@ -35,6 +35,10 @@
 {% endblock %}
 
 {% block master_body %}
+<div class="flex flex-wrap items-center justify-end gap-2 mb-2 px-1" data-brx-dc-bar="BRX_DC_CHAIN_PUR">
+  <a href="/api/v1/finances/portal/erp/?tab=dc" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold">+ Return / Job-Work DC</a>
+  <a href="/api/v1/finances/portal/sales/" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">Sales / Quotes / Invoices &rarr;</a>
+</div>
 <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
   <table class="w-full text-sm text-left" id="brxPurTable">
     <thead class="bg-slate-50 text-slate-600 text-xs uppercase">

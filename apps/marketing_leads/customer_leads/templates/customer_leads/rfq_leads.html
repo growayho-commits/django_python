@@ -26,6 +26,10 @@
 {% endblock %}
 
 {% block master_body %}
+<div class="flex flex-wrap items-center justify-end gap-2 mb-2 px-1" data-brx-dc-bar="BRX_DC_CHAIN_RFQ">
+  <a href="/api/v1/finances/portal/erp/?tab=dc" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold">+ Sample / Trial DC (Before Quote)</a>
+  <a href="/api/v1/finances/portal/sales/new/" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">+ Convert to Quote / Invoice</a>
+</div>
 <div class="brx-master-list-zone" style="padding:16px;">
   <div id="brxRfqLeadsPanel" style="overflow-x:auto;">
     <h3 style="margin:0 0 12px 0;">Incoming B2B Leads ({{ incoming_leads|length }})</h3>
