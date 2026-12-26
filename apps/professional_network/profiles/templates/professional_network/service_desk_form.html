@@ -1,6 +1,1916 @@
 {% extends "master.html" %}
-{% block title %}New Service Desk Entry — Brovex{% endblock %}
-{% block page_title %}New Service Desk Entry{% endblock %}
+{% block title %}New Service Desk Entry — Brovex
+<script>
+// === Copied live picklists & row helpers from service_desk_workspace.html ===
+function toggleCallAmc(v) {
+  document.getElementById("dcAmcWrap").style.display = (v === "AMC") ? "block" : "none";
+}
+
+
+  // Populate searchable pick lists & auto-fill customer phone
+  const _deskCustMap = {};
+  function populateDeskPickLists(data) {
+    const dlC = document.getElementById("dlDeskCustomers");
+    if (dlC && Array.isArray(data.customers)) {
+      dlC.innerHTML = data.customers.map(c => {
+        _deskCustMap[(c.name || "").trim().toLowerCase()] = c.phone || "";
+        return `<option value="${(c.name || "").replace(/"/g, "&quot;")}">${c.phone || ""}</option>`;
+      }).join("");
+    }
+    const dlP = document.getElementById("dlDeskProducts");
+    if (dlP && Array.isArray(data.erp_items)) {
+      dlP.innerHTML = data.erp_items.map(it =>
+        `<option value="${(it.name || "").replace(/"/g, "&quot;")}">${it.sku ? "SKU: " + it.sku : ""}</option>`
+      ).join("");
+    }
+    const dlI = document.getElementById("dlDeskInvoices");
+    if (dlI && Array.isArray(data.invoices)) {
+      dlI.innerHTML = data.invoices.map(inv =>
+        `<option value="${(inv.doc_number || "").replace(/"/g, "&quot;")}">${inv.party_name || ""}</option>`
+      ).join("");
+    }
+    const dlT = document.getElementById("dlDeskTechnicians");
+    if (dlT && Array.isArray(data.technicians)) {
+      dlT.innerHTML = data.technicians.map(t =>
+        `<option value="${(t || "").replace(/"/g, "&quot;")}"></option>`
+      ).join("");
+    }
+  }
+  document.addEventListener("input", (e) => {
+    if (e.target && e.target.name === "customer_name") {
+      const key = (e.target.value || "").trim().toLowerCase();
+      if (_deskCustMap[key]) {
+        const form = e.target.closest("form");
+        const ph = form && form.querySelector('input[name="customer_phone"]');
+        if (ph && !ph.value) ph.value = _deskCustMap[key];
+      }
+    }
+  });
+
+
+  function calcCallTotal() {
+    const type = (document.getElementById("dcType")?.value || "WARRANTY");
+    const svc = (type === "WARRANTY" || type === "AMC") ? 0 : (parseFloat(document.getElementById("dcSvcCharge")?.value || "0") || 0);
+    const gstRate = parseFloat(document.getElementById("dcGstRate")?.value || "18") || 0;
+    const qty = parseFloat(document.getElementById("dcSpareQty")?.value || "0") || 0;
+    let spareRate = 0;
+    const sel = document.getElementById("dcSpareSelect");
+    if (sel && sel.value) {
+      const txt = sel.options[sel.selectedIndex]?.textContent || "";
+      const m = txt.match(/₹\s*([0-9]+(?:\.[0-9]+)?)/);
+      if (m) spareRate = parseFloat(m[1]) || 0;
+    }
+    const spareAmt = spareRate * qty;
+    const sub = svc + spareAmt;
+    const gst = (sub * gstRate) / 100;
+    const total = sub + gst;
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = "₹" + v.toFixed(2); };
+    set("dcSumSvc", svc);
+    set("dcSumSpare", spareAmt);
+    set("dcSumGst", gst);
+    set("dcSumTotal", total);
+  }
+  window.calcCallTotal = calcCallTotal;
+
+
+async function brxLoadDeskPickLists() {
+  try {
+    const res = await fetch(DESK_API);
+    const data = await res.json();
+    if (typeof populateDeskPickLists === "function") populateDeskPickLists(data);
+  } catch (err) {
+    console.error("Failed loading desk picklists:", err);
+  }
+}
+document.addEventListener("DOMContentLoaded", () => {
+  brxLoadDeskPickLists();
+  // Hide duplicate inner submit buttons; sticky bottom bar Save Entry submits active form
+  document.querySelectorAll('#brxDeskModalBody form button[type="submit"]').forEach(b => {
+    b.style.display = "none";
+  });
+});
+
+
+function brxCreateOrOpenDC(btn) {
+  var row = btn.closest('tr[data-id], [data-record-id], [data-id]');
+  var recordId = row ? (row.getAttribute('data-record-id') || row.getAttribute('data-id')) : btn.getAttribute('data-id');
+  var recordType = row ? (row.getAttribute('data-type') || row.getAttribute('data-record-type') || 'service_call') : (btn.getAttribute('data-type') || 'service_call');
+  if (!recordId) {
+    alert('Record ID கிடைக்கவில்லை. தயவுசெய்து refresh செய்து மீண்டும் முயற்சிக்கவும்.');
+    return;
+  }
+  var csrf = (document.querySelector('[name=csrfmiddlewaretoken]') || {}).value || '';
+  var fd = new FormData();
+  fd.append('action', 'create_dc');
+  fd.append('record_type', recordType);
+  fd.append('record_id', recordId);
+  fetch('/professional-network/api/desk/', {
+    method: 'POST',
+    headers: csrf ? { 'X-CSRFToken': csrf } : {},
+    body: fd
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(d) {
+    if (!d.ok) {
+      alert('DC Error: ' + (d.error || 'Unknown error'));
+      return;
+    }
+    var msg = d.existing
+      ? 'ஏற்கனவே DC உள்ளது: ' + d.dc_number + ' (ID: ' + d.dc_id + ')'
+      : 'புதிய DC உருவானது: ' + d.dc_number + ' (Value: ₹' + (d.total_value || 0) + ')';
+    alert(msg);
+  })
+  .catch(function(err) {
+    alert('Network Error: ' + err);
+  });
+}
+
+
+function brxAddInstMachineRow() {
+  var wrap = document.getElementById('instExtraMachines');
+  if (!wrap) return;
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-4 gap-2 items-center bg-slate-50 p-2 rounded border';
+  row.innerHTML =
+    '<input type="text" placeholder="Machine / Product Name" class="border rounded px-2 py-1 text-xs m-name" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Serial No" class="border rounded px-2 py-1 text-xs m-serial" oninput="brxSyncInstMachines()">' +
+    '<input type="number" placeholder="Warranty (Months)" value="12" class="border rounded px-2 py-1 text-xs m-warr" oninput="brxSyncInstMachines()">' +
+    '<button type="button" class="text-xs text-red-600 font-bold" onclick="this.parentElement.remove(); brxSyncInstMachines();">Remove</button>';
+  wrap.appendChild(row);
+  brxSyncInstMachines();
+}
+function brxSyncInstMachines() {
+  var out = [];
+  document.querySelectorAll('#instExtraMachines > div').forEach(function(r) {
+    var name = (r.querySelector('.m-name') || {}).value || '';
+    if (!name.trim()) return;
+    out.push({
+      product_name: name.trim(),
+      serial_no: ((r.querySelector('.m-serial') || {}).value || '').trim(),
+      warranty_months: parseInt((r.querySelector('.m-warr') || {}).value || '0', 10) || 0
+    });
+  });
+  var hid = document.getElementById('instExtraMachinesJson');
+  if (hid) hid.value = JSON.stringify(out);
+}
+
+
+function brxSyncSupplySourceUI() {
+  var src = (document.getElementById('instSupplySource') || {}).value || 'OUR_SUPPLY';
+  var inv = document.getElementById('instOurInvoiceWrap');
+  var ven = document.getElementById('instVendorWrap');
+  var oth = document.getElementById('instOtherSupplierWrap');
+  var exi = document.getElementById('instExistingWrap');
+  if (inv) inv.style.display = (src === 'OUR_SUPPLY' || src === 'OUR_SUPPLY_OTHER_VENDOR') ? 'block' : 'none';
+  if (ven) ven.style.display = (src === 'OUR_SUPPLY_OTHER_VENDOR') ? 'block' : 'none';
+  if (oth) oth.style.display = (src === 'OTHER_SUPPLY') ? 'block' : 'none';
+  if (exi) exi.style.display = (src === 'EXISTING_MACHINE') ? 'block' : 'none';
+  // Business rule: zero free warranty for OTHER_SUPPLY / EXISTING_MACHINE
+  document.querySelectorAll('#instExtraMachines .m-warr').forEach(function(w) {
+    if (src === 'OTHER_SUPPLY' || src === 'EXISTING_MACHINE') {
+      w.value = 0; w.readOnly = true;
+    } else {
+      if (w.readOnly) w.value = 12;
+      w.readOnly = false;
+    }
+  });
+}
+
+function brxAddInstMachineRow() {
+  var wrap = document.getElementById('instExtraMachines');
+  if (!wrap) return;
+  var code = 'BRX-MCH-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-6 gap-2 items-center bg-slate-50 p-2 rounded border';
+  row.setAttribute('data-qcode', code);
+  row.innerHTML =
+    '<input type="text" placeholder="Machine / Product" class="border rounded px-2 py-1 text-xs m-name" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Model No" class="border rounded px-2 py-1 text-xs m-model" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Serial No" class="border rounded px-2 py-1 text-xs m-serial" oninput="brxSyncInstMachines()">' +
+    '<input type="number" placeholder="Warranty (Mo)" value="12" class="border rounded px-2 py-1 text-xs m-warr" oninput="brxSyncInstMachines()">' +
+    '<button type="button" class="text-xs px-2 py-1 rounded bg-indigo-600 text-white font-bold" onclick="brxShowMachineQR(this)">QR</button>' +
+    '<button type="button" class="text-xs text-red-600 font-bold" onclick="this.parentElement.remove(); brxSyncInstMachines();">Remove</button>';
+  wrap.appendChild(row);
+  brxSyncSupplySourceUI();
+  brxSyncInstMachines();
+}
+
+function brxSyncInstMachines() {
+  var out = [];
+  document.querySelectorAll('#instExtraMachines > div').forEach(function(r) {
+    var name = (r.querySelector('.m-name') || {}).value || '';
+    if (!name.trim()) return;
+    out.push({
+      machine_code: r.getAttribute('data-qcode') || '',
+      product_name: name.trim(),
+      model_no: ((r.querySelector('.m-model') || {}).value || '').trim(),
+      serial_no: ((r.querySelector('.m-serial') || {}).value || '').trim(),
+      warranty_months: parseInt((r.querySelector('.m-warr') || {}).value || '0', 10) || 0
+    });
+  });
+  var hid = document.getElementById('instExtraMachinesJson');
+  if (hid) hid.value = JSON.stringify(out);
+}
+
+function brxShowMachineQR(btn) {
+  var r = btn.closest('[data-qcode]');
+  var code = r ? r.getAttribute('data-qcode') : 'BRX-MCH-001';
+  var name = (r && r.querySelector('.m-name')) ? r.querySelector('.m-name').value : 'Machine';
+  var model = (r && r.querySelector('.m-model')) ? r.querySelector('.m-model').value : '';
+  var serial = (r && r.querySelector('.m-serial')) ? r.querySelector('.m-serial').value : '';
+  var payload = encodeURIComponent('BROVEX|' + code + '|' + name + '|M:' + model + '|S:' + serial);
+  var qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + payload;
+  var win = window.open('', '_blank', 'width=360,height=440');
+  if (!win) { alert('Popup blocked! Allow popups to print QR Sticker.'); return; }
+  win.document.write(
+    '<html><head><title>QR Sticker - ' + code + '</title></head>' +
+    '<body style="font-family:sans-serif;text-align:center;padding:20px;">' +
+    '<div style="border:2px solid #0f172a;border-radius:10px;padding:16px;display:inline-block;">' +
+    '<div style="font-weight:900;font-size:15px;">BROVEX SERVICE TAG</div>' +
+    '<img src="' + qrUrl + '" style="margin:10px auto;display:block;" alt="QR">' +
+    '<div style="font-weight:bold;font-size:13px;">' + code + '</div>' +
+    '<div style="font-size:12px;">' + name + '</div>' +
+    '<div style="font-size:11px;color:#475569;">Model: ' + (model || '-') + ' | Serial: ' + (serial || '-') + '</div>' +
+    '</div><br><button onclick="window.print()" style="margin-top:14px;padding:8px 18px;font-weight:bold;">Print Sticker</button>' +
+    '</body></html>'
+  );
+  win.document.close();
+}
+
+document.addEventListener('DOMContentLoaded', brxSyncSupplySourceUI);
+
+
+// Auto-append next blank machine row as soon as user types in the last row
+function brxAddInstMachineRow(isAuto) {
+  var wrap = document.getElementById('instExtraMachines');
+  if (!wrap) return;
+  var code = 'BRX-MCH-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-7 gap-2 items-center bg-slate-50 p-2 rounded border inst-m-row';
+  row.setAttribute('data-qcode', code);
+  row.innerHTML =
+    '<input type="text" placeholder="Machine / Product *" class="border rounded px-2 py-1 text-xs m-name" oninput="brxOnMachineInput(this)">' +
+    '<input type="text" placeholder="Model No" class="border rounded px-2 py-1 text-xs m-model" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Serial No" class="border rounded px-2 py-1 text-xs m-serial" oninput="brxSyncInstMachines()">' +
+    '<input type="number" placeholder="Warranty (Mo)" value="12" class="border rounded px-2 py-1 text-xs m-warr" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Existing QR (Scan/Paste)" class="border border-emerald-300 rounded px-2 py-1 text-xs m-exist-qr bg-white" oninput="brxSyncInstMachines()">' +
+    '<button type="button" class="text-xs px-2 py-1 rounded bg-indigo-600 text-white font-bold" onclick="brxShowMachineQR(this)">QR</button>' +
+    '<button type="button" class="text-xs text-red-600 font-bold" onclick="brxRemoveMachineRow(this)">✕</button>';
+  wrap.appendChild(row);
+  if (typeof brxSyncSupplySourceUI === 'function') brxSyncSupplySourceUI();
+  brxSyncInstMachines();
+}
+
+function brxOnMachineInput(inp) {
+  var wrap = document.getElementById('instExtraMachines');
+  if (wrap && inp.value.trim() !== '') {
+    var rows = wrap.querySelectorAll('.inst-m-row');
+    var lastRow = rows[rows.length - 1];
+    if (lastRow && lastRow.contains(inp)) {
+      brxAddInstMachineRow(true); // Automatically open next blank box!
+    }
+  }
+  brxSyncInstMachines();
+}
+
+function brxRemoveMachineRow(btn) {
+  var wrap = document.getElementById('instExtraMachines');
+  btn.parentElement.remove();
+  if (wrap && wrap.querySelectorAll('.inst-m-row').length === 0) {
+    brxAddInstMachineRow(true); // Always keep 1 ready blank row
+  }
+  brxSyncInstMachines();
+}
+
+function brxSyncInstMachines() {
+  var out = [];
+  document.querySelectorAll('#instExtraMachines .inst-m-row').forEach(function(r) {
+    var name = (r.querySelector('.m-name') || {}).value || '';
+    if (!name.trim()) return; // Leave blank rows ignored and proceed to next step
+    var existingQr = ((r.querySelector('.m-exist-qr') || {}).value || '').trim();
+    out.push({
+      machine_code: r.getAttribute('data-qcode') || '',
+      existing_qr_data: existingQr,
+      product_name: name.trim(),
+      model_no: ((r.querySelector('.m-model') || {}).value || '').trim(),
+      serial_no: ((r.querySelector('.m-serial') || {}).value || '').trim(),
+      warranty_months: parseInt((r.querySelector('.m-warr') || {}).value || '0', 10) || 0
+    });
+  });
+  var hid = document.getElementById('instExtraMachinesJson');
+  if (hid) hid.value = JSON.stringify(out);
+}
+
+function brxShowMachineQR(btn) {
+  var r = btn.closest('.inst-m-row');
+  var existingQr = (r && r.querySelector('.m-exist-qr')) ? r.querySelector('.m-exist-qr').value.trim() : '';
+  var code = r ? r.getAttribute('data-qcode') : 'BRX-MCH-001';
+  var name = (r && r.querySelector('.m-name')) ? r.querySelector('.m-name').value : 'Machine';
+  var model = (r && r.querySelector('.m-model')) ? r.querySelector('.m-model').value : '';
+  var serial = (r && r.querySelector('.m-serial')) ? r.querySelector('.m-serial').value : '';
+
+  // Option A: Use Existing QR data as-is if present; Option B: Generate Brovex QR otherwise
+  var qrLabel = existingQr ? 'EXISTING QR (ORIGINAL DATA)' : 'BROVEX GENERATED QR';
+  var rawPayload = existingQr ? existingQr : ('BROVEX|' + code + '|' + name + '|M:' + model + '|S:' + serial);
+  var qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(rawPayload);
+
+  var win = window.open('', '_blank', 'width=380,height=470');
+  if (!win) { alert('Popup blocked! Allow popups to view/print QR.'); return; }
+  win.document.write(
+    '<html><head><title>QR - ' + (existingQr ? 'Existing' : code) + '</title></head>' +
+    '<body style="font-family:sans-serif;text-align:center;padding:20px;">' +
+    '<div style="border:2px solid #0f172a;border-radius:10px;padding:16px;display:inline-block;max-width:300px;">' +
+    '<div style="font-weight:900;font-size:13px;color:' + (existingQr ? '#047857' : '#1e3a8a') + ';">' + qrLabel + '</div>' +
+    '<img src="' + qrUrl + '" style="margin:10px auto;display:block;" alt="QR">' +
+    '<div style="font-weight:bold;font-size:12px;word-break:break-all;">' + (existingQr || code) + '</div>' +
+    '<div style="font-size:12px;margin-top:4px;">' + name + '</div>' +
+    '<div style="font-size:11px;color:#475569;">Model: ' + (model || '-') + ' | Serial: ' + (serial || '-') + '</div>' +
+    '</div><br><button onclick="window.print()" style="margin-top:14px;padding:8px 18px;font-weight:bold;">Print Sticker</button>' +
+    '</body></html>'
+  );
+  win.document.close();
+}
+
+// Automatically initialize the first blank row when page loads
+document.addEventListener('DOMContentLoaded', function() {
+  var wrap = document.getElementById('instExtraMachines');
+  if (wrap && wrap.querySelectorAll('.inst-m-row').length === 0) {
+    brxAddInstMachineRow(true);
+  }
+});
+
+
+(function() {
+  window.brxEnsureFirstMachineRow = function() {
+    var wrap = document.getElementById('instExtraMachines');
+    if (!wrap) return;
+    if (wrap.querySelectorAll('.inst-m-row').length === 0) {
+      if (typeof brxAddInstMachineRow === 'function') {
+        brxAddInstMachineRow(true);
+      }
+    }
+  };
+  // Re-check whenever user opens the modal or clicks the Installation tab
+  document.addEventListener('click', function() {
+    setTimeout(window.brxEnsureFirstMachineRow, 150);
+  });
+  document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(window.brxEnsureFirstMachineRow, 200);
+  });
+})();
+
+
+function brxAddInstPartRow() {
+  var wrap = document.getElementById('instPartsUsed');
+  if (!wrap) return;
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-5 gap-2 items-center bg-white p-2 rounded border inst-p-row';
+  row.innerHTML =
+    '<input type="text" list="dlDeskProducts" placeholder="Part Name *" class="md:col-span-2 border rounded px-2 py-1 text-xs p-name" oninput="brxOnPartInput(this)">' +
+    '<input type="number" step="0.01" placeholder="Qty" value="1" class="border rounded px-2 py-1 text-xs p-qty" oninput="brxSyncInstParts()">' +
+    '<input type="number" step="0.01" placeholder="Rate (₹)" value="0" class="border rounded px-2 py-1 text-xs p-rate" oninput="brxSyncInstParts()">' +
+    '<button type="button" class="text-xs text-red-600 font-bold" onclick="this.parentElement.remove(); brxSyncInstParts();">✕</button>';
+  wrap.appendChild(row);
+  brxSyncInstParts();
+}
+function brxOnPartInput(inp) {
+  var wrap = document.getElementById('instPartsUsed');
+  if (wrap && inp.value.trim() !== '') {
+    var rows = wrap.querySelectorAll('.inst-p-row');
+    if (rows.length && rows[rows.length - 1].contains(inp)) {
+      brxAddInstPartRow();
+    }
+  }
+  brxSyncInstParts();
+}
+function brxSyncInstParts() {
+  var out = [];
+  document.querySelectorAll('#instPartsUsed .inst-p-row').forEach(function(r) {
+    var name = (r.querySelector('.p-name') || {}).value || '';
+    if (!name.trim()) return;
+    out.push({
+      part_name: name.trim(),
+      qty: parseFloat((r.querySelector('.p-qty') || {}).value || '1') || 1,
+      unit_price: parseFloat((r.querySelector('.p-rate') || {}).value || '0') || 0
+    });
+  });
+  var hid = document.getElementById('instPartsUsedJson');
+  if (hid) hid.value = JSON.stringify(out);
+}
+document.addEventListener('DOMContentLoaded', function() {
+  var pw = document.getElementById('instPartsUsed');
+  if (pw && pw.querySelectorAll('.inst-p-row').length === 0) brxAddInstPartRow();
+});
+
+
+function brxPopulateDeskDatalists() {
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+  function fill(id, vals) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var seen = {};
+    var out = '';
+    (vals || []).forEach(function(v) {
+      var s = (v || '').toString().trim();
+      if (!s || seen[s]) return;
+      seen[s] = true;
+      out += '<option value="' + s.replace(/"/g, '&quot;') + '"></option>';
+    });
+    el.innerHTML = out;
+  }
+
+  // Customers (from ERP customers + existing records)
+  var custs = (d.customers || []).map(function(c) { return c.name || c.customer_name || c; });
+  (d.calls || []).forEach(function(x) { custs.push(x.customer_name); });
+  (d.installations || []).forEach(function(x) { custs.push(x.customer_name); });
+  (d.amcs || []).forEach(function(x) { custs.push(x.customer_name); });
+  fill('dlDeskCustomers', custs);
+
+  // Invoices (from ERP invoices + existing records)
+  var invs = (d.invoices || []).map(function(i) { return i.invoice_number || i.doc_no || i.sales_doc_no || i; });
+  (d.calls || []).forEach(function(x) { invs.push(x.sales_doc_no); });
+  (d.installations || []).forEach(function(x) { invs.push(x.sales_doc_no); });
+  fill('dlDeskInvoices', invs);
+
+  // Products / Spare Parts (from ERP items + existing records)
+  var prods = (d.erp_items || []).map(function(p) { return p.name || p.product_name || p; });
+  (d.calls || []).forEach(function(x) { prods.push(x.product_name); });
+  (d.installations || []).forEach(function(x) { prods.push(x.product_name); });
+  (d.amcs || []).forEach(function(x) { prods.push(x.product_name); });
+  fill('dlDeskProducts', prods);
+
+  // Technicians (from existing records)
+  var techs = (d.technicians || []).map(function(t) { return t.name || t; });
+  (d.calls || []).forEach(function(x) { techs.push(x.technician_name); });
+  (d.installations || []).forEach(function(x) { techs.push(x.technician_name); });
+  fill('dlDeskTechnicians', techs);
+}
+
+// Auto-fill phone when a customer is picked
+document.addEventListener('change', function(e) {
+  if (!e.target || e.target.name !== 'customer_name') return;
+  var form = e.target.closest('form');
+  if (!form) return;
+  var phoneInp = form.querySelector('[name="customer_phone"]');
+  if (!phoneInp || phoneInp.value.trim() !== '') return;
+  var val = e.target.value.trim().toLowerCase();
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+  var pool = [].concat(d.customers || [], d.installations || [], d.calls || [], d.amcs || []);
+  for (var i = 0; i < pool.length; i++) {
+    var r = pool[i] || {};
+    var nm = (r.name || r.customer_name || '').toString().trim().toLowerCase();
+    var ph = (r.phone || r.customer_phone || '').toString().trim();
+    if (nm && nm === val && ph) {
+      phoneInp.value = ph;
+      break;
+    }
+  }
+});
+
+// Keep datalists synced whenever modal opens or data loads
+document.addEventListener('DOMContentLoaded', function() {
+  setTimeout(brxPopulateDeskDatalists, 300);
+  setTimeout(brxPopulateDeskDatalists, 1200);
+});
+document.addEventListener('click', function() {
+  setTimeout(brxPopulateDeskDatalists, 200);
+});
+
+
+window.brxAddInstMachineRow = function() {
+  var wrap = document.getElementById('instExtraMachines');
+  if (!wrap) return;
+  var code = 'BRX-MCH-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-8 gap-2 items-center bg-white p-2 rounded border inst-m-row';
+  row.setAttribute('data-qcode', code);
+  row.innerHTML =
+    '<input type="text" list="dlDeskProducts" placeholder="Machine / Product *" class="md:col-span-2 border rounded px-2 py-1 text-xs m-name" oninput="brxOnMachineInput(this)">' +
+    '<input type="text" placeholder="Model No" class="border rounded px-2 py-1 text-xs m-model" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Serial No" class="border rounded px-2 py-1 text-xs m-serial" oninput="brxSyncInstMachines()">' +
+    '<select class="border rounded px-2 py-1 text-xs m-wtype bg-white" onchange="brxSyncInstMachines()">' +
+      '<option value="STANDARD">Standard Warranty</option>' +
+      '<option value="EXTENDED">Extended Warranty</option>' +
+      '<option value="AMC_ONLY">AMC Only</option>' +
+      '<option value="NO_WARRANTY">No Warranty / Paid</option>' +
+    '</select>' +
+    '<input type="number" placeholder="Mo" value="12" class="border rounded px-2 py-1 text-xs m-warr" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Existing QR" class="border border-emerald-300 rounded px-2 py-1 text-xs m-exist-qr bg-white" oninput="brxSyncInstMachines()">' +
+    '<div class="flex gap-1">' +
+      '<button type="button" class="text-xs px-2 py-1 rounded bg-indigo-600 text-white font-bold" onclick="brxShowMachineQR(this)">QR</button>' +
+      '<button type="button" class="text-xs text-red-600 font-bold px-1" onclick="brxRemoveMachineRow(this)">✕</button>' +
+    '</div>';
+  wrap.appendChild(row);
+  if (typeof brxSyncSupplySourceUI === 'function') brxSyncSupplySourceUI();
+  brxSyncInstMachines();
+};
+
+window.brxSyncInstMachines = function() {
+  var out = [];
+  document.querySelectorAll('#instExtraMachines .inst-m-row').forEach(function(r) {
+    var name = (r.querySelector('.m-name') || {}).value || '';
+    if (!name.trim()) return;
+    var wtype = (r.querySelector('.m-wtype') || {}).value || 'STANDARD';
+    var wmonths = parseInt((r.querySelector('.m-warr') || {}).value || '0', 10) || 0;
+    if (wtype === 'NO_WARRANTY') wmonths = 0;
+    out.push({
+      machine_code: r.getAttribute('data-qcode') || '',
+      existing_qr_data: ((r.querySelector('.m-exist-qr') || {}).value || '').trim(),
+      product_name: name.trim(),
+      model_no: ((r.querySelector('.m-model') || {}).value || '').trim(),
+      serial_no: ((r.querySelector('.m-serial') || {}).value || '').trim(),
+      warranty_type: wtype,
+      warranty_months: wmonths
+    });
+  });
+  var hid = document.getElementById('instExtraMachinesJson');
+  if (hid) hid.value = JSON.stringify(out);
+
+  // Auto-sync Row 1 into legacy top fields so backend never fails validation
+  var first = out[0] || { product_name: '', serial_no: '', warranty_months: 0 };
+  var tp = document.getElementById('instTopProductHidden');
+  var ts = document.getElementById('instTopSerialHidden');
+  var tw = document.getElementById('instTopWarrantyHidden');
+  if (tp) tp.value = first.product_name;
+  if (ts) ts.value = first.serial_no;
+  if (tw) tw.value = first.warranty_months;
+};
+
+// Re-render first row cleanly with the new Warranty Type column on load
+document.addEventListener('DOMContentLoaded', function() {
+  var wrap = document.getElementById('instExtraMachines');
+  if (wrap) {
+    wrap.innerHTML = '';
+    window.brxAddInstMachineRow();
+  }
+});
+
+
+function brxCalcRowHrs(inVal, outVal) {
+  if (!inVal || !outVal) return 0;
+  var p1 = inVal.split(':'), p2 = outVal.split(':');
+  if (p1.length < 2 || p2.length < 2) return 0;
+  var m1 = parseInt(p1[0], 10) * 60 + parseInt(p1[1], 10);
+  var m2 = parseInt(p2[0], 10) * 60 + parseInt(p2[1], 10);
+  if (m2 < m1) return 0;
+  return (m2 - m1) / 60;
+}
+window.brxAddVisitLogRow = function() {
+  var wrap = document.getElementById('instVisitLogs');
+  if (!wrap) return;
+  var today = new Date().toISOString().slice(0, 10);
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-12 gap-2 items-center bg-white p-2 rounded border inst-v-row';
+  row.innerHTML =
+    '<input type="date" value="' + today + '" class="md:col-span-2 border rounded px-2 py-1 text-xs v-date" oninput="brxOnVisitInput(this)">' +
+    '<input type="text" list="dlDeskTechnicians" placeholder="Tech" class="md:col-span-2 border rounded px-2 py-1 text-xs v-tech" oninput="brxOnVisitInput(this)">' +
+    '<input type="time" class="md:col-span-2 border rounded px-2 py-1 text-xs v-in" oninput="brxOnVisitInput(this)">' +
+    '<input type="time" class="md:col-span-2 border rounded px-2 py-1 text-xs v-out" oninput="brxOnVisitInput(this)">' +
+    '<div class="md:col-span-1 text-xs font-bold text-sky-700 text-center v-hrs">0.00</div>' +
+    '<select class="md:col-span-2 border rounded px-2 py-1 text-xs v-status bg-white" onchange="brxSyncVisitLogs()">' +
+      '<option value="PENDING">Pending</option>' +
+      '<option value="COMPLETED">Completed</option>' +
+    '</select>' +
+    '<button type="button" class="md:col-span-1 text-xs text-red-600 font-bold" onclick="this.parentElement.remove(); brxSyncVisitLogs();">✕</button>';
+  wrap.appendChild(row);
+  brxSyncVisitLogs();
+};
+window.brxOnVisitInput = function(inp) {
+  var wrap = document.getElementById('instVisitLogs');
+  if (wrap && inp.value && inp.classList.contains('v-out')) {
+    var rows = wrap.querySelectorAll('.inst-v-row');
+    if (rows.length && rows[rows.length - 1].contains(inp)) {
+      brxAddVisitLogRow();
+    }
+  }
+  brxSyncVisitLogs();
+};
+window.brxSyncVisitLogs = function() {
+  var out = [];
+  var totalHrs = 0;
+  document.querySelectorAll('#instVisitLogs .inst-v-row').forEach(function(r) {
+    var d = (r.querySelector('.v-date') || {}).value || '';
+    var t = (r.querySelector('.v-tech') || {}).value || '';
+    var iv = (r.querySelector('.v-in') || {}).value || '';
+    var ov = (r.querySelector('.v-out') || {}).value || '';
+    var st = (r.querySelector('.v-status') || {}).value || 'PENDING';
+    var hrs = brxCalcRowHrs(iv, ov);
+    var hrsEl = r.querySelector('.v-hrs');
+    if (hrsEl) hrsEl.textContent = hrs.toFixed(2);
+    totalHrs += hrs;
+
+    // Lock time inputs when marked Completed
+    var lock = (st === 'COMPLETED');
+    ['.v-date', '.v-in', '.v-out'].forEach(function(sel) {
+      var el = r.querySelector(sel);
+      if (el) el.readOnly = lock;
+    });
+    if (lock) { r.classList.add('bg-emerald-50'); r.classList.remove('bg-white'); }
+    else { r.classList.remove('bg-emerald-50'); r.classList.add('bg-white'); }
+
+    if (d || iv || ov || t) {
+      out.push({ date: d, technician: t.trim(), in_time: iv, out_time: ov, hours: Number(hrs.toFixed(2)), status: st });
+    }
+  });
+  var badge = document.getElementById('instTotalHoursBadge');
+  if (badge) badge.textContent = 'Total: ' + totalHrs.toFixed(2) + ' hrs';
+  var hid = document.getElementById('instVisitLogsJson');
+  if (hid) hid.value = JSON.stringify(out);
+};
+document.addEventListener('DOMContentLoaded', function() {
+  var vw = document.getElementById('instVisitLogs');
+  if (vw && vw.querySelectorAll('.inst-v-row').length === 0) brxAddVisitLogRow();
+});
+
+
+window.brxSyncInstStatusUI = function() {
+  var sel = document.getElementById('instMainStatus');
+  if (!sel) return;
+  var st = sel.value;
+  // In SCHEDULED mode, keep form light (serial optional); in COMPLETED, visually highlight green
+  if (st === 'COMPLETED') {
+    sel.classList.add('border-emerald-500', 'text-emerald-800', 'bg-emerald-50');
+    sel.classList.remove('border-amber-500', 'text-amber-800', 'bg-amber-50');
+  } else if (st === 'PENDING') {
+    sel.classList.add('border-amber-500', 'text-amber-800', 'bg-amber-50');
+    sel.classList.remove('border-emerald-500', 'text-emerald-800', 'bg-emerald-50');
+  } else {
+    sel.classList.remove('border-emerald-500', 'text-emerald-800', 'bg-emerald-50', 'border-amber-500', 'text-amber-800', 'bg-amber-50');
+  }
+};
+
+// Auto-fill BOTH phone and site_address when a saved customer is picked
+document.addEventListener('change', function(e) {
+  if (!e.target || e.target.name !== 'customer_name') return;
+  var form = e.target.closest('form');
+  if (!form) return;
+  var val = e.target.value.trim().toLowerCase();
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+  var pool = [].concat(d.customers || [], d.installations || [], d.calls || [], d.amcs || []);
+  for (var i = 0; i < pool.length; i++) {
+    var r = pool[i] || {};
+    var nm = (r.name || r.customer_name || '').toString().trim().toLowerCase();
+    if (nm && nm === val) {
+      var phoneInp = form.querySelector('[name="customer_phone"]');
+      var addrInp = form.querySelector('[name="site_address"]');
+      var ph = (r.phone || r.customer_phone || '').toString().trim();
+      var ad = (r.address || r.site_address || '').toString().trim();
+      if (phoneInp && !phoneInp.value.trim() && ph) phoneInp.value = ph;
+      if (addrInp && !addrInp.value.trim() && ad) addrInp.value = ad;
+      break;
+    }
+  }
+});
+
+// Fallback direct hydration of saved customers if datalist is still empty when opening modal
+document.addEventListener('click', function() {
+  var dl = document.getElementById('dlDeskCustomers');
+  if (dl && dl.options.length === 0 && typeof brxPopulateDeskDatalists === 'function') {
+    brxPopulateDeskDatalists();
+  }
+});
+document.addEventListener('DOMContentLoaded', function() {
+  if (typeof brxSyncInstStatusUI === 'function') brxSyncInstStatusUI();
+});
+
+
+document.addEventListener('click', function(e) {
+  var btn = e.target.closest('button, a');
+  if (!btn) return;
+  var txt = (btn.textContent || '').trim();
+  var title = (btn.getAttribute('title') || '').toLowerCase();
+  var aria = (btn.getAttribute('aria-label') || '').toLowerCase();
+  var isExpand = (txt === '↗' || txt === '↙' || title.indexOf('expand') !== -1 || title.indexOf('fullscreen') !== -1 || aria.indexOf('expand') !== -1);
+  if (!isExpand) return;
+
+  var modal = btn.closest('.rounded-xl, .rounded-2xl, .max-w-2xl, .max-w-3xl, .max-w-4xl, .max-w-5xl, .max-w-6xl, [role="dialog"]') || btn.closest('.fixed > div');
+  if (!modal) return;
+  var overlay = modal.closest('.fixed');
+
+  e.preventDefault();
+  e.stopPropagation();
+  var expanded = modal.getAttribute('data-brx-expanded') === '1';
+  if (!expanded) {
+    modal.setAttribute('data-brx-expanded', '1');
+    modal.classList.add('brx-modal-expanded');
+    if (overlay) overlay.classList.add('brx-overlay-expanded');
+    btn.textContent = '↙';
+    btn.title = 'Back to medium size';
+    document.body.style.overflow = 'hidden';
+  } else {
+    modal.removeAttribute('data-brx-expanded');
+    modal.classList.remove('brx-modal-expanded');
+    if (overlay) overlay.classList.remove('brx-overlay-expanded');
+    btn.textContent = '↗';
+    btn.title = 'Expand to full screen';
+    document.body.style.overflow = '';
+  }
+}, true);
+
+
+window.brxSyncCallStatusUI = function() {
+  var sel = document.getElementById('callMainStatus');
+  if (!sel) return;
+  var st = sel.value;
+  if (st === 'COMPLETED') {
+    sel.classList.add('border-emerald-500', 'text-emerald-800', 'bg-emerald-50');
+    sel.classList.remove('border-amber-500', 'text-amber-800', 'bg-amber-50');
+  } else if (st === 'PENDING') {
+    sel.classList.add('border-amber-500', 'text-amber-800', 'bg-amber-50');
+    sel.classList.remove('border-emerald-500', 'text-emerald-800', 'bg-emerald-50');
+  } else {
+    sel.classList.remove('border-emerald-500', 'text-emerald-800', 'bg-emerald-50', 'border-amber-500', 'text-amber-800', 'bg-amber-50');
+  }
+};
+
+window.brxPopulateCustomerMachines = function(custName) {
+  var wrap = document.getElementById('callMachinePickWrap');
+  var sel = document.getElementById('callMachinePicker');
+  if (!wrap || !sel) return;
+  var target = (custName || '').trim().toLowerCase();
+  if (!target) { wrap.style.display = 'none'; return; }
+
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+  var insts = d.installations || [];
+  var options = [];
+  insts.forEach(function(inst) {
+    if ((inst.customer_name || '').trim().toLowerCase() !== target) return;
+    if (inst.product_name) {
+      options.push({
+        product: inst.product_name,
+        serial: inst.serial_number || '',
+        inv: inst.sales_doc_no || '',
+        warr_end: inst.warranty_end_date || '',
+        label: inst.product_name + (inst.serial_number ? ' | SN: ' + inst.serial_number : '') + (inst.warranty_end_date ? ' | Warr till ' + inst.warranty_end_date : '')
+      });
+    }
+  });
+
+  if (options.length === 0) {
+    wrap.style.display = 'none';
+    return;
+  }
+  window._brxPickedMachines = options;
+  sel.innerHTML = '<option value="">-- Select Installed Machine (' + options.length + ' found) --</option>' +
+    options.map(function(o, idx) {
+      return '<option value="' + idx + '">' + o.label.replace(/</g, '&lt;') + '</option>';
+    }).join('');
+  wrap.style.display = 'block';
+};
+
+window.brxApplyPickedMachine = function() {
+  var sel = document.getElementById('callMachinePicker');
+  var form = document.getElementById('formCall');
+  if (!sel || !form || sel.value === '') return;
+  var m = (window._brxPickedMachines || [])[parseInt(sel.value, 10)];
+  if (!m) return;
+  var p = form.querySelector('[name="product_name"]');
+  var s = form.querySelector('[name="serial_number"]');
+  var inv = form.querySelector('[name="sales_doc_no"]');
+  if (p) p.value = m.product;
+  if (s) s.value = m.serial;
+  if (inv && m.inv) inv.value = m.inv;
+};
+
+document.addEventListener('change', function(e) {
+  if (!e.target || e.target.name !== 'customer_name') return;
+  if (e.target.closest('#formCall')) {
+    brxPopulateCustomerMachines(e.target.value);
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+  if (typeof brxSyncCallStatusUI === 'function') brxSyncCallStatusUI();
+});
+
+
+(function() {
+  var activeInp = null;
+  function getCustPool() {
+    var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+    var map = {};
+    function add(name, phone, addr) {
+      var n = (name || '').toString().trim();
+      if (!n) return;
+      var k = n.toLowerCase();
+      if (!map[k]) map[k] = { name: n, phone: (phone || '').toString().trim(), address: (addr || '').toString().trim() };
+      else {
+        if (!map[k].phone && phone) map[k].phone = phone.toString().trim();
+        if (!map[k].address && addr) map[k].address = addr.toString().trim();
+      }
+    }
+    (d.customers || []).forEach(function(c) { add(c.name || c.customer_name || c, c.phone || c.mobile, c.address || c.site_address); });
+    (d.installations || []).forEach(function(x) { add(x.customer_name, x.customer_phone, x.site_address); });
+    (d.calls || []).forEach(function(x) { add(x.customer_name, x.customer_phone, x.site_address); });
+    (d.amcs || []).forEach(function(x) { add(x.customer_name, x.customer_phone, x.site_address); });
+    return Object.keys(map).sort().map(function(k) { return map[k]; });
+  }
+
+  function renderCustDrop(inp) {
+    var drop = document.getElementById('brxCustDrop');
+    if (!drop || !inp) return;
+    var q = (inp.value || '').trim().toLowerCase();
+    var list = getCustPool().filter(function(c) {
+      return !q || c.name.toLowerCase().indexOf(q) !== -1 || (c.phone && c.phone.indexOf(q) !== -1);
+    });
+    if (!list.length) { drop.style.display = 'none'; return; }
+    var rect = inp.getBoundingClientRect();
+    drop.style.left = rect.left + 'px';
+    drop.style.top = (rect.bottom + 2) + 'px';
+    drop.style.width = Math.max(rect.width, 260) + 'px';
+    drop.innerHTML = list.slice(0, 40).map(function(c, i) {
+      return '<div class="brx-c-item" data-idx="' + i + '">' +
+        '<div style="font-weight:600;">' + c.name.replace(/</g, '&lt;') + '</div>' +
+        (c.phone ? '<div style="font-size:11px;color:#64748b;">' + c.phone.replace(/</g, '&lt;') + '</div>' : '') +
+      '</div>';
+    }).join('');
+    drop._list = list;
+    drop.style.display = 'block';
+  }
+
+  document.addEventListener('focusin', function(e) {
+    if (e.target && e.target.name === 'customer_name') {
+      activeInp = e.target;
+      renderCustDrop(activeInp);
+    }
+  });
+  document.addEventListener('click', function(e) {
+    var drop = document.getElementById('brxCustDrop');
+    if (e.target && e.target.name === 'customer_name') {
+      activeInp = e.target;
+      renderCustDrop(activeInp);
+      return;
+    }
+    var item = e.target && e.target.closest ? e.target.closest('#brxCustDrop .brx-c-item') : null;
+    if (item && drop && activeInp) {
+      var c = (drop._list || [])[parseInt(item.getAttribute('data-idx'), 10)];
+      if (c) {
+        activeInp.value = c.name;
+        var form = activeInp.closest('form');
+        if (form) {
+          var ph = form.querySelector('[name="customer_phone"]');
+          var ad = form.querySelector('[name="site_address"]');
+          if (ph && c.phone) ph.value = c.phone;
+          if (ad && c.address) ad.value = c.address;
+        }
+        activeInp.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      drop.style.display = 'none';
+      return;
+    }
+    if (drop && (!e.target.closest || !e.target.closest('#brxCustDrop'))) {
+      drop.style.display = 'none';
+    }
+  });
+  document.addEventListener('input', function(e) {
+    if (e.target && e.target.name === 'customer_name') {
+      activeInp = e.target;
+      renderCustDrop(activeInp);
+    }
+  });
+})();
+
+
+window.brxSwitchServiceReportTab = function() {
+  ['formCall', 'formInst', 'formAmc'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  var sr = document.getElementById('formServiceReport');
+  if (sr) sr.style.display = 'grid';
+
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+  var sel = document.getElementById('srCallPicker');
+  if (sel) {
+    var calls = d.calls || [];
+    sel.innerHTML = '<option value="">-- Select Open / Pending Service Call (' + calls.length + ') --</option>' +
+      calls.map(function(c) {
+        var lbl = (c.call_no || ('#' + c.id)) + ' — ' + (c.customer_name || '') + ' (' + (c.product_name || 'No machine') + ') [' + (c.status || '') + ']';
+        return '<option value="' + c.id + '">' + lbl.replace(/</g, '&lt;') + '</option>';
+      }).join('');
+  }
+  var vd = document.getElementById('srVisitDate');
+  if (vd && !vd.value) vd.value = new Date().toISOString().slice(0, 10);
+};
+
+window.brxApplyCallToServiceReport = function() {
+  var sel = document.getElementById('srCallPicker');
+  var form = document.getElementById('formServiceReport');
+  if (!sel || !form || !sel.value) return;
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+  var call = (d.calls || []).find(function(c) { return String(c.id) === String(sel.value); });
+  if (!call) return;
+  ['customer_name', 'customer_phone', 'product_name', 'serial_number', 'technician_name', 'service_charge', 'gst_rate'].forEach(function(k) {
+    var inp = form.querySelector('[name="' + k + '"]');
+    if (inp && call[k] !== undefined && call[k] !== null && call[k] !== '') inp.value = call[k];
+  });
+};
+
+window.brxSubmitServiceReport = function(e) {
+  e.preventDefault();
+  var form = document.getElementById('formServiceReport');
+  if (!form) return false;
+  var fd = new FormData(form);
+  var payload = { action: 'create_call' };
+  fd.forEach(function(v, k) { payload[k] = v; });
+
+  // Combine rich visit details into complaint notes cleanly so nothing is lost without schema change
+  var notes = [];
+  if (payload.actual_problem) notes.push('Problem Found: ' + payload.actual_problem);
+  if (payload.complaint) notes.push('Work Done: ' + payload.complaint);
+  if (payload.additional_technicians) notes.push('Add. Techs: ' + payload.additional_technicians);
+  if (payload.visit_date || payload.in_time || payload.out_time) {
+    notes.push('Visit: ' + (payload.visit_date || '') + ' ' + (payload.in_time || '') + '-' + (payload.out_time || ''));
+  }
+  if (payload.signoff_name) notes.push('Sign-Off: ' + payload.signoff_name);
+  payload.complaint = notes.join(' | ');
+
+  fetch(typeof DESK_API !== 'undefined' ? DESK_API : '/professional-network/api/desk/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).then(function(r) { return r.json(); }).then(function(res) {
+    if (res && res.ok) {
+      form.reset();
+      if (typeof loadDesk === 'function') loadDesk();
+      alert('Service Report saved successfully!');
+    } else {
+      alert('Error saving Service Report: ' + ((res && res.error) || 'Unknown'));
+    }
+  });
+  return false;
+};
+
+// Hide #formServiceReport whenever user clicks any other tab button
+document.addEventListener('click', function(e) {
+  var btn = e.target.closest('button');
+  if (!btn || btn.id === 'tabServiceReport') return;
+  var txt = (btn.textContent || '').trim();
+  if (txt === 'Service Call Register' || txt === 'Installation Report' || txt === 'AMC Contract') {
+    var sr = document.getElementById('formServiceReport');
+    if (sr) sr.style.display = 'none';
+  }
+});
+
+</script>
+
+{% endblock %}
+{% block page_title %}New Service Desk Entry
+<script>
+// === Copied live picklists & row helpers from service_desk_workspace.html ===
+function toggleCallAmc(v) {
+  document.getElementById("dcAmcWrap").style.display = (v === "AMC") ? "block" : "none";
+}
+
+
+  // Populate searchable pick lists & auto-fill customer phone
+  const _deskCustMap = {};
+  function populateDeskPickLists(data) {
+    const dlC = document.getElementById("dlDeskCustomers");
+    if (dlC && Array.isArray(data.customers)) {
+      dlC.innerHTML = data.customers.map(c => {
+        _deskCustMap[(c.name || "").trim().toLowerCase()] = c.phone || "";
+        return `<option value="${(c.name || "").replace(/"/g, "&quot;")}">${c.phone || ""}</option>`;
+      }).join("");
+    }
+    const dlP = document.getElementById("dlDeskProducts");
+    if (dlP && Array.isArray(data.erp_items)) {
+      dlP.innerHTML = data.erp_items.map(it =>
+        `<option value="${(it.name || "").replace(/"/g, "&quot;")}">${it.sku ? "SKU: " + it.sku : ""}</option>`
+      ).join("");
+    }
+    const dlI = document.getElementById("dlDeskInvoices");
+    if (dlI && Array.isArray(data.invoices)) {
+      dlI.innerHTML = data.invoices.map(inv =>
+        `<option value="${(inv.doc_number || "").replace(/"/g, "&quot;")}">${inv.party_name || ""}</option>`
+      ).join("");
+    }
+    const dlT = document.getElementById("dlDeskTechnicians");
+    if (dlT && Array.isArray(data.technicians)) {
+      dlT.innerHTML = data.technicians.map(t =>
+        `<option value="${(t || "").replace(/"/g, "&quot;")}"></option>`
+      ).join("");
+    }
+  }
+  document.addEventListener("input", (e) => {
+    if (e.target && e.target.name === "customer_name") {
+      const key = (e.target.value || "").trim().toLowerCase();
+      if (_deskCustMap[key]) {
+        const form = e.target.closest("form");
+        const ph = form && form.querySelector('input[name="customer_phone"]');
+        if (ph && !ph.value) ph.value = _deskCustMap[key];
+      }
+    }
+  });
+
+
+  function calcCallTotal() {
+    const type = (document.getElementById("dcType")?.value || "WARRANTY");
+    const svc = (type === "WARRANTY" || type === "AMC") ? 0 : (parseFloat(document.getElementById("dcSvcCharge")?.value || "0") || 0);
+    const gstRate = parseFloat(document.getElementById("dcGstRate")?.value || "18") || 0;
+    const qty = parseFloat(document.getElementById("dcSpareQty")?.value || "0") || 0;
+    let spareRate = 0;
+    const sel = document.getElementById("dcSpareSelect");
+    if (sel && sel.value) {
+      const txt = sel.options[sel.selectedIndex]?.textContent || "";
+      const m = txt.match(/₹\s*([0-9]+(?:\.[0-9]+)?)/);
+      if (m) spareRate = parseFloat(m[1]) || 0;
+    }
+    const spareAmt = spareRate * qty;
+    const sub = svc + spareAmt;
+    const gst = (sub * gstRate) / 100;
+    const total = sub + gst;
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = "₹" + v.toFixed(2); };
+    set("dcSumSvc", svc);
+    set("dcSumSpare", spareAmt);
+    set("dcSumGst", gst);
+    set("dcSumTotal", total);
+  }
+  window.calcCallTotal = calcCallTotal;
+
+
+async function brxLoadDeskPickLists() {
+  try {
+    const res = await fetch(DESK_API);
+    const data = await res.json();
+    if (typeof populateDeskPickLists === "function") populateDeskPickLists(data);
+  } catch (err) {
+    console.error("Failed loading desk picklists:", err);
+  }
+}
+document.addEventListener("DOMContentLoaded", () => {
+  brxLoadDeskPickLists();
+  // Hide duplicate inner submit buttons; sticky bottom bar Save Entry submits active form
+  document.querySelectorAll('#brxDeskModalBody form button[type="submit"]').forEach(b => {
+    b.style.display = "none";
+  });
+});
+
+
+function brxCreateOrOpenDC(btn) {
+  var row = btn.closest('tr[data-id], [data-record-id], [data-id]');
+  var recordId = row ? (row.getAttribute('data-record-id') || row.getAttribute('data-id')) : btn.getAttribute('data-id');
+  var recordType = row ? (row.getAttribute('data-type') || row.getAttribute('data-record-type') || 'service_call') : (btn.getAttribute('data-type') || 'service_call');
+  if (!recordId) {
+    alert('Record ID கிடைக்கவில்லை. தயவுசெய்து refresh செய்து மீண்டும் முயற்சிக்கவும்.');
+    return;
+  }
+  var csrf = (document.querySelector('[name=csrfmiddlewaretoken]') || {}).value || '';
+  var fd = new FormData();
+  fd.append('action', 'create_dc');
+  fd.append('record_type', recordType);
+  fd.append('record_id', recordId);
+  fetch('/professional-network/api/desk/', {
+    method: 'POST',
+    headers: csrf ? { 'X-CSRFToken': csrf } : {},
+    body: fd
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(d) {
+    if (!d.ok) {
+      alert('DC Error: ' + (d.error || 'Unknown error'));
+      return;
+    }
+    var msg = d.existing
+      ? 'ஏற்கனவே DC உள்ளது: ' + d.dc_number + ' (ID: ' + d.dc_id + ')'
+      : 'புதிய DC உருவானது: ' + d.dc_number + ' (Value: ₹' + (d.total_value || 0) + ')';
+    alert(msg);
+  })
+  .catch(function(err) {
+    alert('Network Error: ' + err);
+  });
+}
+
+
+function brxAddInstMachineRow() {
+  var wrap = document.getElementById('instExtraMachines');
+  if (!wrap) return;
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-4 gap-2 items-center bg-slate-50 p-2 rounded border';
+  row.innerHTML =
+    '<input type="text" placeholder="Machine / Product Name" class="border rounded px-2 py-1 text-xs m-name" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Serial No" class="border rounded px-2 py-1 text-xs m-serial" oninput="brxSyncInstMachines()">' +
+    '<input type="number" placeholder="Warranty (Months)" value="12" class="border rounded px-2 py-1 text-xs m-warr" oninput="brxSyncInstMachines()">' +
+    '<button type="button" class="text-xs text-red-600 font-bold" onclick="this.parentElement.remove(); brxSyncInstMachines();">Remove</button>';
+  wrap.appendChild(row);
+  brxSyncInstMachines();
+}
+function brxSyncInstMachines() {
+  var out = [];
+  document.querySelectorAll('#instExtraMachines > div').forEach(function(r) {
+    var name = (r.querySelector('.m-name') || {}).value || '';
+    if (!name.trim()) return;
+    out.push({
+      product_name: name.trim(),
+      serial_no: ((r.querySelector('.m-serial') || {}).value || '').trim(),
+      warranty_months: parseInt((r.querySelector('.m-warr') || {}).value || '0', 10) || 0
+    });
+  });
+  var hid = document.getElementById('instExtraMachinesJson');
+  if (hid) hid.value = JSON.stringify(out);
+}
+
+
+function brxSyncSupplySourceUI() {
+  var src = (document.getElementById('instSupplySource') || {}).value || 'OUR_SUPPLY';
+  var inv = document.getElementById('instOurInvoiceWrap');
+  var ven = document.getElementById('instVendorWrap');
+  var oth = document.getElementById('instOtherSupplierWrap');
+  var exi = document.getElementById('instExistingWrap');
+  if (inv) inv.style.display = (src === 'OUR_SUPPLY' || src === 'OUR_SUPPLY_OTHER_VENDOR') ? 'block' : 'none';
+  if (ven) ven.style.display = (src === 'OUR_SUPPLY_OTHER_VENDOR') ? 'block' : 'none';
+  if (oth) oth.style.display = (src === 'OTHER_SUPPLY') ? 'block' : 'none';
+  if (exi) exi.style.display = (src === 'EXISTING_MACHINE') ? 'block' : 'none';
+  // Business rule: zero free warranty for OTHER_SUPPLY / EXISTING_MACHINE
+  document.querySelectorAll('#instExtraMachines .m-warr').forEach(function(w) {
+    if (src === 'OTHER_SUPPLY' || src === 'EXISTING_MACHINE') {
+      w.value = 0; w.readOnly = true;
+    } else {
+      if (w.readOnly) w.value = 12;
+      w.readOnly = false;
+    }
+  });
+}
+
+function brxAddInstMachineRow() {
+  var wrap = document.getElementById('instExtraMachines');
+  if (!wrap) return;
+  var code = 'BRX-MCH-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-6 gap-2 items-center bg-slate-50 p-2 rounded border';
+  row.setAttribute('data-qcode', code);
+  row.innerHTML =
+    '<input type="text" placeholder="Machine / Product" class="border rounded px-2 py-1 text-xs m-name" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Model No" class="border rounded px-2 py-1 text-xs m-model" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Serial No" class="border rounded px-2 py-1 text-xs m-serial" oninput="brxSyncInstMachines()">' +
+    '<input type="number" placeholder="Warranty (Mo)" value="12" class="border rounded px-2 py-1 text-xs m-warr" oninput="brxSyncInstMachines()">' +
+    '<button type="button" class="text-xs px-2 py-1 rounded bg-indigo-600 text-white font-bold" onclick="brxShowMachineQR(this)">QR</button>' +
+    '<button type="button" class="text-xs text-red-600 font-bold" onclick="this.parentElement.remove(); brxSyncInstMachines();">Remove</button>';
+  wrap.appendChild(row);
+  brxSyncSupplySourceUI();
+  brxSyncInstMachines();
+}
+
+function brxSyncInstMachines() {
+  var out = [];
+  document.querySelectorAll('#instExtraMachines > div').forEach(function(r) {
+    var name = (r.querySelector('.m-name') || {}).value || '';
+    if (!name.trim()) return;
+    out.push({
+      machine_code: r.getAttribute('data-qcode') || '',
+      product_name: name.trim(),
+      model_no: ((r.querySelector('.m-model') || {}).value || '').trim(),
+      serial_no: ((r.querySelector('.m-serial') || {}).value || '').trim(),
+      warranty_months: parseInt((r.querySelector('.m-warr') || {}).value || '0', 10) || 0
+    });
+  });
+  var hid = document.getElementById('instExtraMachinesJson');
+  if (hid) hid.value = JSON.stringify(out);
+}
+
+function brxShowMachineQR(btn) {
+  var r = btn.closest('[data-qcode]');
+  var code = r ? r.getAttribute('data-qcode') : 'BRX-MCH-001';
+  var name = (r && r.querySelector('.m-name')) ? r.querySelector('.m-name').value : 'Machine';
+  var model = (r && r.querySelector('.m-model')) ? r.querySelector('.m-model').value : '';
+  var serial = (r && r.querySelector('.m-serial')) ? r.querySelector('.m-serial').value : '';
+  var payload = encodeURIComponent('BROVEX|' + code + '|' + name + '|M:' + model + '|S:' + serial);
+  var qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + payload;
+  var win = window.open('', '_blank', 'width=360,height=440');
+  if (!win) { alert('Popup blocked! Allow popups to print QR Sticker.'); return; }
+  win.document.write(
+    '<html><head><title>QR Sticker - ' + code + '</title></head>' +
+    '<body style="font-family:sans-serif;text-align:center;padding:20px;">' +
+    '<div style="border:2px solid #0f172a;border-radius:10px;padding:16px;display:inline-block;">' +
+    '<div style="font-weight:900;font-size:15px;">BROVEX SERVICE TAG</div>' +
+    '<img src="' + qrUrl + '" style="margin:10px auto;display:block;" alt="QR">' +
+    '<div style="font-weight:bold;font-size:13px;">' + code + '</div>' +
+    '<div style="font-size:12px;">' + name + '</div>' +
+    '<div style="font-size:11px;color:#475569;">Model: ' + (model || '-') + ' | Serial: ' + (serial || '-') + '</div>' +
+    '</div><br><button onclick="window.print()" style="margin-top:14px;padding:8px 18px;font-weight:bold;">Print Sticker</button>' +
+    '</body></html>'
+  );
+  win.document.close();
+}
+
+document.addEventListener('DOMContentLoaded', brxSyncSupplySourceUI);
+
+
+// Auto-append next blank machine row as soon as user types in the last row
+function brxAddInstMachineRow(isAuto) {
+  var wrap = document.getElementById('instExtraMachines');
+  if (!wrap) return;
+  var code = 'BRX-MCH-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-7 gap-2 items-center bg-slate-50 p-2 rounded border inst-m-row';
+  row.setAttribute('data-qcode', code);
+  row.innerHTML =
+    '<input type="text" placeholder="Machine / Product *" class="border rounded px-2 py-1 text-xs m-name" oninput="brxOnMachineInput(this)">' +
+    '<input type="text" placeholder="Model No" class="border rounded px-2 py-1 text-xs m-model" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Serial No" class="border rounded px-2 py-1 text-xs m-serial" oninput="brxSyncInstMachines()">' +
+    '<input type="number" placeholder="Warranty (Mo)" value="12" class="border rounded px-2 py-1 text-xs m-warr" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Existing QR (Scan/Paste)" class="border border-emerald-300 rounded px-2 py-1 text-xs m-exist-qr bg-white" oninput="brxSyncInstMachines()">' +
+    '<button type="button" class="text-xs px-2 py-1 rounded bg-indigo-600 text-white font-bold" onclick="brxShowMachineQR(this)">QR</button>' +
+    '<button type="button" class="text-xs text-red-600 font-bold" onclick="brxRemoveMachineRow(this)">✕</button>';
+  wrap.appendChild(row);
+  if (typeof brxSyncSupplySourceUI === 'function') brxSyncSupplySourceUI();
+  brxSyncInstMachines();
+}
+
+function brxOnMachineInput(inp) {
+  var wrap = document.getElementById('instExtraMachines');
+  if (wrap && inp.value.trim() !== '') {
+    var rows = wrap.querySelectorAll('.inst-m-row');
+    var lastRow = rows[rows.length - 1];
+    if (lastRow && lastRow.contains(inp)) {
+      brxAddInstMachineRow(true); // Automatically open next blank box!
+    }
+  }
+  brxSyncInstMachines();
+}
+
+function brxRemoveMachineRow(btn) {
+  var wrap = document.getElementById('instExtraMachines');
+  btn.parentElement.remove();
+  if (wrap && wrap.querySelectorAll('.inst-m-row').length === 0) {
+    brxAddInstMachineRow(true); // Always keep 1 ready blank row
+  }
+  brxSyncInstMachines();
+}
+
+function brxSyncInstMachines() {
+  var out = [];
+  document.querySelectorAll('#instExtraMachines .inst-m-row').forEach(function(r) {
+    var name = (r.querySelector('.m-name') || {}).value || '';
+    if (!name.trim()) return; // Leave blank rows ignored and proceed to next step
+    var existingQr = ((r.querySelector('.m-exist-qr') || {}).value || '').trim();
+    out.push({
+      machine_code: r.getAttribute('data-qcode') || '',
+      existing_qr_data: existingQr,
+      product_name: name.trim(),
+      model_no: ((r.querySelector('.m-model') || {}).value || '').trim(),
+      serial_no: ((r.querySelector('.m-serial') || {}).value || '').trim(),
+      warranty_months: parseInt((r.querySelector('.m-warr') || {}).value || '0', 10) || 0
+    });
+  });
+  var hid = document.getElementById('instExtraMachinesJson');
+  if (hid) hid.value = JSON.stringify(out);
+}
+
+function brxShowMachineQR(btn) {
+  var r = btn.closest('.inst-m-row');
+  var existingQr = (r && r.querySelector('.m-exist-qr')) ? r.querySelector('.m-exist-qr').value.trim() : '';
+  var code = r ? r.getAttribute('data-qcode') : 'BRX-MCH-001';
+  var name = (r && r.querySelector('.m-name')) ? r.querySelector('.m-name').value : 'Machine';
+  var model = (r && r.querySelector('.m-model')) ? r.querySelector('.m-model').value : '';
+  var serial = (r && r.querySelector('.m-serial')) ? r.querySelector('.m-serial').value : '';
+
+  // Option A: Use Existing QR data as-is if present; Option B: Generate Brovex QR otherwise
+  var qrLabel = existingQr ? 'EXISTING QR (ORIGINAL DATA)' : 'BROVEX GENERATED QR';
+  var rawPayload = existingQr ? existingQr : ('BROVEX|' + code + '|' + name + '|M:' + model + '|S:' + serial);
+  var qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(rawPayload);
+
+  var win = window.open('', '_blank', 'width=380,height=470');
+  if (!win) { alert('Popup blocked! Allow popups to view/print QR.'); return; }
+  win.document.write(
+    '<html><head><title>QR - ' + (existingQr ? 'Existing' : code) + '</title></head>' +
+    '<body style="font-family:sans-serif;text-align:center;padding:20px;">' +
+    '<div style="border:2px solid #0f172a;border-radius:10px;padding:16px;display:inline-block;max-width:300px;">' +
+    '<div style="font-weight:900;font-size:13px;color:' + (existingQr ? '#047857' : '#1e3a8a') + ';">' + qrLabel + '</div>' +
+    '<img src="' + qrUrl + '" style="margin:10px auto;display:block;" alt="QR">' +
+    '<div style="font-weight:bold;font-size:12px;word-break:break-all;">' + (existingQr || code) + '</div>' +
+    '<div style="font-size:12px;margin-top:4px;">' + name + '</div>' +
+    '<div style="font-size:11px;color:#475569;">Model: ' + (model || '-') + ' | Serial: ' + (serial || '-') + '</div>' +
+    '</div><br><button onclick="window.print()" style="margin-top:14px;padding:8px 18px;font-weight:bold;">Print Sticker</button>' +
+    '</body></html>'
+  );
+  win.document.close();
+}
+
+// Automatically initialize the first blank row when page loads
+document.addEventListener('DOMContentLoaded', function() {
+  var wrap = document.getElementById('instExtraMachines');
+  if (wrap && wrap.querySelectorAll('.inst-m-row').length === 0) {
+    brxAddInstMachineRow(true);
+  }
+});
+
+
+(function() {
+  window.brxEnsureFirstMachineRow = function() {
+    var wrap = document.getElementById('instExtraMachines');
+    if (!wrap) return;
+    if (wrap.querySelectorAll('.inst-m-row').length === 0) {
+      if (typeof brxAddInstMachineRow === 'function') {
+        brxAddInstMachineRow(true);
+      }
+    }
+  };
+  // Re-check whenever user opens the modal or clicks the Installation tab
+  document.addEventListener('click', function() {
+    setTimeout(window.brxEnsureFirstMachineRow, 150);
+  });
+  document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(window.brxEnsureFirstMachineRow, 200);
+  });
+})();
+
+
+function brxAddInstPartRow() {
+  var wrap = document.getElementById('instPartsUsed');
+  if (!wrap) return;
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-5 gap-2 items-center bg-white p-2 rounded border inst-p-row';
+  row.innerHTML =
+    '<input type="text" list="dlDeskProducts" placeholder="Part Name *" class="md:col-span-2 border rounded px-2 py-1 text-xs p-name" oninput="brxOnPartInput(this)">' +
+    '<input type="number" step="0.01" placeholder="Qty" value="1" class="border rounded px-2 py-1 text-xs p-qty" oninput="brxSyncInstParts()">' +
+    '<input type="number" step="0.01" placeholder="Rate (₹)" value="0" class="border rounded px-2 py-1 text-xs p-rate" oninput="brxSyncInstParts()">' +
+    '<button type="button" class="text-xs text-red-600 font-bold" onclick="this.parentElement.remove(); brxSyncInstParts();">✕</button>';
+  wrap.appendChild(row);
+  brxSyncInstParts();
+}
+function brxOnPartInput(inp) {
+  var wrap = document.getElementById('instPartsUsed');
+  if (wrap && inp.value.trim() !== '') {
+    var rows = wrap.querySelectorAll('.inst-p-row');
+    if (rows.length && rows[rows.length - 1].contains(inp)) {
+      brxAddInstPartRow();
+    }
+  }
+  brxSyncInstParts();
+}
+function brxSyncInstParts() {
+  var out = [];
+  document.querySelectorAll('#instPartsUsed .inst-p-row').forEach(function(r) {
+    var name = (r.querySelector('.p-name') || {}).value || '';
+    if (!name.trim()) return;
+    out.push({
+      part_name: name.trim(),
+      qty: parseFloat((r.querySelector('.p-qty') || {}).value || '1') || 1,
+      unit_price: parseFloat((r.querySelector('.p-rate') || {}).value || '0') || 0
+    });
+  });
+  var hid = document.getElementById('instPartsUsedJson');
+  if (hid) hid.value = JSON.stringify(out);
+}
+document.addEventListener('DOMContentLoaded', function() {
+  var pw = document.getElementById('instPartsUsed');
+  if (pw && pw.querySelectorAll('.inst-p-row').length === 0) brxAddInstPartRow();
+});
+
+
+function brxPopulateDeskDatalists() {
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+  function fill(id, vals) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var seen = {};
+    var out = '';
+    (vals || []).forEach(function(v) {
+      var s = (v || '').toString().trim();
+      if (!s || seen[s]) return;
+      seen[s] = true;
+      out += '<option value="' + s.replace(/"/g, '&quot;') + '"></option>';
+    });
+    el.innerHTML = out;
+  }
+
+  // Customers (from ERP customers + existing records)
+  var custs = (d.customers || []).map(function(c) { return c.name || c.customer_name || c; });
+  (d.calls || []).forEach(function(x) { custs.push(x.customer_name); });
+  (d.installations || []).forEach(function(x) { custs.push(x.customer_name); });
+  (d.amcs || []).forEach(function(x) { custs.push(x.customer_name); });
+  fill('dlDeskCustomers', custs);
+
+  // Invoices (from ERP invoices + existing records)
+  var invs = (d.invoices || []).map(function(i) { return i.invoice_number || i.doc_no || i.sales_doc_no || i; });
+  (d.calls || []).forEach(function(x) { invs.push(x.sales_doc_no); });
+  (d.installations || []).forEach(function(x) { invs.push(x.sales_doc_no); });
+  fill('dlDeskInvoices', invs);
+
+  // Products / Spare Parts (from ERP items + existing records)
+  var prods = (d.erp_items || []).map(function(p) { return p.name || p.product_name || p; });
+  (d.calls || []).forEach(function(x) { prods.push(x.product_name); });
+  (d.installations || []).forEach(function(x) { prods.push(x.product_name); });
+  (d.amcs || []).forEach(function(x) { prods.push(x.product_name); });
+  fill('dlDeskProducts', prods);
+
+  // Technicians (from existing records)
+  var techs = (d.technicians || []).map(function(t) { return t.name || t; });
+  (d.calls || []).forEach(function(x) { techs.push(x.technician_name); });
+  (d.installations || []).forEach(function(x) { techs.push(x.technician_name); });
+  fill('dlDeskTechnicians', techs);
+}
+
+// Auto-fill phone when a customer is picked
+document.addEventListener('change', function(e) {
+  if (!e.target || e.target.name !== 'customer_name') return;
+  var form = e.target.closest('form');
+  if (!form) return;
+  var phoneInp = form.querySelector('[name="customer_phone"]');
+  if (!phoneInp || phoneInp.value.trim() !== '') return;
+  var val = e.target.value.trim().toLowerCase();
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+  var pool = [].concat(d.customers || [], d.installations || [], d.calls || [], d.amcs || []);
+  for (var i = 0; i < pool.length; i++) {
+    var r = pool[i] || {};
+    var nm = (r.name || r.customer_name || '').toString().trim().toLowerCase();
+    var ph = (r.phone || r.customer_phone || '').toString().trim();
+    if (nm && nm === val && ph) {
+      phoneInp.value = ph;
+      break;
+    }
+  }
+});
+
+// Keep datalists synced whenever modal opens or data loads
+document.addEventListener('DOMContentLoaded', function() {
+  setTimeout(brxPopulateDeskDatalists, 300);
+  setTimeout(brxPopulateDeskDatalists, 1200);
+});
+document.addEventListener('click', function() {
+  setTimeout(brxPopulateDeskDatalists, 200);
+});
+
+
+window.brxAddInstMachineRow = function() {
+  var wrap = document.getElementById('instExtraMachines');
+  if (!wrap) return;
+  var code = 'BRX-MCH-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-8 gap-2 items-center bg-white p-2 rounded border inst-m-row';
+  row.setAttribute('data-qcode', code);
+  row.innerHTML =
+    '<input type="text" list="dlDeskProducts" placeholder="Machine / Product *" class="md:col-span-2 border rounded px-2 py-1 text-xs m-name" oninput="brxOnMachineInput(this)">' +
+    '<input type="text" placeholder="Model No" class="border rounded px-2 py-1 text-xs m-model" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Serial No" class="border rounded px-2 py-1 text-xs m-serial" oninput="brxSyncInstMachines()">' +
+    '<select class="border rounded px-2 py-1 text-xs m-wtype bg-white" onchange="brxSyncInstMachines()">' +
+      '<option value="STANDARD">Standard Warranty</option>' +
+      '<option value="EXTENDED">Extended Warranty</option>' +
+      '<option value="AMC_ONLY">AMC Only</option>' +
+      '<option value="NO_WARRANTY">No Warranty / Paid</option>' +
+    '</select>' +
+    '<input type="number" placeholder="Mo" value="12" class="border rounded px-2 py-1 text-xs m-warr" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Existing QR" class="border border-emerald-300 rounded px-2 py-1 text-xs m-exist-qr bg-white" oninput="brxSyncInstMachines()">' +
+    '<div class="flex gap-1">' +
+      '<button type="button" class="text-xs px-2 py-1 rounded bg-indigo-600 text-white font-bold" onclick="brxShowMachineQR(this)">QR</button>' +
+      '<button type="button" class="text-xs text-red-600 font-bold px-1" onclick="brxRemoveMachineRow(this)">✕</button>' +
+    '</div>';
+  wrap.appendChild(row);
+  if (typeof brxSyncSupplySourceUI === 'function') brxSyncSupplySourceUI();
+  brxSyncInstMachines();
+};
+
+window.brxSyncInstMachines = function() {
+  var out = [];
+  document.querySelectorAll('#instExtraMachines .inst-m-row').forEach(function(r) {
+    var name = (r.querySelector('.m-name') || {}).value || '';
+    if (!name.trim()) return;
+    var wtype = (r.querySelector('.m-wtype') || {}).value || 'STANDARD';
+    var wmonths = parseInt((r.querySelector('.m-warr') || {}).value || '0', 10) || 0;
+    if (wtype === 'NO_WARRANTY') wmonths = 0;
+    out.push({
+      machine_code: r.getAttribute('data-qcode') || '',
+      existing_qr_data: ((r.querySelector('.m-exist-qr') || {}).value || '').trim(),
+      product_name: name.trim(),
+      model_no: ((r.querySelector('.m-model') || {}).value || '').trim(),
+      serial_no: ((r.querySelector('.m-serial') || {}).value || '').trim(),
+      warranty_type: wtype,
+      warranty_months: wmonths
+    });
+  });
+  var hid = document.getElementById('instExtraMachinesJson');
+  if (hid) hid.value = JSON.stringify(out);
+
+  // Auto-sync Row 1 into legacy top fields so backend never fails validation
+  var first = out[0] || { product_name: '', serial_no: '', warranty_months: 0 };
+  var tp = document.getElementById('instTopProductHidden');
+  var ts = document.getElementById('instTopSerialHidden');
+  var tw = document.getElementById('instTopWarrantyHidden');
+  if (tp) tp.value = first.product_name;
+  if (ts) ts.value = first.serial_no;
+  if (tw) tw.value = first.warranty_months;
+};
+
+// Re-render first row cleanly with the new Warranty Type column on load
+document.addEventListener('DOMContentLoaded', function() {
+  var wrap = document.getElementById('instExtraMachines');
+  if (wrap) {
+    wrap.innerHTML = '';
+    window.brxAddInstMachineRow();
+  }
+});
+
+
+function brxCalcRowHrs(inVal, outVal) {
+  if (!inVal || !outVal) return 0;
+  var p1 = inVal.split(':'), p2 = outVal.split(':');
+  if (p1.length < 2 || p2.length < 2) return 0;
+  var m1 = parseInt(p1[0], 10) * 60 + parseInt(p1[1], 10);
+  var m2 = parseInt(p2[0], 10) * 60 + parseInt(p2[1], 10);
+  if (m2 < m1) return 0;
+  return (m2 - m1) / 60;
+}
+window.brxAddVisitLogRow = function() {
+  var wrap = document.getElementById('instVisitLogs');
+  if (!wrap) return;
+  var today = new Date().toISOString().slice(0, 10);
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-12 gap-2 items-center bg-white p-2 rounded border inst-v-row';
+  row.innerHTML =
+    '<input type="date" value="' + today + '" class="md:col-span-2 border rounded px-2 py-1 text-xs v-date" oninput="brxOnVisitInput(this)">' +
+    '<input type="text" list="dlDeskTechnicians" placeholder="Tech" class="md:col-span-2 border rounded px-2 py-1 text-xs v-tech" oninput="brxOnVisitInput(this)">' +
+    '<input type="time" class="md:col-span-2 border rounded px-2 py-1 text-xs v-in" oninput="brxOnVisitInput(this)">' +
+    '<input type="time" class="md:col-span-2 border rounded px-2 py-1 text-xs v-out" oninput="brxOnVisitInput(this)">' +
+    '<div class="md:col-span-1 text-xs font-bold text-sky-700 text-center v-hrs">0.00</div>' +
+    '<select class="md:col-span-2 border rounded px-2 py-1 text-xs v-status bg-white" onchange="brxSyncVisitLogs()">' +
+      '<option value="PENDING">Pending</option>' +
+      '<option value="COMPLETED">Completed</option>' +
+    '</select>' +
+    '<button type="button" class="md:col-span-1 text-xs text-red-600 font-bold" onclick="this.parentElement.remove(); brxSyncVisitLogs();">✕</button>';
+  wrap.appendChild(row);
+  brxSyncVisitLogs();
+};
+window.brxOnVisitInput = function(inp) {
+  var wrap = document.getElementById('instVisitLogs');
+  if (wrap && inp.value && inp.classList.contains('v-out')) {
+    var rows = wrap.querySelectorAll('.inst-v-row');
+    if (rows.length && rows[rows.length - 1].contains(inp)) {
+      brxAddVisitLogRow();
+    }
+  }
+  brxSyncVisitLogs();
+};
+window.brxSyncVisitLogs = function() {
+  var out = [];
+  var totalHrs = 0;
+  document.querySelectorAll('#instVisitLogs .inst-v-row').forEach(function(r) {
+    var d = (r.querySelector('.v-date') || {}).value || '';
+    var t = (r.querySelector('.v-tech') || {}).value || '';
+    var iv = (r.querySelector('.v-in') || {}).value || '';
+    var ov = (r.querySelector('.v-out') || {}).value || '';
+    var st = (r.querySelector('.v-status') || {}).value || 'PENDING';
+    var hrs = brxCalcRowHrs(iv, ov);
+    var hrsEl = r.querySelector('.v-hrs');
+    if (hrsEl) hrsEl.textContent = hrs.toFixed(2);
+    totalHrs += hrs;
+
+    // Lock time inputs when marked Completed
+    var lock = (st === 'COMPLETED');
+    ['.v-date', '.v-in', '.v-out'].forEach(function(sel) {
+      var el = r.querySelector(sel);
+      if (el) el.readOnly = lock;
+    });
+    if (lock) { r.classList.add('bg-emerald-50'); r.classList.remove('bg-white'); }
+    else { r.classList.remove('bg-emerald-50'); r.classList.add('bg-white'); }
+
+    if (d || iv || ov || t) {
+      out.push({ date: d, technician: t.trim(), in_time: iv, out_time: ov, hours: Number(hrs.toFixed(2)), status: st });
+    }
+  });
+  var badge = document.getElementById('instTotalHoursBadge');
+  if (badge) badge.textContent = 'Total: ' + totalHrs.toFixed(2) + ' hrs';
+  var hid = document.getElementById('instVisitLogsJson');
+  if (hid) hid.value = JSON.stringify(out);
+};
+document.addEventListener('DOMContentLoaded', function() {
+  var vw = document.getElementById('instVisitLogs');
+  if (vw && vw.querySelectorAll('.inst-v-row').length === 0) brxAddVisitLogRow();
+});
+
+
+window.brxSyncInstStatusUI = function() {
+  var sel = document.getElementById('instMainStatus');
+  if (!sel) return;
+  var st = sel.value;
+  // In SCHEDULED mode, keep form light (serial optional); in COMPLETED, visually highlight green
+  if (st === 'COMPLETED') {
+    sel.classList.add('border-emerald-500', 'text-emerald-800', 'bg-emerald-50');
+    sel.classList.remove('border-amber-500', 'text-amber-800', 'bg-amber-50');
+  } else if (st === 'PENDING') {
+    sel.classList.add('border-amber-500', 'text-amber-800', 'bg-amber-50');
+    sel.classList.remove('border-emerald-500', 'text-emerald-800', 'bg-emerald-50');
+  } else {
+    sel.classList.remove('border-emerald-500', 'text-emerald-800', 'bg-emerald-50', 'border-amber-500', 'text-amber-800', 'bg-amber-50');
+  }
+};
+
+// Auto-fill BOTH phone and site_address when a saved customer is picked
+document.addEventListener('change', function(e) {
+  if (!e.target || e.target.name !== 'customer_name') return;
+  var form = e.target.closest('form');
+  if (!form) return;
+  var val = e.target.value.trim().toLowerCase();
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+  var pool = [].concat(d.customers || [], d.installations || [], d.calls || [], d.amcs || []);
+  for (var i = 0; i < pool.length; i++) {
+    var r = pool[i] || {};
+    var nm = (r.name || r.customer_name || '').toString().trim().toLowerCase();
+    if (nm && nm === val) {
+      var phoneInp = form.querySelector('[name="customer_phone"]');
+      var addrInp = form.querySelector('[name="site_address"]');
+      var ph = (r.phone || r.customer_phone || '').toString().trim();
+      var ad = (r.address || r.site_address || '').toString().trim();
+      if (phoneInp && !phoneInp.value.trim() && ph) phoneInp.value = ph;
+      if (addrInp && !addrInp.value.trim() && ad) addrInp.value = ad;
+      break;
+    }
+  }
+});
+
+// Fallback direct hydration of saved customers if datalist is still empty when opening modal
+document.addEventListener('click', function() {
+  var dl = document.getElementById('dlDeskCustomers');
+  if (dl && dl.options.length === 0 && typeof brxPopulateDeskDatalists === 'function') {
+    brxPopulateDeskDatalists();
+  }
+});
+document.addEventListener('DOMContentLoaded', function() {
+  if (typeof brxSyncInstStatusUI === 'function') brxSyncInstStatusUI();
+});
+
+
+document.addEventListener('click', function(e) {
+  var btn = e.target.closest('button, a');
+  if (!btn) return;
+  var txt = (btn.textContent || '').trim();
+  var title = (btn.getAttribute('title') || '').toLowerCase();
+  var aria = (btn.getAttribute('aria-label') || '').toLowerCase();
+  var isExpand = (txt === '↗' || txt === '↙' || title.indexOf('expand') !== -1 || title.indexOf('fullscreen') !== -1 || aria.indexOf('expand') !== -1);
+  if (!isExpand) return;
+
+  var modal = btn.closest('.rounded-xl, .rounded-2xl, .max-w-2xl, .max-w-3xl, .max-w-4xl, .max-w-5xl, .max-w-6xl, [role="dialog"]') || btn.closest('.fixed > div');
+  if (!modal) return;
+  var overlay = modal.closest('.fixed');
+
+  e.preventDefault();
+  e.stopPropagation();
+  var expanded = modal.getAttribute('data-brx-expanded') === '1';
+  if (!expanded) {
+    modal.setAttribute('data-brx-expanded', '1');
+    modal.classList.add('brx-modal-expanded');
+    if (overlay) overlay.classList.add('brx-overlay-expanded');
+    btn.textContent = '↙';
+    btn.title = 'Back to medium size';
+    document.body.style.overflow = 'hidden';
+  } else {
+    modal.removeAttribute('data-brx-expanded');
+    modal.classList.remove('brx-modal-expanded');
+    if (overlay) overlay.classList.remove('brx-overlay-expanded');
+    btn.textContent = '↗';
+    btn.title = 'Expand to full screen';
+    document.body.style.overflow = '';
+  }
+}, true);
+
+
+window.brxSyncCallStatusUI = function() {
+  var sel = document.getElementById('callMainStatus');
+  if (!sel) return;
+  var st = sel.value;
+  if (st === 'COMPLETED') {
+    sel.classList.add('border-emerald-500', 'text-emerald-800', 'bg-emerald-50');
+    sel.classList.remove('border-amber-500', 'text-amber-800', 'bg-amber-50');
+  } else if (st === 'PENDING') {
+    sel.classList.add('border-amber-500', 'text-amber-800', 'bg-amber-50');
+    sel.classList.remove('border-emerald-500', 'text-emerald-800', 'bg-emerald-50');
+  } else {
+    sel.classList.remove('border-emerald-500', 'text-emerald-800', 'bg-emerald-50', 'border-amber-500', 'text-amber-800', 'bg-amber-50');
+  }
+};
+
+window.brxPopulateCustomerMachines = function(custName) {
+  var wrap = document.getElementById('callMachinePickWrap');
+  var sel = document.getElementById('callMachinePicker');
+  if (!wrap || !sel) return;
+  var target = (custName || '').trim().toLowerCase();
+  if (!target) { wrap.style.display = 'none'; return; }
+
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+  var insts = d.installations || [];
+  var options = [];
+  insts.forEach(function(inst) {
+    if ((inst.customer_name || '').trim().toLowerCase() !== target) return;
+    if (inst.product_name) {
+      options.push({
+        product: inst.product_name,
+        serial: inst.serial_number || '',
+        inv: inst.sales_doc_no || '',
+        warr_end: inst.warranty_end_date || '',
+        label: inst.product_name + (inst.serial_number ? ' | SN: ' + inst.serial_number : '') + (inst.warranty_end_date ? ' | Warr till ' + inst.warranty_end_date : '')
+      });
+    }
+  });
+
+  if (options.length === 0) {
+    wrap.style.display = 'none';
+    return;
+  }
+  window._brxPickedMachines = options;
+  sel.innerHTML = '<option value="">-- Select Installed Machine (' + options.length + ' found) --</option>' +
+    options.map(function(o, idx) {
+      return '<option value="' + idx + '">' + o.label.replace(/</g, '&lt;') + '</option>';
+    }).join('');
+  wrap.style.display = 'block';
+};
+
+window.brxApplyPickedMachine = function() {
+  var sel = document.getElementById('callMachinePicker');
+  var form = document.getElementById('formCall');
+  if (!sel || !form || sel.value === '') return;
+  var m = (window._brxPickedMachines || [])[parseInt(sel.value, 10)];
+  if (!m) return;
+  var p = form.querySelector('[name="product_name"]');
+  var s = form.querySelector('[name="serial_number"]');
+  var inv = form.querySelector('[name="sales_doc_no"]');
+  if (p) p.value = m.product;
+  if (s) s.value = m.serial;
+  if (inv && m.inv) inv.value = m.inv;
+};
+
+document.addEventListener('change', function(e) {
+  if (!e.target || e.target.name !== 'customer_name') return;
+  if (e.target.closest('#formCall')) {
+    brxPopulateCustomerMachines(e.target.value);
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+  if (typeof brxSyncCallStatusUI === 'function') brxSyncCallStatusUI();
+});
+
+
+(function() {
+  var activeInp = null;
+  function getCustPool() {
+    var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+    var map = {};
+    function add(name, phone, addr) {
+      var n = (name || '').toString().trim();
+      if (!n) return;
+      var k = n.toLowerCase();
+      if (!map[k]) map[k] = { name: n, phone: (phone || '').toString().trim(), address: (addr || '').toString().trim() };
+      else {
+        if (!map[k].phone && phone) map[k].phone = phone.toString().trim();
+        if (!map[k].address && addr) map[k].address = addr.toString().trim();
+      }
+    }
+    (d.customers || []).forEach(function(c) { add(c.name || c.customer_name || c, c.phone || c.mobile, c.address || c.site_address); });
+    (d.installations || []).forEach(function(x) { add(x.customer_name, x.customer_phone, x.site_address); });
+    (d.calls || []).forEach(function(x) { add(x.customer_name, x.customer_phone, x.site_address); });
+    (d.amcs || []).forEach(function(x) { add(x.customer_name, x.customer_phone, x.site_address); });
+    return Object.keys(map).sort().map(function(k) { return map[k]; });
+  }
+
+  function renderCustDrop(inp) {
+    var drop = document.getElementById('brxCustDrop');
+    if (!drop || !inp) return;
+    var q = (inp.value || '').trim().toLowerCase();
+    var list = getCustPool().filter(function(c) {
+      return !q || c.name.toLowerCase().indexOf(q) !== -1 || (c.phone && c.phone.indexOf(q) !== -1);
+    });
+    if (!list.length) { drop.style.display = 'none'; return; }
+    var rect = inp.getBoundingClientRect();
+    drop.style.left = rect.left + 'px';
+    drop.style.top = (rect.bottom + 2) + 'px';
+    drop.style.width = Math.max(rect.width, 260) + 'px';
+    drop.innerHTML = list.slice(0, 40).map(function(c, i) {
+      return '<div class="brx-c-item" data-idx="' + i + '">' +
+        '<div style="font-weight:600;">' + c.name.replace(/</g, '&lt;') + '</div>' +
+        (c.phone ? '<div style="font-size:11px;color:#64748b;">' + c.phone.replace(/</g, '&lt;') + '</div>' : '') +
+      '</div>';
+    }).join('');
+    drop._list = list;
+    drop.style.display = 'block';
+  }
+
+  document.addEventListener('focusin', function(e) {
+    if (e.target && e.target.name === 'customer_name') {
+      activeInp = e.target;
+      renderCustDrop(activeInp);
+    }
+  });
+  document.addEventListener('click', function(e) {
+    var drop = document.getElementById('brxCustDrop');
+    if (e.target && e.target.name === 'customer_name') {
+      activeInp = e.target;
+      renderCustDrop(activeInp);
+      return;
+    }
+    var item = e.target && e.target.closest ? e.target.closest('#brxCustDrop .brx-c-item') : null;
+    if (item && drop && activeInp) {
+      var c = (drop._list || [])[parseInt(item.getAttribute('data-idx'), 10)];
+      if (c) {
+        activeInp.value = c.name;
+        var form = activeInp.closest('form');
+        if (form) {
+          var ph = form.querySelector('[name="customer_phone"]');
+          var ad = form.querySelector('[name="site_address"]');
+          if (ph && c.phone) ph.value = c.phone;
+          if (ad && c.address) ad.value = c.address;
+        }
+        activeInp.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      drop.style.display = 'none';
+      return;
+    }
+    if (drop && (!e.target.closest || !e.target.closest('#brxCustDrop'))) {
+      drop.style.display = 'none';
+    }
+  });
+  document.addEventListener('input', function(e) {
+    if (e.target && e.target.name === 'customer_name') {
+      activeInp = e.target;
+      renderCustDrop(activeInp);
+    }
+  });
+})();
+
+
+window.brxSwitchServiceReportTab = function() {
+  ['formCall', 'formInst', 'formAmc'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  var sr = document.getElementById('formServiceReport');
+  if (sr) sr.style.display = 'grid';
+
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+  var sel = document.getElementById('srCallPicker');
+  if (sel) {
+    var calls = d.calls || [];
+    sel.innerHTML = '<option value="">-- Select Open / Pending Service Call (' + calls.length + ') --</option>' +
+      calls.map(function(c) {
+        var lbl = (c.call_no || ('#' + c.id)) + ' — ' + (c.customer_name || '') + ' (' + (c.product_name || 'No machine') + ') [' + (c.status || '') + ']';
+        return '<option value="' + c.id + '">' + lbl.replace(/</g, '&lt;') + '</option>';
+      }).join('');
+  }
+  var vd = document.getElementById('srVisitDate');
+  if (vd && !vd.value) vd.value = new Date().toISOString().slice(0, 10);
+};
+
+window.brxApplyCallToServiceReport = function() {
+  var sel = document.getElementById('srCallPicker');
+  var form = document.getElementById('formServiceReport');
+  if (!sel || !form || !sel.value) return;
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+  var call = (d.calls || []).find(function(c) { return String(c.id) === String(sel.value); });
+  if (!call) return;
+  ['customer_name', 'customer_phone', 'product_name', 'serial_number', 'technician_name', 'service_charge', 'gst_rate'].forEach(function(k) {
+    var inp = form.querySelector('[name="' + k + '"]');
+    if (inp && call[k] !== undefined && call[k] !== null && call[k] !== '') inp.value = call[k];
+  });
+};
+
+window.brxSubmitServiceReport = function(e) {
+  e.preventDefault();
+  var form = document.getElementById('formServiceReport');
+  if (!form) return false;
+  var fd = new FormData(form);
+  var payload = { action: 'create_call' };
+  fd.forEach(function(v, k) { payload[k] = v; });
+
+  // Combine rich visit details into complaint notes cleanly so nothing is lost without schema change
+  var notes = [];
+  if (payload.actual_problem) notes.push('Problem Found: ' + payload.actual_problem);
+  if (payload.complaint) notes.push('Work Done: ' + payload.complaint);
+  if (payload.additional_technicians) notes.push('Add. Techs: ' + payload.additional_technicians);
+  if (payload.visit_date || payload.in_time || payload.out_time) {
+    notes.push('Visit: ' + (payload.visit_date || '') + ' ' + (payload.in_time || '') + '-' + (payload.out_time || ''));
+  }
+  if (payload.signoff_name) notes.push('Sign-Off: ' + payload.signoff_name);
+  payload.complaint = notes.join(' | ');
+
+  fetch(typeof DESK_API !== 'undefined' ? DESK_API : '/professional-network/api/desk/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).then(function(r) { return r.json(); }).then(function(res) {
+    if (res && res.ok) {
+      form.reset();
+      if (typeof loadDesk === 'function') loadDesk();
+      alert('Service Report saved successfully!');
+    } else {
+      alert('Error saving Service Report: ' + ((res && res.error) || 'Unknown'));
+    }
+  });
+  return false;
+};
+
+// Hide #formServiceReport whenever user clicks any other tab button
+document.addEventListener('click', function(e) {
+  var btn = e.target.closest('button');
+  if (!btn || btn.id === 'tabServiceReport') return;
+  var txt = (btn.textContent || '').trim();
+  if (txt === 'Service Call Register' || txt === 'Installation Report' || txt === 'AMC Contract') {
+    var sr = document.getElementById('formServiceReport');
+    if (sr) sr.style.display = 'none';
+  }
+});
+
+</script>
+
+{% endblock %}
 {% block master_body %}
 <div class="max-w-5xl mx-auto px-3 sm:px-4 pt-4 pb-32">
   <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -364,4 +2274,959 @@ document.addEventListener("DOMContentLoaded", () => {
   switchDeskTab(type);
 });
 </script>
+
+<script>
+// === Copied live picklists & row helpers from service_desk_workspace.html ===
+function toggleCallAmc(v) {
+  document.getElementById("dcAmcWrap").style.display = (v === "AMC") ? "block" : "none";
+}
+
+
+  // Populate searchable pick lists & auto-fill customer phone
+  const _deskCustMap = {};
+  function populateDeskPickLists(data) {
+    const dlC = document.getElementById("dlDeskCustomers");
+    if (dlC && Array.isArray(data.customers)) {
+      dlC.innerHTML = data.customers.map(c => {
+        _deskCustMap[(c.name || "").trim().toLowerCase()] = c.phone || "";
+        return `<option value="${(c.name || "").replace(/"/g, "&quot;")}">${c.phone || ""}</option>`;
+      }).join("");
+    }
+    const dlP = document.getElementById("dlDeskProducts");
+    if (dlP && Array.isArray(data.erp_items)) {
+      dlP.innerHTML = data.erp_items.map(it =>
+        `<option value="${(it.name || "").replace(/"/g, "&quot;")}">${it.sku ? "SKU: " + it.sku : ""}</option>`
+      ).join("");
+    }
+    const dlI = document.getElementById("dlDeskInvoices");
+    if (dlI && Array.isArray(data.invoices)) {
+      dlI.innerHTML = data.invoices.map(inv =>
+        `<option value="${(inv.doc_number || "").replace(/"/g, "&quot;")}">${inv.party_name || ""}</option>`
+      ).join("");
+    }
+    const dlT = document.getElementById("dlDeskTechnicians");
+    if (dlT && Array.isArray(data.technicians)) {
+      dlT.innerHTML = data.technicians.map(t =>
+        `<option value="${(t || "").replace(/"/g, "&quot;")}"></option>`
+      ).join("");
+    }
+  }
+  document.addEventListener("input", (e) => {
+    if (e.target && e.target.name === "customer_name") {
+      const key = (e.target.value || "").trim().toLowerCase();
+      if (_deskCustMap[key]) {
+        const form = e.target.closest("form");
+        const ph = form && form.querySelector('input[name="customer_phone"]');
+        if (ph && !ph.value) ph.value = _deskCustMap[key];
+      }
+    }
+  });
+
+
+  function calcCallTotal() {
+    const type = (document.getElementById("dcType")?.value || "WARRANTY");
+    const svc = (type === "WARRANTY" || type === "AMC") ? 0 : (parseFloat(document.getElementById("dcSvcCharge")?.value || "0") || 0);
+    const gstRate = parseFloat(document.getElementById("dcGstRate")?.value || "18") || 0;
+    const qty = parseFloat(document.getElementById("dcSpareQty")?.value || "0") || 0;
+    let spareRate = 0;
+    const sel = document.getElementById("dcSpareSelect");
+    if (sel && sel.value) {
+      const txt = sel.options[sel.selectedIndex]?.textContent || "";
+      const m = txt.match(/₹\s*([0-9]+(?:\.[0-9]+)?)/);
+      if (m) spareRate = parseFloat(m[1]) || 0;
+    }
+    const spareAmt = spareRate * qty;
+    const sub = svc + spareAmt;
+    const gst = (sub * gstRate) / 100;
+    const total = sub + gst;
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = "₹" + v.toFixed(2); };
+    set("dcSumSvc", svc);
+    set("dcSumSpare", spareAmt);
+    set("dcSumGst", gst);
+    set("dcSumTotal", total);
+  }
+  window.calcCallTotal = calcCallTotal;
+
+
+async function brxLoadDeskPickLists() {
+  try {
+    const res = await fetch(DESK_API);
+    const data = await res.json();
+    if (typeof populateDeskPickLists === "function") populateDeskPickLists(data);
+  } catch (err) {
+    console.error("Failed loading desk picklists:", err);
+  }
+}
+document.addEventListener("DOMContentLoaded", () => {
+  brxLoadDeskPickLists();
+  // Hide duplicate inner submit buttons; sticky bottom bar Save Entry submits active form
+  document.querySelectorAll('#brxDeskModalBody form button[type="submit"]').forEach(b => {
+    b.style.display = "none";
+  });
+});
+
+
+function brxCreateOrOpenDC(btn) {
+  var row = btn.closest('tr[data-id], [data-record-id], [data-id]');
+  var recordId = row ? (row.getAttribute('data-record-id') || row.getAttribute('data-id')) : btn.getAttribute('data-id');
+  var recordType = row ? (row.getAttribute('data-type') || row.getAttribute('data-record-type') || 'service_call') : (btn.getAttribute('data-type') || 'service_call');
+  if (!recordId) {
+    alert('Record ID கிடைக்கவில்லை. தயவுசெய்து refresh செய்து மீண்டும் முயற்சிக்கவும்.');
+    return;
+  }
+  var csrf = (document.querySelector('[name=csrfmiddlewaretoken]') || {}).value || '';
+  var fd = new FormData();
+  fd.append('action', 'create_dc');
+  fd.append('record_type', recordType);
+  fd.append('record_id', recordId);
+  fetch('/professional-network/api/desk/', {
+    method: 'POST',
+    headers: csrf ? { 'X-CSRFToken': csrf } : {},
+    body: fd
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(d) {
+    if (!d.ok) {
+      alert('DC Error: ' + (d.error || 'Unknown error'));
+      return;
+    }
+    var msg = d.existing
+      ? 'ஏற்கனவே DC உள்ளது: ' + d.dc_number + ' (ID: ' + d.dc_id + ')'
+      : 'புதிய DC உருவானது: ' + d.dc_number + ' (Value: ₹' + (d.total_value || 0) + ')';
+    alert(msg);
+  })
+  .catch(function(err) {
+    alert('Network Error: ' + err);
+  });
+}
+
+
+function brxAddInstMachineRow() {
+  var wrap = document.getElementById('instExtraMachines');
+  if (!wrap) return;
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-4 gap-2 items-center bg-slate-50 p-2 rounded border';
+  row.innerHTML =
+    '<input type="text" placeholder="Machine / Product Name" class="border rounded px-2 py-1 text-xs m-name" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Serial No" class="border rounded px-2 py-1 text-xs m-serial" oninput="brxSyncInstMachines()">' +
+    '<input type="number" placeholder="Warranty (Months)" value="12" class="border rounded px-2 py-1 text-xs m-warr" oninput="brxSyncInstMachines()">' +
+    '<button type="button" class="text-xs text-red-600 font-bold" onclick="this.parentElement.remove(); brxSyncInstMachines();">Remove</button>';
+  wrap.appendChild(row);
+  brxSyncInstMachines();
+}
+function brxSyncInstMachines() {
+  var out = [];
+  document.querySelectorAll('#instExtraMachines > div').forEach(function(r) {
+    var name = (r.querySelector('.m-name') || {}).value || '';
+    if (!name.trim()) return;
+    out.push({
+      product_name: name.trim(),
+      serial_no: ((r.querySelector('.m-serial') || {}).value || '').trim(),
+      warranty_months: parseInt((r.querySelector('.m-warr') || {}).value || '0', 10) || 0
+    });
+  });
+  var hid = document.getElementById('instExtraMachinesJson');
+  if (hid) hid.value = JSON.stringify(out);
+}
+
+
+function brxSyncSupplySourceUI() {
+  var src = (document.getElementById('instSupplySource') || {}).value || 'OUR_SUPPLY';
+  var inv = document.getElementById('instOurInvoiceWrap');
+  var ven = document.getElementById('instVendorWrap');
+  var oth = document.getElementById('instOtherSupplierWrap');
+  var exi = document.getElementById('instExistingWrap');
+  if (inv) inv.style.display = (src === 'OUR_SUPPLY' || src === 'OUR_SUPPLY_OTHER_VENDOR') ? 'block' : 'none';
+  if (ven) ven.style.display = (src === 'OUR_SUPPLY_OTHER_VENDOR') ? 'block' : 'none';
+  if (oth) oth.style.display = (src === 'OTHER_SUPPLY') ? 'block' : 'none';
+  if (exi) exi.style.display = (src === 'EXISTING_MACHINE') ? 'block' : 'none';
+  // Business rule: zero free warranty for OTHER_SUPPLY / EXISTING_MACHINE
+  document.querySelectorAll('#instExtraMachines .m-warr').forEach(function(w) {
+    if (src === 'OTHER_SUPPLY' || src === 'EXISTING_MACHINE') {
+      w.value = 0; w.readOnly = true;
+    } else {
+      if (w.readOnly) w.value = 12;
+      w.readOnly = false;
+    }
+  });
+}
+
+function brxAddInstMachineRow() {
+  var wrap = document.getElementById('instExtraMachines');
+  if (!wrap) return;
+  var code = 'BRX-MCH-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-6 gap-2 items-center bg-slate-50 p-2 rounded border';
+  row.setAttribute('data-qcode', code);
+  row.innerHTML =
+    '<input type="text" placeholder="Machine / Product" class="border rounded px-2 py-1 text-xs m-name" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Model No" class="border rounded px-2 py-1 text-xs m-model" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Serial No" class="border rounded px-2 py-1 text-xs m-serial" oninput="brxSyncInstMachines()">' +
+    '<input type="number" placeholder="Warranty (Mo)" value="12" class="border rounded px-2 py-1 text-xs m-warr" oninput="brxSyncInstMachines()">' +
+    '<button type="button" class="text-xs px-2 py-1 rounded bg-indigo-600 text-white font-bold" onclick="brxShowMachineQR(this)">QR</button>' +
+    '<button type="button" class="text-xs text-red-600 font-bold" onclick="this.parentElement.remove(); brxSyncInstMachines();">Remove</button>';
+  wrap.appendChild(row);
+  brxSyncSupplySourceUI();
+  brxSyncInstMachines();
+}
+
+function brxSyncInstMachines() {
+  var out = [];
+  document.querySelectorAll('#instExtraMachines > div').forEach(function(r) {
+    var name = (r.querySelector('.m-name') || {}).value || '';
+    if (!name.trim()) return;
+    out.push({
+      machine_code: r.getAttribute('data-qcode') || '',
+      product_name: name.trim(),
+      model_no: ((r.querySelector('.m-model') || {}).value || '').trim(),
+      serial_no: ((r.querySelector('.m-serial') || {}).value || '').trim(),
+      warranty_months: parseInt((r.querySelector('.m-warr') || {}).value || '0', 10) || 0
+    });
+  });
+  var hid = document.getElementById('instExtraMachinesJson');
+  if (hid) hid.value = JSON.stringify(out);
+}
+
+function brxShowMachineQR(btn) {
+  var r = btn.closest('[data-qcode]');
+  var code = r ? r.getAttribute('data-qcode') : 'BRX-MCH-001';
+  var name = (r && r.querySelector('.m-name')) ? r.querySelector('.m-name').value : 'Machine';
+  var model = (r && r.querySelector('.m-model')) ? r.querySelector('.m-model').value : '';
+  var serial = (r && r.querySelector('.m-serial')) ? r.querySelector('.m-serial').value : '';
+  var payload = encodeURIComponent('BROVEX|' + code + '|' + name + '|M:' + model + '|S:' + serial);
+  var qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + payload;
+  var win = window.open('', '_blank', 'width=360,height=440');
+  if (!win) { alert('Popup blocked! Allow popups to print QR Sticker.'); return; }
+  win.document.write(
+    '<html><head><title>QR Sticker - ' + code + '</title></head>' +
+    '<body style="font-family:sans-serif;text-align:center;padding:20px;">' +
+    '<div style="border:2px solid #0f172a;border-radius:10px;padding:16px;display:inline-block;">' +
+    '<div style="font-weight:900;font-size:15px;">BROVEX SERVICE TAG</div>' +
+    '<img src="' + qrUrl + '" style="margin:10px auto;display:block;" alt="QR">' +
+    '<div style="font-weight:bold;font-size:13px;">' + code + '</div>' +
+    '<div style="font-size:12px;">' + name + '</div>' +
+    '<div style="font-size:11px;color:#475569;">Model: ' + (model || '-') + ' | Serial: ' + (serial || '-') + '</div>' +
+    '</div><br><button onclick="window.print()" style="margin-top:14px;padding:8px 18px;font-weight:bold;">Print Sticker</button>' +
+    '</body></html>'
+  );
+  win.document.close();
+}
+
+document.addEventListener('DOMContentLoaded', brxSyncSupplySourceUI);
+
+
+// Auto-append next blank machine row as soon as user types in the last row
+function brxAddInstMachineRow(isAuto) {
+  var wrap = document.getElementById('instExtraMachines');
+  if (!wrap) return;
+  var code = 'BRX-MCH-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-7 gap-2 items-center bg-slate-50 p-2 rounded border inst-m-row';
+  row.setAttribute('data-qcode', code);
+  row.innerHTML =
+    '<input type="text" placeholder="Machine / Product *" class="border rounded px-2 py-1 text-xs m-name" oninput="brxOnMachineInput(this)">' +
+    '<input type="text" placeholder="Model No" class="border rounded px-2 py-1 text-xs m-model" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Serial No" class="border rounded px-2 py-1 text-xs m-serial" oninput="brxSyncInstMachines()">' +
+    '<input type="number" placeholder="Warranty (Mo)" value="12" class="border rounded px-2 py-1 text-xs m-warr" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Existing QR (Scan/Paste)" class="border border-emerald-300 rounded px-2 py-1 text-xs m-exist-qr bg-white" oninput="brxSyncInstMachines()">' +
+    '<button type="button" class="text-xs px-2 py-1 rounded bg-indigo-600 text-white font-bold" onclick="brxShowMachineQR(this)">QR</button>' +
+    '<button type="button" class="text-xs text-red-600 font-bold" onclick="brxRemoveMachineRow(this)">✕</button>';
+  wrap.appendChild(row);
+  if (typeof brxSyncSupplySourceUI === 'function') brxSyncSupplySourceUI();
+  brxSyncInstMachines();
+}
+
+function brxOnMachineInput(inp) {
+  var wrap = document.getElementById('instExtraMachines');
+  if (wrap && inp.value.trim() !== '') {
+    var rows = wrap.querySelectorAll('.inst-m-row');
+    var lastRow = rows[rows.length - 1];
+    if (lastRow && lastRow.contains(inp)) {
+      brxAddInstMachineRow(true); // Automatically open next blank box!
+    }
+  }
+  brxSyncInstMachines();
+}
+
+function brxRemoveMachineRow(btn) {
+  var wrap = document.getElementById('instExtraMachines');
+  btn.parentElement.remove();
+  if (wrap && wrap.querySelectorAll('.inst-m-row').length === 0) {
+    brxAddInstMachineRow(true); // Always keep 1 ready blank row
+  }
+  brxSyncInstMachines();
+}
+
+function brxSyncInstMachines() {
+  var out = [];
+  document.querySelectorAll('#instExtraMachines .inst-m-row').forEach(function(r) {
+    var name = (r.querySelector('.m-name') || {}).value || '';
+    if (!name.trim()) return; // Leave blank rows ignored and proceed to next step
+    var existingQr = ((r.querySelector('.m-exist-qr') || {}).value || '').trim();
+    out.push({
+      machine_code: r.getAttribute('data-qcode') || '',
+      existing_qr_data: existingQr,
+      product_name: name.trim(),
+      model_no: ((r.querySelector('.m-model') || {}).value || '').trim(),
+      serial_no: ((r.querySelector('.m-serial') || {}).value || '').trim(),
+      warranty_months: parseInt((r.querySelector('.m-warr') || {}).value || '0', 10) || 0
+    });
+  });
+  var hid = document.getElementById('instExtraMachinesJson');
+  if (hid) hid.value = JSON.stringify(out);
+}
+
+function brxShowMachineQR(btn) {
+  var r = btn.closest('.inst-m-row');
+  var existingQr = (r && r.querySelector('.m-exist-qr')) ? r.querySelector('.m-exist-qr').value.trim() : '';
+  var code = r ? r.getAttribute('data-qcode') : 'BRX-MCH-001';
+  var name = (r && r.querySelector('.m-name')) ? r.querySelector('.m-name').value : 'Machine';
+  var model = (r && r.querySelector('.m-model')) ? r.querySelector('.m-model').value : '';
+  var serial = (r && r.querySelector('.m-serial')) ? r.querySelector('.m-serial').value : '';
+
+  // Option A: Use Existing QR data as-is if present; Option B: Generate Brovex QR otherwise
+  var qrLabel = existingQr ? 'EXISTING QR (ORIGINAL DATA)' : 'BROVEX GENERATED QR';
+  var rawPayload = existingQr ? existingQr : ('BROVEX|' + code + '|' + name + '|M:' + model + '|S:' + serial);
+  var qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(rawPayload);
+
+  var win = window.open('', '_blank', 'width=380,height=470');
+  if (!win) { alert('Popup blocked! Allow popups to view/print QR.'); return; }
+  win.document.write(
+    '<html><head><title>QR - ' + (existingQr ? 'Existing' : code) + '</title></head>' +
+    '<body style="font-family:sans-serif;text-align:center;padding:20px;">' +
+    '<div style="border:2px solid #0f172a;border-radius:10px;padding:16px;display:inline-block;max-width:300px;">' +
+    '<div style="font-weight:900;font-size:13px;color:' + (existingQr ? '#047857' : '#1e3a8a') + ';">' + qrLabel + '</div>' +
+    '<img src="' + qrUrl + '" style="margin:10px auto;display:block;" alt="QR">' +
+    '<div style="font-weight:bold;font-size:12px;word-break:break-all;">' + (existingQr || code) + '</div>' +
+    '<div style="font-size:12px;margin-top:4px;">' + name + '</div>' +
+    '<div style="font-size:11px;color:#475569;">Model: ' + (model || '-') + ' | Serial: ' + (serial || '-') + '</div>' +
+    '</div><br><button onclick="window.print()" style="margin-top:14px;padding:8px 18px;font-weight:bold;">Print Sticker</button>' +
+    '</body></html>'
+  );
+  win.document.close();
+}
+
+// Automatically initialize the first blank row when page loads
+document.addEventListener('DOMContentLoaded', function() {
+  var wrap = document.getElementById('instExtraMachines');
+  if (wrap && wrap.querySelectorAll('.inst-m-row').length === 0) {
+    brxAddInstMachineRow(true);
+  }
+});
+
+
+(function() {
+  window.brxEnsureFirstMachineRow = function() {
+    var wrap = document.getElementById('instExtraMachines');
+    if (!wrap) return;
+    if (wrap.querySelectorAll('.inst-m-row').length === 0) {
+      if (typeof brxAddInstMachineRow === 'function') {
+        brxAddInstMachineRow(true);
+      }
+    }
+  };
+  // Re-check whenever user opens the modal or clicks the Installation tab
+  document.addEventListener('click', function() {
+    setTimeout(window.brxEnsureFirstMachineRow, 150);
+  });
+  document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(window.brxEnsureFirstMachineRow, 200);
+  });
+})();
+
+
+function brxAddInstPartRow() {
+  var wrap = document.getElementById('instPartsUsed');
+  if (!wrap) return;
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-5 gap-2 items-center bg-white p-2 rounded border inst-p-row';
+  row.innerHTML =
+    '<input type="text" list="dlDeskProducts" placeholder="Part Name *" class="md:col-span-2 border rounded px-2 py-1 text-xs p-name" oninput="brxOnPartInput(this)">' +
+    '<input type="number" step="0.01" placeholder="Qty" value="1" class="border rounded px-2 py-1 text-xs p-qty" oninput="brxSyncInstParts()">' +
+    '<input type="number" step="0.01" placeholder="Rate (₹)" value="0" class="border rounded px-2 py-1 text-xs p-rate" oninput="brxSyncInstParts()">' +
+    '<button type="button" class="text-xs text-red-600 font-bold" onclick="this.parentElement.remove(); brxSyncInstParts();">✕</button>';
+  wrap.appendChild(row);
+  brxSyncInstParts();
+}
+function brxOnPartInput(inp) {
+  var wrap = document.getElementById('instPartsUsed');
+  if (wrap && inp.value.trim() !== '') {
+    var rows = wrap.querySelectorAll('.inst-p-row');
+    if (rows.length && rows[rows.length - 1].contains(inp)) {
+      brxAddInstPartRow();
+    }
+  }
+  brxSyncInstParts();
+}
+function brxSyncInstParts() {
+  var out = [];
+  document.querySelectorAll('#instPartsUsed .inst-p-row').forEach(function(r) {
+    var name = (r.querySelector('.p-name') || {}).value || '';
+    if (!name.trim()) return;
+    out.push({
+      part_name: name.trim(),
+      qty: parseFloat((r.querySelector('.p-qty') || {}).value || '1') || 1,
+      unit_price: parseFloat((r.querySelector('.p-rate') || {}).value || '0') || 0
+    });
+  });
+  var hid = document.getElementById('instPartsUsedJson');
+  if (hid) hid.value = JSON.stringify(out);
+}
+document.addEventListener('DOMContentLoaded', function() {
+  var pw = document.getElementById('instPartsUsed');
+  if (pw && pw.querySelectorAll('.inst-p-row').length === 0) brxAddInstPartRow();
+});
+
+
+function brxPopulateDeskDatalists() {
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+  function fill(id, vals) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var seen = {};
+    var out = '';
+    (vals || []).forEach(function(v) {
+      var s = (v || '').toString().trim();
+      if (!s || seen[s]) return;
+      seen[s] = true;
+      out += '<option value="' + s.replace(/"/g, '&quot;') + '"></option>';
+    });
+    el.innerHTML = out;
+  }
+
+  // Customers (from ERP customers + existing records)
+  var custs = (d.customers || []).map(function(c) { return c.name || c.customer_name || c; });
+  (d.calls || []).forEach(function(x) { custs.push(x.customer_name); });
+  (d.installations || []).forEach(function(x) { custs.push(x.customer_name); });
+  (d.amcs || []).forEach(function(x) { custs.push(x.customer_name); });
+  fill('dlDeskCustomers', custs);
+
+  // Invoices (from ERP invoices + existing records)
+  var invs = (d.invoices || []).map(function(i) { return i.invoice_number || i.doc_no || i.sales_doc_no || i; });
+  (d.calls || []).forEach(function(x) { invs.push(x.sales_doc_no); });
+  (d.installations || []).forEach(function(x) { invs.push(x.sales_doc_no); });
+  fill('dlDeskInvoices', invs);
+
+  // Products / Spare Parts (from ERP items + existing records)
+  var prods = (d.erp_items || []).map(function(p) { return p.name || p.product_name || p; });
+  (d.calls || []).forEach(function(x) { prods.push(x.product_name); });
+  (d.installations || []).forEach(function(x) { prods.push(x.product_name); });
+  (d.amcs || []).forEach(function(x) { prods.push(x.product_name); });
+  fill('dlDeskProducts', prods);
+
+  // Technicians (from existing records)
+  var techs = (d.technicians || []).map(function(t) { return t.name || t; });
+  (d.calls || []).forEach(function(x) { techs.push(x.technician_name); });
+  (d.installations || []).forEach(function(x) { techs.push(x.technician_name); });
+  fill('dlDeskTechnicians', techs);
+}
+
+// Auto-fill phone when a customer is picked
+document.addEventListener('change', function(e) {
+  if (!e.target || e.target.name !== 'customer_name') return;
+  var form = e.target.closest('form');
+  if (!form) return;
+  var phoneInp = form.querySelector('[name="customer_phone"]');
+  if (!phoneInp || phoneInp.value.trim() !== '') return;
+  var val = e.target.value.trim().toLowerCase();
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+  var pool = [].concat(d.customers || [], d.installations || [], d.calls || [], d.amcs || []);
+  for (var i = 0; i < pool.length; i++) {
+    var r = pool[i] || {};
+    var nm = (r.name || r.customer_name || '').toString().trim().toLowerCase();
+    var ph = (r.phone || r.customer_phone || '').toString().trim();
+    if (nm && nm === val && ph) {
+      phoneInp.value = ph;
+      break;
+    }
+  }
+});
+
+// Keep datalists synced whenever modal opens or data loads
+document.addEventListener('DOMContentLoaded', function() {
+  setTimeout(brxPopulateDeskDatalists, 300);
+  setTimeout(brxPopulateDeskDatalists, 1200);
+});
+document.addEventListener('click', function() {
+  setTimeout(brxPopulateDeskDatalists, 200);
+});
+
+
+window.brxAddInstMachineRow = function() {
+  var wrap = document.getElementById('instExtraMachines');
+  if (!wrap) return;
+  var code = 'BRX-MCH-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-8 gap-2 items-center bg-white p-2 rounded border inst-m-row';
+  row.setAttribute('data-qcode', code);
+  row.innerHTML =
+    '<input type="text" list="dlDeskProducts" placeholder="Machine / Product *" class="md:col-span-2 border rounded px-2 py-1 text-xs m-name" oninput="brxOnMachineInput(this)">' +
+    '<input type="text" placeholder="Model No" class="border rounded px-2 py-1 text-xs m-model" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Serial No" class="border rounded px-2 py-1 text-xs m-serial" oninput="brxSyncInstMachines()">' +
+    '<select class="border rounded px-2 py-1 text-xs m-wtype bg-white" onchange="brxSyncInstMachines()">' +
+      '<option value="STANDARD">Standard Warranty</option>' +
+      '<option value="EXTENDED">Extended Warranty</option>' +
+      '<option value="AMC_ONLY">AMC Only</option>' +
+      '<option value="NO_WARRANTY">No Warranty / Paid</option>' +
+    '</select>' +
+    '<input type="number" placeholder="Mo" value="12" class="border rounded px-2 py-1 text-xs m-warr" oninput="brxSyncInstMachines()">' +
+    '<input type="text" placeholder="Existing QR" class="border border-emerald-300 rounded px-2 py-1 text-xs m-exist-qr bg-white" oninput="brxSyncInstMachines()">' +
+    '<div class="flex gap-1">' +
+      '<button type="button" class="text-xs px-2 py-1 rounded bg-indigo-600 text-white font-bold" onclick="brxShowMachineQR(this)">QR</button>' +
+      '<button type="button" class="text-xs text-red-600 font-bold px-1" onclick="brxRemoveMachineRow(this)">✕</button>' +
+    '</div>';
+  wrap.appendChild(row);
+  if (typeof brxSyncSupplySourceUI === 'function') brxSyncSupplySourceUI();
+  brxSyncInstMachines();
+};
+
+window.brxSyncInstMachines = function() {
+  var out = [];
+  document.querySelectorAll('#instExtraMachines .inst-m-row').forEach(function(r) {
+    var name = (r.querySelector('.m-name') || {}).value || '';
+    if (!name.trim()) return;
+    var wtype = (r.querySelector('.m-wtype') || {}).value || 'STANDARD';
+    var wmonths = parseInt((r.querySelector('.m-warr') || {}).value || '0', 10) || 0;
+    if (wtype === 'NO_WARRANTY') wmonths = 0;
+    out.push({
+      machine_code: r.getAttribute('data-qcode') || '',
+      existing_qr_data: ((r.querySelector('.m-exist-qr') || {}).value || '').trim(),
+      product_name: name.trim(),
+      model_no: ((r.querySelector('.m-model') || {}).value || '').trim(),
+      serial_no: ((r.querySelector('.m-serial') || {}).value || '').trim(),
+      warranty_type: wtype,
+      warranty_months: wmonths
+    });
+  });
+  var hid = document.getElementById('instExtraMachinesJson');
+  if (hid) hid.value = JSON.stringify(out);
+
+  // Auto-sync Row 1 into legacy top fields so backend never fails validation
+  var first = out[0] || { product_name: '', serial_no: '', warranty_months: 0 };
+  var tp = document.getElementById('instTopProductHidden');
+  var ts = document.getElementById('instTopSerialHidden');
+  var tw = document.getElementById('instTopWarrantyHidden');
+  if (tp) tp.value = first.product_name;
+  if (ts) ts.value = first.serial_no;
+  if (tw) tw.value = first.warranty_months;
+};
+
+// Re-render first row cleanly with the new Warranty Type column on load
+document.addEventListener('DOMContentLoaded', function() {
+  var wrap = document.getElementById('instExtraMachines');
+  if (wrap) {
+    wrap.innerHTML = '';
+    window.brxAddInstMachineRow();
+  }
+});
+
+
+function brxCalcRowHrs(inVal, outVal) {
+  if (!inVal || !outVal) return 0;
+  var p1 = inVal.split(':'), p2 = outVal.split(':');
+  if (p1.length < 2 || p2.length < 2) return 0;
+  var m1 = parseInt(p1[0], 10) * 60 + parseInt(p1[1], 10);
+  var m2 = parseInt(p2[0], 10) * 60 + parseInt(p2[1], 10);
+  if (m2 < m1) return 0;
+  return (m2 - m1) / 60;
+}
+window.brxAddVisitLogRow = function() {
+  var wrap = document.getElementById('instVisitLogs');
+  if (!wrap) return;
+  var today = new Date().toISOString().slice(0, 10);
+  var row = document.createElement('div');
+  row.className = 'grid grid-cols-1 md:grid-cols-12 gap-2 items-center bg-white p-2 rounded border inst-v-row';
+  row.innerHTML =
+    '<input type="date" value="' + today + '" class="md:col-span-2 border rounded px-2 py-1 text-xs v-date" oninput="brxOnVisitInput(this)">' +
+    '<input type="text" list="dlDeskTechnicians" placeholder="Tech" class="md:col-span-2 border rounded px-2 py-1 text-xs v-tech" oninput="brxOnVisitInput(this)">' +
+    '<input type="time" class="md:col-span-2 border rounded px-2 py-1 text-xs v-in" oninput="brxOnVisitInput(this)">' +
+    '<input type="time" class="md:col-span-2 border rounded px-2 py-1 text-xs v-out" oninput="brxOnVisitInput(this)">' +
+    '<div class="md:col-span-1 text-xs font-bold text-sky-700 text-center v-hrs">0.00</div>' +
+    '<select class="md:col-span-2 border rounded px-2 py-1 text-xs v-status bg-white" onchange="brxSyncVisitLogs()">' +
+      '<option value="PENDING">Pending</option>' +
+      '<option value="COMPLETED">Completed</option>' +
+    '</select>' +
+    '<button type="button" class="md:col-span-1 text-xs text-red-600 font-bold" onclick="this.parentElement.remove(); brxSyncVisitLogs();">✕</button>';
+  wrap.appendChild(row);
+  brxSyncVisitLogs();
+};
+window.brxOnVisitInput = function(inp) {
+  var wrap = document.getElementById('instVisitLogs');
+  if (wrap && inp.value && inp.classList.contains('v-out')) {
+    var rows = wrap.querySelectorAll('.inst-v-row');
+    if (rows.length && rows[rows.length - 1].contains(inp)) {
+      brxAddVisitLogRow();
+    }
+  }
+  brxSyncVisitLogs();
+};
+window.brxSyncVisitLogs = function() {
+  var out = [];
+  var totalHrs = 0;
+  document.querySelectorAll('#instVisitLogs .inst-v-row').forEach(function(r) {
+    var d = (r.querySelector('.v-date') || {}).value || '';
+    var t = (r.querySelector('.v-tech') || {}).value || '';
+    var iv = (r.querySelector('.v-in') || {}).value || '';
+    var ov = (r.querySelector('.v-out') || {}).value || '';
+    var st = (r.querySelector('.v-status') || {}).value || 'PENDING';
+    var hrs = brxCalcRowHrs(iv, ov);
+    var hrsEl = r.querySelector('.v-hrs');
+    if (hrsEl) hrsEl.textContent = hrs.toFixed(2);
+    totalHrs += hrs;
+
+    // Lock time inputs when marked Completed
+    var lock = (st === 'COMPLETED');
+    ['.v-date', '.v-in', '.v-out'].forEach(function(sel) {
+      var el = r.querySelector(sel);
+      if (el) el.readOnly = lock;
+    });
+    if (lock) { r.classList.add('bg-emerald-50'); r.classList.remove('bg-white'); }
+    else { r.classList.remove('bg-emerald-50'); r.classList.add('bg-white'); }
+
+    if (d || iv || ov || t) {
+      out.push({ date: d, technician: t.trim(), in_time: iv, out_time: ov, hours: Number(hrs.toFixed(2)), status: st });
+    }
+  });
+  var badge = document.getElementById('instTotalHoursBadge');
+  if (badge) badge.textContent = 'Total: ' + totalHrs.toFixed(2) + ' hrs';
+  var hid = document.getElementById('instVisitLogsJson');
+  if (hid) hid.value = JSON.stringify(out);
+};
+document.addEventListener('DOMContentLoaded', function() {
+  var vw = document.getElementById('instVisitLogs');
+  if (vw && vw.querySelectorAll('.inst-v-row').length === 0) brxAddVisitLogRow();
+});
+
+
+window.brxSyncInstStatusUI = function() {
+  var sel = document.getElementById('instMainStatus');
+  if (!sel) return;
+  var st = sel.value;
+  // In SCHEDULED mode, keep form light (serial optional); in COMPLETED, visually highlight green
+  if (st === 'COMPLETED') {
+    sel.classList.add('border-emerald-500', 'text-emerald-800', 'bg-emerald-50');
+    sel.classList.remove('border-amber-500', 'text-amber-800', 'bg-amber-50');
+  } else if (st === 'PENDING') {
+    sel.classList.add('border-amber-500', 'text-amber-800', 'bg-amber-50');
+    sel.classList.remove('border-emerald-500', 'text-emerald-800', 'bg-emerald-50');
+  } else {
+    sel.classList.remove('border-emerald-500', 'text-emerald-800', 'bg-emerald-50', 'border-amber-500', 'text-amber-800', 'bg-amber-50');
+  }
+};
+
+// Auto-fill BOTH phone and site_address when a saved customer is picked
+document.addEventListener('change', function(e) {
+  if (!e.target || e.target.name !== 'customer_name') return;
+  var form = e.target.closest('form');
+  if (!form) return;
+  var val = e.target.value.trim().toLowerCase();
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+  var pool = [].concat(d.customers || [], d.installations || [], d.calls || [], d.amcs || []);
+  for (var i = 0; i < pool.length; i++) {
+    var r = pool[i] || {};
+    var nm = (r.name || r.customer_name || '').toString().trim().toLowerCase();
+    if (nm && nm === val) {
+      var phoneInp = form.querySelector('[name="customer_phone"]');
+      var addrInp = form.querySelector('[name="site_address"]');
+      var ph = (r.phone || r.customer_phone || '').toString().trim();
+      var ad = (r.address || r.site_address || '').toString().trim();
+      if (phoneInp && !phoneInp.value.trim() && ph) phoneInp.value = ph;
+      if (addrInp && !addrInp.value.trim() && ad) addrInp.value = ad;
+      break;
+    }
+  }
+});
+
+// Fallback direct hydration of saved customers if datalist is still empty when opening modal
+document.addEventListener('click', function() {
+  var dl = document.getElementById('dlDeskCustomers');
+  if (dl && dl.options.length === 0 && typeof brxPopulateDeskDatalists === 'function') {
+    brxPopulateDeskDatalists();
+  }
+});
+document.addEventListener('DOMContentLoaded', function() {
+  if (typeof brxSyncInstStatusUI === 'function') brxSyncInstStatusUI();
+});
+
+
+document.addEventListener('click', function(e) {
+  var btn = e.target.closest('button, a');
+  if (!btn) return;
+  var txt = (btn.textContent || '').trim();
+  var title = (btn.getAttribute('title') || '').toLowerCase();
+  var aria = (btn.getAttribute('aria-label') || '').toLowerCase();
+  var isExpand = (txt === '↗' || txt === '↙' || title.indexOf('expand') !== -1 || title.indexOf('fullscreen') !== -1 || aria.indexOf('expand') !== -1);
+  if (!isExpand) return;
+
+  var modal = btn.closest('.rounded-xl, .rounded-2xl, .max-w-2xl, .max-w-3xl, .max-w-4xl, .max-w-5xl, .max-w-6xl, [role="dialog"]') || btn.closest('.fixed > div');
+  if (!modal) return;
+  var overlay = modal.closest('.fixed');
+
+  e.preventDefault();
+  e.stopPropagation();
+  var expanded = modal.getAttribute('data-brx-expanded') === '1';
+  if (!expanded) {
+    modal.setAttribute('data-brx-expanded', '1');
+    modal.classList.add('brx-modal-expanded');
+    if (overlay) overlay.classList.add('brx-overlay-expanded');
+    btn.textContent = '↙';
+    btn.title = 'Back to medium size';
+    document.body.style.overflow = 'hidden';
+  } else {
+    modal.removeAttribute('data-brx-expanded');
+    modal.classList.remove('brx-modal-expanded');
+    if (overlay) overlay.classList.remove('brx-overlay-expanded');
+    btn.textContent = '↗';
+    btn.title = 'Expand to full screen';
+    document.body.style.overflow = '';
+  }
+}, true);
+
+
+window.brxSyncCallStatusUI = function() {
+  var sel = document.getElementById('callMainStatus');
+  if (!sel) return;
+  var st = sel.value;
+  if (st === 'COMPLETED') {
+    sel.classList.add('border-emerald-500', 'text-emerald-800', 'bg-emerald-50');
+    sel.classList.remove('border-amber-500', 'text-amber-800', 'bg-amber-50');
+  } else if (st === 'PENDING') {
+    sel.classList.add('border-amber-500', 'text-amber-800', 'bg-amber-50');
+    sel.classList.remove('border-emerald-500', 'text-emerald-800', 'bg-emerald-50');
+  } else {
+    sel.classList.remove('border-emerald-500', 'text-emerald-800', 'bg-emerald-50', 'border-amber-500', 'text-amber-800', 'bg-amber-50');
+  }
+};
+
+window.brxPopulateCustomerMachines = function(custName) {
+  var wrap = document.getElementById('callMachinePickWrap');
+  var sel = document.getElementById('callMachinePicker');
+  if (!wrap || !sel) return;
+  var target = (custName || '').trim().toLowerCase();
+  if (!target) { wrap.style.display = 'none'; return; }
+
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+  var insts = d.installations || [];
+  var options = [];
+  insts.forEach(function(inst) {
+    if ((inst.customer_name || '').trim().toLowerCase() !== target) return;
+    if (inst.product_name) {
+      options.push({
+        product: inst.product_name,
+        serial: inst.serial_number || '',
+        inv: inst.sales_doc_no || '',
+        warr_end: inst.warranty_end_date || '',
+        label: inst.product_name + (inst.serial_number ? ' | SN: ' + inst.serial_number : '') + (inst.warranty_end_date ? ' | Warr till ' + inst.warranty_end_date : '')
+      });
+    }
+  });
+
+  if (options.length === 0) {
+    wrap.style.display = 'none';
+    return;
+  }
+  window._brxPickedMachines = options;
+  sel.innerHTML = '<option value="">-- Select Installed Machine (' + options.length + ' found) --</option>' +
+    options.map(function(o, idx) {
+      return '<option value="' + idx + '">' + o.label.replace(/</g, '&lt;') + '</option>';
+    }).join('');
+  wrap.style.display = 'block';
+};
+
+window.brxApplyPickedMachine = function() {
+  var sel = document.getElementById('callMachinePicker');
+  var form = document.getElementById('formCall');
+  if (!sel || !form || sel.value === '') return;
+  var m = (window._brxPickedMachines || [])[parseInt(sel.value, 10)];
+  if (!m) return;
+  var p = form.querySelector('[name="product_name"]');
+  var s = form.querySelector('[name="serial_number"]');
+  var inv = form.querySelector('[name="sales_doc_no"]');
+  if (p) p.value = m.product;
+  if (s) s.value = m.serial;
+  if (inv && m.inv) inv.value = m.inv;
+};
+
+document.addEventListener('change', function(e) {
+  if (!e.target || e.target.name !== 'customer_name') return;
+  if (e.target.closest('#formCall')) {
+    brxPopulateCustomerMachines(e.target.value);
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+  if (typeof brxSyncCallStatusUI === 'function') brxSyncCallStatusUI();
+});
+
+
+(function() {
+  var activeInp = null;
+  function getCustPool() {
+    var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+    var map = {};
+    function add(name, phone, addr) {
+      var n = (name || '').toString().trim();
+      if (!n) return;
+      var k = n.toLowerCase();
+      if (!map[k]) map[k] = { name: n, phone: (phone || '').toString().trim(), address: (addr || '').toString().trim() };
+      else {
+        if (!map[k].phone && phone) map[k].phone = phone.toString().trim();
+        if (!map[k].address && addr) map[k].address = addr.toString().trim();
+      }
+    }
+    (d.customers || []).forEach(function(c) { add(c.name || c.customer_name || c, c.phone || c.mobile, c.address || c.site_address); });
+    (d.installations || []).forEach(function(x) { add(x.customer_name, x.customer_phone, x.site_address); });
+    (d.calls || []).forEach(function(x) { add(x.customer_name, x.customer_phone, x.site_address); });
+    (d.amcs || []).forEach(function(x) { add(x.customer_name, x.customer_phone, x.site_address); });
+    return Object.keys(map).sort().map(function(k) { return map[k]; });
+  }
+
+  function renderCustDrop(inp) {
+    var drop = document.getElementById('brxCustDrop');
+    if (!drop || !inp) return;
+    var q = (inp.value || '').trim().toLowerCase();
+    var list = getCustPool().filter(function(c) {
+      return !q || c.name.toLowerCase().indexOf(q) !== -1 || (c.phone && c.phone.indexOf(q) !== -1);
+    });
+    if (!list.length) { drop.style.display = 'none'; return; }
+    var rect = inp.getBoundingClientRect();
+    drop.style.left = rect.left + 'px';
+    drop.style.top = (rect.bottom + 2) + 'px';
+    drop.style.width = Math.max(rect.width, 260) + 'px';
+    drop.innerHTML = list.slice(0, 40).map(function(c, i) {
+      return '<div class="brx-c-item" data-idx="' + i + '">' +
+        '<div style="font-weight:600;">' + c.name.replace(/</g, '&lt;') + '</div>' +
+        (c.phone ? '<div style="font-size:11px;color:#64748b;">' + c.phone.replace(/</g, '&lt;') + '</div>' : '') +
+      '</div>';
+    }).join('');
+    drop._list = list;
+    drop.style.display = 'block';
+  }
+
+  document.addEventListener('focusin', function(e) {
+    if (e.target && e.target.name === 'customer_name') {
+      activeInp = e.target;
+      renderCustDrop(activeInp);
+    }
+  });
+  document.addEventListener('click', function(e) {
+    var drop = document.getElementById('brxCustDrop');
+    if (e.target && e.target.name === 'customer_name') {
+      activeInp = e.target;
+      renderCustDrop(activeInp);
+      return;
+    }
+    var item = e.target && e.target.closest ? e.target.closest('#brxCustDrop .brx-c-item') : null;
+    if (item && drop && activeInp) {
+      var c = (drop._list || [])[parseInt(item.getAttribute('data-idx'), 10)];
+      if (c) {
+        activeInp.value = c.name;
+        var form = activeInp.closest('form');
+        if (form) {
+          var ph = form.querySelector('[name="customer_phone"]');
+          var ad = form.querySelector('[name="site_address"]');
+          if (ph && c.phone) ph.value = c.phone;
+          if (ad && c.address) ad.value = c.address;
+        }
+        activeInp.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      drop.style.display = 'none';
+      return;
+    }
+    if (drop && (!e.target.closest || !e.target.closest('#brxCustDrop'))) {
+      drop.style.display = 'none';
+    }
+  });
+  document.addEventListener('input', function(e) {
+    if (e.target && e.target.name === 'customer_name') {
+      activeInp = e.target;
+      renderCustDrop(activeInp);
+    }
+  });
+})();
+
+
+window.brxSwitchServiceReportTab = function() {
+  ['formCall', 'formInst', 'formAmc'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  var sr = document.getElementById('formServiceReport');
+  if (sr) sr.style.display = 'grid';
+
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+  var sel = document.getElementById('srCallPicker');
+  if (sel) {
+    var calls = d.calls || [];
+    sel.innerHTML = '<option value="">-- Select Open / Pending Service Call (' + calls.length + ') --</option>' +
+      calls.map(function(c) {
+        var lbl = (c.call_no || ('#' + c.id)) + ' — ' + (c.customer_name || '') + ' (' + (c.product_name || 'No machine') + ') [' + (c.status || '') + ']';
+        return '<option value="' + c.id + '">' + lbl.replace(/</g, '&lt;') + '</option>';
+      }).join('');
+  }
+  var vd = document.getElementById('srVisitDate');
+  if (vd && !vd.value) vd.value = new Date().toISOString().slice(0, 10);
+};
+
+window.brxApplyCallToServiceReport = function() {
+  var sel = document.getElementById('srCallPicker');
+  var form = document.getElementById('formServiceReport');
+  if (!sel || !form || !sel.value) return;
+  var d = (typeof DESK_DATA !== 'undefined' && DESK_DATA) ? DESK_DATA : (window.DESK_DATA || {});
+  var call = (d.calls || []).find(function(c) { return String(c.id) === String(sel.value); });
+  if (!call) return;
+  ['customer_name', 'customer_phone', 'product_name', 'serial_number', 'technician_name', 'service_charge', 'gst_rate'].forEach(function(k) {
+    var inp = form.querySelector('[name="' + k + '"]');
+    if (inp && call[k] !== undefined && call[k] !== null && call[k] !== '') inp.value = call[k];
+  });
+};
+
+window.brxSubmitServiceReport = function(e) {
+  e.preventDefault();
+  var form = document.getElementById('formServiceReport');
+  if (!form) return false;
+  var fd = new FormData(form);
+  var payload = { action: 'create_call' };
+  fd.forEach(function(v, k) { payload[k] = v; });
+
+  // Combine rich visit details into complaint notes cleanly so nothing is lost without schema change
+  var notes = [];
+  if (payload.actual_problem) notes.push('Problem Found: ' + payload.actual_problem);
+  if (payload.complaint) notes.push('Work Done: ' + payload.complaint);
+  if (payload.additional_technicians) notes.push('Add. Techs: ' + payload.additional_technicians);
+  if (payload.visit_date || payload.in_time || payload.out_time) {
+    notes.push('Visit: ' + (payload.visit_date || '') + ' ' + (payload.in_time || '') + '-' + (payload.out_time || ''));
+  }
+  if (payload.signoff_name) notes.push('Sign-Off: ' + payload.signoff_name);
+  payload.complaint = notes.join(' | ');
+
+  fetch(typeof DESK_API !== 'undefined' ? DESK_API : '/professional-network/api/desk/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).then(function(r) { return r.json(); }).then(function(res) {
+    if (res && res.ok) {
+      form.reset();
+      if (typeof loadDesk === 'function') loadDesk();
+      alert('Service Report saved successfully!');
+    } else {
+      alert('Error saving Service Report: ' + ((res && res.error) || 'Unknown'));
+    }
+  });
+  return false;
+};
+
+// Hide #formServiceReport whenever user clicks any other tab button
+document.addEventListener('click', function(e) {
+  var btn = e.target.closest('button');
+  if (!btn || btn.id === 'tabServiceReport') return;
+  var txt = (btn.textContent || '').trim();
+  if (txt === 'Service Call Register' || txt === 'Installation Report' || txt === 'AMC Contract') {
+    var sr = document.getElementById('formServiceReport');
+    if (sr) sr.style.display = 'none';
+  }
+});
+
+</script>
+
 {% endblock %}
