@@ -38,7 +38,7 @@
 
 {% block master_body %}
 <div class="flex flex-wrap items-center justify-end gap-2 mb-2 px-1">
-  <a href="/api/v1/finances/portal/erp/?tab=dc" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold">+ Sample / Trial DC (Before Quote)</a>
+  <a href="/api/v1/finances/portal/sales/new/?type=DC" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold">+ Sample / Trial DC (Before Quote)</a>
 </div>
 
 <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
@@ -85,7 +85,7 @@ document.addEventListener("brx:search",function(e){var q=((e.detail&&e.detail.qu
 <div id="brxSalesDcTableWrap" hidden class="mt-3 rounded-2xl border border-sky-200 dark:border-sky-900 bg-white dark:bg-slate-900 overflow-x-auto">
   <div class="flex items-center justify-between px-4 py-2.5 border-b border-slate-200 dark:border-slate-800">
     <strong class="text-sm text-sky-900 dark:text-sky-200">Delivery Challans (No Prices on Print)</strong>
-    <a href="/api/v1/finances/portal/erp/?tab=dc" class="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">+ New DC</a>
+    <a href="/api/v1/finances/portal/sales/new/?type=DC" class="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">+ New DC</a>
   </div>
   <table class="w-full text-sm text-left">
     <thead class="bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-500">
@@ -106,8 +106,16 @@ document.addEventListener("brx:search",function(e){var q=((e.detail&&e.detail.qu
         <td class="px-4 py-2.5">{{ c.party_name }}</td>
         <td class="px-4 py-2.5">{{ c.dc_date }}</td>
         <td class="px-4 py-2.5">{{ c.status }}</td>
-        <td class="px-4 py-2.5 text-right">
-          <a href="{% url 'finances:erp_challan_print' c.pk %}" target="_blank" class="px-2.5 py-1 rounded-lg border border-sky-300 bg-sky-50 text-sky-800 text-xs font-bold">Print DC</a>
+        <td class="px-4 py-2.5 text-right relative">
+          <button type="button" aria-label="Actions" onclick="toggleSalesMenu(this)" class="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-base">&#8942;</button>
+          <div class="brx-sales-menu hidden absolute right-4 mt-1 w-48 z-40 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1 text-left text-xs font-semibold">
+            <a href="{% url 'finances:erp_challan_print' c.pk %}" target="_blank" class="block px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-sky-700 dark:text-sky-300">Print DC (No Prices)</a>
+            <button type="button" onclick="brxDcAction({{ c.pk }}, 'convert_to_quote', this)" class="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800">Convert to Quote</button>
+            <button type="button" onclick="brxDcAction({{ c.pk }}, 'convert_to_sales_order', this)" class="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800">Convert to Sales Order</button>
+            {% if c.status != 'RETURNED' %}
+            <button type="button" onclick="brxDcAction({{ c.pk }}, 'mark_returned', this)" class="w-full text-left px-3 py-2 hover:bg-emerald-50 dark:hover:bg-emerald-950 text-emerald-700 dark:text-emerald-300">Mark Returned</button>
+            {% endif %}
+          </div>
         </td>
       </tr>
       {% empty %}
@@ -122,7 +130,7 @@ function showSalesDcCard(btn) {
   if (btn) btn.classList.add("is-active");
   var dcWrap = document.getElementById("brxSalesDcTableWrap");
   if (dcWrap) dcWrap.hidden = false;
-  document.querySelectorAll("tr[data-dtype]").forEach(function (r) { r.style.display = "none"; });
+  document.querySelectorAll(".brx-sales-row").forEach(function (r) { r.style.display = "none"; });
 }
 (function () {
   var orig = window.filterSales;
@@ -137,3 +145,40 @@ function showSalesDcCard(btn) {
 </script>
 
 {% endblock %}
+
+<script>
+function brxGetCsrf() {
+  var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+  return m ? decodeURIComponent(m[1]) : "";
+}
+function brxDcAction(dcId, action, btn) {
+  var labels = {
+    convert_to_quote: "Convert this DC to a Quote?",
+    convert_to_sales_order: "Convert this DC to a Sales Order?",
+    mark_returned: "Mark this DC as Returned (restocks outward items)?"
+  };
+  if (!confirm(labels[action] || "Proceed?")) return;
+  if (btn) btn.disabled = true;
+  fetch("{% url 'finances:erp_challans_api' %}", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": brxGetCsrf()
+    },
+    body: JSON.stringify({ action: action, id: dcId })
+  })
+  .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+  .then(function (res) {
+    if (!res.ok || res.data.ok === false) {
+      alert((res.data && (res.data.error || res.data.message)) || "Action failed. Please try again.");
+      if (btn) btn.disabled = false;
+      return;
+    }
+    window.location.reload();
+  })
+  .catch(function () {
+    alert("Network error. Please try again.");
+    if (btn) btn.disabled = false;
+  });
+}
+</script>
