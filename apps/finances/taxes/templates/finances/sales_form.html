@@ -7,7 +7,7 @@
     <h1 class="text-xl sm:text-2xl font-extrabold">{{ form_title|default:"New Sales Document" }}</h1>
     <p class="text-xs sm:text-sm text-slate-500">{{ form_sub|default:'Live Party/Catalog pickers, GST/IGST auto-switch & Preview.' }}</p>
   </div>
-  <a href="{% url 'finances:sales_workspace' %}" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold">&larr; Back to Sales</a>
+  <a href="{% if locked_type %}/api/v1/finances/portal/sales/?type={{ locked_type }}{% else %}{% url 'finances:sales_workspace' %}{% endif %}" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold">&larr; Back to Sales</a>
 </div>
 {% endblock %}
 {% block master_body %}
@@ -32,6 +32,44 @@
       <div><label class="block text-xs font-bold text-slate-500 mb-1">Due Date</label><input type="date" name="due_date" value="{{ due_str }}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></div>
     </div>
   </section>
+  {% if locked_type == "DC" %}
+  <section id="brxDcMetaSection" class="rounded-2xl border border-sky-200 dark:border-sky-900 bg-sky-50/40 dark:bg-sky-950/20 p-4 space-y-3">
+    <h2 class="text-sm font-extrabold text-sky-900 dark:text-sky-200">DC Purpose, Source &amp; Dispatch</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Purpose of DC *</label>
+        <select name="dc_type" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold">
+          {% for val, lbl in dc_types %}<option value="{{ val }}" {% if val == "SAMPLE_TEST_RETURNABLE" %}selected{% endif %}>{{ lbl }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Direction</label>
+        <select name="dc_direction" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold">
+          {% for val, lbl in dc_directions %}<option value="{{ val }}" {% if val == "OUTWARD" %}selected{% endif %}>{{ lbl }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Pick From (Optional)</label>
+        <select name="source_doc_id" id="brxDcSourceDoc" onchange="brxPickSourceForDc(this.value)" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+          <option value="">-- Direct DC (No Source Doc) --</option>
+          {% for sd in source_docs %}<option value="{{ sd.id }}">{{ sd.doc_type }} · {{ sd.doc_number }} · {{ sd.party_name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Vehicle No</label>
+        <input type="text" name="vehicle_no" placeholder="e.g. TN 38 AB 1234" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono uppercase">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Transporter</label>
+        <input type="text" name="transporter" placeholder="Transporter / Courier name" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">E-Way Bill No</label>
+        <input type="text" name="eway_bill_no" placeholder="Optional 12-digit EWB" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono">
+      </div>
+    </div>
+  </section>
+  {% endif %}
   <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
     <div class="flex items-center justify-between"><h2 class="text-sm font-extrabold">2. Party (Customer / Buyer)</h2><a href="{% url 'finances:parties_new' %}" class="px-3 py-1 rounded-xl border border-indigo-300 text-xs font-bold text-indigo-700">+ New Party</a></div>
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -69,7 +107,7 @@
   </section>
   <div class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-4 py-3">
     <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-end gap-2">
-      <a href="{% url 'finances:sales_workspace' %}" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600">Cancel</a>
+      <a href="{% if locked_type %}/api/v1/finances/portal/sales/?type={{ locked_type }}{% else %}{% url 'finances:sales_workspace' %}{% endif %}" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600">Cancel</a>
       <button type="reset" onclick="setTimeout(recalcSales,10)" class="px-4 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold">Clear</button>
       <button type="submit" name="submit_mode" value="draft" class="px-4 py-2 rounded-xl border border-slate-400 text-xs sm:text-sm font-bold">Save as Draft</button>
       <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl border border-indigo-300 text-xs sm:text-sm font-bold text-indigo-700">Preview</button>
@@ -142,3 +180,34 @@ recalcSales();
 </script>
 
 {% endblock %}
+
+{% if locked_type == "DC" %}
+<script>
+var BRX_DC_SOURCES = {{ source_docs_json|safe }};
+function brxPickSourceForDc(srcId) {
+  if (!srcId) return;
+  var src = BRX_DC_SOURCES.find(function (x) { return String(x.id) === String(srcId); });
+  if (!src) return;
+  var pn = document.getElementById("sfPartyName"); if (pn && src.party_name) pn.value = src.party_name;
+  var pg = document.getElementById("sfPartyGstin"); if (pg) pg.value = src.party_gstin || "";
+  var ps = document.getElementById("sfPos"); if (ps && src.pos) ps.value = src.pos;
+  var nt = document.querySelector('#salesDocForm [name="notes"]'); if (nt && src.notes) nt.value = src.notes;
+  var wrap = document.getElementById("salesRows");
+  if (wrap && Array.isArray(src.items) && src.items.length) {
+    wrap.innerHTML = "";
+    src.items.forEach(function (it) {
+      if (typeof addSalesRow === "function") addSalesRow();
+      var row = wrap.lastElementChild;
+      if (!row) return;
+      var q = function (sel) { return row.querySelector(sel); };
+      if (q('[name="item_name[]"]')) q('[name="item_name[]"]').value = it.name || it.item_name || "";
+      if (q('[name="item_hsn[]"]')) q('[name="item_hsn[]"]').value = it.hsn || "";
+      if (q('[name="item_qty[]"]')) q('[name="item_qty[]"]').value = it.qty != null ? it.qty : 1;
+      if (q('[name="item_rate[]"]')) q('[name="item_rate[]"]').value = it.rate != null ? it.rate : 0;
+      if (q('[name="item_gst[]"]')) q('[name="item_gst[]"]').value = String(it.gst != null ? it.gst : 18);
+    });
+    if (typeof recalcSales === "function") recalcSales();
+  }
+}
+</script>
+{% endif %}

@@ -154,21 +154,33 @@ def sales_form_view(request, pk=None):
                 dc_dt = date.fromisoformat((request.POST.get("doc_date") or "").strip())
             except Exception:
                 dc_dt = date.today()
+            dc_dir = (request.POST.get("dc_direction") or "OUTWARD").strip().upper()
+            if dc_dir not in dict(ERPDeliveryChallan.DIRECTIONS):
+                dc_dir = "OUTWARD"
+            dc_purpose = (request.POST.get("dc_type") or "SAMPLE_TEST_RETURNABLE").strip().upper()
+            if dc_purpose not in dict(ERPDeliveryChallan.TYPES):
+                dc_purpose = "SAMPLE_TEST_RETURNABLE"
+            src_doc_id = (request.POST.get("source_doc_id") or "").strip()
+            src_doc = ERPSalesDocument.objects.filter(owner=request.user, pk=src_doc_id).first() if src_doc_id.isdigit() else None
             dc = ERPDeliveryChallan.objects.create(
                 owner=request.user,
-                dc_direction="OUTWARD",
-                dc_type="APPROVAL",
+                dc_direction=dc_dir,
+                dc_type=dc_purpose,
                 dc_number=dc_no,
-                party=ERPParty.objects.filter(owner=request.user, name__iexact=party_name).first(),
+                party=ERPParty.objects.filter(owner=request.user, name__iexact=party_name).first() or (src_doc.party if src_doc else None),
                 party_name=party_name,
                 dc_date=dc_dt,
                 items_json=items_list,
                 total_value=grand,
+                vehicle_no=(request.POST.get("vehicle_no") or "").strip()[:40],
+                transporter=(request.POST.get("transporter") or "").strip()[:120],
+                eway_bill_no=(request.POST.get("eway_bill_no") or "").strip()[:40],
+                converted_invoice=src_doc if (src_doc and src_doc.doc_type in ("INVOICE", "BILL_OF_SUPPLY")) else None,
                 status="DRAFT" if submit_mode == "draft" else "OPEN",
                 notes=(request.POST.get("notes") or "").strip(),
             )
-            messages.success(request, f"Delivery Challan {dc.dc_number} saved ({dc.status}).")
-            return redirect("finances:sales_workspace")
+            messages.success(request, f"Delivery Challan {dc.dc_number} saved ({dc.get_dc_type_display()}).")
+            return redirect("/api/v1/finances/portal/sales/?type=DC")
 
         if not doc:
             doc = ERPSalesDocument(owner=request.user)
@@ -229,6 +241,21 @@ def sales_form_view(request, pk=None):
         "doc_types": [("DC", "Delivery Challan (DC)")] + list(ERPSalesDocument.DOC_TYPES),
         "initial_type": eff_type,
         "locked_type": locked_type,
+        "dc_directions": ERPDeliveryChallan.DIRECTIONS,
+        "dc_types": ERPDeliveryChallan.TYPES,
+        "source_docs": list(ERPSalesDocument.objects.filter(owner=request.user, doc_type__in=("QUOTE", "SALES_ORDER", "INVOICE", "BILL_OF_SUPPLY")).order_by("-doc_date", "-id")[:100]),
+        "source_docs_json": json.dumps([
+            {
+                "id": sd.id,
+                "label": f"{sd.doc_type} · {sd.doc_number} · {sd.party_name}",
+                "party_name": sd.party_name,
+                "party_gstin": sd.party_gstin,
+                "pos": sd.place_of_supply,
+                "notes": sd.notes,
+                "items": sd.items_json or [],
+            }
+            for sd in ERPSalesDocument.objects.filter(owner=request.user, doc_type__in=("QUOTE", "SALES_ORDER", "INVOICE", "BILL_OF_SUPPLY")).order_by("-doc_date", "-id")[:100]
+        ]),
         "form_title": form_title,
         "form_sub": form_sub,
         "parties": parties,
