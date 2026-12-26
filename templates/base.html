@@ -712,7 +712,7 @@
 
   // Auto-enhance any input marked with data-brx-scan or name="barcode_code" with a camera Scan icon button
   window.brxAttachScanButtons = function attachScanButtons() {
-    var sel = 'input[data-brx-scan], input[name="barcode_code"], input[name="customer_name"], input[name="sales_doc_no"], input[name="serial_number"]';
+    var sel = 'input[data-brx-scan], input[name="barcode_code"], input[name="qr_code"], input[name="customer_name"], input[name="party_name"], input[name="product_name"], input[name="sales_doc_no"], input[name="invoice_no"], input[name="bill_no"], input[name="serial_number"], input[name="sku"], input[name="awb_no"], input[name="tracking_no"]';
     document.querySelectorAll(sel).forEach(function (inp) {
       if (inp.dataset.brxScanBound) return;
       inp.dataset.brxScanBound = "1";
@@ -743,9 +743,10 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded", attachScanButtons);
+  document.addEventListener("DOMContentLoaded", window.brxAttachScanButtons);
+  window.brxAttachScanButtons();
   setTimeout(window.brxAttachScanButtons, 400);
-  if (typeof MutationObserver !== 'undefined') { new MutationObserver(function(){ window.brxAttachScanButtons(); }).observe(document.body, { childList: true, subtree: true }); }
+  if (typeof MutationObserver !== 'undefined') { new MutationObserver(function(){ clearTimeout(window._brxScanObsT); window._brxScanObsT = setTimeout(window.brxAttachScanButtons, 60); }).observe(document.body, { childList: true, subtree: true }); }
 })();
 </script>
 
