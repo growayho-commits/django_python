@@ -777,6 +777,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
   <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
     <div id="brxDeskModalBody" >
+<div class="mb-3 bg-indigo-50/70 border border-indigo-200 rounded-xl p-2.5 flex flex-wrap items-center gap-2">
+  <span class="text-xs font-extrabold text-indigo-800 whitespace-nowrap">Barcode / QR Lookup</span>
+  <input id="brxUniversalBarcodeSearch" type="text" placeholder="Scan or enter Brovex / Customer Barcode, QR, or Serial No to auto-fill..."
+         onkeydown="if(event.key==='Enter'){event.preventDefault();brxLookupUniversalBarcode();}"
+         class="flex-1 min-w-[200px] border border-indigo-300 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+  <button type="button" onclick="brxLookupUniversalBarcode()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Find</button>
+  <span id="brxBarcodeSearchStatus" class="text-[11px] font-semibold text-slate-600"></span>
+</div>
 <datalist id="dlDeskCustomers"></datalist>
 <datalist id="dlDeskProducts"></datalist>
 <datalist id="dlDeskInvoices"></datalist>
@@ -791,6 +799,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
   <!-- CALL FORM -->
   <form id="formCall" onsubmit="return submitDeskForm(event, 'create_call')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+  <div class="md:col-span-2 bg-slate-50 border border-dashed border-slate-300 rounded-xl p-2.5 flex flex-wrap items-center gap-2">
+    <label class="text-xs font-bold text-slate-700 whitespace-nowrap">Barcode / QR (Optional)</label>
+    <input type="text" name="barcode_code" id="bc_formCall" placeholder="Leave blank, type/scan customer own barcode, or click Auto"
+           class="flex-1 min-w-[200px] border rounded-lg px-2.5 py-1.5 text-xs bg-white">
+    <button type="button" onclick="brxGenBarcode('bc_formCall')" class="px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-white hover:bg-indigo-50 text-indigo-700 text-xs font-bold">Auto ID</button>
+  </div>
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Call &amp; Customer Details</div>
   
   <div><label class="text-xs font-bold text-slate-600">Status</label><select name="status" id="callMainStatus" onchange="brxSyncCallStatusUI()" class="w-full border rounded-lg px-2.5 py-2 bg-white font-semibold">
@@ -864,6 +878,12 @@ document.addEventListener("DOMContentLoaded", function () {
   <div class="md:col-span-2 flex justify-end gap-2 mt-1"><button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Save to Service Call Register</button></div>
 </form>
 <form id="formInst" style="display:none;" onsubmit="return submitDeskForm(event, 'create_installation')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+  <div class="md:col-span-2 bg-slate-50 border border-dashed border-slate-300 rounded-xl p-2.5 flex flex-wrap items-center gap-2">
+    <label class="text-xs font-bold text-slate-700 whitespace-nowrap">Barcode / QR (Optional)</label>
+    <input type="text" name="barcode_code" id="bc_formInst" placeholder="Leave blank, type/scan customer own barcode, or click Auto"
+           class="flex-1 min-w-[200px] border rounded-lg px-2.5 py-1.5 text-xs bg-white">
+    <button type="button" onclick="brxGenBarcode('bc_formInst')" class="px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-white hover:bg-indigo-50 text-indigo-700 text-xs font-bold">Auto ID</button>
+  </div>
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Customer &amp; Site Details</div>
   <div><label class="text-xs font-bold text-slate-600">Customer Name *</label><input name="customer_name" list="dlDeskCustomers" autocomplete="off" required placeholder="Pick or type customer" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Phone</label><input name="customer_phone" placeholder="Auto-filled on pick" class="w-full border rounded-lg px-2.5 py-2"></div>
@@ -978,6 +998,12 @@ document.addEventListener("DOMContentLoaded", function () {
 </form>
 
 <form id="formServiceReport" style="display:none;" onsubmit="return brxSubmitServiceReport(event)" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+  <div class="md:col-span-2 bg-slate-50 border border-dashed border-slate-300 rounded-xl p-2.5 flex flex-wrap items-center gap-2">
+    <label class="text-xs font-bold text-slate-700 whitespace-nowrap">Barcode / QR (Optional)</label>
+    <input type="text" name="barcode_code" id="bc_formServiceReport" placeholder="Leave blank, type/scan customer own barcode, or click Auto"
+           class="flex-1 min-w-[200px] border rounded-lg px-2.5 py-1.5 text-xs bg-white">
+    <button type="button" onclick="brxGenBarcode('bc_formServiceReport')" class="px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-white hover:bg-indigo-50 text-indigo-700 text-xs font-bold">Auto ID</button>
+  </div>
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-emerald-700 border-b pb-1">1. Link Service Call &amp; Customer</div>
   <div class="md:col-span-2 bg-emerald-50/60 border border-emerald-200 rounded-lg p-2.5">
     <label class="text-xs font-bold text-emerald-900 block mb-1">Link Call No from Service Call Register (Auto-Fill)</label>
@@ -1018,6 +1044,12 @@ document.addEventListener("DOMContentLoaded", function () {
 </form>
 
 <form id="formAmc" style="display:none;" onsubmit="return submitDeskForm(event, 'create_amc')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+  <div class="md:col-span-2 bg-slate-50 border border-dashed border-slate-300 rounded-xl p-2.5 flex flex-wrap items-center gap-2">
+    <label class="text-xs font-bold text-slate-700 whitespace-nowrap">Barcode / QR (Optional)</label>
+    <input type="text" name="barcode_code" id="bc_formAmc" placeholder="Leave blank, type/scan customer own barcode, or click Auto"
+           class="flex-1 min-w-[200px] border rounded-lg px-2.5 py-1.5 text-xs bg-white">
+    <button type="button" onclick="brxGenBarcode('bc_formAmc')" class="px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-white hover:bg-indigo-50 text-indigo-700 text-xs font-bold">Auto ID</button>
+  </div>
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Customer &amp; Covered Machine</div>
   <div><label class="text-xs font-bold text-slate-600">Customer Name *</label><input name="customer_name" list="dlDeskCustomers" autocomplete="off" required placeholder="Pick or type customer" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Phone</label><input name="customer_phone" placeholder="Auto-filled on pick" class="w-full border rounded-lg px-2.5 py-2"></div>
