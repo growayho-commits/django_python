@@ -20,64 +20,64 @@
   <a href="/api/v1/users/sellers/pos-khata/" class="px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-bold">POS Quick &nearr;</a>
 </div>
 {% endif %}
-<form method="POST" id="salesDocForm" class="space-y-4 pb-28">
+<form method="POST" id="salesDocForm" class="space-y-2.5 pb-24">
   {% csrf_token %}
-  <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+  <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2">
     <h2 class="text-sm font-extrabold">{% if locked_type == "DC" %}1. Challan Number &amp; Date{% else %}1. Document Details{% endif %}</h2>
-    <div class="grid grid-cols-1 sm:grid-cols-2 {% if locked_type == "DC" %}lg:grid-cols-2{% else %}lg:grid-cols-4{% endif %} gap-3">
-      <div {% if locked_type %}style="display:none"{% endif %}><label class="block text-xs font-bold text-slate-500 mb-1">Document Type *</label><select name="doc_type" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold">{% for val, lbl in doc_types %}<option value="{{ val }}" {% if doc and doc.doc_type == val %}selected{% elif not doc and val == initial_type %}selected{% endif %}>{{ lbl }}</option>{% endfor %}</select></div>
-      <div><label class="block text-xs font-bold text-slate-500 mb-1">Document No</label><input type="text" name="doc_number" value="{% if doc %}{{ doc.doc_number }}{% endif %}" placeholder="Auto e.g. INV-U1-0001" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono"></div>
-      <div><label class="block text-xs font-bold text-slate-500 mb-1">Document Date *</label><input type="date" name="doc_date" value="{{ today_str }}" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></div>
-      <div><label class="block text-xs font-bold text-slate-500 mb-1">Due Date</label><input type="date" name="due_date" value="{{ due_str }}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 {% if locked_type == "DC" %}lg:grid-cols-2{% else %}lg:grid-cols-4{% endif %} gap-2">
+      <div {% if locked_type %}style="display:none"{% endif %}><label class="block text-[11px] font-bold text-slate-500 mb-0.5">Document Type *</label><select name="doc_type" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold">{% for val, lbl in doc_types %}<option value="{{ val }}" {% if doc and doc.doc_type == val %}selected{% elif not doc and val == initial_type %}selected{% endif %}>{{ lbl }}</option>{% endfor %}</select></div>
+      <div><label class="block text-[11px] font-bold text-slate-500 mb-0.5">Document No</label><input type="text" name="doc_number" value="{% if doc %}{{ doc.doc_number }}{% endif %}" placeholder="Auto e.g. INV-U1-0001" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono"></div>
+      <div><label class="block text-[11px] font-bold text-slate-500 mb-0.5">Document Date *</label><input type="date" name="doc_date" value="{{ today_str }}" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></div>
+      <div><label class="block text-[11px] font-bold text-slate-500 mb-0.5">Due Date</label><input type="date" name="due_date" value="{{ due_str }}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></div>
     </div>
   </section>
   {% if locked_type == "DC" %}
-  <section id="brxDcMetaSection" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+  <section id="brxDcMetaSection" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2">
     <h2 class="text-sm font-extrabold">2. Purpose, Source &amp; Dispatch</h2>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
       <div>
-        <label class="block text-xs font-bold text-slate-600 mb-1">Purpose of DC *</label>
-        <select name="dc_type" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold">
+        <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Purpose of DC *</label>
+        <select name="dc_type" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold">
           {% for val, lbl in dc_types %}<option value="{{ val }}" {% if val == "SAMPLE_TEST_RETURNABLE" %}selected{% endif %}>{{ lbl }}</option>{% endfor %}
         </select>
       </div>
       <div>
-        <label class="block text-xs font-bold text-slate-600 mb-1">Direction</label>
-        <select name="dc_direction" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold">
+        <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Direction</label>
+        <select name="dc_direction" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold">
           {% for val, lbl in dc_directions %}<option value="{{ val }}" {% if val == "OUTWARD" %}selected{% endif %}>{{ lbl }}</option>{% endfor %}
         </select>
       </div>
       <div>
-        <label class="block text-xs font-bold text-slate-600 mb-1">Pick From (Optional)</label>
-        <select name="source_doc_id" id="brxDcSourceDoc" onchange="brxPickSourceForDc(this.value)" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+        <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Pick From (Optional)</label>
+        <select name="source_doc_id" id="brxDcSourceDoc" onchange="brxPickSourceForDc(this.value)" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
           <option value="">-- Direct DC (No Source Doc) --</option>
           {% for sd in source_docs %}<option value="{{ sd.id }}">{{ sd.doc_type }} · {{ sd.doc_number }} · {{ sd.party_name }}</option>{% endfor %}
         </select>
       </div>
       <div>
-        <label class="block text-xs font-bold text-slate-600 mb-1">Vehicle No</label>
-        <input type="text" name="vehicle_no" placeholder="e.g. TN 38 AB 1234" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono uppercase">
+        <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Vehicle No</label>
+        <input type="text" name="vehicle_no" placeholder="e.g. TN 38 AB 1234" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono uppercase">
       </div>
       <div>
-        <label class="block text-xs font-bold text-slate-600 mb-1">Transporter</label>
-        <input type="text" name="transporter" placeholder="Transporter / Courier name" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+        <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Transporter</label>
+        <input type="text" name="transporter" placeholder="Transporter / Courier name" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
       </div>
       <div>
-        <label class="block text-xs font-bold text-slate-600 mb-1">E-Way Bill No</label>
-        <input type="text" name="eway_bill_no" placeholder="Optional 12-digit EWB" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono">
+        <label class="block text-[11px] font-bold text-slate-600 mb-0.5">E-Way Bill No</label>
+        <input type="text" name="eway_bill_no" placeholder="Optional 12-digit EWB" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono">
       </div>
     </div>
   </section>
   {% endif %}
-  <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+  <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2">
     <div class="flex items-center justify-between"><h2 class="text-sm font-extrabold">{% if locked_type == "DC" %}3. Consignee / Party{% else %}2. Party (Customer / Buyer){% endif %}</h2><a href="{% url 'finances:parties_new' %}" class="px-3 py-1 rounded-xl border border-indigo-300 text-xs font-bold text-indigo-700">+ New Party</a></div>
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      <div><label class="block text-xs font-bold text-slate-500 mb-1">Select or Type Party *</label><input type="text" name="party_name" id="sfPartyName" list="sfPartyList" required value="{% if doc %}{{ doc.party_name }}{% endif %}" placeholder="Search Party Master..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"><datalist id="sfPartyList">{% for p in parties %}<option value="{{ p.name }}"></option>{% endfor %}</datalist></div>
-      <div><label class="block text-xs font-bold text-slate-500 mb-1">Customer GSTIN</label><input type="text" name="party_gstin" id="sfPartyGstin" value="{% if doc %}{{ doc.party_gstin }}{% endif %}" placeholder="33XXXXXXXXXX1Z5" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono uppercase"></div>
-      <div><label class="block text-xs font-bold text-slate-500 mb-1">Place of Supply (State Code)</label><input type="text" name="place_of_supply" id="sfPos" value="{% if doc %}{{ doc.place_of_supply }}{% else %}33{% endif %}" onchange="recalcSales()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono"></div>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <div><label class="block text-[11px] font-bold text-slate-500 mb-0.5">Select or Type Party *</label><input type="text" name="party_name" id="sfPartyName" list="sfPartyList" required value="{% if doc %}{{ doc.party_name }}{% endif %}" placeholder="Search Party Master..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"><datalist id="sfPartyList">{% for p in parties %}<option value="{{ p.name }}"></option>{% endfor %}</datalist></div>
+      <div><label class="block text-[11px] font-bold text-slate-500 mb-0.5">Customer GSTIN</label><input type="text" name="party_gstin" id="sfPartyGstin" value="{% if doc %}{{ doc.party_gstin }}{% endif %}" placeholder="33XXXXXXXXXX1Z5" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono uppercase"></div>
+      <div><label class="block text-[11px] font-bold text-slate-500 mb-0.5">Place of Supply (State Code)</label><input type="text" name="place_of_supply" id="sfPos" value="{% if doc %}{{ doc.place_of_supply }}{% else %}33{% endif %}" onchange="recalcSales()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono"></div>
     </div>
   </section>
-  <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+  <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2">
     <div class="flex items-center justify-between"><h2 class="text-sm font-extrabold">{% if locked_type == "DC" %}4. Goods / Items{% else %}3. Line Items ([ERP] + [Catalog]){% endif %}</h2><button type="button" onclick="addSalesRow()" class="px-3 py-1.5 rounded-xl border border-indigo-300 text-xs font-bold text-indigo-700">+ Add Line Item</button></div>
     <datalist id="sfItemList">{% for it in picker_items %}<option value="{{ it.name }}">[{{ it.src }}] &#8377;{{ it.rate }}</option>{% endfor %}</datalist>
     <div class="hidden sm:grid grid-cols-12 gap-2 px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/70 text-[11px] font-extrabold uppercase tracking-wide text-slate-500">
@@ -101,8 +101,8 @@
       </div>{% endfor %}
     </div>
   </section>
-  <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-    <div><h2 class="text-sm font-extrabold mb-2">{% if locked_type == "DC" %}5. Terms &amp; Notes{% else %}4. Terms &amp; Instructions{% endif %}</h2><textarea name="notes" rows="4" placeholder="Payment terms, warranty, delivery notes..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">{% if doc %}{{ doc.notes }}{% endif %}</textarea></div>
+  <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+    <div><h2 class="text-sm font-extrabold mb-2">{% if locked_type == "DC" %}5. Terms &amp; Notes{% else %}4. Terms &amp; Instructions{% endif %}</h2><textarea name="notes" rows="2" placeholder="Payment terms, warranty, delivery notes..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">{% if doc %}{{ doc.notes }}{% endif %}</textarea></div>
     <div class="space-y-1.5 text-sm">
       <div class="flex justify-between"><span>Subtotal</span><span id="sfSubtotal" class="font-bold">&#8377;0.00</span></div>
       <div class="flex justify-between"><span>CGST / SGST</span><span><b id="sfCgst">&#8377;0.00</b> + <b id="sfSgst">&#8377;0.00</b></span></div>
@@ -200,11 +200,13 @@ function brxPickSourceForDc(srcId) {
   var nt = document.querySelector('#salesDocForm [name="notes"]'); if (nt && src.notes) nt.value = src.notes;
   var wrap = document.getElementById("salesRows");
   if (wrap && Array.isArray(src.items) && src.items.length) {
+    var baseRow = wrap.querySelector(".sales-row");
+    if (!baseRow) return;
+    var tpl = baseRow.cloneNode(true);
     wrap.innerHTML = "";
     src.items.forEach(function (it) {
-      if (typeof addSalesRow === "function") addSalesRow();
-      var row = wrap.lastElementChild;
-      if (!row) return;
+      var row = tpl.cloneNode(true);
+      wrap.appendChild(row);
       var q = function (sel) { return row.querySelector(sel); };
       if (q('[name="item_name[]"]')) q('[name="item_name[]"]').value = it.name || it.item_name || "";
       if (q('[name="item_hsn[]"]')) q('[name="item_hsn[]"]').value = it.hsn || "";
