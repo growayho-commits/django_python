@@ -1,6 +1,7 @@
 {% comment %}
-Reusable Brovex 3-Tab Overview Strip (Overview · Getting Started · Recent Updates)
-Zero external CDN dependencies — responsive Light/Dark bar & funnel charts.
+Reusable Brovex 3-Tab Overview Strip (Rule 5 Main Role Home Dashboard Standard)
+Features: Interactive zero-CDN SVG Bar/Line toggle chart, Y-axis + gridlines, hover tooltips,
+Donut mix ring, Pipeline funnel, clean empty state, Light/Dark + Mobile responsive.
 Usage: {% include "components/brovex_overview_tabs.html" with ov=insights %}
 {% endcomment %}
 {% if ov %}
@@ -8,68 +9,118 @@ Usage: {% include "components/brovex_overview_tabs.html" with ov=insights %}
   <!-- Tab Bar -->
   <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
     <div class="flex flex-wrap items-center gap-1.5" role="tablist">
-      <button type="button" data-ov-btn="overview" onclick="brxSwitchOvTab('{{ ov.prefix }}','overview',this)"
-              class="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold shadow-xs">Overview</button>
-      <button type="button" data-ov-btn="start" onclick="brxSwitchOvTab('{{ ov.prefix }}','start',this)"
-              class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold">
+      <button type="button" role="tab" aria-selected="true" data-ov-btn="overview"
+              onclick="brxSwitchOvTab('{{ ov.prefix }}','overview',this)"
+              class="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold shadow-xs transition">Overview</button>
+      <button type="button" role="tab" aria-selected="false" data-ov-btn="start"
+              onclick="brxSwitchOvTab('{{ ov.prefix }}','start',this)"
+              class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold transition">
         Getting Started <span class="ml-1 px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px]">{{ ov.setup_done }}/{{ ov.setup_total }}</span>
       </button>
-      <button type="button" data-ov-btn="updates" onclick="brxSwitchOvTab('{{ ov.prefix }}','updates',this)"
-              class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold">Recent Updates</button>
+      <button type="button" role="tab" aria-selected="false" data-ov-btn="updates"
+              onclick="brxSwitchOvTab('{{ ov.prefix }}','updates',this)"
+              class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold transition">Recent Updates</button>
     </div>
-    <span class="text-[11px] font-bold text-slate-400">Live Data · Brovex</span>
+    <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Live Data · Brovex
+    </span>
   </div>
 
-  <!-- Tab 1: Overview (KPI Cards + Graphs) -->
+  <!-- Tab 1: Overview (KPI Cards + Interactive Graphs) -->
   <div data-ov-panel="overview" class="space-y-4">
+    <!-- 4 Live KPI Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
       {% for k in ov.kpis %}
-      <a href="{{ k.url }}" class="block rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 hover:border-indigo-300 transition shadow-xs">
-        <div class="text-xs font-bold text-slate-500 uppercase tracking-wide">{{ k.label }}</div>
-        <div class="text-xl font-black text-slate-900 dark:text-white mt-1">{{ k.value }}</div>
-        <div class="text-[11px] text-slate-500 mt-1">{{ k.sub }}</div>
+      <a href="{{ k.url }}" class="block rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 hover:border-indigo-400 dark:hover:border-indigo-500 transition shadow-xs group">
+        <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide group-hover:text-indigo-600 transition">{{ k.label }}</div>
+        <div class="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">{{ k.value }}</div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">{{ k.sub }}</div>
       </a>
       {% endfor %}
     </div>
 
+    <!-- Interactive Chart + Donut & Pipeline -->
     <div class="grid grid-cols-1 {% if ov.funnel %}lg:grid-cols-3{% endif %} gap-4">
-      <!-- 6-Month Bar Chart (Pure CSS/HTML, zero CDN) -->
-      <div class="{% if ov.funnel %}lg:col-span-2{% endif %} rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
+      <!-- 6-Month Interactive SVG Chart (Bar / Line Toggle) -->
+      <div class="{% if ov.funnel %}lg:col-span-2{% endif %} rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs relative">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">{{ ov.chart_title }}</h3>
-          <div class="flex items-center gap-3 text-[11px] font-bold text-slate-500">
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-600 inline-block"></span>{{ ov.chart_a_label }}</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span>{{ ov.chart_b_label }}</span>
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">{{ ov.chart_title }}</h3>
+            <div class="flex flex-wrap items-center gap-3 mt-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-600 inline-block"></span>{{ ov.chart_a_label }}</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span>{{ ov.chart_b_label }}</span>
+            </div>
+          </div>
+          <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700" role="group" aria-label="Chart Type">
+            <button type="button" data-ov-chart-mode="bar" onclick="brxSetOvChartMode('{{ ov.prefix }}','bar')"
+                    class="px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-white dark:bg-slate-900 text-indigo-600 shadow-xs">Bar</button>
+            <button type="button" data-ov-chart-mode="line" onclick="brxSetOvChartMode('{{ ov.prefix }}','line')"
+                    class="px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-500 dark:text-slate-300">Line</button>
           </div>
         </div>
-        <div class="grid grid-cols-6 gap-2 items-end h-40 pt-4 border-b border-slate-100 dark:border-slate-800">
-          {% for bar in ov.series %}
-          <div class="flex flex-col items-center justify-end h-full gap-1">
-            <div class="flex items-end justify-center gap-1 w-full h-32">
-              <div title="{{ ov.chart_a_label }}: ₹{{ bar.a|floatformat:0 }}" style="height:{{ bar.a_pct }}%;" class="w-3 sm:w-4 rounded-t-md bg-indigo-600 transition-all"></div>
-              <div title="{{ ov.chart_b_label }}: ₹{{ bar.b|floatformat:0 }}" style="height:{{ bar.b_pct }}%;" class="w-3 sm:w-4 rounded-t-md bg-emerald-500 transition-all"></div>
+
+        <!-- SVG Container (rendered client-side from live series data below) -->
+        <div class="relative w-full h-52 select-none" data-ov-chart-box>
+          <svg class="brx-ov-svg-chart w-full h-full overflow-visible" role="img" aria-label="{{ ov.chart_title }}"></svg>
+          <div data-ov-tooltip style="display:none;"
+               class="pointer-events-none absolute z-20 rounded-xl bg-slate-900/95 text-white px-3 py-2 text-[11px] shadow-lg border border-slate-700 min-w-[140px]"></div>
+          <div data-ov-empty style="display:none;"
+               class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+            <div class="rounded-xl bg-slate-50/90 dark:bg-slate-800/90 border border-dashed border-slate-300 dark:border-slate-600 px-4 py-2.5">
+              <div class="text-xs font-extrabold text-slate-700 dark:text-slate-200">No activity recorded yet</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Create an Order, Quote, or Invoice to populate this graph.</div>
             </div>
-            <span class="text-[10px] font-bold text-slate-500">{{ bar.label }}</span>
           </div>
+        </div>
+
+        <!-- Series Payload (pure safe data attributes, zero inline eval) -->
+        <div class="hidden" data-ov-series-data
+             data-label-a="{{ ov.chart_a_label|escape }}"
+             data-label-b="{{ ov.chart_b_label|escape }}">
+          {% for bar in ov.series %}
+          <span data-lbl="{{ bar.label|escape }}" data-a="{{ bar.a|default:0 }}" data-b="{{ bar.b|default:0 }}"></span>
           {% endfor %}
         </div>
       </div>
 
       {% if ov.funnel %}
-      <!-- Hybrid Conversion Funnel -->
-      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-2.5">
-        <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Sales &amp; DC Pipeline</h3>
-        {% for f in ov.funnel %}
-        <a href="{{ f.url }}" class="block group">
-          <div class="flex items-center justify-between text-xs font-bold mb-1">
-            <span class="text-slate-600 dark:text-slate-300 group-hover:text-indigo-600">{{ f.label }}</span>
-            <span class="text-slate-900 dark:text-white">{{ f.count }}</span>
+      <!-- Right Column: Revenue Mix Donut + Sales & DC Pipeline Funnel -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs flex flex-col justify-between gap-4">
+        <!-- Donut Mix Summary -->
+        <div class="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+          <svg class="brx-ov-donut w-16 h-16 shrink-0" viewBox="0 0 36 36" role="img" aria-label="Mix Split">
+            <circle cx="18" cy="18" r="14" fill="none" stroke="currentColor" stroke-width="5" class="text-slate-100 dark:text-slate-800"></circle>
+            <circle data-ov-donut-a cx="18" cy="18" r="14" fill="none" stroke="#4f46e5" stroke-width="5" stroke-dasharray="0 88" transform="rotate(-90 18 18)"></circle>
+            <circle data-ov-donut-b cx="18" cy="18" r="14" fill="none" stroke="#10b981" stroke-width="5" stroke-dasharray="0 88" transform="rotate(-90 18 18)"></circle>
+          </svg>
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="text-xs font-extrabold text-slate-900 dark:text-white truncate">6-Month Mix</div>
+            <div class="flex items-center justify-between text-[11px] font-bold">
+              <span class="text-indigo-600 dark:text-indigo-400 truncate">{{ ov.chart_a_label }}</span>
+              <span class="text-slate-700 dark:text-slate-200 tabular-nums" data-ov-mix-a>₹0</span>
+            </div>
+            <div class="flex items-center justify-between text-[11px] font-bold">
+              <span class="text-emerald-600 dark:text-emerald-400 truncate">{{ ov.chart_b_label }}</span>
+              <span class="text-slate-700 dark:text-slate-200 tabular-nums" data-ov-mix-b>₹0</span>
+            </div>
           </div>
-          <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-            <div style="width:{{ f.pct }}%;" class="h-full rounded-full {{ f.color }}"></div>
-          </div>
-        </a>
-        {% endfor %}
+        </div>
+
+        <!-- Conversion Funnel -->
+        <div class="space-y-2.5">
+          <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Sales &amp; DC Pipeline</h3>
+          {% for f in ov.funnel %}
+          <a href="{{ f.url }}" class="block group">
+            <div class="flex items-center justify-between text-xs font-bold mb-1">
+              <span class="text-slate-600 dark:text-slate-300 group-hover:text-indigo-600 transition">{{ f.label }}</span>
+              <span class="text-slate-900 dark:text-white tabular-nums">{{ f.count }}</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div style="width:{{ f.pct }}%;" class="h-full rounded-full {{ f.color }} transition-all"></div>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
       </div>
       {% endif %}
     </div>
@@ -121,21 +172,191 @@ Usage: {% include "components/brovex_overview_tabs.html" with ov=insights %}
     </div>
   </div>
 </div>
+
 <script>
-if (!window.brxSwitchOvTab) {
-  window.brxSwitchOvTab = function (prefix, tab, btn) {
+(function () {
+  function fmtINR(v) {
+    v = Number(v) || 0;
+    if (v >= 10000000) return "₹" + (v / 10000000).toFixed(1).replace(/\.0$/, "") + "Cr";
+    if (v >= 100000) return "₹" + (v / 100000).toFixed(1).replace(/\.0$/, "") + "L";
+    if (v >= 1000) return "₹" + (v / 1000).toFixed(1).replace(/\.0$/, "") + "k";
+    return "₹" + Math.round(v).toLocaleString("en-IN");
+  }
+  function fmtExact(v) {
+    return "₹" + (Number(v) || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  }
+  function esc(s) {
+    return String(s || "").replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function renderOvChart(wrap, mode) {
+    var svg = wrap.querySelector(".brx-ov-svg-chart");
+    var dataEl = wrap.querySelector("[data-ov-series-data]");
+    var emptyEl = wrap.querySelector("[data-ov-empty]");
+    var tip = wrap.querySelector("[data-ov-tooltip]");
+    if (!svg || !dataEl) return;
+
+    var labelA = dataEl.dataset.labelA || "Series A";
+    var labelB = dataEl.dataset.labelB || "Series B";
+    var rows = Array.prototype.map.call(dataEl.querySelectorAll("span"), function (el) {
+      return { lbl: el.dataset.lbl || "", a: parseFloat(el.dataset.a) || 0, b: parseFloat(el.dataset.b) || 0 };
+    });
+
+    var sumA = rows.reduce(function (acc, r) { return acc + r.a; }, 0);
+    var sumB = rows.reduce(function (acc, r) { return acc + r.b; }, 0);
+    var totalSum = sumA + sumB;
+
+    // Update Donut Mix
+    var mixA = wrap.querySelector("[data-ov-mix-a]");
+    var mixB = wrap.querySelector("[data-ov-mix-b]");
+    var dA = wrap.querySelector("[data-ov-donut-a]");
+    var dB = wrap.querySelector("[data-ov-donut-b]");
+    if (mixA) mixA.textContent = fmtINR(sumA);
+    if (mixB) mixB.textContent = fmtINR(sumB);
+    if (dA && dB) {
+      var C = 87.96; // 2 * pi * 14
+      var pA = totalSum > 0 ? (sumA / totalSum) * C : 0;
+      var pB = totalSum > 0 ? (sumB / totalSum) * C : 0;
+      dA.setAttribute("stroke-dasharray", pA.toFixed(2) + " " + C.toFixed(2));
+      dB.setAttribute("stroke-dasharray", pB.toFixed(2) + " " + C.toFixed(2));
+      dB.setAttribute("stroke-dashoffset", (-pA).toFixed(2));
+    }
+
+    var W = Math.max(320, svg.clientWidth || 560);
+    var H = 200;
+    var padL = 46, padR = 14, padT = 14, padB = 28;
+    var cw = W - padL - padR;
+    var ch = H - padT - padB;
+    var maxRaw = Math.max.apply(null, rows.map(function (r) { return Math.max(r.a, r.b); }).concat([0]));
+    var maxV = maxRaw > 0 ? Math.ceil(maxRaw * 1.15) : 1000;
+    var isDark = document.documentElement.classList.contains("dark");
+    var gridColor = isDark ? "#1e293b" : "#e2e8f0";
+    var axisText = isDark ? "#94a3b8" : "#64748b";
+
+    var out = [];
+    // Y-axis gridlines + ticks
+    for (var i = 0; i <= 4; i++) {
+      var frac = i / 4;
+      var y = padT + ch - frac * ch;
+      var tv = maxV * frac;
+      out.push('<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="' + gridColor + '" stroke-dasharray="' + (i === 0 ? "" : "3 3") + '" />');
+      out.push('<text x="' + (padL - 8) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" font-weight="700" fill="' + axisText + '">' + esc(fmtINR(tv)) + '</text>');
+    }
+
+    var n = Math.max(1, rows.length);
+    var step = cw / n;
+
+    if (mode === "line") {
+      var ptsA = [], ptsB = [];
+      rows.forEach(function (r, idx) {
+        var cx = padL + step * idx + step / 2;
+        var yA = padT + ch - (r.a / maxV) * ch;
+        var yB = padT + ch - (r.b / maxV) * ch;
+        ptsA.push(cx.toFixed(1) + "," + yA.toFixed(1));
+        ptsB.push(cx.toFixed(1) + "," + yB.toFixed(1));
+      });
+      if (totalSum > 0) {
+        out.push('<polyline fill="none" stroke="#4f46e5" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + ptsA.join(" ") + '" />');
+        out.push('<polyline fill="none" stroke="#10b981" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + ptsB.join(" ") + '" />');
+      }
+      rows.forEach(function (r, idx) {
+        var cx = padL + step * idx + step / 2;
+        var yA = padT + ch - (r.a / maxV) * ch;
+        var yB = padT + ch - (r.b / maxV) * ch;
+        if (totalSum > 0) {
+          out.push('<circle cx="' + cx.toFixed(1) + '" cy="' + yA.toFixed(1) + '" r="3.5" fill="#4f46e5" />');
+          out.push('<circle cx="' + cx.toFixed(1) + '" cy="' + yB.toFixed(1) + '" r="3.5" fill="#10b981" />');
+        }
+      });
+    } else {
+      var bw = Math.min(18, Math.max(6, (step * 0.34)));
+      rows.forEach(function (r, idx) {
+        var cx = padL + step * idx + step / 2;
+        var hA = (r.a / maxV) * ch;
+        var hB = (r.b / maxV) * ch;
+        if (r.a > 0) {
+          out.push('<rect x="' + (cx - bw - 1.5).toFixed(1) + '" y="' + (padT + ch - hA).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(2, hA).toFixed(1) + '" rx="3" fill="#4f46e5" />');
+        }
+        if (r.b > 0) {
+          out.push('<rect x="' + (cx + 1.5).toFixed(1) + '" y="' + (padT + ch - hB).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(2, hB).toFixed(1) + '" rx="3" fill="#10b981" />');
+        }
+      });
+    }
+
+    // X-axis labels + invisible hover hitboxes
+    rows.forEach(function (r, idx) {
+      var cx = padL + step * idx + step / 2;
+      out.push('<text x="' + cx.toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="10" font-weight="700" fill="' + axisText + '">' + esc(r.lbl) + '</text>');
+      out.push('<rect data-ov-hit="' + idx + '" x="' + (padL + step * idx).toFixed(1) + '" y="' + padT + '" width="' + step.toFixed(1) + '" height="' + ch + '" fill="transparent" style="cursor:pointer;" />');
+    });
+
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.innerHTML = out.join("");
+    if (emptyEl) emptyEl.style.display = totalSum === 0 ? "flex" : "none";
+
+    // Attach hover / touch tooltip
+    svg.querySelectorAll("[data-ov-hit]").forEach(function (hit) {
+      function show() {
+        var r = rows[parseInt(hit.dataset.ovHit, 10)];
+        if (!r || !tip) return;
+        tip.innerHTML =
+          '<div class="font-extrabold text-slate-200 mb-1">' + esc(r.lbl) + '</div>' +
+          '<div class="flex justify-between gap-3"><span class="text-indigo-300">' + esc(labelA) + '</span><span class="font-bold tabular-nums">' + esc(fmtExact(r.a)) + '</span></div>' +
+          '<div class="flex justify-between gap-3"><span class="text-emerald-300">' + esc(labelB) + '</span><span class="font-bold tabular-nums">' + esc(fmtExact(r.b)) + '</span></div>' +
+          '<div class="flex justify-between gap-3 border-t border-slate-700 mt-1 pt-1"><span class="text-slate-300">Total</span><span class="font-extrabold tabular-nums">' + esc(fmtExact(r.a + r.b)) + '</span></div>';
+        tip.style.display = "block";
+        var leftPct = ((parseFloat(hit.getAttribute("x")) + parseFloat(hit.getAttribute("width")) / 2) / W) * 100;
+        tip.style.top = "8px";
+        tip.style.left = (leftPct > 60 ? (leftPct - 36) : (leftPct + 2)) + "%";
+      }
+      hit.addEventListener("mouseenter", show);
+      hit.addEventListener("click", show);
+      hit.addEventListener("mouseleave", function () { if (tip) tip.style.display = "none"; });
+    });
+  }
+
+  window.brxSwitchOvTab = window.brxSwitchOvTab || function (prefix, tab) {
     var wrap = document.querySelector('[data-ov-prefix="' + prefix + '"]');
     if (!wrap) return;
-    wrap.querySelectorAll('[data-ov-panel]').forEach(function (p) {
-      p.style.display = (p.dataset.ovPanel === tab) ? "" : "none";
+    wrap.querySelectorAll("[data-ov-panel]").forEach(function (p) {
+      p.style.display = p.dataset.ovPanel === tab ? "" : "none";
     });
-    wrap.querySelectorAll('[data-ov-btn]').forEach(function (b) {
-      var active = (b.dataset.ovBtn === tab);
+    wrap.querySelectorAll("[data-ov-btn]").forEach(function (b) {
+      var active = b.dataset.ovBtn === tab;
+      b.setAttribute("aria-selected", active ? "true" : "false");
       b.className = active
-        ? "px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold shadow-xs"
-        : "px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold";
+        ? "px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold shadow-xs transition"
+        : "px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold transition";
     });
+    if (tab === "overview") renderOvChart(wrap, wrap.dataset.chartMode || "bar");
   };
-}
+
+  window.brxSetOvChartMode = function (prefix, mode) {
+    var wrap = document.querySelector('[data-ov-prefix="' + prefix + '"]');
+    if (!wrap) return;
+    wrap.dataset.chartMode = mode;
+    wrap.querySelectorAll("[data-ov-chart-mode]").forEach(function (btn) {
+      var active = btn.dataset.ovChartMode === mode;
+      btn.className = active
+        ? "px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-white dark:bg-slate-900 text-indigo-600 shadow-xs"
+        : "px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-500 dark:text-slate-300";
+    });
+    renderOvChart(wrap, mode);
+  };
+
+  function initAll() {
+    document.querySelectorAll(".brx-ov-wrap").forEach(function (w) {
+      renderOvChart(w, w.dataset.chartMode || "bar");
+    });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initAll);
+  } else {
+    initAll();
+  }
+  window.addEventListener("resize", initAll);
+})();
 </script>
 {% endif %}
