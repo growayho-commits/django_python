@@ -884,6 +884,30 @@ document.addEventListener("DOMContentLoaded", function () {
   <!-- CALL FORM -->
   <form id="formCall" onsubmit="return submitDeskForm(event, 'create_call')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
   <input type="hidden" name="record_kind" id="callRecordKind" value="{% if locked_type == 'REPORT' %}REPORT{% else %}CALL{% endif %}">
+  {% if locked_type != 'REPORT' %}
+  <div class="md:col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div id="callCoverBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700">
+        Select Customer / Machine to check Warranty &amp; AMC
+      </div>
+      <div class="flex items-center gap-1 text-[11px] font-bold">
+        <span class="text-slate-500 mr-1">Priority:</span>
+        <button type="button" data-prio="NORMAL" onclick="brxSetCallPriority(this)" class="brx-prio-btn px-2 py-0.5 rounded-full bg-indigo-600 text-white cursor-pointer">Normal</button>
+        <button type="button" data-prio="URGENT" onclick="brxSetCallPriority(this)" class="brx-prio-btn px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 cursor-pointer">Urgent</button>
+        <button type="button" data-prio="BREAKDOWN" onclick="brxSetCallPriority(this)" class="brx-prio-btn px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 cursor-pointer">Breakdown</button>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+      <span class="text-slate-500 font-bold">Quick Issue:</span>
+      <button type="button" onclick="brxAddQuickIssue('Not Starting')" class="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 cursor-pointer">Not Starting</button>
+      <button type="button" onclick="brxAddQuickIssue('Oil Leak')" class="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 cursor-pointer">Oil Leak</button>
+      <button type="button" onclick="brxAddQuickIssue('Sensor Fault')" class="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 cursor-pointer">Sensor Fault</button>
+      <button type="button" onclick="brxAddQuickIssue('Noise / Vibration')" class="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 cursor-pointer">Noise / Vibration</button>
+      <button type="button" onclick="brxAddQuickIssue('Power Issue')" class="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 cursor-pointer">Power Issue</button>
+      <button type="button" onclick="brxAddQuickIssue('Calibration')" class="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 cursor-pointer">Calibration</button>
+    </div>
+  </div>
+  {% endif %}
   <input type="hidden" name="linked_call_ids" id="vrLinkedCallsJson" value="[]">
   <input type="hidden" name="new_calls" id="vrNewCallsJson" value="[]">
   {% if locked_type == 'REPORT' %}
@@ -1847,6 +1871,92 @@ function brxCollectVisitReportM2M() {
 document.addEventListener("DOMContentLoaded", () => {
   if (document.getElementById("amcInstReportSel")) brxLoadAmcInstallations();
   if (document.getElementById("vrOpenCallsWrap")) brxLoadOpenCallsForReport();
+});
+
+window.__brxDeskCache = null;
+window.__brxCallPriority = "NORMAL";
+async function brxEnsureDeskCache() {
+  if (window.__brxDeskCache) return window.__brxDeskCache;
+  try {
+    const r = await fetch(DESK_API);
+    window.__brxDeskCache = await r.json();
+  } catch (e) {
+    window.__brxDeskCache = { installations: [], amc_contracts: [] };
+  }
+  return window.__brxDeskCache;
+}
+function brxSetCallPriority(btn) {
+  window.__brxCallPriority = btn.dataset.prio || "NORMAL";
+  document.querySelectorAll(".brx-prio-btn").forEach(b => {
+    b.className = "brx-prio-btn px-2 py-0.5 rounded-full cursor-pointer " + (
+      b.dataset.prio === window.__brxCallPriority
+        ? (b.dataset.prio === "BREAKDOWN" ? "bg-rose-600 text-white" : (b.dataset.prio === "URGENT" ? "bg-amber-500 text-white" : "bg-indigo-600 text-white"))
+        : (b.dataset.prio === "BREAKDOWN" ? "bg-rose-100 text-rose-800" : (b.dataset.prio === "URGENT" ? "bg-amber-100 text-amber-800" : "bg-slate-200 text-slate-700"))
+    );
+  });
+}
+function brxAddQuickIssue(label) {
+  const f = document.getElementById("formCall");
+  const ta = f ? f.querySelector('[name="complaint"]') : null;
+  if (!ta) return;
+  const cur = ta.value.trim();
+  if (!cur.includes(label)) {
+    ta.value = cur ? (cur + ", " + label) : label;
+  }
+  ta.focus();
+}
+async function brxRefreshCallCoverBadge() {
+  const badge = document.getElementById("callCoverBadge");
+  const f = document.getElementById("formCall");
+  if (!badge || !f) return;
+  const cust = (f.querySelector('[name="customer_name"]')?.value || "").trim().toLowerCase();
+  const prod = (f.querySelector('[name="product_name"]')?.value || "").trim().toLowerCase();
+  if (!cust) {
+    badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700";
+    badge.textContent = "Select Customer / Machine to check Warranty & AMC";
+    return;
+  }
+  const data = await brxEnsureDeskCache();
+  const today = new Date().toISOString().slice(0, 10);
+  const amcs = data.amc_contracts || data.amcs || [];
+  const matchAmc = amcs.find(a =>
+    (a.customer_name || "").toLowerCase().includes(cust) &&
+    (!prod || (a.product_name || "").toLowerCase().includes(prod)) &&
+    (!a.end_date || a.end_date >= today) &&
+    a.status !== "EXPIRED"
+  );
+  if (matchAmc) {
+    badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300";
+    badge.textContent = `Under AMC (${matchAmc.contract_no || "Active"} · Unlimited Visits · Service Charge Rs.0)`;
+    const ct = f.querySelector('[name="call_type"]'); if (ct) ct.value = "AMC";
+    const sc = f.querySelector('[name="service_charge"]'); if (sc && (!sc.value || sc.value === "0")) sc.value = "0";
+    return;
+  }
+  const insts = data.installations || [];
+  const matchInst = insts.find(i =>
+    (i.customer_name || "").toLowerCase().includes(cust) &&
+    (!prod || (i.product_name || "").toLowerCase().includes(prod)) &&
+    Number(i.warranty_months || 0) > 0 &&
+    (!i.warranty_end_date || i.warranty_end_date >= today)
+  );
+  if (matchInst) {
+    badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-300";
+    badge.textContent = `Under Warranty (Till ${matchInst.warranty_end_date || "Active"} · Service Charge Rs.0)`;
+    const ct = f.querySelector('[name="call_type"]'); if (ct) ct.value = "WARRANTY";
+    const sc = f.querySelector('[name="service_charge"]'); if (sc && (!sc.value || sc.value === "0")) sc.value = "0";
+    return;
+  }
+  badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300";
+  badge.textContent = "No Active Warranty / AMC (Paid Call)";
+}
+document.addEventListener("DOMContentLoaded", () => {
+  const f = document.getElementById("formCall");
+  if (!f || !document.getElementById("callCoverBadge")) return;
+  ["customer_name", "product_name"].forEach(n => {
+    const el = f.querySelector(`[name="${n}"]`); if (el) { el.addEventListener("change", brxRefreshCallCoverBadge); el.addEventListener("blur", brxRefreshCallCoverBadge); } }); f.addEventListener("submit", () => { if (window.__brxCallPriority && window.__brxCallPriority !== "NORMAL") { const ta = f.querySelector('[name="complaint"]'); if (ta && !ta.value.startsWith("[" + window.__brxCallPriority + "]")) { ta.value = `[${window.__brxCallPriority}] ` + ta.value.trim();
+      }
+    }
+  });
 });
 </script>
 
