@@ -97,10 +97,38 @@ def _create_sales_invoice(user, customer_name, lines, notes=""):
     return ERPSalesDocument.objects.create(**kwargs)
 
 
+DESK_TYPE_META = {
+    "CALL": ("Service Call Register", "New Service Call", "Log breakdown, warranty, or paid service calls anytime.", "calls"),
+    "REPORT": ("Service Reports", "New Service Report", "Completed field visits, timesheet, parts used, and customer sign-off.", "report"),
+    "INSTALLATION": ("Installation Reports", "New Installation Report", "One-time machine commissioning & warranty birth.", "installations"),
+    "AMC": ("AMC Contracts", "New AMC Contract", "Annual maintenance contracts, renewals, and visit tracking.", "amc"),
+}
+
+def _resolve_desk_type(request):
+    raw = (request.GET.get("type") or request.GET.get("tab") or "").strip().upper()
+    alias = {
+        "CALL": "CALL", "CALLS": "CALL", "SERVICE_CALL": "CALL", "PAID": "CALL", "WARRANTY": "CALL",
+        "REPORT": "REPORT", "REPORTS": "REPORT", "SERVICE_REPORT": "REPORT",
+        "INST": "INSTALLATION", "INSTALLATION": "INSTALLATION", "INSTALLATIONS": "INSTALLATION",
+        "AMC": "AMC", "AMCS": "AMC",
+    }
+    return alias.get(raw, "")
+
+
 @login_required
 def service_desk_workspace_view(request):
     from apps.finances.services.overview_insights_service import get_service_desk_insights
-    return render(request, "professional_network/service_desk_workspace.html", {"insights": get_service_desk_insights(request.user)})
+    dtype = _resolve_desk_type(request)
+    meta = DESK_TYPE_META.get(dtype)
+    ctx = {
+        "insights": get_service_desk_insights(request.user),
+        "desk_type": dtype,
+        "desk_title": meta[0] if meta else "Service Desk (Warranty, AMC & Calls)",
+        "desk_subtitle": meta[2] if meta else "Split by workflow: Installation & AMC (one-time) · Service Calls & Reports (daily).",
+        "desk_tab_key": meta[3] if meta else "",
+        "desk_new_url": f"/api/v1/professional_network/portal/desk/new/?type={dtype}" if dtype else "/api/v1/professional_network/portal/desk/new/",
+    }
+    return render(request, "professional_network/service_desk_workspace.html", ctx)
 
 
 @login_required

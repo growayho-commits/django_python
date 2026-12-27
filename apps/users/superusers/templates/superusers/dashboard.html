@@ -400,10 +400,10 @@
             </div>
             <div class="brx-u-sub">Installation &rarr; Warranty / AMC / Calls &rarr; 1-Click Invoice</div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
-                <a href="{% url 'professional_network:service_desk_workspace' %}" class="brx-chip brx-chip-srv">Service Desk</a>
-                <a href="{% url 'professional_network:service_desk_workspace' %}?tab=installations" class="brx-chip brx-chip-srv">Installations</a>
-                <a href="{% url 'professional_network:service_desk_workspace' %}?tab=amc" class="brx-chip brx-chip-srv">AMC Contracts</a>
-                <a href="{% url 'professional_network:service_desk_workspace' %}?tab=paid" class="brx-chip brx-chip-srv">Paid / Outside Calls</a>
+                <a href="{% url 'professional_network:service_desk_workspace' %}?type=CALL" class="brx-chip brx-chip-srv">Service Call Register</a>
+                <a href="{% url 'professional_network:service_desk_workspace' %}?type=REPORT" class="brx-chip brx-chip-srv">Service Reports</a>
+                <a href="{% url 'professional_network:service_desk_workspace' %}?type=INSTALLATION" class="brx-chip brx-chip-srv">Installation Reports</a>
+                <a href="{% url 'professional_network:service_desk_workspace' %}?type=AMC" class="brx-chip brx-chip-srv">AMC Contracts</a>
             </div>
         </div>
     </div>

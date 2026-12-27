@@ -448,7 +448,7 @@ function renderDesk() {
   (DESK_DATA.installations || []).forEach(x => rows.push({
     kind: "installation", filter: "installations", ref: x.report_no, type: "Installation",
     customer: x.customer_name, product: `${x.product_name} ${x.serial_number ? '('+x.serial_number+')' : ''}`,
-    amount: x.is_under_warranty ? `Warranty till ${x.warranty_end_date}` : `Expired ${x.warranty_end_date}`,
+    amount: (Number(x.warranty_months || 0) === 0 || x.supply_source === "OTHER_SUPPLY" || x.supply_source === "EXISTING_MACHINE") ? "No Warranty" : (x.is_under_warranty ? `Warranty till ${x.warranty_end_date}` : `Expired ${x.warranty_end_date}`),
     status: pill(x.status, "bg-emerald-100 text-emerald-700"),
     canInvoice: false, invNo: "", id: x.id, phone: x.customer_phone || "", productName: x.product_name || "", endDate: x.warranty_end_date || "", isExp: !x.is_under_warranty
   }));
