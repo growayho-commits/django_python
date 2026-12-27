@@ -150,6 +150,7 @@ class CoreCatalogProfile(models.Model):
     oem_custom_branding = models.BooleanField(default=False)
     payment_terms = models.CharField(max_length=80, blank=True, default='Prepaid / UPI / COD')
     demo_video_url = models.URLField(blank=True, default='')
+    model_3d_file = models.FileField(upload_to="catalog_3d/", blank=True, null=True)
     subscription_discount_pct = models.DecimalField(max_digits=5, decimal_places=2, default=0)
 
     is_active = models.BooleanField(default=True)
