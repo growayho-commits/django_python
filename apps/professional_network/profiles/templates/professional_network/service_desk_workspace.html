@@ -39,7 +39,7 @@
 {% endblock %}
 
 {% block master_search %}
-  {% include "search.html" with search_id="brxDeskSearch" placeholder="Search Call No, Customer, Product, Serial, Invoice..." add_url="professional_network:service_desk_new" add_label="New Service Entry" %}
+  {% include "search.html" with search_id="brxDeskSearch" placeholder="Search Call No, Customer, Product, Serial, Invoice..." add_href=desk_new_url add_label=desk_add_label|default:"New Service Entry" %}
 {% endblock %}
 
 {% block master_body %}
@@ -327,7 +327,8 @@
 <script>
 const DESK_API = "{% url 'professional_network:service_desk_api' %}";
 let DESK_DATA = {installations: [], amcs: [], calls: [], erp_items: []};
-let DESK_FILTER = "all";
+let DESK_FILTER = "{{ desk_tab_key|default:'all' }}";
+if (DESK_FILTER === "calls" || DESK_FILTER === "report") DESK_FILTER = "all";
 let DESK_QUERY = "";
 
 function switchDeskTab(t) {
@@ -806,7 +807,7 @@ document.addEventListener("DOMContentLoaded", () => {
       renderDesk();
     });
   });
-  document.addEventListener("brx:add", () => { window.location.href = "{% url 'professional_network:service_desk_new' %}"; });
+  document.addEventListener("brx:add", () => { window.location.href = "{{ desk_new_url|default:'/api/v1/professional_network/portal/desk/new/' }}"; });
   const si = document.querySelector("[data-brx-search-input]");
   if (si) si.addEventListener("input", e => { DESK_QUERY = e.target.value; renderDesk(); });
   document.addEventListener("click", (e) => {
@@ -820,7 +821,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (node) {
       if (window.BrovexMasterUI && typeof window.BrovexMasterUI.openNodePopup === "function") {
         node.style.display = "block";
-        window.location.href = "{% url 'professional_network:service_desk_new' %}";
+        window.location.href = "{{ desk_new_url|default:'/api/v1/professional_network/portal/desk/new/' }}";
       } else {
         const modal = document.getElementById("brxMasterModal");
         const titleEl = document.getElementById("brxMasterModalTitle");

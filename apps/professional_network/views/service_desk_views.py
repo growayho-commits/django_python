@@ -126,6 +126,7 @@ def service_desk_workspace_view(request):
         "desk_title": meta[0] if meta else "Service Desk (Warranty, AMC & Calls)",
         "desk_subtitle": meta[2] if meta else "Split by workflow: Installation & AMC (one-time) · Service Calls & Reports (daily).",
         "desk_tab_key": meta[3] if meta else "",
+        "desk_add_label": meta[1] if meta else "New Service Entry",
         "desk_new_url": f"/api/v1/professional_network/portal/desk/new/?type={dtype}" if dtype else "/api/v1/professional_network/portal/desk/new/",
     }
     return render(request, "professional_network/service_desk_workspace.html", ctx)
@@ -133,7 +134,15 @@ def service_desk_workspace_view(request):
 
 @login_required
 def service_desk_form_view(request):
-    return render(request, "professional_network/service_desk_form.html", {})
+    dtype = _resolve_desk_type(request)
+    meta = DESK_TYPE_META.get(dtype)
+    return render(request, "professional_network/service_desk_form.html", {
+        "locked_type": dtype,
+        "form_title": meta[1] if meta else "Service Desk Entry",
+        "form_subtitle": meta[2] if meta else "Create Service Call, Installation, Service Report, or AMC Contract.",
+        "back_label": meta[0] if meta else "Service Desk",
+        "back_url": f"/api/v1/professional_network/portal/desk/?type={dtype}" if dtype else "/api/v1/professional_network/portal/desk/",
+    })
 
 
 @csrf_exempt

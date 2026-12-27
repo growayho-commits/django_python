@@ -1190,8 +1190,9 @@ const DESK_API = "{% url 'professional_network:service_desk_api' %}";
 const DESK_LIST_URL = "{% url 'professional_network:service_desk_workspace' %}";
 
 function switchDeskTab(t) {
-  const map = { call: "formCall", inst: "formInst", installation: "formInst", report: "formServiceReport", amc: "formAmc" };
-  const key = (t === "installation") ? "inst" : t;
+  t = String(t || "call").trim().toLowerCase();
+  const map = { call: "formCall", calls: "formCall", inst: "formInst", installation: "formInst", installations: "formInst", report: "formServiceReport", reports: "formServiceReport", amc: "formAmc", amcs: "formAmc" };
+  const key = (t === "installation" || t === "installations") ? "inst" : (t === "reports" ? "report" : (t === "calls" ? "call" : (t === "amcs" ? "amc" : t)));
   ["call", "inst", "report", "amc"].forEach(k => {
     const f = document.getElementById(map[k]);
     if (f) f.style.display = (k === key) ? "" : "none";
@@ -1259,7 +1260,7 @@ window.brxSubmitServiceReport = brxSubmitServiceReport;
 
 document.addEventListener("DOMContentLoaded", () => {
   const params = new URLSearchParams(window.location.search);
-  const type = params.get("type") || "call";
+  const type = "{{ locked_type|default:'' }}" || params.get("type") || "call";
   switchDeskTab(type);
 });
 </script>
