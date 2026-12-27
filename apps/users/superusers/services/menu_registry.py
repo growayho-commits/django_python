@@ -34,7 +34,7 @@ def get_base_modules() -> dict[str, dict]:
         },
         "support": {
             "id": "subSupport",
-            "name": "Customer Support",
+            "name": "Support",
             "short_name": "Support",
             "icon": "fa-headset",
             "color": "sky",
@@ -43,7 +43,7 @@ def get_base_modules() -> dict[str, dict]:
             "description": "FAQs, Tickets, Live Chats & Return/Refund Approvals",
             "main_url": "/api/v1/customer_supports/portal/",
             "sub_apps": [
-                {"title": "Support & Resolution Center", "url": "/api/v1/customer_supports/portal/"},
+                {"title": "Help Center", "url": "/api/v1/customer_supports/portal/"},
             ],
         },
         "finances": {
@@ -62,7 +62,7 @@ def get_base_modules() -> dict[str, dict]:
         },
         "logistics": {
             "id": "subLogistics",
-            "name": "Logistics & Supply",
+            "name": "Logistics",
             "short_name": "Logistics",
             "icon": "fa-truck-fast",
             "color": "purple",
@@ -70,15 +70,15 @@ def get_base_modules() -> dict[str, dict]:
             "status": "Live",
             "description": "Shipments, Live Tracking, Transfers & Returns",
             "main_url": "/api/v1/logistics/portal/",
-            "sub_apps": sorted([
+            "sub_apps": [
+                {"title": "Live Shipments", "url": "/api/v1/logistics/portal/"},
+                {"title": "Stock Transfers", "url": "/api/v1/logistics/portal/transfers/"},
                 {"title": "Return Pickups", "url": "/api/v1/logistics/portal/returns/"},
-                {"title": "Shipments & Live Tracking", "url": "/api/v1/logistics/portal/"},
-                {"title": "Warehouse Transfers", "url": "/api/v1/logistics/portal/transfers/"},
-            ], key=lambda x: x["title"]),
+            ],
         },
         "marketing": {
             "id": "subMarketing",
-            "name": "Marketing & Orders",
+            "name": "Orders & Offers",
             "short_name": "Orders",
             "icon": "fa-bullhorn",
             "color": "amber",
@@ -86,19 +86,19 @@ def get_base_modules() -> dict[str, dict]:
             "status": "Running",
             "description": "Cart, Checkout, Orders, B2B RFQ, Coupons & Alerts",
             "main_url": "/api/v1/marketing_leads/orders/my-orders/",
-            "sub_apps": sorted([
-                {"title": "B2B RFQ & Customer Leads", "url": "/api/v1/marketing_leads/customer_leads/portal/"},
-                {"title": "Checkout", "url": "/api/v1/marketing_leads/checkout_flows/portal/"},
-                {"title": "Coupons & Discounts", "url": "/api/v1/marketing_leads/coupons_discounts/portal/"},
+            "sub_apps": [
                 {"title": "My Cart", "url": "/api/v1/marketing_leads/carts/my-cart/"},
-                {"title": "Orders & Fulfillment", "url": "/api/v1/marketing_leads/orders/my-orders/"},
-                {"title": "Push Notifications", "url": "/api/v1/marketing_leads/push_notifications/portal/"},
-            ], key=lambda x: x["title"]),
+                {"title": "Checkout", "url": "/api/v1/marketing_leads/checkout_flows/portal/"},
+                {"title": "My Orders", "url": "/api/v1/marketing_leads/orders/my-orders/"},
+                {"title": "Customer Leads", "url": "/api/v1/marketing_leads/customer_leads/portal/"},
+                {"title": "Coupons & Offers", "url": "/api/v1/marketing_leads/coupons_discounts/portal/"},
+                {"title": "Push Alerts", "url": "/api/v1/marketing_leads/push_notifications/portal/"},
+            ],
         },
         "professional": {
             "id": "subProfessional",
             "name": "Services",
-            "short_name": "Professionals",
+            "short_name": "Services",
             "icon": "fa-user-tie",
             "color": "blue",
             "badge": "Services",
@@ -112,7 +112,7 @@ def get_base_modules() -> dict[str, dict]:
         },
         "systems": {
             "id": "subSystems",
-            "name": "Systems & AI Copilot",
+            "name": "Systems",
             "short_name": "Systems",
             "icon": "fa-server",
             "color": "teal",
@@ -121,7 +121,7 @@ def get_base_modules() -> dict[str, dict]:
             "description": "Analytics, Demand Forecast, AI Copilot & External Sync",
             "main_url": "/api/v1/systems/portal/",
             "sub_apps": [
-                {"title": "Systems Command Center", "url": "/api/v1/systems/portal/"},
+                {"title": "System Hub", "url": "/api/v1/systems/portal/"},
             ],
         },
     }

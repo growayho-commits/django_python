@@ -13,6 +13,7 @@ from apps.users.superusers.services.menu_registry import (
 def _standalone_purchases_module():
     return {
         "name": "Purchases",
+        "short_name": "Purchases",
         "key": "purchases",
         "icon": "fa-cart-flatbed",
         "color": "emerald",
@@ -20,8 +21,7 @@ def _standalone_purchases_module():
         "desc": "PO, Vendor Bills, Debit Notes & Online Orders",
         "url": "/api/v1/purchases/portal/",
         "sub_apps": [
-            {"title": "All Purchases", "url": "/api/v1/purchases/portal/"},
-            {"title": "Purchase Orders (PO)", "url": "/api/v1/purchases/portal/?doc=po"},
+                        {"title": "Purchase Orders", "url": "/api/v1/purchases/portal/?doc=po"},
             {"title": "Vendor Bills", "url": "/api/v1/purchases/portal/?doc=bill"},
             {"title": "Debit Notes", "url": "/api/v1/purchases/portal/?doc=debit_note"},
         ],
@@ -31,6 +31,7 @@ def _standalone_purchases_module():
 def _standalone_manufacturing_module():
     return {
         "name": "Manufacturing",
+        "short_name": "Manufacturing",
         "key": "manufacturing",
         "icon": "fa-industry",
         "color": "amber",
@@ -83,7 +84,7 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
         users_sub_apps = list(get_common_user_sub_apps(is_superuser=True)) + [{"title": "Manage Roles", "url": "/api/v1/users/superusers/manage-roles/"}]
         enterprise_modules = [
             base["catalogs"], base["support"], _with_sub_apps(base["finances"], _FINANCES_SUB_APPS, keep_order=True), base["logistics"],
-            base["marketing"], _with_sub_apps(base["professional"], _SERVICE_DESK_SUB_APPS, keep_order=True), _standalone_purchases_module(), _standalone_manufacturing_module(), _with_sub_apps(base["systems"], [{"title": "Plugin Manager (80/20 Slots)", "url": "/api/v1/systems/plugins/"}]),
+            base["marketing"], _with_sub_apps(base["professional"], _SERVICE_DESK_SUB_APPS, keep_order=True), _standalone_purchases_module(), _standalone_manufacturing_module(), _with_sub_apps(base["systems"], [{"title": "Add-On Plugins", "url": "/api/v1/systems/plugins/"}]),
             build_users_module(
                 "Full Control", "Restricted", "Governance Hub, Tree, Role Requests & Profile",
                 "/api/v1/users/superusers/network-tree/", users_sub_apps,
