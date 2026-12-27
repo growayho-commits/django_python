@@ -304,3 +304,266 @@ def get_hybrid_overview_insights(user):
         "setup_pct": int(round((done_cnt / max(1, len(steps))) * 100)),
         "updates": get_recent_updates(),
     }
+
+
+def get_purchase_insights(user):
+    today = date.today()
+    months = _last_n_months(6)
+    qs = ERPPurchaseDocument.objects.all() if getattr(user, "is_superuser", False) else ERPPurchaseDocument.objects.filter(owner=user)
+    docs = list(qs.exclude(status="VOID")[:500])
+
+    po_docs = [p for p in docs if getattr(p, "doc_type", "") == "PO"]
+    bill_docs = [p for p in docs if getattr(p, "doc_type", "") == "BILL"]
+    exp_docs = [p for p in docs if getattr(p, "doc_type", "") == "EXPENSE"]
+    vc_docs = [p for p in docs if getattr(p, "doc_type", "") in ("VENDOR_CREDIT", "DEBIT_NOTE")]
+
+    unpaid_cur = Decimal("0.00")
+    unpaid_over = Decimal("0.00")
+    bill_by_m = {}
+    po_by_m = {}
+    paid_bills = 0
+
+    for p in po_docs:
+        dt = getattr(p, "doc_date", None) or getattr(p, "bill_date", None)
+        if dt:
+            k = (dt.year, dt.month)
+            po_by_m[k] = po_by_m.get(k, Decimal("0.00")) + _d(getattr(p, "grand_total", None) or getattr(p, "total_amount", 0))
+
+    for p in bill_docs + exp_docs:
+        grand = _d(getattr(p, "grand_total", None) or getattr(p, "total_amount", 0))
+        paid = _d(getattr(p, "amount_paid", 0))
+        st = (getattr(p, "status", "") or "").upper()
+        if st == "PAID" or paid >= grand > 0:
+            if p in bill_docs:
+                paid_bills += 1
+        else:
+            bal = max(Decimal("0.00"), grand - paid)
+            due = getattr(p, "due_date", None)
+            if due and due < today:
+                unpaid_over += bal
+            else:
+                unpaid_cur += bal
+        dt = getattr(p, "doc_date", None) or getattr(p, "bill_date", None)
+        if dt:
+            k = (dt.year, dt.month)
+            bill_by_m[k] = bill_by_m.get(k, Decimal("0.00")) + grand
+
+    raw_series, max_val = [], Decimal("1.00")
+    tot_bills, tot_pos = Decimal("0.00"), Decimal("0.00")
+    for y, m, lbl in months:
+        a = bill_by_m.get((y, m), Decimal("0.00"))
+        b = po_by_m.get((y, m), Decimal("0.00"))
+        tot_bills += a
+        tot_pos += b
+        max_val = max(max_val, a, b)
+        raw_series.append({"label": lbl, "a": float(a), "b": float(b)})
+
+    series = [
+        {"label": r["label"], "a": r["a"], "b": r["b"],
+         "a_pct": min(100, int(round((r["a"] / float(max_val)) * 100))) if r["a"] > 0 else 2,
+         "b_pct": min(100, int(round((r["b"] / float(max_val)) * 100))) if r["b"] > 0 else 2}
+        for r in raw_series
+    ]
+    f_max = max(1, len(po_docs), len(bill_docs), len(vc_docs), paid_bills)
+    funnel = [
+        {"label": "Purchase Orders", "count": len(po_docs), "pct": int(round((len(po_docs) / f_max) * 100)), "url": "/api/v1/purchases/portal/?doc=po", "color": "bg-indigo-500"},
+        {"label": "Vendor Bills", "count": len(bill_docs), "pct": int(round((len(bill_docs) / f_max) * 100)), "url": "/api/v1/purchases/portal/?doc=bill", "color": "bg-amber-500"},
+        {"label": "Debit Notes / Credits", "count": len(vc_docs), "pct": int(round((len(vc_docs) / f_max) * 100)), "url": "/api/v1/purchases/portal/?doc=debit_note", "color": "bg-rose-500"},
+        {"label": "Paid Bills", "count": paid_bills, "pct": int(round((paid_bills / f_max) * 100)), "url": "/api/v1/purchases/portal/?doc=bill", "color": "bg-emerald-500"},
+    ]
+    steps = _build_setup_steps(user)
+    done_cnt = sum(1 for s in steps if s["done"])
+    return {
+        "mode": "purchase",
+        "prefix": "brxPurOv",
+        "kpis": [
+            {"label": "Open POs", "value": str(len(po_docs)), "sub": f"6M PO Value: ₹{tot_pos:,.0f}", "tone": "indigo", "url": "/api/v1/purchases/portal/?doc=po"},
+            {"label": "Unpaid Payables", "value": f"₹{(unpaid_cur + unpaid_over):,.2f}", "sub": f"Cur: ₹{unpaid_cur:,.0f} · Over: ₹{unpaid_over:,.0f}", "tone": "rose", "url": "/api/v1/purchases/portal/?doc=bill"},
+            {"label": "Debit Notes", "value": str(len(vc_docs)), "sub": f"Vendor Bills: {len(bill_docs)}", "tone": "amber", "url": "/api/v1/purchases/portal/?doc=debit_note"},
+            {"label": "6M Bills & Exp", "value": f"₹{tot_bills:,.2f}", "sub": f"Expenses: {len(exp_docs)}", "tone": "emerald", "url": "/api/v1/purchases/portal/"},
+        ],
+        "chart_title": "Purchase Bills vs POs (Last 6 Months)",
+        "chart_a_label": "Bills & Expenses",
+        "chart_b_label": "Purchase Orders",
+        "series": series,
+        "funnel": funnel,
+        "setup_steps": steps,
+        "setup_done": done_cnt,
+        "setup_total": len(steps),
+        "setup_pct": int(round((done_cnt / max(1, len(steps))) * 100)),
+        "updates": get_recent_updates(),
+    }
+
+
+def get_manufacturing_insights(user):
+    months = _last_n_months(6)
+    dc_qs = ERPDeliveryChallan.objects.all() if getattr(user, "is_superuser", False) else ERPDeliveryChallan.objects.filter(owner=user)
+    dcs = list(dc_qs[:500])
+    jw_out = [c for c in dcs if c.dc_direction == "OUTWARD" and "JOB" in (c.dc_type or "").upper()]
+    jw_in = [c for c in dcs if c.dc_direction == "INWARD"]
+    open_dcs = [c for c in dcs if (c.status or "").upper() in ("OPEN", "DRAFT", "PARTIAL")]
+
+    out_m, in_m = {}, {}
+    for c in dcs:
+        if c.dc_date:
+            k = (c.dc_date.year, c.dc_date.month)
+            if c.dc_direction == "INWARD":
+                in_m[k] = in_m.get(k, Decimal("0.00")) + _d(c.total_value)
+            else:
+                out_m[k] = out_m.get(k, Decimal("0.00")) + _d(c.total_value)
+
+    raw_series, max_val = [], Decimal("1.00")
+    for y, m, lbl in months:
+        a, b = out_m.get((y, m), Decimal("0.00")), in_m.get((y, m), Decimal("0.00"))
+        max_val = max(max_val, a, b)
+        raw_series.append({"label": lbl, "a": float(a), "b": float(b)})
+
+    series = [
+        {"label": r["label"], "a": r["a"], "b": r["b"],
+         "a_pct": min(100, int(round((r["a"] / float(max_val)) * 100))) if r["a"] > 0 else 2,
+         "b_pct": min(100, int(round((r["b"] / float(max_val)) * 100))) if r["b"] > 0 else 2}
+        for r in raw_series
+    ]
+    steps = _build_setup_steps(user)
+    done_cnt = sum(1 for s in steps if s["done"])
+    return {
+        "mode": "manufacturing",
+        "prefix": "brxMfgOv",
+        "kpis": [
+            {"label": "Job Work Out", "value": str(len(jw_out)), "sub": "Outward Job Work DCs", "tone": "indigo", "url": "/api/v1/manufacturing/portal/?tab=job_out"},
+            {"label": "Job Work In", "value": str(len(jw_in)), "sub": "Inward DCs", "tone": "emerald", "url": "/api/v1/manufacturing/portal/?tab=job_in"},
+            {"label": "Open DCs", "value": str(len(open_dcs)), "sub": f"Total DCs: {len(dcs)}", "tone": "sky", "url": "/api/v1/finances/portal/sales/?type=DC"},
+            {"label": "6M DC Value", "value": f"₹{sum((_d(c.total_value) for c in dcs), Decimal('0.00')):,.0f}", "sub": "Transit / Job Work", "tone": "amber", "url": "/api/v1/manufacturing/portal/"},
+        ],
+        "chart_title": "Outward vs Inward DCs (Last 6 Months)",
+        "chart_a_label": "Outward DC",
+        "chart_b_label": "Inward DC",
+        "series": series,
+        "funnel": [],
+        "setup_steps": steps,
+        "setup_done": done_cnt,
+        "setup_total": len(steps),
+        "setup_pct": int(round((done_cnt / max(1, len(steps))) * 100)),
+        "updates": get_recent_updates(),
+    }
+
+
+def get_pos_khata_insights(user):
+    months = _last_n_months(6)
+    today = date.today()
+    total_bills, today_bills = 0, 0
+    today_val, total_val = Decimal("0.00"), Decimal("0.00")
+    pos_m = {}
+    khata_cnt = 0
+    try:
+        from django.apps import apps
+        POSBill = apps.get_model("sellers", "POSBill")
+        SellerLedgerEntry = apps.get_model("sellers", "SellerLedgerEntry")
+        for b in POSBill.objects.filter(seller=user).order_by("-id")[:500]:
+            total_bills += 1
+            amt = _d(getattr(b, "grand_total", None) or getattr(b, "total_amount", 0))
+            total_val += amt
+            dt = getattr(b, "created_at", None) or getattr(b, "bill_date", None)
+            if dt:
+                d_only = dt.date() if hasattr(dt, "date") else dt
+                if d_only == today:
+                    today_bills += 1
+                    today_val += amt
+                k = (d_only.year, d_only.month)
+                pos_m[k] = pos_m.get(k, Decimal("0.00")) + amt
+        khata_cnt = SellerLedgerEntry.objects.filter(seller=user).count()
+    except Exception:
+        pass
+
+    raw_series, max_val = [], Decimal("1.00")
+    for y, m, lbl in months:
+        a = pos_m.get((y, m), Decimal("0.00"))
+        max_val = max(max_val, a)
+        raw_series.append({"label": lbl, "a": float(a), "b": 0.0})
+    series = [
+        {"label": r["label"], "a": r["a"], "b": 0.0,
+         "a_pct": min(100, int(round((r["a"] / float(max_val)) * 100))) if r["a"] > 0 else 2,
+         "b_pct": 0}
+        for r in raw_series
+    ]
+    steps = _build_setup_steps(user)
+    done_cnt = sum(1 for s in steps if s["done"])
+    return {
+        "mode": "pos",
+        "prefix": "brxPosOv",
+        "kpis": [
+            {"label": "Today POS Sales", "value": f"₹{today_val:,.2f}", "sub": f"{today_bills} bill(s) today", "tone": "emerald", "url": "/api/v1/users/sellers/pos-khata/"},
+            {"label": "Total POS Bills", "value": str(total_bills), "sub": f"₹{total_val:,.0f} cumulative", "tone": "indigo", "url": "/api/v1/users/sellers/pos-khata/"},
+            {"label": "Khata Entries", "value": str(khata_cnt), "sub": "Customer ledger txns", "tone": "amber", "url": "/api/v1/users/sellers/pos-khata/"},
+            {"label": "Open DCs", "value": str(ERPDeliveryChallan.objects.filter(owner=user).exclude(status="RETURNED").count()), "sub": "Pending challans", "tone": "sky", "url": "/api/v1/finances/portal/sales/?type=DC"},
+        ],
+        "chart_title": "POS Sales Trend (Last 6 Months)",
+        "chart_a_label": "POS Sales",
+        "chart_b_label": "Khata",
+        "series": series,
+        "funnel": [],
+        "setup_steps": steps,
+        "setup_done": done_cnt,
+        "setup_total": len(steps),
+        "setup_pct": int(round((done_cnt / max(1, len(steps))) * 100)),
+        "updates": get_recent_updates(),
+    }
+
+
+def get_service_desk_insights(user):
+    months = _last_n_months(6)
+    today = date.today()
+    amc_cnt, amc_exp30, inst_cnt, tkt_cnt = 0, 0, 0, 0
+    try:
+        from django.apps import apps
+        for model_name in ("AMCRecord", "AMCContract", "ServiceAMC"):
+            try:
+                M = apps.get_model("professional_network", model_name)
+                for row in M.objects.all()[:500]:
+                    amc_cnt += 1
+                    ed = getattr(row, "end_date", None)
+                    if ed and 0 <= (ed - today).days <= 30:
+                        amc_exp30 += 1
+                break
+            except Exception:
+                continue
+        for model_name in ("InstallationReport", "ServiceReport"):
+            try:
+                M = apps.get_model("professional_network", model_name)
+                inst_cnt = M.objects.count()
+                break
+            except Exception:
+                continue
+        for model_name in ("ServiceTicket", "ServiceRequest"):
+            try:
+                M = apps.get_model("professional_network", model_name)
+                tkt_cnt = M.objects.count()
+                break
+            except Exception:
+                continue
+    except Exception:
+        pass
+
+    series = [{"label": lbl, "a": 0.0, "b": 0.0, "a_pct": 2, "b_pct": 2} for _, _, lbl in months]
+    steps = _build_setup_steps(user)
+    done_cnt = sum(1 for s in steps if s["done"])
+    return {
+        "mode": "service_desk",
+        "prefix": "brxDeskOv",
+        "kpis": [
+            {"label": "Active AMCs", "value": str(amc_cnt), "sub": "Covered machines", "tone": "indigo", "url": "/api/v1/professional_network/portal/desk/"},
+            {"label": "Expiring (30d)", "value": str(amc_exp30), "sub": "Renewal pipeline", "tone": "rose", "url": "/api/v1/professional_network/portal/desk/"},
+            {"label": "Installations", "value": str(inst_cnt), "sub": "Completed reports", "tone": "emerald", "url": "/api/v1/professional_network/portal/desk/"},
+            {"label": "Service Tickets", "value": str(tkt_cnt), "sub": "Warranty & support", "tone": "amber", "url": "/api/v1/professional_network/portal/desk/"},
+        ],
+        "chart_title": "Service & AMC Activity (Last 6 Months)",
+        "chart_a_label": "Tickets",
+        "chart_b_label": "Renewals",
+        "series": series,
+        "funnel": [],
+        "setup_steps": steps,
+        "setup_done": done_cnt,
+        "setup_total": len(steps),
+        "setup_pct": int(round((done_cnt / max(1, len(steps))) * 100)),
+        "updates": get_recent_updates(),
+    }

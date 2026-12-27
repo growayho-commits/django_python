@@ -99,7 +99,8 @@ def _create_sales_invoice(user, customer_name, lines, notes=""):
 
 @login_required
 def service_desk_workspace_view(request):
-    return render(request, "professional_network/service_desk_workspace.html", {})
+    from apps.finances.services.overview_insights_service import get_service_desk_insights
+    return render(request, "professional_network/service_desk_workspace.html", {"insights": get_service_desk_insights(request.user)})
 
 
 @login_required

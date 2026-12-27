@@ -101,6 +101,7 @@ def sales_workspace_view(request):
         "dc_counts": dc_counts,
         "doc_counts": doc_counts,
         "challans": challans,
+        "insights": (__import__("apps.finances.services.overview_insights_service", fromlist=["get_hybrid_overview_insights"]).get_hybrid_overview_insights(request.user) if not list_type else None),
     })
 
 

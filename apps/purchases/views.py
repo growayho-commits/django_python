@@ -24,8 +24,10 @@ def _dec(val, default="0.00"):
 def purchase_workspace_view(request):
     if not can_access_purchases(request.user):
         raise PermissionDenied("Purchase access required.")
+    from apps.finances.services.overview_insights_service import get_purchase_insights
     return render(request, "purchases/purchase_workspace.html", {
         "focus_doc": (request.GET.get("doc") or "").strip().upper(),
+        "insights": get_purchase_insights(request.user),
     })
 
 

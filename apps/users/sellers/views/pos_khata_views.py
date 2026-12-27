@@ -53,7 +53,9 @@ def pos_khata_view(request):
     catalogues = CoreCatalogProfile.objects.filter(owner=request.user).order_by("name")
     recent_bills = POSBill.objects.filter(seller=request.user).prefetch_related("items")[:15]
     ledger_entries = SellerLedgerEntry.objects.filter(seller=request.user)[:20]
+    from apps.finances.services.overview_insights_service import get_pos_khata_insights
     return render(request, "sellers/pos_khata.html", {
+        "insights": get_pos_khata_insights(request.user),
         "summary": summary,
         "catalogues": catalogues,
         "recent_bills": recent_bills,

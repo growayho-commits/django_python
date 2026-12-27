@@ -24,8 +24,10 @@ def _dec(val, default="0.00"):
 def manufacturing_workspace_view(request):
     if not can_access_manufacturing(request.user):
         raise PermissionDenied("Manufacturing access required.")
+    from apps.finances.services.overview_insights_service import get_manufacturing_insights
     return render(request, "manufacturing/manufacturing_workspace.html", {
         "focus_tab": (request.GET.get("tab") or "all").strip().lower(),
+        "insights": get_manufacturing_insights(request.user),
     })
 
 
