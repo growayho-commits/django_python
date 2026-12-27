@@ -201,7 +201,13 @@ def sales_form_view(request, pk=None):
         doc.tds_tcs_amount, doc.grand_total, doc.amount_paid = tcs, grand, paid
         doc.status, doc.notes = status, (request.POST.get("notes") or "").strip()
         doc.save()
-        messages.success(request, f"{doc.get_doc_type_display()} {doc.doc_number} saved ({doc.status}).")
+        _sc_cnt, _tp_notes = _auto_create_service_calls_from_invoice(request.user, doc)
+        _extra = ""
+        if _sc_cnt:
+            _extra += f" | Auto-added {_sc_cnt} installation call(s) to Call Register."
+        if _tp_notes:
+            _extra += " | Third-party service: " + "; ".join(_tp_notes)
+        messages.success(request, f"{doc.get_doc_type_display()} {doc.doc_number} saved ({doc.status}).{_extra}")
         return redirect("finances:sales_workspace")
 
     parties = ERPParty.objects.filter(owner=request.user).order_by("name")[:300]
@@ -293,6 +299,7 @@ def sales_status_action_view(request, pk):
         )
         doc.status = "CONVERTED"
         doc.save(update_fields=["status"])
+        _auto_create_service_calls_from_invoice(request.user, inv)
         messages.success(request, f"Converted to Invoice {inv.doc_number}.")
     elif act == "create_dc":
         seq = ERPDeliveryChallan.objects.filter(owner=request.user).count() + 1
@@ -510,3 +517,76 @@ def sales_bulk_convert_view(request):
         return JsonResponse({"ok": True, "id": new_doc.id, "redirect_url": f"/api/v1/finances/portal/sales/{new_doc.id}/edit/"})
 
     return JsonResponse({"ok": False, "error": "Unsupported target type."}, status=400)
+
+
+def _auto_create_service_calls_from_invoice(user, doc):
+    """Auto-add Call Register rows for SELF-serviced products requiring installation when an INVOICE is issued."""
+    created_count = 0
+    third_party_notes = []
+    if not doc or getattr(doc, "doc_type", "") != "INVOICE":
+        return created_count, third_party_notes
+    if (getattr(doc, "status", "") or "").upper() not in ("ISSUED", "PAID"):
+        return created_count, third_party_notes
+    try:
+        from apps.catalogs.core_catalogs.models import CoreCatalogProfile
+        from apps.professional_network.models.service_desk import ServiceCall
+    except Exception:
+        return created_count, third_party_notes
+
+    cat_fields = {f.name for f in CoreCatalogProfile._meta.get_fields()}
+    owner_kw = {}
+    for fk in ("owner", "seller", "user", "created_by"):
+        if fk in cat_fields:
+            owner_kw[fk] = user
+            break
+    name_field = "title" if "title" in cat_fields else ("name" if "name" in cat_fields else None)
+    if not name_field:
+        return created_count, third_party_notes
+
+    sc_fields = {f.name for f in ServiceCall._meta.get_fields()}
+    doc_no = (getattr(doc, "doc_number", "") or "").strip()
+    party_name = (getattr(doc, "party_name", "") or "Customer").strip()
+    party_phone = ""
+    try:
+        p = ERPParty.objects.filter(owner=user, name__iexact=party_name).first()
+        if p:
+            party_phone = (getattr(p, "phone", "") or getattr(p, "mobile", "") or "").strip()
+    except Exception:
+        pass
+
+    for ln in (getattr(doc, "items_json", None) or []):
+        iname = (ln.get("name") or "").strip()
+        if not iname:
+            continue
+        q = CoreCatalogProfile.objects.filter(**owner_kw, **{f"{name_field}__iexact": iname}).first()
+        if not q or not getattr(q, "requires_installation_service", False):
+            continue
+        handled = (getattr(q, "service_handled_by", "SELF") or "SELF").upper()
+        if handled == "NONE":
+            continue
+        if handled == "THIRD_PARTY":
+            pname = (getattr(q, "service_provider_name", "") or "Third Party").strip()
+            pphone = (getattr(q, "service_provider_phone", "") or "").strip()
+            third_party_notes.append(f"{iname}: {pname}" + (f" ({pphone})" if pphone else ""))
+            continue
+        issue_text = f"Installation required ({doc_no}): {iname}"
+        if ServiceCall.objects.filter(owner=user, source="INVOICE", issue_summary__iexact=issue_text).exists():
+            continue
+        kwargs = {"owner": user, "source": "INVOICE"}
+        if "record_kind" in sc_fields:
+            kwargs["record_kind"] = "CALL"
+        if "status" in sc_fields:
+            kwargs["status"] = "OPEN"
+        if "customer_name" in sc_fields:
+            kwargs["customer_name"] = party_name[:150]
+        if "customer_phone" in sc_fields:
+            kwargs["customer_phone"] = party_phone[:32]
+        if "model_no" in sc_fields:
+            kwargs["model_no"] = iname[:120]
+        if "issue_summary" in sc_fields:
+            kwargs["issue_summary"] = issue_text[:250]
+        if "call_number" in sc_fields:
+            kwargs["call_number"] = f"CALL-INV-{doc.pk}-{ServiceCall.objects.filter(owner=user).count() + 1}"
+        ServiceCall.objects.create(**kwargs)
+        created_count += 1
+    return created_count, third_party_notes

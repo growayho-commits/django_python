@@ -245,10 +245,10 @@ def catalogue_workspace_view(request, full_page_new=False):
                 messages.warning(request, "Selling Price exceeds MRP — please adjust before online approval.")
             catalogue.requires_installation_service = bool(request.POST.get("requires_installation_service"))
             catalogue.amc_eligible = bool(request.POST.get("amc_eligible"))
-    _shb = (request.POST.get("service_handled_by") or "SELF").strip().upper()
-    catalogue.service_handled_by = _shb if _shb in {"SELF", "THIRD_PARTY", "NONE"} else "SELF"
-    catalogue.service_provider_name = (request.POST.get("service_provider_name") or "").strip()[:120]
-    catalogue.service_provider_phone = (request.POST.get("service_provider_phone") or "").strip()[:32]
+            _shb = (request.POST.get("service_handled_by") or "SELF").strip().upper()
+            catalogue.service_handled_by = _shb if _shb in {"SELF", "THIRD_PARTY", "NONE"} else "SELF"
+            catalogue.service_provider_name = (request.POST.get("service_provider_name") or "").strip()[:120]
+            catalogue.service_provider_phone = (request.POST.get("service_provider_phone") or "").strip()[:32]
             try:
                 catalogue.warranty_months = max(0, int(request.POST.get("warranty_months") or 0))
             except (TypeError, ValueError):
