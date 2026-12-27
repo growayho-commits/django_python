@@ -31,57 +31,53 @@
     </div>
     {% endif %}
   {% endif %}
-  <!-- 4-Mode Unified Entry Selector -->
+  <!-- Combined Checkbox Extend Bar -->
   <div id="brxEntryModeBar" class="mb-4 p-3 rounded-xl border border-indigo-200 bg-indigo-50/60 dark:bg-slate-900/60 dark:border-indigo-900">
-    <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 mb-2">What are you adding? (Choose 1 Mode)</div>
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
-      {% if request.user.is_superuser or urole != "merchant" %}<button type="button" data-mode="pos_only" onclick="setBrxEntryMode('pos_only')" class="brx-mode-btn px-3 py-2 rounded-lg border text-xs font-bold text-left transition cursor-pointer border-indigo-600 bg-indigo-600 text-white">
-        1. POS Product<div class="text-[10px] font-normal opacity-90">Offline quick entry</div>
-      </button>{% endif %}
-      <button type="button" data-mode="product_service" onclick="setBrxEntryMode('product_service')" class="brx-mode-btn px-3 py-2 rounded-lg border text-xs font-bold text-left transition cursor-pointer border-slate-300 bg-white text-slate-700">
-        2. Product + Service<div class="text-[10px] font-normal opacity-75">Warranty · SAC · AMC</div>
-      </button>
-      <button type="button" data-mode="online_b2b" onclick="setBrxEntryMode('online_b2b')" class="brx-mode-btn px-3 py-2 rounded-lg border text-xs font-bold text-left transition cursor-pointer border-slate-300 bg-white text-slate-700">
-        3. Online / B2B<div class="text-[10px] font-normal opacity-75">Shipping · MOQ · 3D</div>
-      </button>
-      <a href="/api/v1/professional_network/portal/workspace/new/" class="px-3 py-2 rounded-lg border border-emerald-500 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 text-xs font-bold text-left transition">
-        4. Service Only &rarr;<div class="text-[10px] font-normal opacity-80">No product sale (AC Repair)</div>
+    <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 mb-2">Tick what you need (expand together)</div>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-600 bg-indigo-600 text-white text-xs font-bold">
+        &#10003; Core Product (POS)
+      </span>
+      <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-bold cursor-pointer select-none">
+        <input type="checkbox" id="brxChkService" onchange="syncBrxCombinedSections()" {% if catalogue.requires_installation_service or catalogue.amc_eligible or catalogue.service_sac_code %}checked{% endif %} class="rounded">
+        Service &amp; Warranty (SAC &middot; AMC)
+      </label>
+      <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-bold cursor-pointer select-none">
+        <input type="checkbox" id="brxChkOnline" onchange="syncBrxCombinedSections()" {% if not request.user.is_superuser and urole == "merchant" %}checked{% elif item.listing_mode == "online_only" or item.listing_mode == "both" %}checked{% endif %} class="rounded">
+        Online / B2B (Shipping &middot; MOQ &middot; 3D)
+      </label>
+      <a href="/api/v1/professional_network/portal/workspace/new/" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-emerald-500 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 text-xs font-bold">
+        Service Only (No Product) &rarr;
       </a>
     </div>
   </div>
   <script>
-    window.setBrxEntryMode = function(mode) {
-      var btns = document.querySelectorAll('.brx-mode-btn');
-      btns.forEach(function(b) {
-        var active = b.getAttribute('data-mode') === mode;
-        b.className = active
-          ? 'brx-mode-btn px-3 py-2 rounded-lg border text-xs font-bold text-left transition cursor-pointer border-indigo-600 bg-indigo-600 text-white'
-          : 'brx-mode-btn px-3 py-2 rounded-lg border text-xs font-bold text-left transition cursor-pointer border-slate-300 bg-white text-slate-700';
-      });
+    window.syncBrxCombinedSections = function() {
+      var chkSvc = document.getElementById('brxChkService');
+      var chkOnl = document.getElementById('brxChkOnline');
+      var sec5 = document.getElementById('brxSec5Wrap');
+      var sec6 = document.getElementById('brxSec6Wrap');
       var onlineCb = document.querySelector('input[name="sell_online"], input[name="is_online"], #cf_sell_online');
-      var svcCb = document.querySelector('input[name="requires_installation_service"]');
-      var sec6 = document.querySelector('details');
       var lm = document.getElementById('cf_listing_mode');
       var submitBtn = document.getElementById('cfSubmitBtn');
-      if (mode === 'pos_only') {
-        if (lm) lm.value = 'pos_only';
-        if (onlineCb) onlineCb.checked = false;
-        if (sec6) sec6.open = false;
-        if (submitBtn) submitBtn.textContent = 'Save POS Item';
-      } else if (mode === 'product_service') {
-        if (lm) lm.value = 'both';
-        if (svcCb) svcCb.checked = true;
-        if (sec6) sec6.open = false;
-        if (submitBtn) submitBtn.textContent = 'Save Product + Service';
-      } else if (mode === 'online_b2b') {
-        if (lm) lm.value = 'online_only';
-        if (onlineCb) onlineCb.checked = true;
-        if (sec6) sec6.open = true;
-        if (submitBtn) submitBtn.textContent = 'Save & Publish';
+      var svcOn = !!(chkSvc && chkSvc.checked);
+      var onlOn = !!(chkOnl && chkOnl.checked);
+      if (sec5) sec5.style.display = svcOn ? 'block' : 'none';
+      if (sec6) { sec6.style.display = onlOn ? 'block' : 'none'; if (onlOn) sec6.open = true; }
+      if (onlineCb) onlineCb.checked = onlOn;
+      if (lm) lm.value = (onlOn && svcOn) ? 'both' : (onlOn ? 'online_only' : (svcOn ? 'both' : 'pos_only'));
+      if (submitBtn) {
+        if (onlOn && svcOn) submitBtn.textContent = 'Save Product + Online + Service';
+        else if (onlOn) submitBtn.textContent = 'Save & Publish';
+        else if (svcOn) submitBtn.textContent = 'Save Product + Service';
+        else submitBtn.textContent = 'Save POS Item';
       }
     };
+    document.addEventListener('DOMContentLoaded', function() {
+      if (window.syncBrxCombinedSections) window.syncBrxCombinedSections();
+    });
   </script>
-  {% if not request.user.is_superuser and urole == 'merchant' %}<script>document.addEventListener('DOMContentLoaded',function(){if(window.setBrxEntryMode)setBrxEntryMode('online_b2b');});</script>{% endif %}
+{% if not request.user.is_superuser and urole == 'merchant' %}<script>document.addEventListener('DOMContentLoaded',function(){if(window.setBrxEntryMode)setBrxEntryMode('online_b2b');});</script>{% endif %}
   {% endwith %}
   <!-- 1. Basic Identity & Listing Mode -->
   <div>
@@ -176,7 +172,7 @@
   <div class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-4 py-3 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
     
     <!-- 5. Service & Warranty (Optional · Separate SAC Code) -->
-    <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 dark:bg-slate-900/40 dark:border-emerald-800 space-y-3">
+    <div id="brxSec5Wrap" style="display:none;" class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 dark:bg-slate-900/40 dark:border-emerald-800 space-y-3">
       <div>
         <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">5. Service &amp; Warranty <span class="font-normal normal-case text-emerald-700">(Optional)</span></div>
         <div class="text-[11px] text-emerald-700 dark:text-emerald-400">Uses a separate <b>SAC Code</b> for Service / Installation / AMC billing (never the product HSN code).</div>
@@ -229,7 +225,7 @@
     </div>
 
     <!-- 6. Medium / Online, B2B & Media Details (Collapsible for POS Speed) -->
-    <details class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40">
+    <details id="brxSec6Wrap" style="display:none;" class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40">
       <summary class="cursor-pointer text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200 select-none">
         6. Online / B2B / Shipping &amp; Media Details <span class="font-normal normal-case text-slate-500">(Optional — Amazon / Flipkart / Meesho / Alibaba parity)</span>
       </summary>
