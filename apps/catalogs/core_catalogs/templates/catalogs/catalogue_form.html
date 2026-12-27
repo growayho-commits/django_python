@@ -16,10 +16,59 @@
 <form method="post" action="/api/v1/catalogs/core_catalogs/workspace/" enctype="multipart/form-data" id="brxFullCatForm" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-6 pb-28">
   {% csrf_token %}
   <input type="hidden" name="edit_catalogue_id" value="{% if item %}{{ item.pk }}{% endif %}">
-  <input type="hidden" name="min_order_quantity" value="{{ item_min_qty|default:1 }}">
-  <input type="hidden" name="weight_grams" value="{{ item_weight|default:500 }}">
   <input type="hidden" name="listing_mode" id="cf_listing_mode" value="{% if item %}{{ item.listing_mode|default:'pos_only' }}{% else %}pos_only{% endif %}">
 
+
+  <!-- 4-Mode Unified Entry Selector -->
+  <div id="brxEntryModeBar" class="mb-4 p-3 rounded-xl border border-indigo-200 bg-indigo-50/60 dark:bg-slate-900/60 dark:border-indigo-900">
+    <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 mb-2">What are you adding? (Choose 1 Mode)</div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+      <button type="button" data-mode="pos_only" onclick="setBrxEntryMode('pos_only')" class="brx-mode-btn px-3 py-2 rounded-lg border text-xs font-bold text-left transition cursor-pointer border-indigo-600 bg-indigo-600 text-white">
+        1. POS Product<div class="text-[10px] font-normal opacity-90">Offline quick entry</div>
+      </button>
+      <button type="button" data-mode="product_service" onclick="setBrxEntryMode('product_service')" class="brx-mode-btn px-3 py-2 rounded-lg border text-xs font-bold text-left transition cursor-pointer border-slate-300 bg-white text-slate-700">
+        2. Product + Service<div class="text-[10px] font-normal opacity-75">Warranty · SAC · AMC</div>
+      </button>
+      <button type="button" data-mode="online_b2b" onclick="setBrxEntryMode('online_b2b')" class="brx-mode-btn px-3 py-2 rounded-lg border text-xs font-bold text-left transition cursor-pointer border-slate-300 bg-white text-slate-700">
+        3. Online / B2B<div class="text-[10px] font-normal opacity-75">Shipping · MOQ · 3D</div>
+      </button>
+      <a href="/api/v1/professional_network/portal/workspace/new/" class="px-3 py-2 rounded-lg border border-emerald-500 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 text-xs font-bold text-left transition">
+        4. Service Only &rarr;<div class="text-[10px] font-normal opacity-80">No product sale (AC Repair)</div>
+      </a>
+    </div>
+  </div>
+  <script>
+    window.setBrxEntryMode = function(mode) {
+      var btns = document.querySelectorAll('.brx-mode-btn');
+      btns.forEach(function(b) {
+        var active = b.getAttribute('data-mode') === mode;
+        b.className = active
+          ? 'brx-mode-btn px-3 py-2 rounded-lg border text-xs font-bold text-left transition cursor-pointer border-indigo-600 bg-indigo-600 text-white'
+          : 'brx-mode-btn px-3 py-2 rounded-lg border text-xs font-bold text-left transition cursor-pointer border-slate-300 bg-white text-slate-700';
+      });
+      var onlineCb = document.querySelector('input[name="sell_online"], input[name="is_online"], #cf_sell_online');
+      var svcCb = document.querySelector('input[name="requires_installation_service"]');
+      var sec6 = document.querySelector('details');
+      var lm = document.getElementById('cf_listing_mode');
+      var submitBtn = document.getElementById('cfSubmitBtn');
+      if (mode === 'pos_only') {
+        if (lm) lm.value = 'pos_only';
+        if (onlineCb) onlineCb.checked = false;
+        if (sec6) sec6.open = false;
+        if (submitBtn) submitBtn.textContent = 'Save POS Item';
+      } else if (mode === 'product_service') {
+        if (lm) lm.value = 'both';
+        if (svcCb) svcCb.checked = true;
+        if (sec6) sec6.open = false;
+        if (submitBtn) submitBtn.textContent = 'Save Product + Service';
+      } else if (mode === 'online_b2b') {
+        if (lm) lm.value = 'online_only';
+        if (onlineCb) onlineCb.checked = true;
+        if (sec6) sec6.open = true;
+        if (submitBtn) submitBtn.textContent = 'Save & Publish';
+      }
+    };
+  </script>
   <!-- 1. Basic Identity & Listing Mode -->
   <div>
     <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-3">1. Basic Identity &amp; Category</div>
