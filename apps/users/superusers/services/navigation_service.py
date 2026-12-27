@@ -46,7 +46,10 @@ def _standalone_manufacturing_module():
 
 
 _SERVICE_DESK_SUB_APPS = [
-    {"title": "Service Desk (AMC & Warranty)", "url": "/api/v1/professional_network/portal/desk/"},
+    {"title": "Service Call Register", "url": "/api/v1/professional_network/portal/desk/?type=CALL"},
+    {"title": "Service Reports", "url": "/api/v1/professional_network/portal/desk/?type=REPORT"},
+    {"title": "Installation Reports", "url": "/api/v1/professional_network/portal/desk/?type=INSTALLATION"},
+    {"title": "AMC Contracts", "url": "/api/v1/professional_network/portal/desk/?type=AMC"},
 ]
 
 def _with_sub_apps(base_module, extra_apps):
