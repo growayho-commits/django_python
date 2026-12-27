@@ -129,6 +129,27 @@ def logistics_dashboard_view(request):
                     messages.success(request, f"Demo AWB '{shipment.tracking_number}' generated via {demo_carrier}!")
                 except IntegrityError:
                     messages.error(request, "Shipment already exists for this Order.")
+        elif action == "manual_courier_dispatch":
+            oid = (request.POST.get("order_id") or "").strip()[:100]
+            cname = (request.POST.get("courier_name") or "Local Courier").strip()[:120]
+            trk = (request.POST.get("tracking_number") or "").strip()[:100]
+            turl = (request.POST.get("tracking_url") or "").strip()[:200]
+            if not oid or not trk:
+                messages.error(request, "Order ID and Tracking / AWB Number are required.")
+            else:
+                from django.utils import timezone as _tz
+                obj, _ = ShipmentProfile.objects.update_or_create(
+                    order_id=oid,
+                    defaults={
+                        "shipping_mode": "MANUAL",
+                        "courier_name": cname,
+                        "tracking_number": trk,
+                        "tracking_url": turl,
+                        "status": "dispatched",
+                        "shipped_at": _tz.now(),
+                    },
+                )
+                messages.success(request, f"Dispatched Order {oid} via {cname} — Tracking: {trk}.")
         elif action == "nimbus_create_awb":
             oid = request.POST.get("order_id", "").strip()
             if oid:
