@@ -408,36 +408,112 @@ def service_desk_api(request):
                 status=(payload.get("status") or "INSTALLED").strip() or "INSTALLED",
             )
             # Save extra machines into InstalledMachine (with auto QR machine_code)
+            _created_machines = []
             try:
                 from apps.professional_network.models.service_desk import InstalledMachine as _IM
                 for _m in _extra:
                     if isinstance(_m, dict) and str(_m.get("product_name") or "").strip():
                         _mw = 0 if _supply in ("OTHER_SUPPLY", "EXISTING_MACHINE") else int(_m.get("warranty_months") or 0)
-                        _IM.objects.create(
+                        _created_machines.append(_IM.objects.create(
                             report=obj,
                             product_name=str(_m["product_name"]).strip(),
                             model_no=str(_m.get("model_no") or "").strip(),
                             serial_no=str(_m.get("serial_no") or "").strip(),
+                            installation_date=obj.installed_on,
                             warranty_months=_mw,
                             existing_qr_data=str(_m.get("existing_qr_data") or "").strip(),
-                        )
+                        ))
+                if not _created_machines:
+                    _created_machines.append(_IM.objects.create(
+                        report=obj,
+                        product_name=obj.product_name,
+                        serial_no=obj.serial_number,
+                        installation_date=obj.installed_on,
+                        warranty_months=obj.warranty_months,
+                    ))
             except Exception:
                 pass
-            return JsonResponse({"ok": True, "id": obj.id, "report_no": obj.report_no, "warranty_end_date": str(obj.warranty_end_date)})
+
+            # Bi-directional sync: Installation <-> Call Register (no duplicate)
+            _linked_call = None
+            _linked_call_id = payload.get("linked_call_id")
+            if _linked_call_id:
+                try:
+                    _linked_call = ServiceCall.objects.filter(owner=user, id=int(_linked_call_id)).first()
+                except Exception:
+                    _linked_call = None
+            if not _linked_call:
+                _sync_status = "COMPLETED" if obj.status in ("INSTALLED", "SIGNED_OFF") else "OPEN"
+                _linked_call = ServiceCall.objects.create(
+                    owner=user,
+                    record_kind="CALL",
+                    source="INSTALLATION",
+                    call_type="WARRANTY" if _warr_months > 0 else "OUTSIDE_PRODUCT",
+                    customer_name=obj.customer_name,
+                    customer_phone=obj.customer_phone,
+                    product_name=obj.product_name,
+                    serial_number=obj.serial_number,
+                    sales_doc_no=obj.sales_doc_no,
+                    complaint=f"Installation Report {obj.report_no}",
+                    technician_name=obj.technician_name,
+                    status=_sync_status,
+                )
+            if _created_machines:
+                _linked_call.machines.add(*_created_machines)
+            obj.linked_call = _linked_call
+            obj.save(update_fields=["linked_call"])
+            return JsonResponse({
+                "ok": True,
+                "id": obj.id,
+                "report_no": obj.report_no,
+                "warranty_end_date": str(obj.warranty_end_date),
+                "linked_call_id": _linked_call.id,
+                "linked_call_no": _linked_call.call_no,
+                "machine_count": len(_created_machines),
+            })
 
         if action == "create_amc":
+            inst_id = payload.get("installation_report_id")
+            if not inst_id:
+                return JsonResponse({"ok": False, "error": "Installation Report is required before creating an AMC Contract."}, status=400)
+            try:
+                inst_obj = InstallationReport.objects.filter(owner=user, id=int(inst_id)).first()
+            except Exception:
+                inst_obj = None
+            if not inst_obj:
+                return JsonResponse({"ok": False, "error": "Selected Installation Report was not found."}, status=400)
+
             obj = AMCContract.objects.create(
                 owner=user,
-                customer_name=(payload.get("customer_name") or "").strip() or "Customer",
-                customer_phone=(payload.get("customer_phone") or "").strip(),
-                product_name=(payload.get("product_name") or "").strip() or "Product",
-                serial_number=(payload.get("serial_number") or "").strip(),
+                installation_report=inst_obj,
+                customer_name=(payload.get("customer_name") or "").strip() or inst_obj.customer_name,
+                customer_phone=(payload.get("customer_phone") or "").strip() or inst_obj.customer_phone,
+                product_name=(payload.get("product_name") or "").strip() or inst_obj.product_name,
+                serial_number=(payload.get("serial_number") or "").strip() or inst_obj.serial_number,
                 start_date=_parse_date(payload.get("start_date"), date.today()),
                 end_date=_parse_date(payload.get("end_date"), None),
                 contract_amount=_dec(payload.get("contract_amount")),
-                visits_allowed=int(payload.get("visits_allowed") or 0),
+                visits_allowed=0,  # Unlimited AMC visits
             )
-            return JsonResponse({"ok": True, "id": obj.id, "contract_no": obj.contract_no})
+            from apps.professional_network.models.service_desk import InstalledMachine as _IM
+            raw_mids = payload.get("machine_ids") or []
+            if isinstance(raw_mids, str):
+                try:
+                    raw_mids = json.loads(raw_mids or "[]")
+                except Exception:
+                    raw_mids = []
+            valid_mids = [int(x) for x in raw_mids if str(x).isdigit()]
+            if valid_mids:
+                obj.machines.set(_IM.objects.filter(report__owner=user, id__in=valid_mids))
+            else:
+                obj.machines.set(inst_obj.machines.all())
+            return JsonResponse({
+                "ok": True,
+                "id": obj.id,
+                "contract_no": obj.contract_no,
+                "installation_report_no": inst_obj.report_no,
+                "machine_count": obj.machines.count(),
+            })
 
         if action == "create_call":
             call_type = payload.get("call_type") or "PAID_CALL"
@@ -469,8 +545,20 @@ def service_desk_api(request):
                     item.stock_qty = max(Decimal("0.000"), (item.stock_qty or Decimal("0.000")) - spare_qty)
                     item.save(update_fields=["stock_qty"])
 
+            _record_kind = str(payload.get("record_kind") or "CALL").upper()
+            if _record_kind not in ("CALL", "REPORT"):
+                _record_kind = "CALL"
+            _source = str(payload.get("source") or "DIRECT").upper()
+            if _source not in ("DIRECT", "INSTALLATION", "VISIT_REPORT", "ENQUIRY"):
+                _source = "DIRECT"
+            _init_status = str(payload.get("status") or ("COMPLETED" if _record_kind == "REPORT" else "OPEN")).upper()
+            if _init_status not in ("OPEN", "ASSIGNED", "IN_PROGRESS", "PENDING_SPARES", "COMPLETED", "BILLED"):
+                _init_status = "COMPLETED" if _record_kind == "REPORT" else "OPEN"
+
             obj = ServiceCall.objects.create(
                 owner=user,
+                record_kind=_record_kind,
+                source=_source,
                 call_type=call_type,
                 customer_name=(payload.get("customer_name") or "").strip() or "Customer",
                 customer_phone=(payload.get("customer_phone") or "").strip(),
@@ -479,6 +567,10 @@ def service_desk_api(request):
                 sales_doc_no=(payload.get("sales_doc_no") or "").strip(),
                 amc_contract=amc_obj,
                 complaint=(payload.get("complaint") or "").strip(),
+                work_done_notes=(payload.get("work_done_notes") or "").strip(),
+                pending_reason=(payload.get("pending_reason") or "").strip(),
+                technician_signature=(payload.get("technician_signature") or "").strip(),
+                customer_signature=(payload.get("customer_signature") or "").strip(),
                 technician_name=(payload.get("technician_name") or "").strip(),
                 service_charge=service_charge,
                 spare_item_id=int(spare_item_id) if spare_item_id else None,
@@ -486,9 +578,88 @@ def service_desk_api(request):
                 spare_qty=spare_qty,
                 spare_amount=spare_amount,
                 gst_rate=_dec(payload.get("gst_rate"), "18.00"),
-                status="OPEN",
+                status=_init_status,
             )
-            return JsonResponse({"ok": True, "id": obj.id, "call_no": obj.call_no, "call_type": obj.call_type})
+
+            # Attach multiple machines (M2M)
+            from apps.professional_network.models.service_desk import InstalledMachine as _IM
+            raw_mids = payload.get("machine_ids") or []
+            if isinstance(raw_mids, str):
+                try:
+                    raw_mids = json.loads(raw_mids or "[]")
+                except Exception:
+                    raw_mids = []
+            valid_mids = [int(x) for x in raw_mids if str(x).isdigit()]
+            if valid_mids:
+                obj.machines.set(_IM.objects.filter(report__owner=user, id__in=valid_mids))
+
+            # If Visit Report: link multiple existing Calls AND auto-create unlogged Calls
+            _auto_created_calls = []
+            _linked_count = 0
+            if _record_kind == "REPORT":
+                raw_lc = payload.get("linked_call_ids") or []
+                if isinstance(raw_lc, str):
+                    try:
+                        raw_lc = json.loads(raw_lc or "[]")
+                    except Exception:
+                        raw_lc = []
+                for entry in raw_lc:
+                    cid = entry.get("id") if isinstance(entry, dict) else entry
+                    cstatus = (entry.get("status") if isinstance(entry, dict) else None) or _init_status
+                    if str(cid).isdigit():
+                        lc_obj = ServiceCall.objects.filter(owner=user, id=int(cid)).first()
+                        if lc_obj and lc_obj.id != obj.id:
+                            obj.linked_calls.add(lc_obj)
+                            if cstatus in ("OPEN", "ASSIGNED", "IN_PROGRESS", "PENDING_SPARES", "COMPLETED", "BILLED"):
+                                lc_obj.status = cstatus
+                                lc_obj.save(update_fields=["status"])
+                            _linked_count += 1
+
+                raw_new = payload.get("new_calls") or []
+                if isinstance(raw_new, str):
+                    try:
+                        raw_new = json.loads(raw_new or "[]")
+                    except Exception:
+                        raw_new = []
+                for nc in raw_new:
+                    if not isinstance(nc, dict):
+                        continue
+                    nc_issue = str(nc.get("complaint") or nc.get("issue") or "").strip()
+                    nc_prod = str(nc.get("product_name") or obj.product_name or "Product").strip()
+                    if not nc_issue and not nc_prod:
+                        continue
+                    nc_status = str(nc.get("status") or _init_status).upper()
+                    if nc_status not in ("OPEN", "ASSIGNED", "IN_PROGRESS", "PENDING_SPARES", "COMPLETED", "BILLED"):
+                        nc_status = _init_status
+                    new_c = ServiceCall.objects.create(
+                        owner=user,
+                        record_kind="CALL",
+                        source="VISIT_REPORT",
+                        call_type=call_type,
+                        customer_name=obj.customer_name,
+                        customer_phone=obj.customer_phone,
+                        product_name=nc_prod,
+                        serial_number=str(nc.get("serial_number") or obj.serial_number).strip(),
+                        amc_contract=amc_obj,
+                        complaint=nc_issue or f"Logged from Visit Report {obj.call_no}",
+                        technician_name=obj.technician_name,
+                        status=nc_status,
+                    )
+                    if valid_mids:
+                        new_c.machines.set(obj.machines.all())
+                    obj.linked_calls.add(new_c)
+                    _auto_created_calls.append(new_c.call_no)
+                    _linked_count += 1
+
+            return JsonResponse({
+                "ok": True,
+                "id": obj.id,
+                "call_no": obj.call_no,
+                "call_type": obj.call_type,
+                "record_kind": obj.record_kind,
+                "linked_call_count": _linked_count,
+                "auto_created_calls": _auto_created_calls,
+            })
 
         if action == "invoice_call":
             call = ServiceCall.objects.filter(owner=user, id=int(payload.get("id"))).first()

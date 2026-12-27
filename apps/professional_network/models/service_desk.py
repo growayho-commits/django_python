@@ -61,6 +61,13 @@ class InstallationReport(models.Model):
         blank=True,
         related_name="%(class)s_records",
     )
+    linked_call = models.ForeignKey(
+        "ServiceCall",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="installation_reports",
+    )
 
     def save(self, *args, **kwargs):
         if not self.report_no:
@@ -95,6 +102,18 @@ class AMCContract(models.Model):
     visits_allowed = models.PositiveIntegerField(default=0, help_text='0 = Unlimited visits')
     visits_used = models.PositiveIntegerField(default=0)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="ACTIVE")
+    installation_report = models.ForeignKey(
+        InstallationReport,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="amc_contracts",
+    )
+    machines = models.ManyToManyField(
+        "InstalledMachine",
+        blank=True,
+        related_name="amc_contracts",
+    )
     invoice_doc_no = models.CharField(max_length=60, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -122,7 +141,8 @@ class AMCContract(models.Model):
 
     @property
     def is_valid_cover(self):
-        return bool(self.end_date and self.end_date >= date.today() and self.visits_remaining > 0)
+        # AMC visits are unlimited; validity is governed by contract dates.
+        return bool(self.end_date and self.end_date >= date.today())
 
 
 class ServiceCall(models.Model):
@@ -136,6 +156,7 @@ class ServiceCall(models.Model):
         ("OPEN", "Open"),
         ("ASSIGNED", "Assigned"),
         ("IN_PROGRESS", "In Progress"),
+        ("PENDING_SPARES", "Pending Spares"),
         ("COMPLETED", "Completed"),
         ("BILLED", "Billed / Invoiced"),
     ]
@@ -167,6 +188,37 @@ class ServiceCall(models.Model):
     class Meta:
         ordering = ["-id"]
 
+    record_kind = models.CharField(
+        max_length=16,
+        choices=[("CALL", "Call Register"), ("REPORT", "Visit Report")],
+        default="CALL",
+        db_index=True,
+    )
+    source = models.CharField(
+        max_length=24,
+        choices=[
+            ("DIRECT", "Direct Call"),
+            ("INSTALLATION", "From Installation"),
+            ("VISIT_REPORT", "From Visit Report"),
+            ("ENQUIRY", "From Service Enquiry"),
+        ],
+        default="DIRECT",
+    )
+    machines = models.ManyToManyField(
+        "InstalledMachine",
+        blank=True,
+        related_name="service_calls",
+    )
+    linked_calls = models.ManyToManyField(
+        "self",
+        symmetrical=False,
+        blank=True,
+        related_name="visit_reports",
+    )
+    work_done_notes = models.TextField(blank=True, default="")
+    pending_reason = models.CharField(max_length=255, blank=True, default="")
+    technician_signature = models.TextField(blank=True, default="")
+    customer_signature = models.TextField(blank=True, default="")
     delivery_challan = models.ForeignKey(
         "taxes.ERPDeliveryChallan",
         on_delete=models.SET_NULL,

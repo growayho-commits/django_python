@@ -883,6 +883,45 @@ document.addEventListener("DOMContentLoaded", function () {
 
   <!-- CALL FORM -->
   <form id="formCall" onsubmit="return submitDeskForm(event, 'create_call')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+  <input type="hidden" name="record_kind" id="callRecordKind" value="{% if locked_type == 'REPORT' %}REPORT{% else %}CALL{% endif %}">
+  <input type="hidden" name="linked_call_ids" id="vrLinkedCallsJson" value="[]">
+  <input type="hidden" name="new_calls" id="vrNewCallsJson" value="[]">
+  {% if locked_type == 'REPORT' %}
+  <div class="md:col-span-2 bg-indigo-50/70 border border-indigo-200 rounded-xl p-3 space-y-3">
+    <div class="flex items-center justify-between">
+      <span class="text-xs font-extrabold text-indigo-900">Multi-Call Visit Report (Link Open Calls)</span>
+      <button type="button" onclick="brxLoadOpenCallsForReport()" class="text-[11px] font-bold text-indigo-700 underline cursor-pointer">Refresh Calls</button>
+    </div>
+    <div id="vrOpenCallsWrap" class="space-y-1.5 max-h-56 overflow-y-auto text-xs text-slate-700">
+      <div class="text-slate-500">Loading open calls...</div>
+    </div>
+    <div class="border-t border-indigo-200 pt-2 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-extrabold text-indigo-900">Additional Issues Found On Site <span class="font-normal text-indigo-700">(Auto-saves to Call Register)</span></span>
+        <button type="button" onclick="brxAddUnloggedIssueRow()" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold cursor-pointer">+ Add Issue</button>
+      </div>
+      <div id="vrNewCallsWrap" class="space-y-1.5"></div>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 border-t border-indigo-200 pt-2">
+      <div>
+        <label class="text-[11px] font-bold text-slate-700">Work Done Notes</label>
+        <textarea name="work_done_notes" rows="2" placeholder="Summary of repairs/checks completed..." class="w-full border rounded-lg px-2.5 py-1.5 bg-white text-xs"></textarea>
+      </div>
+      <div>
+        <label class="text-[11px] font-bold text-slate-700">Pending Reason (if any)</label>
+        <input name="pending_reason" placeholder="e.g. Pending spares, awaiting approval" class="w-full border rounded-lg px-2.5 py-1.5 bg-white text-xs">
+      </div>
+      <div>
+        <label class="text-[11px] font-bold text-slate-700">Technician Name / Sign</label>
+        <input name="technician_signature" placeholder="Signed by technician" class="w-full border rounded-lg px-2.5 py-1.5 bg-white text-xs">
+      </div>
+      <div>
+        <label class="text-[11px] font-bold text-slate-700">Customer Name / Sign</label>
+        <input name="customer_signature" placeholder="Signed by customer" class="w-full border rounded-lg px-2.5 py-1.5 bg-white text-xs">
+      </div>
+    </div>
+  </div>
+  {% endif %}
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Call &amp; Customer Details</div>
   
   <div><label class="text-xs font-bold text-slate-600">Status</label><select name="status" id="callMainStatus" onchange="brxSyncCallStatusUI()" class="w-full border rounded-lg px-2.5 py-2 bg-white font-semibold">
@@ -1110,6 +1149,16 @@ document.addEventListener("DOMContentLoaded", function () {
 </form>
 
 <form id="formAmc" style="display:none;" onsubmit="return submitDeskForm(event, 'create_amc')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+  <div class="md:col-span-2 bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-1.5">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <label class="text-xs font-extrabold text-emerald-900">Installation Report * <span class="font-normal text-emerald-700">(Required before AMC)</span></label>
+      <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white">Unlimited Visits Included</span>
+    </div>
+    <select name="installation_report_id" id="amcInstReportSel" required onchange="brxPickAmcInstallation(this)" class="w-full border border-emerald-300 rounded-lg px-2.5 py-2 bg-white text-sm font-medium">
+      <option value="">Loading installations...</option>
+    </select>
+    <div id="amcInstMissingHint" class="text-[11px] text-rose-700 font-semibold hidden">No Installation Report found yet. <a href="?type=INSTALLATION" class="underline font-bold">Create Installation First &rarr;</a></div>
+  </div>
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Customer &amp; Covered Machine</div>
   <div><label class="text-xs font-bold text-slate-600">Customer Name *</label><input name="customer_name" list="dlDeskCustomers" autocomplete="off" required placeholder="Pick or type customer" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Phone</label><input name="customer_phone" placeholder="Auto-filled on pick" class="w-full border rounded-lg px-2.5 py-2"></div>
@@ -1235,6 +1284,9 @@ window.calcCallTotal = calcCallTotal;
 
 async function submitDeskForm(e, action) {
   e.preventDefault();
+  if (action === "create_call" && typeof brxCollectVisitReportM2M === "function") {
+    brxCollectVisitReportM2M();
+  }
   const fd = new FormData(e.target);
   const payload = { action };
   fd.forEach((v, k) => { payload[k] = v; });
@@ -1689,6 +1741,112 @@ document.addEventListener("DOMContentLoaded", function () {
   if (typeof window.brxSyncSupplySourceUI === "function") window.brxSyncSupplySourceUI();
   var _s = document.getElementById("instSupplySource");
   if (_s) _s.addEventListener("change", function () { window.brxSyncSupplySourceUI(); });
+});
+
+window.__brxDeskInstallations = [];
+async function brxLoadAmcInstallations() {
+  const sel = document.getElementById("amcInstReportSel");
+  if (!sel) return;
+  try {
+    const res = await fetch(DESK_API);
+    const data = await res.json();
+    const list = data.installations || [];
+    window.__brxDeskInstallations = list;
+    const hint = document.getElementById("amcInstMissingHint");
+    if (!list.length) {
+      sel.innerHTML = '<option value="">No Installation Report available</option>';
+      if (hint) hint.classList.remove("hidden");
+      return;
+    }
+    if (hint) hint.classList.add("hidden");
+    sel.innerHTML = '<option value="">-- Select Installation Report --</option>' +
+      list.map(i => `<option value="${i.id}">${i.report_no || ("INST-" + i.id)} — ${i.customer_name || ""} (${i.product_name || "Machine"})</option>`).join("");
+  } catch (err) {
+    sel.innerHTML = '<option value="">Could not load installations</option>';
+  }
+}
+function brxPickAmcInstallation(sel) {
+  const rec = (window.__brxDeskInstallations || []).find(x => String(x.id) === String(sel.value));
+  if (!rec) return;
+  const f = document.getElementById("formAmc");
+  if (!f) return;
+  const setVal = (n, v) => { const el = f.querySelector(`[name="${n}"]`); if (el && v && !el.value) el.value = v; };
+  setVal("customer_name", rec.customer_name);
+  setVal("customer_phone", rec.customer_phone);
+  setVal("product_name", rec.product_name);
+  setVal("serial_number", rec.serial_number);
+}
+async function brxLoadOpenCallsForReport() {
+  const wrap = document.getElementById("vrOpenCallsWrap");
+  if (!wrap) return;
+  try {
+    const res = await fetch(DESK_API);
+    const data = await res.json();
+    const calls = (data.calls || []).filter(c => c.status !== "COMPLETED" && c.status !== "BILLED");
+    if (!calls.length) {
+      wrap.innerHTML = '<div class="text-slate-500">No open calls found. Use "+ Add Issue" below to log directly.</div>';
+      return;
+    }
+    wrap.innerHTML = calls.map(c => `
+      <div class="flex flex-wrap items-center gap-2 bg-white border border-indigo-100 rounded-lg px-2.5 py-1.5 vr-call-row" data-call-id="${c.id}">
+        <label class="flex items-center gap-2 flex-1 min-w-[180px] cursor-pointer">
+          <input type="checkbox" class="vr-call-chk rounded">
+          <span class="font-bold text-indigo-800">${c.call_no || ("SRV-" + c.id)}</span>
+          <span class="text-slate-700">${c.customer_name || ""} — ${c.product_name || ""}</span>
+        </label>
+        <select class="vr-call-status border rounded px-1.5 py-0.5 text-[11px] bg-white">
+          <option value="COMPLETED">Completed</option>
+          <option value="PENDING_SPARES">Pending Spares</option>
+          <option value="IN_PROGRESS">In Progress</option>
+        </select>
+      </div>`).join("");
+  } catch (err) {
+    wrap.innerHTML = '<div class="text-rose-600">Could not load calls.</div>';
+  }
+}
+function brxAddUnloggedIssueRow() {
+  const wrap = document.getElementById("vrNewCallsWrap");
+  if (!wrap) return;
+  const row = document.createElement("div");
+  row.className = "grid grid-cols-1 md:grid-cols-12 gap-1.5 bg-white border border-indigo-100 rounded-lg p-2 vr-new-issue-row";
+  row.innerHTML = `
+    <input class="md:col-span-4 border rounded px-2 py-1 text-xs vr-ni-prod" placeholder="Machine / Product">
+    <input class="md:col-span-5 border rounded px-2 py-1 text-xs vr-ni-issue" placeholder="Issue found on site">
+    <select class="md:col-span-2 border rounded px-1.5 py-1 text-xs bg-white vr-ni-status">
+      <option value="COMPLETED">Completed</option>
+      <option value="PENDING_SPARES">Pending Spares</option>
+      <option value="IN_PROGRESS">In Progress</option>
+    </select>
+    <button type="button" onclick="this.parentElement.remove()" class="md:col-span-1 text-rose-600 font-bold text-xs cursor-pointer">&times;</button>`;
+  wrap.appendChild(row);
+}
+function brxCollectVisitReportM2M() {
+  const lcEl = document.getElementById("vrLinkedCallsJson");
+  if (lcEl) {
+    const picked = [];
+    document.querySelectorAll(".vr-call-row").forEach(row => {
+      const chk = row.querySelector(".vr-call-chk");
+      if (chk && chk.checked) {
+        picked.push({ id: Number(row.dataset.callId), status: row.querySelector(".vr-call-status").value });
+      }
+    });
+    lcEl.value = JSON.stringify(picked);
+  }
+  const ncEl = document.getElementById("vrNewCallsJson");
+  if (ncEl) {
+    const added = [];
+    document.querySelectorAll(".vr-new-issue-row").forEach(row => {
+      const product_name = row.querySelector(".vr-ni-prod").value.trim();
+      const complaint = row.querySelector(".vr-ni-issue").value.trim();
+      const status = row.querySelector(".vr-ni-status").value;
+      if (product_name || complaint) added.push({ product_name, complaint, status });
+    });
+    ncEl.value = JSON.stringify(added);
+  }
+}
+document.addEventListener("DOMContentLoaded", () => {
+  if (document.getElementById("amcInstReportSel")) brxLoadAmcInstallations();
+  if (document.getElementById("vrOpenCallsWrap")) brxLoadOpenCallsForReport();
 });
 </script>
 
