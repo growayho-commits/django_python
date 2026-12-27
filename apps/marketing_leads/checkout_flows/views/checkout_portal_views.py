@@ -34,6 +34,10 @@ def checkout_portal_view(request):
         shipping_address = request.POST.get("shipping_address", "").strip()
         billing_address = request.POST.get("billing_address", "").strip() or shipping_address
         payment_method = request.POST.get("payment_method", "cod").strip()
+        if payment_method not in ("razorpay", "bank_transfer", "upi_qr", "cod"):
+            payment_method = "cod"
+        payment_utr = (request.POST.get("payment_utr") or "").strip()[:120]
+        payment_proof = request.FILES.get("payment_proof")
 
         if not shipping_address:
             messages.error(request, "Please enter a shipping address.")
@@ -43,6 +47,17 @@ def checkout_portal_view(request):
                     request=request, shipping_address=shipping_address,
                     billing_address=billing_address, payment_method=payment_method,
                 )
+                try:
+                    if payment_utr or payment_proof:
+                        _uf = []
+                        if payment_utr and hasattr(order, "payment_utr"):
+                            order.payment_utr = payment_utr; _uf.append("payment_utr")
+                        if payment_proof and hasattr(order, "payment_proof"):
+                            order.payment_proof = payment_proof; _uf.append("payment_proof")
+                        if _uf:
+                            order.save(update_fields=_uf)
+                except Exception:
+                    pass
                 messages.success(request, f"Order {order.order_number} placed successfully!")
                 return redirect("marketing_leads:orders:order_detail", pk=order.pk)
             except ValueError as exc:
@@ -53,6 +68,8 @@ def checkout_portal_view(request):
         "prefill_address": prefill_address,
         "razorpay_enabled": RazorpayGatewayService.is_configured(),
         "demo_payment_enabled": not RazorpayGatewayService.is_configured(),
+        "platform_bank": _get_platform_bank(),
+        "upi_deep_link": _build_upi_deep_link(_get_platform_bank(), summary.get("final_total", 0)),
     })
 
 
@@ -97,3 +114,26 @@ def razorpay_verify_payment_api(request):
         "status": "ok",
         "redirect_url": reverse("marketing_leads:orders:order_detail", args=[order.pk]),
     })
+
+
+def _get_platform_bank():
+    try:
+        from apps.finances.bank_accounts.models.bank_account_profile import BankAccountProfile
+        return BankAccountProfile.objects.filter(is_primary=True).first() or BankAccountProfile.objects.first()
+    except Exception:
+        return None
+
+
+def _build_upi_deep_link(bank, amount):
+    from urllib.parse import quote
+    if not bank:
+        return ""
+    upi_id = (getattr(bank, "upi_id", "") or "").strip()
+    if not upi_id:
+        return ""
+    payee = (getattr(bank, "account_holder_name", "") or "Brovex").strip()
+    try:
+        amt_str = f"{float(amount or 0):.2f}"
+    except Exception:
+        amt_str = "0.00"
+    return f"upi://pay?pa={quote(upi_id)}&pn={quote(payee)}&am={amt_str}&cu=INR&tn=BROVEX"

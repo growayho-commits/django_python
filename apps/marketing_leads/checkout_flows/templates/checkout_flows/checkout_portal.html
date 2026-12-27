@@ -21,7 +21,7 @@
     </div>
     {% endif %}
 
-    <form id="hmCheckoutForm" method="POST" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <form id="hmCheckoutForm" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {% csrf_token %}
         <div class="lg:col-span-7 bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4 text-sm">
             <div>
@@ -38,10 +38,66 @@
                     <option value="razorpay">
                         {% if razorpay_enabled %}Razorpay Online (UPI / Card / NetBanking){% else %}Razorpay Sandbox Demo (UPI / Card / NetBanking Test){% endif %}
                     </option>
-                    <option value="cod">Cash / Pay on Delivery (COD)</option>
+                    <option value="bank_transfer">Bank Transfer (NEFT / IMPS / RTGS — Attach Receipt)</option>
+            <option value="upi_qr">UPI QR Scan (0% Fee — Exact Amount Auto-Fill)</option>
+            <option value="cod">Cash / Pay on Delivery (COD)</option>
                     <option value="escrow_upi">Escrow / UPI Instant Pay</option>
                     <option value="bank_transfer">B2B NEFT / RTGS Bank Transfer</option>
                 </select>
+        <div id="manualPayPanel" style="display:none;" class="mt-3 p-4 rounded-xl border border-emerald-200 bg-emerald-50/70 space-y-3">
+          <div id="bankDetailsBox" style="display:none;" class="text-xs text-slate-800 space-y-1">
+            <div class="font-extrabold text-emerald-900 text-sm">Bank Transfer Details (NEFT / IMPS / RTGS)</div>
+            {% if platform_bank %}
+              <div><b>Bank:</b> {{ platform_bank.bank_name }}</div>
+              <div><b>Account Holder:</b> {{ platform_bank.account_holder_name }}</div>
+              <div><b>Account No:</b> <span class="font-mono font-bold">{{ platform_bank.account_number }}</span></div>
+              <div><b>IFSC Code:</b> <span class="font-mono font-bold">{{ platform_bank.ifsc_code }}</span></div>
+            {% else %}
+              <div class="text-amber-700 font-semibold">Add primary Bank Account in Billing &amp; Accounts → Bank Accounts to display account details here.</div>
+            {% endif %}
+          </div>
+          <div id="upiDetailsBox" style="display:none;" class="text-xs text-slate-800 space-y-2">
+            <div class="font-extrabold text-emerald-900 text-sm">Dynamic UPI QR (0% Fee)</div>
+            {% if platform_bank and platform_bank.upi_qr_image %}
+              <img src="{{ platform_bank.upi_qr_image.url }}" alt="UPI QR" class="w-40 h-40 object-contain rounded-lg border border-slate-200 bg-white p-1">
+            {% endif %}
+            {% if platform_bank and platform_bank.upi_id %}
+              <div><b>UPI ID:</b> <span class="font-mono font-bold">{{ platform_bank.upi_id }}</span></div>
+            {% endif %}
+            {% if upi_deep_link %}
+              <a href="{{ upi_deep_link }}" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 text-white font-bold text-xs">Open UPI App (Pay &#8377;{{ summary.final_total }})</a>
+            {% else %}
+              <div class="text-amber-700 font-semibold">Add UPI ID in Bank Accounts to enable instant Dynamic UPI deep-link with auto-filled amount.</div>
+            {% endif %}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-emerald-200">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">UTR / Transaction Ref No</label>
+              <input type="text" name="payment_utr" placeholder="12-digit UTR / Ref No" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Attach Payment Copy / Screenshot</label>
+              <input type="file" name="payment_proof" accept="image/*,.pdf" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
+            </div>
+          </div>
+        </div>
+        <script>
+        (function(){
+          var sel = document.getElementById('hmPayMethod');
+          var panel = document.getElementById('manualPayPanel');
+          var bBox = document.getElementById('bankDetailsBox');
+          var uBox = document.getElementById('upiDetailsBox');
+          function sync(){
+            if (!sel || !panel) return;
+            var v = sel.value;
+            panel.style.display = (v === 'bank_transfer' || v === 'upi_qr') ? 'block' : 'none';
+            if (bBox) bBox.style.display = (v === 'bank_transfer') ? 'block' : 'none';
+            if (uBox) uBox.style.display = (v === 'upi_qr') ? 'block' : 'none';
+          }
+          if (sel) { sel.addEventListener('change', sync); sync(); }
+        })();
+        </script>
+
                 {% if demo_payment_enabled %}
                 <p class="text-[11px] text-amber-600 dark:text-amber-400 font-semibold mt-1.5">
                     <i class="fa-solid fa-flask mr-1"></i> Sandbox Demo Mode active: Simulate UPI/Card payment success or failure without live keys.

@@ -18,6 +18,8 @@ class OrderProfile(models.Model):
     coupon_code = models.CharField(max_length=50, blank=True, default='')
     discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
     payment_method = models.CharField(max_length=50, blank=True, default='cod')
+    payment_utr = models.CharField(max_length=120, blank=True, default='')
+    payment_proof = models.FileField(upload_to='payment_proofs/', blank=True, null=True)
     total_amount = models.DecimalField(max_digits=12, decimal_places=2)
     shipping_address = models.TextField()
     billing_address = models.TextField()

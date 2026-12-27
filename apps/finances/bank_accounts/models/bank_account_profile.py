@@ -8,6 +8,8 @@ class BankAccountProfile(models.Model):
     ifsc_code = models.CharField(max_length=20)
     bank_name = models.CharField(max_length=100)
     is_primary = models.BooleanField(default=False)
+    upi_id = models.CharField(max_length=120, blank=True, default='')
+    upi_qr_image = models.ImageField(upload_to='bank_qr/', blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
