@@ -118,6 +118,8 @@ class CoreCatalogProfile(models.Model):
         default='both',
     )
     requires_installation_service = models.BooleanField(default=False)
+    warranty_months = models.PositiveIntegerField(default=0)
+    amc_eligible = models.BooleanField(default=False)
     weight_grams = models.PositiveIntegerField(default=500)
     length_cm = models.DecimalField(max_digits=7, decimal_places=2, default=10)
     width_cm = models.DecimalField(max_digits=7, decimal_places=2, default=10)

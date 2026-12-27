@@ -244,6 +244,11 @@ def catalogue_workspace_view(request, full_page_new=False):
             if catalogue.listing_mode != "pos_only" and catalogue.mrp_price and catalogue.base_price and catalogue.base_price > catalogue.mrp_price:
                 messages.warning(request, "Selling Price exceeds MRP — please adjust before online approval.")
             catalogue.requires_installation_service = bool(request.POST.get("requires_installation_service"))
+            catalogue.amc_eligible = bool(request.POST.get("amc_eligible"))
+            try:
+                catalogue.warranty_months = max(0, int(request.POST.get("warranty_months") or 0))
+            except (TypeError, ValueError):
+                catalogue.warranty_months = 0
             if request.POST.get("gst_percentage") not in (None, ""):
                 catalogue.gst_percentage = request.POST.get("gst_percentage")
             if request.POST.get("weight_grams"):
