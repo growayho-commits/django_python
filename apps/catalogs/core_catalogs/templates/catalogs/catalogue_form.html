@@ -1,384 +1,404 @@
 {% extends "master.html" %}
-{% block title %}New Catalogue Item | Brovex{% endblock %}
+{% block title %}{% if item %}Edit Catalogue{% else %}New Catalogue Item{% endif %} | Brovex{% endblock %}
 {% block topbar_title %}{% if item %}Edit Catalogue{% else %}New Catalogue Item{% endif %}{% endblock %}
 
 {% block master_top %}
-<div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+<div class="rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-4 py-3 mb-3 shadow-lg flex flex-wrap items-center justify-between gap-2 border border-indigo-500/30">
   <div>
-    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100">New Catalogue Item (Product / Service)</h1>
-    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Unified master for POS Counter, Online Marketplace, Pricing, GST, Variants &amp; Media.</p>
+    <h1 class="text-base sm:text-lg font-extrabold tracking-tight flex items-center gap-2">
+      <span>{% if item %}Edit Product{% else %}Add Product{% endif %}</span>
+      <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40">Royal Edition</span>
+    </h1>
+    <p class="text-[11px] text-slate-300">Amazon &middot; Flipkart &middot; Meesho &middot; Alibaba &middot; POS &amp; GST Ready</p>
   </div>
-  <div class="flex flex-wrap items-center gap-2"><a href="/api/v1/professional_network/portal/workspace/new/" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold">+ Add SAC / Service &rarr;</a><a href="/api/v1/catalogs/core_catalogs/workspace/" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">&larr; Back to Catalogues</a></div>
+  <div class="flex flex-wrap items-center gap-2">
+    <a href="/api/v1/professional_network/portal/workspace/new/" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow">+ Add SAC / Service &rarr;</a>
+    <a href="/api/v1/catalogs/core_catalogs/workspace/" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold">&larr; Back</a>
+  </div>
 </div>
 {% endblock %}
 
 {% block master_body %}
-<form method="post" action="/api/v1/catalogs/core_catalogs/workspace/" enctype="multipart/form-data" id="brxFullCatForm" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-6 pb-28">
-  {% csrf_token %}
-  {% with urole=request.user.role|default:""|lower %}
-  <input type="hidden" name="edit_catalogue_id" value="{% if item %}{{ item.pk }}{% endif %}">
-  <input type="hidden" name="listing_mode" id="cf_listing_mode" value="{% if item %}{{ item.listing_mode|default:'pos_only' }}{% else %}pos_only{% endif %}">
-  {% if request.user.is_superuser or urole != "member" and urole != "executive" %}
-
-  <div class="rounded-xl border border-indigo-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 overflow-hidden mb-3">
-    <label class="flex items-center justify-between gap-2 px-4 py-3 cursor-pointer select-none bg-indigo-50/60 dark:bg-slate-800/70">
-      <span class="flex items-center gap-2.5">
-        <input type="checkbox" id="brxP1Chk" onchange="toggleBrxPart('brxP1')" {% if request.user.is_superuser or urole != "member" and urole != "executive" %}checked{% endif %} class="w-4 h-4 rounded">
-        <span class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100">POS Core (Basic Identity, Price, GST & Stock)</span>
-      </span>
-      <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Essential 30-sec entry</span>
-    </label>
-    <div id="brxP1Body" style="display:block;" class="p-4 border-t border-slate-200 dark:border-slate-700 space-y-4">
-      <!-- 1. Basic Identity & Listing Mode -->
+{% with urole=request.user.role|default:""|lower %}
+{% if not request.user.is_superuser and urole == "member" or not request.user.is_superuser and urole == "executive" %}
+<div class="rounded-2xl border border-emerald-300 bg-emerald-50 p-5 flex flex-wrap items-center justify-between gap-3">
   <div>
-    <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-3">1. Basic Identity &amp; Category</div>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div class="md:col-span-2">
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Item / Product Name *</label>
-        <input type="text" name="name" id="cf_name" required value="{% if item %}{{ item.name }}{% endif %}" placeholder="e.g. Britannia Good Day 200g" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium">
+    <div class="text-base font-extrabold text-emerald-900">Your role ({{ urole|title }}) lists Services (SAC) only</div>
+    <div class="text-xs text-emerald-800 mt-0.5">Add your service category, SAC code, charges, photos &amp; service area without product HSN/stock fields.</div>
+  </div>
+  <a href="/api/v1/professional_network/portal/workspace/new/" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">Open Service Listing &rarr;</a>
+</div>
+{% else %}
+<form method="post" action="/api/v1/catalogs/core_catalogs/workspace/" enctype="multipart/form-data" id="brxFullCatForm" class="space-y-3 pb-20">
+  {% csrf_token %}
+  <input type="hidden" name="edit_catalogue_id" value="{% if item %}{{ item.pk }}{% endif %}">
+  <input type="hidden" name="listing_mode" id="cf_listing_mode" value="{% if item %}{{ item.listing_mode|default:'pos_only' }}{% elif not request.user.is_superuser and urole == 'merchant' %}online_only{% else %}pos_only{% endif %}">
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <!-- LEFT: Economical Dense Multi-Column Inputs (8 cols) -->
+    <div class="lg:col-span-8 space-y-3">
+
+      <!-- CORE IDENTITY, PRICING, TAX & STOCK (Always Open · 30-sec POS) -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <div class="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Core Identity, Pricing &amp; Stock</span>
+          <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+            <input type="checkbox" name="sell_online" id="cf_sell_online" value="1" {% if item.listing_mode == 'online_only' or item.listing_mode == 'both' or not request.user.is_superuser and urole == 'merchant' %}checked{% endif %} onchange="syncBrxRoyalUI()" class="rounded text-indigo-600">
+            <span>Sell Online</span>
+          </label>
+        </div>
+        <div class="p-3.5 space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <div class="sm:col-span-8">
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-0.5">Product Name *</label>
+              <input type="text" name="name" id="cf_name" required oninput="syncBrxRoyalUI()" value="{% if item %}{{ item.name }}{% endif %}" placeholder="e.g. Britannia Good Day 200g / 1.5 Ton Split AC" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1.5 text-sm font-semibold focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-0.5">Brand Name</label>
+              <input type="text" name="brand_name" id="cf_brand" oninput="syncBrxRoyalUI()" value="{{ item.brand_name|default:'' }}" placeholder="e.g. Bosch / Britannia" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1.5 text-sm">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <div class="sm:col-span-6">
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-0.5">Category (5,600+)</label>
+              <input type="text" name="category_name" id="cf_category" oninput="syncBrxRoyalUI()" list="cfCategoryList" value="{{ item_category_name }}" placeholder="Search category..." class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1.5 text-sm">
+              <datalist id="cfCategoryList"></datalist>
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-0.5">HSN Code (Goods)</label>
+              <input type="text" name="hsn_sac_code" id="cf_hsn" oninput="syncBrxRoyalUI()" value="{% if item %}{{ item.hsn_sac_code|default:'' }}{% endif %}" placeholder="e.g. 1905" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1.5 text-sm font-mono">
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-0.5">Unit (UOM)</label>
+              <select name="unit" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-sm">
+                <option value="pcs" {% if item.unit == 'pcs' or not item.unit %}selected{% endif %}>Pieces (Pcs)</option>
+                <option value="kg" {% if item.unit == 'kg' %}selected{% endif %}>Kilogram (Kg)</option>
+                <option value="box" {% if item.unit == 'box' %}selected{% endif %}>Box / Pack</option>
+                <option value="ltr" {% if item.unit == 'ltr' %}selected{% endif %}>Litre (Ltr)</option>
+                <option value="mtr" {% if item.unit == 'mtr' %}selected{% endif %}>Meter (Mtr)</option>
+                <option value="set" {% if item.unit == 'set' %}selected{% endif %}>Set</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-0.5">Selling Price (&#8377;) *</label>
+              <input type="number" step="0.01" min="0" name="base_price" id="cf_price" required oninput="syncBrxRoyalUI()" value="{% if item %}{{ item.base_price|default:'0.00' }}{% else %}0.00{% endif %}" class="w-full rounded-lg border border-indigo-400 bg-indigo-50/40 dark:bg-slate-800 px-3 py-1.5 text-sm font-extrabold">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-0.5">MRP (&#8377;)</label>
+              <input type="number" step="0.01" min="0" name="mrp_price" id="cf_mrp" oninput="syncBrxRoyalUI()" value="{% if item %}{{ item.mrp_price|default:'0.00' }}{% else %}0.00{% endif %}" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1.5 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-0.5">GST (%)</label>
+              <select name="gst_percentage" id="cf_gst" onchange="syncBrxRoyalUI()" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-sm">
+                <option value="0" {% if item.gst_percentage == 0 %}selected{% endif %}>0% GST</option>
+                <option value="5" {% if item.gst_percentage == 5 or not item %}selected{% endif %}>5% GST</option>
+                <option value="12" {% if item.gst_percentage == 12 %}selected{% endif %}>12% GST</option>
+                <option value="18" {% if item.gst_percentage == 18 %}selected{% endif %}>18% GST</option>
+                <option value="28" {% if item.gst_percentage == 28 %}selected{% endif %}>28% GST</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-0.5">Stock Qty</label>
+              <input type="number" min="0" name="stock_quantity" id="cf_stock" oninput="syncBrxRoyalUI()" value="{{ item_stock|default:100 }}" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1.5 text-sm font-bold">
+            </div>
+          </div>
+        </div>
       </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Category (Optional for POS &middot; Recommended for Online)</label>
-        <input type="text" name="category_name" id="cf_category" list="cfCategoryList" value="{{ item_category_name }}" placeholder="Search 5,600+ categories..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
-        <datalist id="cfCategoryList"></datalist>
+
+      <!-- ONLINE / B2B / SHIPPING & COMPLIANCE (Amazon · Flipkart · Meesho · Alibaba) -->
+      <details id="brxOnlineCard" {% if not request.user.is_superuser and urole == 'merchant' or item.listing_mode == 'online_only' or item.listing_mode == 'both' %}open{% endif %} class="rounded-2xl border border-indigo-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <summary class="cursor-pointer select-none px-4 py-2.5 bg-indigo-50/70 dark:bg-slate-800/80 border-b border-indigo-100 dark:border-slate-700 flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-800 dark:text-indigo-300">Online / B2B / Shipping &amp; Compliance</span>
+          <span class="text-[10px] font-bold text-indigo-600 dark:text-indigo-300">Amazon &middot; Flipkart &middot; Meesho &middot; Alibaba</span>
+        </summary>
+        <div class="p-3.5 space-y-2.5">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Country of Origin</label>
+              <input type="text" name="country_of_origin" value="{{ item.country_of_origin|default:'India' }}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Return Policy</label>
+              <input type="text" name="return_policy" value="{{ item.return_policy|default:'7 Days Replacement' }}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-0.5">MOQ (Min Order)</label>
+              <input type="number" min="1" name="min_order_quantity" value="{{ item.min_order_quantity|default:1 }}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Max Order Qty</label>
+              <input type="number" min="1" name="max_order_quantity" value="{{ item.max_order_quantity|default:'' }}" placeholder="Unlimited" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Weight (Grams)</label>
+              <input type="number" min="0" name="weight_grams" id="cf_weight" oninput="syncBrxRoyalUI()" value="{{ item.weight_grams|default:500 }}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Length (cm)</label>
+              <input type="number" step="0.1" min="0" name="length_cm" value="{{ item.length_cm|default:10 }}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Width (cm)</label>
+              <input type="number" step="0.1" min="0" name="width_cm" value="{{ item.width_cm|default:10 }}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Height (cm)</label>
+              <input type="number" step="0.1" min="0" name="height_cm" value="{{ item.height_cm|default:10 }}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Lead Time (Days)</label>
+              <input type="number" min="0" name="lead_time_days" value="{{ item.lead_time_days|default:2 }}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Master Carton Qty</label>
+              <input type="number" min="1" name="master_carton_qty" value="{{ item.master_carton_qty|default:1 }}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Payment Terms</label>
+              <input type="text" name="payment_terms" value="{{ item.payment_terms|default:'Prepaid / UPI / COD' }}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Certifications</label>
+              <input type="text" name="certifications" value="{{ item.certifications|default:'' }}" placeholder="ISI / BIS / CE / FSSAI" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-0.5">In-Box Contents</label>
+              <input type="text" name="in_box_contents" value="{{ item.in_box_contents|default:'' }}" placeholder="e.g. 1 Unit, Manual, Cable, Warranty Card" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Search Tags / Keywords (SEO)</label>
+              <input type="text" name="search_tags" value="{{ item.search_tags|default:'' }}" placeholder="split ac, inverter, 5 star" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-4 py-1 text-xs font-bold text-slate-700 dark:text-slate-200">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="sample_available" value="1" {% if item.sample_available %}checked{% endif %} class="rounded"> Sample Available (B2B)</label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="is_fragile" value="1" {% if item.is_fragile %}checked{% endif %} class="rounded"> Fragile</label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="requires_cold_chain" value="1" {% if item.requires_cold_chain %}checked{% endif %} class="rounded"> Cold Chain</label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="oem_custom_branding" value="1" {% if item.oem_custom_branding %}checked{% endif %} class="rounded"> OEM / Custom Branding</label>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Product Description &amp; Specifications</label>
+            <textarea name="description" id="cf_desc" oninput="syncBrxRoyalUI()" rows="2" placeholder="Highlight features, dimensions, usage & quality..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm">{{ item.description|default:'' }}</textarea>
+          </div>
+        </div>
+      </details>
+
+      <!-- BARCODE, SKU, VARIANTS & MEDIA -->
+      <details class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <summary class="cursor-pointer select-none px-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">Barcode (GS1), SKU, Variants &amp; Media</span>
+          <span class="text-[10px] font-bold text-slate-500">GTIN &middot; Photos &middot; 3D Video</span>
+        </summary>
+        <div class="p-3.5 space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Barcode / GTIN (GS1)</label>
+              <input type="text" name="barcode_gtin" value="{{ item.barcode_gtin|default:'' }}" placeholder="Scan EAN / UPC" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-mono">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-0.5">SKU / Internal Code</label>
+              <input type="text" name="sku" value="{{ item.sku|default:'' }}" placeholder="Auto or custom" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-mono">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Product Photos (Multiple)</label>
+              <input type="file" name="images" id="cf_images" multiple accept="image/*" onchange="syncBrxRoyalUI()" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs">
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Demo Video / 3D GLB / 360&deg; Preview URL</label>
+            <input type="url" name="demo_video_url" value="{{ item.demo_video_url|default:'' }}" placeholder="https://... (YouTube / 3D viewer)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+          </div>
+          <div class="pt-1 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-bold text-slate-600">Variants (Size / Color / Pack)</span>
+              <button type="button" onclick="addBrxVariantRow()" class="px-2.5 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold">+ Add Variant</button>
+            </div>
+            <div id="brxVariantRows" class="space-y-1.5">
+              <div class="grid grid-cols-12 gap-2">
+                <input type="text" name="variant_name" placeholder="Variant (e.g. Large / Red)" class="col-span-6 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs">
+                <input type="number" step="0.01" name="variant_price" placeholder="+Price" class="col-span-3 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs">
+                <input type="number" name="variant_stock" placeholder="Stock" class="col-span-3 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs">
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- SERVICE & WARRANTY (Separate SAC Code · Auto Call Register) -->
+      <details {% if item.requires_installation_service or item.amc_eligible or item.service_sac_code %}open{% endif %} class="rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <summary class="cursor-pointer select-none px-4 py-2.5 bg-emerald-50/70 dark:bg-slate-800/80 border-b border-emerald-100 dark:border-emerald-800 flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">Service &amp; Warranty (Separate SAC Code)</span>
+          <span class="text-[10px] font-bold text-emerald-700">Auto Call Register &middot; AMC</span>
+        </summary>
+        <div class="p-3.5 space-y-2.5">
+          <div class="flex flex-wrap gap-4 text-xs font-bold text-slate-700 dark:text-slate-200">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="requires_installation_service" value="1" {% if item.requires_installation_service %}checked{% endif %} class="rounded text-emerald-600"> Requires Installation Service</label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="amc_eligible" value="1" {% if item.amc_eligible %}checked{% endif %} class="rounded text-emerald-600"> Eligible for AMC Contract</label>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Service SAC Code</label>
+              <input type="text" name="service_sac_code" value="{{ item.service_sac_code|default:'' }}" placeholder="e.g. 998719" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-mono">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Service Category</label>
+              <input type="text" name="service_category" list="brxSvcCatList" value="{{ item.service_category|default:'' }}" placeholder="Installation / Repair" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+              <datalist id="brxSvcCatList">
+                <option value="Installation & Commissioning"><option value="Repair & Maintenance"><option value="AMC (Annual Maintenance)"><option value="On-Site Inspection">
+              </datalist>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Warranty Months</label>
+              <input type="number" min="0" name="warranty_months" value="{{ item.warranty_months|default:0 }}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-0.5">Handled By</label>
+              <select name="service_handled_by" id="id_service_handled_by" onchange="toggleThirdPartyProvider()" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm">
+                <option value="SELF" {% if item.service_handled_by == 'SELF' or not item.service_handled_by %}selected{% endif %}>Self (In-House)</option>
+                <option value="THIRD_PARTY" {% if item.service_handled_by == 'THIRD_PARTY' %}selected{% endif %}>Third Party / Brand</option>
+                <option value="NONE" {% if item.service_handled_by == 'NONE' %}selected{% endif %}>No Service</option>
+              </select>
+            </div>
+          </div>
+          <div id="thirdPartyProviderWrap" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" style="display:{% if item.service_handled_by == 'THIRD_PARTY' %}grid{% else %}none{% endif %};">
+            <input type="text" name="service_provider_name" value="{{ item.service_provider_name|default:'' }}" placeholder="Third-Party / Brand Service Name" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+            <input type="text" name="service_provider_phone" value="{{ item.service_provider_phone|default:'' }}" placeholder="Helpline / Phone Number" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+          </div>
+          <input type="text" name="warranty_summary" value="{{ item.warranty_summary|default:'' }}" placeholder="Warranty Terms / Summary (e.g. 12 Months On-site Warranty)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm">
+        </div>
+      </details>
+    </div>
+
+    <!-- RIGHT: Royal Live Preview & Amazon/Flipkart Listing Quality Score (4 cols) -->
+    <div class="lg:col-span-4 space-y-3 lg:sticky lg:top-16">
+      <div class="rounded-2xl border border-amber-300/60 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-4 shadow-lg">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Live Listing Preview</span>
+          <span id="brxPrevChannel" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/30 border border-indigo-400/40 text-indigo-200">POS Only</span>
+        </div>
+        <div class="rounded-xl bg-white text-slate-900 p-3 shadow-inner space-y-1.5">
+          <div id="brxPrevBrand" class="text-[10px] font-bold uppercase tracking-wider text-indigo-600">BRAND</div>
+          <div id="brxPrevName" class="text-sm font-extrabold leading-snug text-slate-900">Your Product Name</div>
+          <div class="flex items-baseline gap-2 pt-1">
+            <span id="brxPrevPrice" class="text-lg font-extrabold text-slate-900">&#8377;0.00</span>
+            <span id="brxPrevMrp" class="text-xs text-slate-400 line-through" style="display:none;">&#8377;0.00</span>
+            <span id="brxPrevOff" class="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded" style="display:none;">0% OFF</span>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+            <span id="brxPrevGst">GST 5%</span>
+            <span id="brxPrevStock" class="font-bold text-emerald-700">In Stock (100)</span>
+          </div>
+        </div>
       </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">HSN / SAC Code (Optional)</label>
-        <input type="text" name="hsn_code" id="cf_hsn" value="{{ item_hsn }}" placeholder="e.g. 1905" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono">
-      </div>
-      <div class="md:col-span-2">
-        <label class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
-          <input type="checkbox" id="cf_sell_online" class="w-4 h-4 rounded">
-          Sell Online on Brovex Marketplace (Unchecked = POS Only)
-        </label>
+
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">Listing Quality Score</span>
+          <span id="brxScorePct" class="text-sm font-extrabold text-indigo-700">25%</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
+          <div id="brxScoreBar" class="h-full bg-gradient-to-r from-amber-500 via-indigo-500 to-emerald-500 transition-all" style="width:25%;"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-1 text-[11px] pt-1 text-slate-600" id="brxScoreHints">
+          <span id="h_name">&#9675; Name</span>
+          <span id="h_price">&#9675; Price</span>
+          <span id="h_cat">&#9675; Category</span>
+          <span id="h_hsn">&#9675; HSN</span>
+          <span id="h_brand">&#9675; Brand</span>
+          <span id="h_desc">&#9675; Description</span>
+          <span id="h_wt">&#9675; Weight</span>
+          <span id="h_img">&#9675; Photo</span>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- 2. Pricing, GST & Stock -->
-  <div class="border-t border-slate-200 dark:border-slate-800 pt-5">
-    <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-3">2. Pricing, Tax &amp; Stock</div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-      <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Selling Price (&#8377;) *</label>
-        <input type="number" step="0.01" min="0" name="base_price" id="cf_price" required value="{% if item %}{{ item.base_price }}{% endif %}" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">MRP (&#8377;)</label>
-        <input type="number" step="0.01" min="0" name="mrp_price" id="cf_mrp" value="{{ item_mrp_price }}" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">GST (%)</label>
-        <select name="gst_percentage" id="cf_gst" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
-          <option value="0" {% if item and item_gst_int == "0" %}selected{% endif %}>0% (Exempt / Non-GST)</option>
-          <option value="5" {% if not item or item_gst_int == "5" %}selected{% endif %}>5% GST</option>
-          <option value="12" {% if item and item_gst_int == "12" %}selected{% endif %}>12% GST</option>
-          <option value="18" {% if item and item_gst_int == "18" %}selected{% endif %}>18% GST</option>
-          <option value="28" {% if item and item_gst_int == "28" %}selected{% endif %}>28% GST</option>
-        </select>
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Stock Quantity</label>
-        <input type="number" min="0" name="stock_quantity" id="cf_stock" value="{% if item %}{{ item.stock_quantity|default:0 }}{% else %}100{% endif %}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
-      </div>
-    </div>
+  <!-- Sticky Royal Bottom Action Bar -->
+  <div class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-700 px-4 py-2.5 flex flex-wrap items-center justify-end gap-2 shadow-lg">
+    <a href="/api/v1/catalogs/core_catalogs/workspace/" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100">Cancel</a>
+    <button type="reset" onclick="setTimeout(syncBrxRoyalUI,50)" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100">Clear</button>
+    <button type="submit" name="submit_mode" value="draft" class="px-4 py-2 rounded-xl border border-indigo-400 text-xs font-bold text-indigo-700 hover:bg-indigo-50">Save as Draft</button>
+    <button type="submit" name="submit_mode" value="" id="cfSubmitBtn" class="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-700 to-slate-900 hover:from-indigo-600 hover:to-slate-800 text-white text-xs font-extrabold shadow">Save POS Item</button>
   </div>
-
-  
-    </div>
-  </div>
-  {% endif %}
-  {% if request.user.is_superuser or urole != "member" and urole != "executive" %}
-
-  <div class="rounded-xl border border-indigo-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 overflow-hidden mb-3">
-    <label class="flex items-center justify-between gap-2 px-4 py-3 cursor-pointer select-none bg-indigo-50/60 dark:bg-slate-800/70">
-      <span class="flex items-center gap-2.5">
-        <input type="checkbox" id="brxP4Chk" onchange="toggleBrxPart('brxP4')" {% if not request.user.is_superuser and urole == "merchant" or item.listing_mode == "online_only" or item.listing_mode == "both" %}checked{% endif %} class="w-4 h-4 rounded">
-        <span class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100">Online / B2B / Shipping & 3D Media</span>
-      </span>
-      <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Amazon / Flipkart / Meesho / Alibaba</span>
-    </label>
-    <div id="brxP4Body" style="display:none;" class="p-4 border-t border-slate-200 dark:border-slate-700 space-y-4">
-      <!-- 6. Medium / Online, B2B & Media Details (Collapsible for POS Speed) -->
-    <div class="space-y-3">
-      
-      <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div>
-          <label class="text-xs font-bold text-slate-600">Brand Name</label>
-          <input type="text" name="brand_name" value="{{ catalogue.brand_name|default:'' }}" placeholder="e.g. Bosch / Britannia" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-        </div>
-        <div>
-          <label class="text-xs font-bold text-slate-600">Country of Origin</label>
-          <input type="text" name="country_of_origin" value="{{ catalogue.country_of_origin|default:'India' }}" placeholder="India" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-        </div>
-        <div>
-          <label class="text-xs font-bold text-slate-600">Return Policy</label>
-          <input type="text" name="return_policy" value="{{ catalogue.return_policy|default:'7 Days Replacement' }}" placeholder="7 Days Replacement" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-        </div>
-        <div>
-          <label class="text-xs font-bold text-slate-600">MOQ (Min Order Qty)</label>
-          <input type="number" min="1" name="min_order_quantity" value="{{ catalogue.min_order_quantity|default:'1' }}" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-        </div>
-        <div>
-          <label class="text-xs font-bold text-slate-600">Weight (Grams)</label>
-          <input type="number" min="0" name="weight_grams" value="{{ catalogue.weight_grams|default:'500' }}" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-        </div>
-        <div>
-          <label class="text-xs font-bold text-slate-600">Length (cm)</label>
-          <input type="number" step="0.1" min="0" name="length_cm" value="{{ catalogue.length_cm|default:'10' }}" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-        </div>
-        <div>
-          <label class="text-xs font-bold text-slate-600">Width (cm)</label>
-          <input type="number" step="0.1" min="0" name="width_cm" value="{{ catalogue.width_cm|default:'10' }}" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-        </div>
-        <div>
-          <label class="text-xs font-bold text-slate-600">Height (cm)</label>
-          <input type="number" step="0.1" min="0" name="height_cm" value="{{ catalogue.height_cm|default:'10' }}" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-        </div>
-        <div class="sm:col-span-2">
-          <label class="text-xs font-bold text-slate-600">In-Box Contents</label>
-          <input type="text" name="in_box_contents" value="{{ catalogue.in_box_contents|default:'' }}" placeholder="e.g. 1 Machine, Manual, Warranty Card" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-        </div>
-        <div>
-          <label class="text-xs font-bold text-slate-600">Lead Time (Days)</label>
-          <input type="number" min="0" name="lead_time_days" value="{{ catalogue.lead_time_days|default:'2' }}" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-        </div>
-        <div class="flex items-end pb-2">
-          <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer"><input type="checkbox" name="sample_available" value="1" {% if catalogue.sample_available %}checked{% endif %} class="rounded"> Sample Available (B2B)</label>
-        </div>
-        <div class="sm:col-span-2 lg:col-span-4">
-          <label class="text-xs font-bold text-slate-600">Demo Video / 3D Preview URL</label>
-          <input type="url" name="demo_video_url" value="{{ catalogue.demo_video_url|default:'' }}" placeholder="https://... (YouTube / 3D GLB / 360° viewer link)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-        </div>
-        <div class="sm:col-span-2 lg:col-span-4">
-          <label class="text-xs font-bold text-slate-600">Short Description</label>
-          <textarea name="description" rows="2" placeholder="Key product details, specs, usage..." class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">{{ catalogue.description|default:'' }}</textarea>
-        </div>
-      </div>
-    </div>
-
-
-    </div>
-  </div>
-  {% endif %}
-
-      </div>
-
-    </div>
-  </div>
-  {% if request.user.is_superuser or urole != "member" and urole != "executive" %}
-
-  <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 overflow-hidden mb-3">
-    <label class="flex items-center justify-between gap-2 px-4 py-3 cursor-pointer select-none bg-slate-50/60 dark:bg-slate-800/70">
-      <span class="flex items-center gap-2.5">
-        <input type="checkbox" id="brxP2Chk" onchange="toggleBrxPart('brxP2')" {% if item.barcode_gtin or item.sku %}checked{% endif %} class="w-4 h-4 rounded">
-        <span class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100">Barcode (GS1), SKU, Variants & Product Photo</span>
-      </span>
-      <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Optional · Tick to expand</span>
-    </label>
-    <div id="brxP2Body" style="display:none;" class="p-4 border-t border-slate-200 dark:border-slate-700 space-y-4">
-      <!-- 3. Barcode & Internal Code -->
-  <div class="border-t border-slate-200 dark:border-slate-800 pt-5">
-    <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-3">3. Barcode (GS1) &amp; Internal SKU</div>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Barcode / GTIN (GS1 External)</label>
-        <input type="text" name="barcode" id="cf_barcode" value="{{ item_barcode }}" placeholder="Scan EAN / UPC / GTIN" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono">
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">SKU / Internal Code</label>
-        <input type="text" name="sku" id="cf_sku" value="{% if item %}{{ item.sku|default:'' }}{% endif %}" placeholder="Auto or internal code" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono">
-      </div>
-    </div>
-  </div>
-
-  <!-- 4. Variants & Media -->
-  <div class="border-t border-slate-200 dark:border-slate-800 pt-5 space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">4. Variants &amp; Product Photo</div>
-      <button type="button" id="cfAddVariantBtn" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">+ Add Variant</button>
-    </div>
-    <div id="cfVariantsWrap" class="space-y-2">
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        <input name="variant_name[]" placeholder="Variant (e.g. Large / Red)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
-        <input type="number" step="0.01" name="variant_price_adj[]" placeholder="+Price" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
-        <input type="number" min="0" name="variant_stock[]" placeholder="Stock" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
-      </div>
-    </div>
-    <div>
-      <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Product Photo (Optional &middot; Multiple images allowed)</label>
-      <input type="file" name="media_files" id="cf_photo" accept="image/*" multiple class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
-    </div>
-  </div>
-
-  <!-- Sticky Action Bar (matches Party & Purchase Gold Standard) -->
-  <div class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-4 py-3 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
-    
-    
-    </div>
-  </div>
-  {% endif %}
-
-  <div class="rounded-xl border border-emerald-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 overflow-hidden mb-3">
-    <label class="flex items-center justify-between gap-2 px-4 py-3 cursor-pointer select-none bg-emerald-50/60 dark:bg-slate-800/70">
-      <span class="flex items-center gap-2.5">
-        <input type="checkbox" id="brxP3Chk" onchange="toggleBrxPart('brxP3')" {% if not request.user.is_superuser and urole == "member" or not request.user.is_superuser and urole == "executive" or catalogue.requires_installation_service or catalogue.amc_eligible or catalogue.service_sac_code %}checked{% endif %} class="w-4 h-4 rounded">
-        <span class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100">Service & Warranty (Product Warranty or Standalone Service)</span>
-      </span>
-      <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Optional · Tick to expand</span>
-    </label>
-    <div id="brxP3Body" style="display:none;" class="p-4 border-t border-slate-200 dark:border-slate-700 space-y-4">
-      <!-- 5. Service & Warranty (Optional · Separate SAC Code) -->
-    <div id="brxSec5Wrap" style="display:none;" class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 dark:bg-slate-900/40 dark:border-emerald-800 space-y-3">
-      <div>
-        <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">5. Service &amp; Warranty <span class="font-normal normal-case text-emerald-700">(Optional)</span></div>
-        <div class="text-[11px] text-emerald-700 dark:text-emerald-400">Uses a separate <b>SAC Code</b> for Service / Installation / AMC billing (never the product HSN code).</div>
-      </div>
-      <div class="flex flex-wrap gap-4 text-xs font-bold text-slate-700 dark:text-slate-200">
-        <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="requires_installation_service" value="1" {% if catalogue.requires_installation_service %}checked{% endif %} class="rounded"> Requires Installation Service</label>
-        <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="amc_eligible" value="1" {% if catalogue.amc_eligible %}checked{% endif %} class="rounded"> Eligible for AMC Contract</label>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div>
-          <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Service SAC Code</label>
-          <input type="text" name="service_sac_code" value="{{ catalogue.service_sac_code|default:'' }}" placeholder="e.g. 998719" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono">
-        </div>
-        <div>
-          <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Service Category</label>
-          <input type="text" name="service_category" list="brxSvcCatList" value="{{ catalogue.service_category|default:'' }}" placeholder="Installation / Repair / AMC" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-          <datalist id="brxSvcCatList">
-            <option value="Installation & Commissioning">
-            <option value="Repair & Maintenance">
-            <option value="AMC (Annual Maintenance)">
-            <option value="On-Site Inspection">
-            <option value="Calibration & Testing">
-          </datalist>
-        </div>
-        <div>
-          <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Warranty Months (0 = None)</label>
-          <input type="number" min="0" name="warranty_months" value="{{ catalogue.warranty_months|default:'0' }}" placeholder="0, 6, 12, 24" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-        </div>
-        <div>
-          <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Handled By</label>
-          <select name="service_handled_by" id="id_service_handled_by" onchange="toggleThirdPartyProvider()" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-            <option value="SELF" {% if catalogue.service_handled_by == 'SELF' or not catalogue.service_handled_by %}selected{% endif %}>Self (In-House Team)</option>
-            <option value="THIRD_PARTY" {% if catalogue.service_handled_by == 'THIRD_PARTY' %}selected{% endif %}>Third Party / Brand</option>
-            <option value="NONE" {% if catalogue.service_handled_by == 'NONE' %}selected{% endif %}>No Service Needed</option>
-          </select>
-        </div>
-      </div>
-      <div id="thirdPartyProviderWrap" class="grid grid-cols-1 sm:grid-cols-2 gap-3" style="display:{% if catalogue.service_handled_by == 'THIRD_PARTY' %}grid{% else %}none{% endif %};">
-        <input type="text" name="service_provider_name" value="{{ catalogue.service_provider_name|default:'' }}" placeholder="Third-Party / Brand Name" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-        <input type="text" name="service_provider_phone" value="{{ catalogue.service_provider_phone|default:'' }}" placeholder="Provider Phone / Helpline" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-      </div>
-      <input type="text" name="warranty_summary" value="{{ catalogue.warranty_summary|default:'' }}" placeholder="Warranty Terms / Summary (e.g. 12 Months On-site Warranty)" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-      <script>
-        function toggleThirdPartyProvider() {
-          var s = document.getElementById('id_service_handled_by');
-          var w = document.getElementById('thirdPartyProviderWrap');
-          if (s && w) { w.style.display = (s.value === 'THIRD_PARTY') ? 'grid' : 'none'; }
-        }
-      </script>
-    </div>
-
-    
-
-      <div class="mt-3 pt-3 border-t border-emerald-200 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-2">
-        <div class="text-xs text-emerald-900 dark:text-emerald-200">
-          <b>No product sale?</b> Add photos, service area, pricing &amp; full professional listing:
-        </div>
-        <a href="/api/v1/professional_network/portal/workspace/new/" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Open Full Service Listing &rarr;</a>
-      </div>
-    </div>
-  </div>
-  {% endwith %}
-
-  <script>
-    window.toggleBrxPart = function(id) {
-      var chk = document.getElementById(id + 'Chk');
-      var body = document.getElementById(id + 'Body');
-      if (chk && body) body.style.display = chk.checked ? 'block' : 'none';
-      // Sync listing_mode & submit button label automatically
-      var p3 = document.getElementById('brxP3Chk');
-      var p4 = document.getElementById('brxP4Chk');
-      var lm = document.getElementById('cf_listing_mode');
-      var btn = document.getElementById('cfSubmitBtn');
-      var onl = !!(p4 && p4.checked);
-      var svc = !!(p3 && p3.checked);
-      if (lm) lm.value = (onl && svc) ? 'both' : (onl ? 'online_only' : (svc ? 'both' : 'pos_only'));
-      if (btn) {
-        if (onl && svc) btn.textContent = 'Save Product + Online + Service';
-        else if (onl) btn.textContent = 'Save & Publish';
-        else if (svc) btn.textContent = 'Save Product + Service';
-        else btn.textContent = 'Save POS Item';
-      }
-    };
-    document.addEventListener('DOMContentLoaded', function() {
-      ['brxP1','brxP2','brxP3','brxP4'].forEach(function(id){ toggleBrxPart(id); });
-    });
-  </script>
-
-<div class="max-w-6xl mx-auto flex flex-wrap items-center justify-end gap-2">
-      <a href="/api/v1/catalogs/core_catalogs/workspace/" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</a>
-      <button type="reset" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Clear</button>
-      <button type="submit" name="submit_mode" value="draft" class="px-4 py-2 rounded-xl border border-slate-400 dark:border-slate-600 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800">Save as Draft</button>
-      <button type="button" id="cfPreviewBtn" class="px-4 py-2 rounded-xl border border-indigo-400 text-indigo-700 dark:text-indigo-300 text-xs sm:text-sm font-bold hover:bg-indigo-50 dark:hover:bg-indigo-950/40">Preview</button>
-      <button type="submit" name="submit_mode" value="" id="cfSubmitBtn" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold">{% if item %}Update Catalogue{% else %}Save POS Item{% endif %}</button>
-    </div>
-  </div>
-<script>
-(function(){
-  var f = document.getElementById("brxFullCatForm");
-  if (!f) return;
-  f.addEventListener("submit", function(){
-    var p = document.getElementById("cf_price"), m = document.getElementById("cf_mrp");
-    if (m && p && (!m.value || parseFloat(m.value) <= 0)) { m.value = p.value || "0.00"; }
-  });
-})();
-</script>
-
-  <div class="mt-4 bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 space-y-3">
-    <div class="flex items-center justify-between">
-      </form>
+</form>
 
 <script>
-(function() {
-  var onlineCb = document.getElementById("cf_sell_online");
-  var modeInput = document.getElementById("cf_listing_mode");
-  var submitBtn = document.getElementById("cfSubmitBtn");
-  function syncMode() {
-    var online = !!(onlineCb && onlineCb.checked);
-    if (modeInput) modeInput.value = online ? "online" : "pos_only";
-    if (submitBtn) submitBtn.textContent = online ? "Save & Publish" : "Save POS Item";
+  function toggleThirdPartyProvider() {
+    var s = document.getElementById('id_service_handled_by');
+    var w = document.getElementById('thirdPartyProviderWrap');
+    if (s && w) w.style.display = (s.value === 'THIRD_PARTY') ? 'grid' : 'none';
   }
-  if (onlineCb) onlineCb.addEventListener("change", syncMode);
-  syncMode();
+  function addBrxVariantRow() {
+    var wrap = document.getElementById('brxVariantRows');
+    if (!wrap) return;
+    var row = document.createElement('div');
+    row.className = 'grid grid-cols-12 gap-2';
+    row.innerHTML = '<input type="text" name="variant_name" placeholder="Variant (e.g. Large / Red)" class="col-span-6 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs">'
+      + '<input type="number" step="0.01" name="variant_price" placeholder="+Price" class="col-span-3 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs">'
+      + '<input type="number" name="variant_stock" placeholder="Stock" class="col-span-3 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs">';
+    wrap.appendChild(row);
+  }
+  function syncBrxRoyalUI() {
+    var name = (document.getElementById('cf_name')?.value || '').trim();
+    var brand = (document.getElementById('cf_brand')?.value || '').trim();
+    var cat = (document.getElementById('cf_category')?.value || '').trim();
+    var hsn = (document.getElementById('cf_hsn')?.value || '').trim();
+    var desc = (document.getElementById('cf_desc')?.value || '').trim();
+    var wt = parseFloat(document.getElementById('cf_weight')?.value || '0');
+    var img = (document.getElementById('cf_images')?.files?.length || 0) > 0;
+    var price = parseFloat(document.getElementById('cf_price')?.value || '0');
+    var mrp = parseFloat(document.getElementById('cf_mrp')?.value || '0');
+    var gst = document.getElementById('cf_gst')?.value || '5';
+    var stock = parseInt(document.getElementById('cf_stock')?.value || '0', 10);
+    var online = !!document.getElementById('cf_sell_online')?.checked;
 
-  var addVarBtn = document.getElementById("cfAddVariantBtn");
-  var varWrap = document.getElementById("cfVariantsWrap");
-  if (addVarBtn && varWrap) {
-    addVarBtn.addEventListener("click", function() {
-      var row = document.createElement("div");
-      row.className = "grid grid-cols-1 sm:grid-cols-3 gap-2";
-      row.innerHTML =
-        '<input name="variant_name[]" placeholder="Variant (e.g. Large / Red)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">' +
-        '<input type="number" step="0.01" name="variant_price_adj[]" placeholder="+Price" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">' +
-        '<input type="number" min="0" name="variant_stock[]" placeholder="Stock" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">';
-      varWrap.appendChild(row);
-    });
-  }
+    var lm = document.getElementById('cf_listing_mode');
+    if (lm) lm.value = online ? 'both' : 'pos_only';
+    var card = document.getElementById('brxOnlineCard');
+    if (card && online && !card.open) card.open = true;
+    var btn = document.getElementById('cfSubmitBtn');
+    if (btn) btn.textContent = online ? 'Save & Publish Online' : 'Save POS Item';
 
-  var prevBtn = document.getElementById("cfPreviewBtn");
-  if (prevBtn) {
-    prevBtn.addEventListener("click", function() {
-      var n = (document.getElementById("cf_name") || {}).value || "(No Name)";
-      var p = (document.getElementById("cf_price") || {}).value || "0.00";
-      var g = (document.getElementById("cf_gst") || {}).value || "0";
-      var s = (document.getElementById("cf_stock") || {}).value || "0";
-      var m = onlineCb && onlineCb.checked ? "POS + Online Marketplace" : "POS Only";
-      alert("Catalogue Preview\n\nItem: " + n + "\nPrice: ₹" + p + "\nGST: " + g + "%\nStock: " + s + "\nMode: " + m);
+    document.getElementById('brxPrevChannel').textContent = online ? 'POS + Online' : 'POS Only';
+    document.getElementById('brxPrevBrand').textContent = brand || 'BRAND';
+    document.getElementById('brxPrevName').textContent = name || 'Your Product Name';
+    document.getElementById('brxPrevPrice').innerHTML = '&#8377;' + (isNaN(price) ? '0.00' : price.toFixed(2));
+    var mrpEl = document.getElementById('brxPrevMrp');
+    var offEl = document.getElementById('brxPrevOff');
+    if (mrp > price && price > 0) {
+      var off = Math.round(((mrp - price) / mrp) * 100);
+      mrpEl.innerHTML = '&#8377;' + mrp.toFixed(2); mrpEl.style.display = 'inline';
+      offEl.textContent = off + '% OFF'; offEl.style.display = 'inline';
+    } else {
+      mrpEl.style.display = 'none'; offEl.style.display = 'none';
+    }
+    document.getElementById('brxPrevGst').textContent = 'GST ' + gst + '%';
+    var stEl = document.getElementById('brxPrevStock');
+    stEl.textContent = stock > 0 ? ('In Stock (' + stock + ')') : 'Out of Stock';
+    stEl.className = stock > 0 ? 'font-bold text-emerald-700' : 'font-bold text-rose-600';
+
+    var checks = [['h_name', !!name, 'Name'], ['h_price', price > 0, 'Price'], ['h_cat', !!cat, 'Category'], ['h_hsn', !!hsn, 'HSN'], ['h_brand', !!brand, 'Brand'], ['h_desc', desc.length > 10, 'Description'], ['h_wt', wt > 0, 'Weight'], ['h_img', img, 'Photo']];
+    var done = 0;
+    checks.forEach(function(c) {
+      var el = document.getElementById(c[0]);
+      if (el) { el.innerHTML = (c[1] ? '&#10003; ' : '&#9675; ') + c[2]; el.className = c[1] ? 'text-emerald-700 font-bold' : 'text-slate-500'; }
+      if (c[1]) done++;
     });
+    var pct = Math.round((done / checks.length) * 100);
+    document.getElementById('brxScorePct').textContent = pct + '%';
+    document.getElementById('brxScoreBar').style.width = pct + '%';
   }
-})();
+  document.addEventListener('DOMContentLoaded', syncBrxRoyalUI);
 </script>
+{% endif %}
+{% endwith %}
 {% endblock %}
