@@ -100,8 +100,8 @@ def seller_navigation_context(request):
             "icon": "fa-user-tie",
             "color": "blue",
             "sub_apps": sorted([
-                {"title": "Offer Service / Workspace", "url": "/api/v1/professional_network/portal/workspace/"},
-                {"title": "Service Directory", "url": "/api/v1/professional_network/portal/"},
+                {"title": "My Services", "url": "/api/v1/professional_network/portal/workspace/"},
+                {"title": "Find Services", "url": "/api/v1/professional_network/portal/"},
             ], key=lambda x: x["title"]),
         },
         {

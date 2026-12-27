@@ -93,11 +93,11 @@ def build_executive_modules(user) -> list[dict]:
             "sub_apps": [{"title": "Support & Resolution Center", "url": "/api/v1/customer_supports/portal/"}],
         },
         "professional_network": {
-            "id": "subProfessional", "name": "Professional Network", "short_name": "Professionals",
+            "id": "subProfessional", "name": "Services", "short_name": "Professionals",
             "icon": "fa-user-tie", "color": "blue",
             "sub_apps": [
                 {"title": "Provider Approvals & Workspace", "url": "/api/v1/professional_network/portal/workspace/"},
-                {"title": "Service Directory", "url": "/api/v1/professional_network/portal/"},
+                {"title": "Find Services", "url": "/api/v1/professional_network/portal/"},
             ],
         },
         "systems": {

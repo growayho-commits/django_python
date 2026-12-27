@@ -342,7 +342,7 @@ def run_advanced_copilot(user, query: str, role: str = "auto", create_ticket: bo
             "next_questions": ["Compare B2B bulk pricing / MOQ", "Get a custom service quote", "Raise a Helpdesk Ticket"],
             "actions": [
                 {"label": "Browse Catalogs", "url": "/api/v1/catalogs/core_catalogs/marketplace/"},
-                {"label": "Service Directory", "url": "/api/v1/professional_network/portal/"},
+                {"label": "Find Services", "url": "/api/v1/professional_network/portal/"},
             ],
         }
 
