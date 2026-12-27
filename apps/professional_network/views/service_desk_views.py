@@ -395,8 +395,9 @@ def service_desk_api(request):
             from apps.professional_network.models.service_desk import InstalledMachine as _IM_CHK
             _seen_sn, _seen_qr = set(), set()
             _chk_rows = []
-            if _serial_no:
-                _chk_rows.append((_serial_no, ""))
+            _explicit_sn = (payload.get("serial_number") or "").strip()
+            if _explicit_sn:
+                _chk_rows.append((_explicit_sn, ""))
             for _m in _extra:
                 if isinstance(_m, dict):
                     _chk_rows.append((str(_m.get("serial_no") or "").strip(), str(_m.get("existing_qr_data") or "").strip()))
