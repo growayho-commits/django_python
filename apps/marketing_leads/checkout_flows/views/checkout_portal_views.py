@@ -18,8 +18,20 @@ def checkout_portal_view(request):
     """Checkout page with address confirmation, payment method selection, and order placement."""
     summary = CartCheckoutService.build_cart_summary(request)
     if not summary["items"]:
-        messages.warning(request, "Your cart is empty. Add catalogues before checking out.")
-        return redirect("catalogs:core_catalogs:catalogue_marketplace")
+        if request.method == "POST":
+            messages.warning(request, "Your cart is empty. Add catalogues before checking out.")
+            return redirect("catalogs:core_catalogs:catalogue_marketplace")
+        _bank = _get_platform_bank()
+        return render(request, "checkout_flows/checkout_portal.html", {
+            "summary": summary,
+            "addresses": addresses,
+            "default_address": default_addr,
+            "razorpay_enabled": RazorpayGatewayService.is_configured(),
+            "demo_payment_enabled": not RazorpayGatewayService.is_configured(),
+            "platform_bank": _bank,
+            "upi_deep_link": _build_upi_deep_link(_bank, 0),
+            "cart_is_empty": True,
+        })
 
     default_addr = CheckoutPortalSelector.get_default_address(request.user)
     prefill_address = ""
