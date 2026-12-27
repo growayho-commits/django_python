@@ -4,8 +4,8 @@
 
 {% block master_top %}
 <style>
-  .brx-cat-wrap { max-width: 1220px; margin: 0 auto; }
-  .brx-main { display: flex; flex-direction: column; gap: 10px; padding-bottom: 74px; }
+  .brx-cat-wrap { max-width: 1280px; margin: 0 auto; }
+  .brx-main { display: flex; flex-direction: column; gap: 10px; padding-bottom: 72px; }
 
   .brx-card {
     background: #fff;
@@ -18,93 +18,85 @@
   .brx-card-indigo { border-color: #c7d2fe; }
   .brx-card-emerald { border-color: #a7f3d0; }
 
-  .brx-card-head {
+  .brx-head {
     padding: 8px 14px;
-    background: #f8fafc;
-    border-bottom: 1px solid #e2e8f0;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    cursor: pointer;
-    list-style: none;
   }
-  .brx-card-head::-webkit-details-marker { display: none; }
-  .dark .brx-card-head { background: #1e293b; border-color: #334155; }
-  .brx-card-head-top {
+  .brx-head-top {
     background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #0f172a 100%);
     border-bottom: 1px solid rgba(129, 140, 248, 0.35);
-    cursor: default;
+    color: #fff;
   }
-  .brx-card-head-indigo { background: #eef2ff; border-color: #c7d2fe; }
-  .dark .brx-card-head-indigo { background: #1e1b4b; border-color: #3730a3; }
-  .brx-card-head-emerald { background: #ecfdf5; border-color: #a7f3d0; }
-  .dark .brx-card-head-emerald { background: #064e3b; border-color: #065f46; }
+  .brx-head-indigo { background: #eef2ff; border-bottom: 1px solid #c7d2fe; }
+  .dark .brx-head-indigo { background: #1e1b4b; border-color: #3730a3; }
+  .brx-head-emerald { background: #ecfdf5; border-bottom: 1px solid #a7f3d0; }
+  .dark .brx-head-emerald { background: #064e3b; border-color: #065f46; }
 
-  .brx-card-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #312e81; }
-  .dark .brx-card-title { color: #c7d2fe; }
-  .brx-card-title-light { color: #fff; }
-  .brx-card-title-emerald { color: #065f46; }
-  .dark .brx-card-title-emerald { color: #a7f3d0; }
-  .brx-card-sub { font-size: 11px; font-weight: 600; color: #64748b; }
-  .dark .brx-card-sub { color: #94a3b8; }
+  .brx-toggle-lbl {
+    display: inline-flex; align-items: center; gap: 8px;
+    cursor: pointer; user-select: none; margin: 0;
+  }
+  .brx-toggle-lbl input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: #4f46e5; }
+  .brx-toggle-emerald input[type="checkbox"] { accent-color: #059669; }
+  .brx-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #312e81; }
+  .dark .brx-title { color: #c7d2fe; }
+  .brx-title-light { color: #fff; }
+  .brx-title-emerald { color: #065f46; }
+  .dark .brx-title-emerald { color: #a7f3d0; }
+  .brx-sub { font-size: 11px; font-weight: 600; color: #64748b; }
+  .dark .brx-sub { color: #94a3b8; }
 
   .brx-head-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .brx-pill-online {
+  .brx-pill {
     display: inline-flex; align-items: center; gap: 5px;
     padding: 4px 10px; border-radius: 8px;
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    color: #fff; font-size: 11px; font-weight: 700; cursor: pointer;
-    white-space: nowrap;
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.28);
+    color: #fff; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
   }
-  .brx-btn-svc {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 5px 11px; border-radius: 8px; background: #059669;
+  .brx-pill-svc { background: rgba(16, 185, 129, 0.28); border-color: rgba(110, 231, 183, 0.5); }
+  .brx-btn-back {
+    display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 8px;
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.24);
     color: #fff; font-size: 11px; font-weight: 700; text-decoration: none; white-space: nowrap;
   }
-  .brx-btn-svc:hover { background: #047857; color: #fff; }
-  .brx-btn-back {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 5px 10px; border-radius: 8px; background: rgba(255,255,255,0.12);
-    border: 1px solid rgba(255,255,255,0.22); color: #fff; font-size: 11px; font-weight: 700; text-decoration: none; white-space: nowrap;
-  }
   .brx-btn-back:hover { background: rgba(255,255,255,0.22); color: #fff; }
+  .brx-btn-svc {
+    display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 8px;
+    background: #059669; color: #fff; font-size: 11px; font-weight: 700; text-decoration: none; white-space: nowrap;
+  }
+  .brx-btn-svc:hover { background: #047857; color: #fff; }
 
-  .brx-card-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
+  .brx-body { padding: 11px 14px; display: flex; flex-direction: column; gap: 9px; }
 
-  .brx-g-top { display: grid; grid-template-columns: 2fr 1.1fr 1.3fr 0.8fr 0.8fr; gap: 9px; }
-  .brx-g4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
-  .brx-g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
-  .brx-g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-  .brx-var-row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; }
-  @media (max-width: 960px) {
-    .brx-g-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .brx-g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Proportional widths: wide where text needs space, compact for numbers/codes */
+  .brx-row-pos1 { display: grid; grid-template-columns: 2.3fr 1.1fr 1.4fr 0.75fr 0.65fr; gap: 8px; }
+  .brx-row-pos2 { display: grid; grid-template-columns: 0.9fr 0.85fr 0.75fr 0.7fr 1.6fr 0.95fr; gap: 8px; }
+  .brx-g6 { display: grid; grid-template-columns: 1.1fr 1.2fr 0.7fr 0.7fr 0.7fr 0.7fr; gap: 8px; }
+  .brx-g4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .brx-g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .brx-row-svc { display: grid; grid-template-columns: 0.9fr 1.3fr 0.7fr 1fr; gap: 8px; }
+  .brx-var-row { display: grid; grid-template-columns: 2fr 0.8fr 0.8fr; gap: 8px; }
+  @media (max-width: 1024px) {
+    .brx-row-pos1, .brx-row-pos2, .brx-g6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .brx-row-svc, .brx-g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 640px) {
-    .brx-g-top, .brx-g3, .brx-g2, .brx-var-row { grid-template-columns: 1fr; }
+    .brx-row-pos1, .brx-row-pos2, .brx-g6, .brx-g4, .brx-g2, .brx-row-svc, .brx-var-row { grid-template-columns: 1fr; }
   }
 
   .brx-field label {
-    display: block;
-    font-size: 11px;
-    font-weight: 700;
-    color: #475569;
-    margin-bottom: 3px;
+    display: block; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 3px; white-space: nowrap;
   }
   .dark .brx-field label { color: #cbd5e1; }
   .brx-in, .brx-sel, .brx-ta {
-    width: 100%;
-    box-sizing: border-box;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    padding: 6px 9px;
-    font-size: 13px;
-    color: #0f172a;
-    background: #fff;
-    outline: none;
+    width: 100%; box-sizing: border-box;
+    border: 1px solid #cbd5e1; border-radius: 8px;
+    padding: 6px 9px; font-size: 13px; color: #0f172a; background: #fff; outline: none;
   }
   .dark .brx-in, .dark .brx-sel, .dark .brx-ta { background: #1e293b; border-color: #475569; color: #f1f5f9; }
   .brx-in:focus, .brx-sel:focus, .brx-ta:focus { border-color: #4f46e5; box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.14); }
@@ -112,16 +104,26 @@
   .dark .brx-in-price { background: #1e1b4b; }
   .brx-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
+  .brx-scan-group { display: flex; gap: 5px; align-items: stretch; }
+  .brx-scan-btn {
+    flex-shrink: 0; padding: 0 10px; border-radius: 8px;
+    border: 1px solid #6366f1; background: #eef2ff; color: #3730a3;
+    font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+  .brx-scan-btn:hover { background: #e0e7ff; }
+
   .brx-checks { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 2px; }
   .brx-chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: #334155; cursor: pointer; }
   .dark .brx-chk { color: #e2e8f0; }
 
+  .brx-btn-add {
+    padding: 3px 10px; border-radius: 7px; border: 1px solid #c7d2fe;
+    background: #eef2ff; color: #3730a3; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
   .brx-bottom-bar {
     position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
-    background: rgba(255, 255, 255, 0.96);
-    border-top: 1px solid #cbd5e1;
-    padding: 9px 18px;
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px;
+    background: rgba(255, 255, 255, 0.96); border-top: 1px solid #cbd5e1;
+    padding: 9px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px;
     box-shadow: 0 -4px 14px -8px rgba(15, 23, 42, 0.14);
   }
   .dark .brx-bottom-bar { background: rgba(15, 23, 42, 0.96); border-color: #334155; }
@@ -131,16 +133,20 @@
   }
   .brx-btn:hover { background: #f1f5f9; }
   .brx-btn-draft { border-color: #818cf8; color: #3730a3; background: #eef2ff; }
-  .brx-btn-draft:hover { background: #e0e7ff; }
-  .brx-btn-save {
-    border: none;
-    background: linear-gradient(135deg, #312e81, #0f172a);
-    color: #fff; font-weight: 800; padding: 7px 18px;
+  .brx-btn-save { border: none; background: linear-gradient(135deg, #312e81, #0f172a); color: #fff; font-weight: 800; padding: 7px 18px; }
+
+  /* Barcode Camera Modal */
+  .brx-scan-modal {
+    display: none; position: fixed; inset: 0; z-index: 60;
+    background: rgba(15, 23, 42, 0.72); align-items: center; justify-content: center; padding: 16px;
   }
-  .brx-btn-save:hover { background: linear-gradient(135deg, #4338ca, #1e293b); }
-  .brx-btn-add {
-    padding: 3px 10px; border-radius: 7px; border: 1px solid #c7d2fe;
-    background: #eef2ff; color: #3730a3; font-size: 11px; font-weight: 700; cursor: pointer;
+  .brx-scan-box {
+    background: #fff; border-radius: 14px; max-width: 420px; width: 100%; overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+  }
+  .brx-scan-head {
+    padding: 10px 14px; background: #0f172a; color: #fff;
+    display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700;
   }
 </style>
 {% endblock %}
@@ -150,7 +156,7 @@
 {% with urole=request.user.role|default:""|lower %}
 {% if not request.user.is_superuser and urole == "member" or not request.user.is_superuser and urole == "executive" %}
 <div class="brx-card brx-card-emerald">
-  <div class="brx-card-body" style="flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+  <div class="brx-body" style="flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between;">
     <div>
       <div style="font-size:15px; font-weight:800; color:#065f46;">Your role ({{ urole|title }}) lists Services (SAC) only</div>
       <div style="font-size:12px; color:#047857; margin-top:3px;">Add your service category, SAC code, charges, photos &amp; service area without product HSN or stock fields.</div>
@@ -166,28 +172,31 @@
 
   <div class="brx-main">
 
-    <!-- 1. CORE IDENTITY, PRICING & STOCK (Integrated Header) -->
+    <!-- 1. POS CORE (Always Open · Mandatory POS + Barcode Scanner) -->
     <div class="brx-card">
-      <div class="brx-card-head brx-card-head-top">
-        <span class="brx-card-title brx-card-title-light">1. Core Identity, Pricing &amp; Stock</span>
+      <div class="brx-head brx-head-top">
+        <span class="brx-title brx-title-light">1. POS Core (Identity, Pricing, GST &amp; Barcode)</span>
         <div class="brx-head-tools">
-          <label class="brx-pill-online">
-            <input type="checkbox" name="sell_online" id="cf_sell_online" value="1" {% if item.listing_mode == 'online_only' or item.listing_mode == 'both' or not request.user.is_superuser and urole == 'merchant' %}checked{% endif %} onchange="syncBrxCatUI()">
+          <label class="brx-pill">
+            <input type="checkbox" name="sell_online" id="cf_sell_online" value="1" {% if item.listing_mode == 'online_only' or item.listing_mode == 'both' or not request.user.is_superuser and urole == 'merchant' %}checked{% endif %} onchange="toggleBrxOnline(this.checked)">
             <span>Sell Online</span>
           </label>
-          <button type="button" onclick="openBrxSvcSection()" class="brx-btn-svc">+ Add SAC / Service</button>
+          <label class="brx-pill brx-pill-svc">
+            <input type="checkbox" id="brxTopSvcChk" {% if item.requires_installation_service or item.amc_eligible or item.service_sac_code %}checked{% endif %} onchange="toggleBrxService(this.checked, true)">
+            <span>Service &amp; Warranty</span>
+          </label>
           <a href="/api/v1/catalogs/core_catalogs/workspace/" class="brx-btn-back">&larr; Back</a>
         </div>
       </div>
-      <div class="brx-card-body">
-        <div class="brx-g-top">
+      <div class="brx-body">
+        <div class="brx-row-pos1">
           <div class="brx-field">
             <label for="cf_name">Product Name *</label>
             <input type="text" name="name" id="cf_name" required value="{% if item %}{{ item.name }}{% endif %}" placeholder="e.g. Britannia Good Day 200g / Split AC" class="brx-in" style="font-weight:600;">
           </div>
           <div class="brx-field">
-            <label for="cf_brand">Brand Name</label>
-            <input type="text" name="brand_name" id="cf_brand" value="{{ item.brand_name|default:'' }}" placeholder="e.g. Bosch / Britannia" class="brx-in">
+            <label for="cf_brand">Brand</label>
+            <input type="text" name="brand_name" id="cf_brand" value="{{ item.brand_name|default:'' }}" placeholder="e.g. Bosch" class="brx-in">
           </div>
           <div class="brx-field">
             <label for="cf_category">Category (5,600+)</label>
@@ -196,10 +205,10 @@
           </div>
           <div class="brx-field">
             <label for="cf_hsn">HSN Code</label>
-            <input type="text" name="hsn_sac_code" id="cf_hsn" value="{% if item %}{{ item.hsn_sac_code|default:'' }}{% endif %}" placeholder="e.g. 1905" class="brx-in brx-mono">
+            <input type="text" name="hsn_sac_code" id="cf_hsn" value="{% if item %}{{ item.hsn_sac_code|default:'' }}{% endif %}" placeholder="1905" class="brx-in brx-mono">
           </div>
           <div class="brx-field">
-            <label for="cf_unit">Unit (UOM)</label>
+            <label for="cf_unit">Unit</label>
             <select name="unit" id="cf_unit" class="brx-sel">
               <option value="pcs" {% if item.unit == 'pcs' or not item.unit %}selected{% endif %}>Pcs</option>
               <option value="kg" {% if item.unit == 'kg' %}selected{% endif %}>Kg</option>
@@ -211,7 +220,7 @@
           </div>
         </div>
 
-        <div class="brx-g4">
+        <div class="brx-row-pos2">
           <div class="brx-field">
             <label for="cf_price">Selling Price (&#8377;) *</label>
             <input type="number" step="0.01" min="0" name="base_price" id="cf_price" required value="{% if item %}{{ item.base_price|default:'' }}{% endif %}" placeholder="0.00" class="brx-in brx-in-price">
@@ -223,29 +232,43 @@
           <div class="brx-field">
             <label for="cf_gst">GST (%)</label>
             <select name="gst_percentage" id="cf_gst" class="brx-sel">
-              <option value="0" {% if item.gst_percentage == 0 %}selected{% endif %}>0% GST</option>
-              <option value="5" {% if item.gst_percentage == 5 or not item %}selected{% endif %}>5% GST</option>
-              <option value="12" {% if item.gst_percentage == 12 %}selected{% endif %}>12% GST</option>
-              <option value="18" {% if item.gst_percentage == 18 %}selected{% endif %}>18% GST</option>
-              <option value="28" {% if item.gst_percentage == 28 %}selected{% endif %}>28% GST</option>
+              <option value="0" {% if item.gst_percentage == 0 %}selected{% endif %}>0%</option>
+              <option value="5" {% if item.gst_percentage == 5 or not item %}selected{% endif %}>5%</option>
+              <option value="12" {% if item.gst_percentage == 12 %}selected{% endif %}>12%</option>
+              <option value="18" {% if item.gst_percentage == 18 %}selected{% endif %}>18%</option>
+              <option value="28" {% if item.gst_percentage == 28 %}selected{% endif %}>28%</option>
             </select>
           </div>
           <div class="brx-field">
             <label for="cf_stock">Stock Qty</label>
             <input type="number" min="0" name="stock_quantity" id="cf_stock" value="{{ item_stock|default:100 }}" class="brx-in" style="font-weight:700;">
           </div>
+          <div class="brx-field">
+            <label for="cf_barcode">Barcode / GTIN (Scan or Type)</label>
+            <div class="brx-scan-group">
+              <input type="text" name="barcode_gtin" id="cf_barcode" value="{{ item.barcode_gtin|default:'' }}" placeholder="EAN / UPC / USB scan" class="brx-in brx-mono">
+              <button type="button" onclick="openBrxBarcodeScanner('cf_barcode')" class="brx-scan-btn" title="Scan with camera">Scan</button>
+            </div>
+          </div>
+          <div class="brx-field">
+            <label for="cf_sku">SKU / Code</label>
+            <input type="text" name="sku" id="cf_sku" value="{{ item.sku|default:'' }}" placeholder="Auto / internal" class="brx-in brx-mono">
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- 2. ONLINE DETAILS, B2B, SHIPPING & COMPLIANCE -->
-    <details id="brxOnlineCard" {% if not request.user.is_superuser and urole == 'merchant' or item.listing_mode == 'online_only' or item.listing_mode == 'both' %}open{% endif %} class="brx-card brx-card-indigo">
-      <summary class="brx-card-head brx-card-head-indigo">
-        <span class="brx-card-title">2. Online Details, B2B, Shipping &amp; Compliance</span>
-        <span class="brx-card-sub">MOQ &middot; Dimensions &middot; Description &middot; SEO &#9662;</span>
-      </summary>
-      <div class="brx-card-body">
-        <div class="brx-g4">
+    <!-- 2. ONLINE, B2B, SHIPPING, VARIANTS & MEDIA (Tick to Expand / Collapse) -->
+    <div class="brx-card brx-card-indigo">
+      <div class="brx-head brx-head-indigo">
+        <label class="brx-toggle-lbl">
+          <input type="checkbox" id="brxOnlineChk" {% if item.listing_mode == 'online_only' or item.listing_mode == 'both' or not request.user.is_superuser and urole == 'merchant' %}checked{% endif %} onchange="toggleBrxOnline(this.checked)">
+          <span class="brx-title">2. Online Details, B2B, Shipping, Variants &amp; Media</span>
+        </label>
+        <span class="brx-sub" id="brxOnlineState">Tick to expand</span>
+      </div>
+      <div class="brx-body" id="brxOnlineBody" style="display:none;">
+        <div class="brx-g6">
           <div class="brx-field">
             <label>Country of Origin</label>
             <input type="text" name="country_of_origin" value="{{ item.country_of_origin|default:'India' }}" class="brx-in">
@@ -255,55 +278,66 @@
             <input type="text" name="return_policy" value="{{ item.return_policy|default:'7 Days Replacement' }}" class="brx-in">
           </div>
           <div class="brx-field">
-            <label>MOQ (Min Order)</label>
+            <label>MOQ</label>
             <input type="number" min="1" name="min_order_quantity" value="{{ item.min_order_quantity|default:1 }}" class="brx-in">
           </div>
           <div class="brx-field">
-            <label>Max Order Qty</label>
-            <input type="number" min="1" name="max_order_quantity" value="{{ item.max_order_quantity|default:'' }}" placeholder="Unlimited" class="brx-in">
+            <label>Max Qty</label>
+            <input type="number" min="1" name="max_order_quantity" value="{{ item.max_order_quantity|default:'' }}" placeholder="Any" class="brx-in">
           </div>
           <div class="brx-field">
-            <label>Weight (Grams)</label>
-            <input type="number" min="0" name="weight_grams" id="cf_weight" value="{% if item and item.weight_grams %}{{ item.weight_grams }}{% endif %}" placeholder="e.g. 500" class="brx-in">
+            <label>Weight (g)</label>
+            <input type="number" min="0" name="weight_grams" id="cf_weight" value="{% if item and item.weight_grams %}{{ item.weight_grams }}{% endif %}" placeholder="500" class="brx-in">
           </div>
           <div class="brx-field">
-            <label>Length (cm)</label>
-            <input type="number" step="0.1" min="0" name="length_cm" value="{% if item and item.length_cm %}{{ item.length_cm }}{% endif %}" placeholder="e.g. 20" class="brx-in">
-          </div>
-          <div class="brx-field">
-            <label>Width (cm)</label>
-            <input type="number" step="0.1" min="0" name="width_cm" value="{% if item and item.width_cm %}{{ item.width_cm }}{% endif %}" placeholder="e.g. 15" class="brx-in">
-          </div>
-          <div class="brx-field">
-            <label>Height (cm)</label>
-            <input type="number" step="0.1" min="0" name="height_cm" value="{% if item and item.height_cm %}{{ item.height_cm }}{% endif %}" placeholder="e.g. 10" class="brx-in">
-          </div>
-          <div class="brx-field">
-            <label>Lead Time (Days)</label>
+            <label>Lead Days</label>
             <input type="number" min="0" name="lead_time_days" value="{{ item.lead_time_days|default:2 }}" class="brx-in">
           </div>
-          <div class="brx-field">
-            <label>Master Carton Qty</label>
-            <input type="number" min="1" name="master_carton_qty" value="{{ item.master_carton_qty|default:1 }}" class="brx-in">
-          </div>
+        </div>
+
+        <div class="brx-g6">
           <div class="brx-field">
             <label>Payment Terms</label>
             <input type="text" name="payment_terms" value="{{ item.payment_terms|default:'Prepaid / UPI / COD' }}" class="brx-in">
           </div>
           <div class="brx-field">
             <label>Certifications</label>
-            <input type="text" name="certifications" value="{{ item.certifications|default:'' }}" placeholder="ISI / BIS / CE / FSSAI" class="brx-in">
+            <input type="text" name="certifications" value="{{ item.certifications|default:'' }}" placeholder="ISI / BIS / FSSAI" class="brx-in">
+          </div>
+          <div class="brx-field">
+            <label>Length (cm)</label>
+            <input type="number" step="0.1" min="0" name="length_cm" value="{% if item and item.length_cm %}{{ item.length_cm }}{% endif %}" placeholder="20" class="brx-in">
+          </div>
+          <div class="brx-field">
+            <label>Width (cm)</label>
+            <input type="number" step="0.1" min="0" name="width_cm" value="{% if item and item.width_cm %}{{ item.width_cm }}{% endif %}" placeholder="15" class="brx-in">
+          </div>
+          <div class="brx-field">
+            <label>Height (cm)</label>
+            <input type="number" step="0.1" min="0" name="height_cm" value="{% if item and item.height_cm %}{{ item.height_cm }}{% endif %}" placeholder="10" class="brx-in">
+          </div>
+          <div class="brx-field">
+            <label>Carton Qty</label>
+            <input type="number" min="1" name="master_carton_qty" value="{{ item.master_carton_qty|default:1 }}" class="brx-in">
           </div>
         </div>
 
-        <div class="brx-g2">
+        <div class="brx-g4">
           <div class="brx-field">
             <label>In-Box Contents</label>
-            <input type="text" name="in_box_contents" value="{{ item.in_box_contents|default:'' }}" placeholder="e.g. 1 Unit, Manual, Cable, Warranty Card" class="brx-in">
+            <input type="text" name="in_box_contents" value="{{ item.in_box_contents|default:'' }}" placeholder="1 Unit, Manual, Cable" class="brx-in">
           </div>
           <div class="brx-field">
             <label>Search Tags / Keywords</label>
-            <input type="text" name="search_tags" value="{{ item.search_tags|default:'' }}" placeholder="split ac, inverter, 5 star" class="brx-in">
+            <input type="text" name="search_tags" value="{{ item.search_tags|default:'' }}" placeholder="inverter, 5 star" class="brx-in">
+          </div>
+          <div class="brx-field">
+            <label>Product Photos (Multiple)</label>
+            <input type="file" name="images" id="cf_images" multiple accept="image/*" class="brx-in" style="padding:4px 8px; font-size:12px;">
+          </div>
+          <div class="brx-field">
+            <label>Demo Video / 3D URL</label>
+            <input type="url" name="demo_video_url" value="{{ item.demo_video_url|default:'' }}" placeholder="https://..." class="brx-in">
           </div>
         </div>
 
@@ -316,40 +350,12 @@
 
         <div class="brx-field">
           <label>Product Description &amp; Specifications</label>
-          <textarea name="description" id="cf_desc" rows="2" placeholder="Highlight features, dimensions, usage &amp; quality..." class="brx-ta">{{ item.description|default:'' }}</textarea>
-        </div>
-      </div>
-    </details>
-
-    <!-- 3. BARCODE, SKU, VARIANTS & MEDIA -->
-    <details open class="brx-card">
-      <summary class="brx-card-head">
-        <span class="brx-card-title">3. Barcode (GS1), SKU, Variants &amp; Media</span>
-        <span class="brx-card-sub">GTIN &middot; Photos &middot; Video / 3D &#9662;</span>
-      </summary>
-      <div class="brx-card-body">
-        <div class="brx-g4">
-          <div class="brx-field">
-            <label>Barcode / GTIN (GS1)</label>
-            <input type="text" name="barcode_gtin" value="{{ item.barcode_gtin|default:'' }}" placeholder="Scan EAN / UPC" class="brx-in brx-mono">
-          </div>
-          <div class="brx-field">
-            <label>SKU / Internal Code</label>
-            <input type="text" name="sku" value="{{ item.sku|default:'' }}" placeholder="Auto or custom" class="brx-in brx-mono">
-          </div>
-          <div class="brx-field">
-            <label>Product Photos (Multiple)</label>
-            <input type="file" name="images" id="cf_images" multiple accept="image/*" class="brx-in" style="padding:4px 8px; font-size:12px;">
-          </div>
-          <div class="brx-field">
-            <label>Demo Video / 3D / 360&deg; URL</label>
-            <input type="url" name="demo_video_url" value="{{ item.demo_video_url|default:'' }}" placeholder="https://..." class="brx-in">
-          </div>
+          <textarea name="description" id="cf_desc" rows="2" placeholder="Highlight features, usage &amp; quality..." class="brx-ta">{{ item.description|default:'' }}</textarea>
         </div>
 
-        <div style="border-top:1px solid #f1f5f9; padding-top:8px;">
+        <div style="border-top:1px solid #e0e7ff; padding-top:8px;">
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-            <span style="font-size:11px; font-weight:700; color:#475569;">Variants (Size / Color / Pack)</span>
+            <span style="font-size:11px; font-weight:700; color:#312e81;">Variants (Size / Color / Pack)</span>
             <button type="button" onclick="addBrxVariantRow()" class="brx-btn-add">+ Add Variant</button>
           </div>
           <div id="brxVariantRows" style="display:flex; flex-direction:column; gap:6px;">
@@ -361,27 +367,30 @@
           </div>
         </div>
       </div>
-    </details>
+    </div>
 
-    <!-- 4. SERVICE & WARRANTY (Separate SAC Code) -->
-    <details id="brxSvcCard" {% if item.requires_installation_service or item.amc_eligible or item.service_sac_code %}open{% endif %} class="brx-card brx-card-emerald">
-      <summary class="brx-card-head brx-card-head-emerald">
-        <span class="brx-card-title brx-card-title-emerald">4. Service &amp; Warranty (Separate SAC Code)</span>
-        <span class="brx-card-sub">Installation &middot; AMC &middot; Helpline &#9662;</span>
-      </summary>
-      <div class="brx-card-body">
+    <!-- 3. SERVICE & WARRANTY (Separate SAC Code · Tick to Expand / Collapse) -->
+    <div class="brx-card brx-card-emerald" id="brxSvcCard">
+      <div class="brx-head brx-head-emerald">
+        <label class="brx-toggle-lbl brx-toggle-emerald">
+          <input type="checkbox" id="brxSvcChk" {% if item.requires_installation_service or item.amc_eligible or item.service_sac_code %}checked{% endif %} onchange="toggleBrxService(this.checked, false)">
+          <span class="brx-title brx-title-emerald">3. Service &amp; Warranty (Separate SAC Code)</span>
+        </label>
+        <span class="brx-sub" id="brxSvcState">Tick to expand</span>
+      </div>
+      <div class="brx-body" id="brxSvcBody" style="display:none;">
         <div class="brx-checks">
           <label class="brx-chk"><input type="checkbox" name="requires_installation_service" value="1" {% if item.requires_installation_service %}checked{% endif %}> Requires Installation Service</label>
           <label class="brx-chk"><input type="checkbox" name="amc_eligible" value="1" {% if item.amc_eligible %}checked{% endif %}> Eligible for AMC Contract</label>
         </div>
-        <div class="brx-g4">
+        <div class="brx-row-svc">
           <div class="brx-field">
             <label>Service SAC Code</label>
-            <input type="text" name="service_sac_code" value="{{ item.service_sac_code|default:'' }}" placeholder="e.g. 998719" class="brx-in brx-mono">
+            <input type="text" name="service_sac_code" id="cf_sac" value="{{ item.service_sac_code|default:'' }}" placeholder="e.g. 998719" class="brx-in brx-mono">
           </div>
           <div class="brx-field">
             <label>Service Category</label>
-            <input type="text" name="service_category" list="brxSvcCatList" value="{{ item.service_category|default:'' }}" placeholder="Installation / Repair" class="brx-in">
+            <input type="text" name="service_category" id="cf_svc_cat" list="brxSvcCatList" value="{{ item.service_category|default:'' }}" placeholder="Installation / Repair" class="brx-in">
             <datalist id="brxSvcCatList">
               <option value="Installation &amp; Commissioning">
               <option value="Repair &amp; Maintenance">
@@ -390,7 +399,7 @@
             </datalist>
           </div>
           <div class="brx-field">
-            <label>Warranty Months</label>
+            <label>Warranty (Months)</label>
             <input type="number" min="0" name="warranty_months" value="{{ item.warranty_months|default:0 }}" class="brx-in">
           </div>
           <div class="brx-field">
@@ -412,23 +421,67 @@
         </div>
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding-top:8px; border-top:1px solid #d1fae5;">
           <span style="font-size:11px; color:#065f46; font-weight:600;">Need a standalone Service listing (charges, service area &amp; photos)?</span>
-          <a href="/api/v1/professional_network/portal/workspace/new/" id="brxFullSvcLink" onclick="return goBrxFullSvc(this)" class="brx-btn-svc">Open Full Service Listing (SAC) &rarr;</a>
+          <a href="/api/v1/professional_network/portal/workspace/new/" onclick="return goBrxFullSvc(this)" class="brx-btn-svc">Open Full Service Listing (SAC) &rarr;</a>
         </div>
       </div>
-    </details>
+    </div>
 
   </div>
 
   <!-- Sticky Bottom Action Bar -->
   <div class="brx-bottom-bar">
     <a href="/api/v1/catalogs/core_catalogs/workspace/" class="brx-btn">Cancel</a>
-    <button type="reset" onclick="setTimeout(syncBrxCatUI, 60)" class="brx-btn">Clear</button>
+    <button type="reset" onclick="setTimeout(initBrxCatState, 60)" class="brx-btn">Clear</button>
     <button type="submit" name="submit_mode" value="draft" class="brx-btn brx-btn-draft">Save as Draft</button>
     <button type="submit" name="submit_mode" value="" id="cfSubmitBtn" class="brx-btn brx-btn-save">Save POS Item</button>
   </div>
 </form>
 
+<!-- Camera Barcode Scanner Modal -->
+<div id="brxScanModal" class="brx-scan-modal">
+  <div class="brx-scan-box">
+    <div class="brx-scan-head">
+      <span>Scan Barcode / QR</span>
+      <button type="button" onclick="closeBrxBarcodeScanner()" style="background:none; border:none; color:#fff; font-size:18px; cursor:pointer;">&times;</button>
+    </div>
+    <div style="padding:12px;">
+      <video id="brxScanVideo" playsinline muted style="width:100%; border-radius:10px; background:#0f172a; max-height:260px;"></video>
+      <div id="brxScanMsg" style="font-size:12px; color:#475569; margin-top:8px; text-align:center;">Point camera at barcode or QR code. USB / Bluetooth scanners work directly in the field.</div>
+    </div>
+  </div>
+</div>
+
 <script>
+  function toggleBrxOnline(isOpen) {
+    var c1 = document.getElementById('cf_sell_online');
+    var c2 = document.getElementById('brxOnlineChk');
+    var body = document.getElementById('brxOnlineBody');
+    var st = document.getElementById('brxOnlineState');
+    var lm = document.getElementById('cf_listing_mode');
+    var btn = document.getElementById('cfSubmitBtn');
+    if (c1) c1.checked = !!isOpen;
+    if (c2) c2.checked = !!isOpen;
+    if (body) body.style.display = isOpen ? 'flex' : 'none';
+    if (st) st.textContent = isOpen ? 'Expanded' : 'Tick to expand';
+    if (lm) lm.value = isOpen ? 'both' : 'pos_only';
+    if (btn) btn.textContent = isOpen ? 'Save Online & POS' : 'Save POS Item';
+  }
+  function toggleBrxService(isOpen, shouldScroll) {
+    var c1 = document.getElementById('brxTopSvcChk');
+    var c2 = document.getElementById('brxSvcChk');
+    var body = document.getElementById('brxSvcBody');
+    var st = document.getElementById('brxSvcState');
+    var card = document.getElementById('brxSvcCard');
+    if (c1) c1.checked = !!isOpen;
+    if (c2) c2.checked = !!isOpen;
+    if (body) body.style.display = isOpen ? 'flex' : 'none';
+    if (st) st.textContent = isOpen ? 'Expanded' : 'Tick to expand';
+    if (isOpen && shouldScroll && card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      var sac = document.getElementById('cf_sac');
+      if (sac) setTimeout(function() { sac.focus(); }, 250);
+    }
+  }
   function toggleThirdPartyProvider() {
     var s = document.getElementById('id_service_handled_by');
     var w = document.getElementById('thirdPartyProviderWrap');
@@ -445,27 +498,9 @@
       '<input type="number" name="variant_stock" placeholder="Stock" class="brx-in" style="font-size:12px;">';
     box.appendChild(row);
   }
-  function syncBrxCatUI() {
-    var online = !!document.getElementById('cf_sell_online')?.checked;
-    var lm = document.getElementById('cf_listing_mode');
-    if (lm) lm.value = online ? 'both' : 'pos_only';
-    var btn = document.getElementById('cfSubmitBtn');
-    if (btn) btn.textContent = online ? 'Save Online & POS' : 'Save POS Item';
-    var onlineCard = document.getElementById('brxOnlineCard');
-    if (online && onlineCard) onlineCard.open = true;
-  }
-  function openBrxSvcSection() {
-    var d = document.getElementById('brxSvcCard');
-    if (d) {
-      d.open = true;
-      d.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      var sac = d.querySelector('input[name="service_sac_code"]');
-      if (sac) setTimeout(function() { sac.focus(); }, 250);
-    }
-  }
   function goBrxFullSvc(a) {
-    var sac = (document.querySelector('input[name="service_sac_code"]')?.value || '').trim();
-    var cat = (document.querySelector('input[name="service_category"]')?.value || '').trim();
+    var sac = (document.getElementById('cf_sac')?.value || '').trim();
+    var cat = (document.getElementById('cf_svc_cat')?.value || '').trim();
     var nm = (document.getElementById('cf_name')?.value || '').trim();
     var q = new URLSearchParams();
     if (sac) q.set('sac', sac);
@@ -475,10 +510,55 @@
     a.href = '/api/v1/professional_network/portal/workspace/new/' + (qs ? ('?' + qs) : '');
     return true;
   }
-  document.addEventListener('DOMContentLoaded', function() {
+
+  var _brxScanStream = null;
+  var _brxScanTimer = null;
+  function closeBrxBarcodeScanner() {
+    if (_brxScanTimer) { clearInterval(_brxScanTimer); _brxScanTimer = null; }
+    if (_brxScanStream) {
+      _brxScanStream.getTracks().forEach(function(t) { t.stop(); });
+      _brxScanStream = null;
+    }
+    var m = document.getElementById('brxScanModal');
+    if (m) m.style.display = 'none';
+  }
+  function openBrxBarcodeScanner(targetId) {
+    var m = document.getElementById('brxScanModal');
+    var v = document.getElementById('brxScanVideo');
+    var msg = document.getElementById('brxScanMsg');
+    if (!m || !v) return;
+    m.style.display = 'flex';
+    if (!('BarcodeDetector' in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      msg.textContent = 'Camera barcode scanning is not supported on this browser. Please use a USB/Bluetooth scanner or type the code directly.';
+      return;
+    }
+    msg.textContent = 'Starting camera...';
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function(stream) {
+      _brxScanStream = stream;
+      v.srcObject = stream;
+      v.play();
+      msg.textContent = 'Point camera at EAN / UPC / QR barcode...';
+      var detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code'] });
+      _brxScanTimer = setInterval(function() {
+        detector.detect(v).then(function(codes) {
+          if (codes && codes.length > 0 && codes[0].rawValue) {
+            var inp = document.getElementById(targetId);
+            if (inp) inp.value = codes[0].rawValue;
+            closeBrxBarcodeScanner();
+          }
+        }).catch(function() {});
+      }, 300);
+    }).catch(function() {
+      msg.textContent = 'Camera permission denied. Please use a USB/Bluetooth scanner or enter the barcode manually.';
+    });
+  }
+
+  function initBrxCatState() {
+    toggleBrxOnline(!!document.getElementById('cf_sell_online')?.checked);
+    toggleBrxService(!!document.getElementById('brxSvcChk')?.checked, false);
     toggleThirdPartyProvider();
-    syncBrxCatUI();
-  });
+  }
+  document.addEventListener('DOMContentLoaded', initBrxCatState);
 </script>
 {% endif %}
 {% endwith %}
