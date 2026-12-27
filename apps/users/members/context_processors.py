@@ -32,7 +32,7 @@ def member_navigation_context(request):
         },
         {
             "id": "subCatalogs",
-            "name": "Catalogs & Supply",
+            "name": "Products",
             "short_name": "Catalogs",
             "icon": "fa-boxes-stacked",
             "color": "indigo",

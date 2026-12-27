@@ -29,8 +29,8 @@ def merchants_navigation_context(request):
         },
         {
             "id": "subFinances",
-            "name": "Finances & Banking",
-            "short_name": "Finances",
+            "name": "Billing & Accounts",
+            "short_name": "Accounts",
             "icon": "fa-wallet",
             "color": "emerald",
             "sub_apps": sorted([
@@ -43,7 +43,7 @@ def merchants_navigation_context(request):
         },
         {
             "id": "subLogistics",
-            "name": "Logistics & Supply",
+            "name": "Logistics",
             "short_name": "Logistics",
             "icon": "fa-truck-fast",
             "color": "purple",
@@ -78,7 +78,7 @@ def merchants_navigation_context(request):
         },
         {
             "id": "subSupport",
-            "name": "Customer Support",
+            "name": "Support",
             "short_name": "Support",
             "icon": "fa-headset",
             "color": "sky",

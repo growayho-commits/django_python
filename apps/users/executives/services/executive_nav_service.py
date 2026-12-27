@@ -58,7 +58,7 @@ def build_executive_modules(user) -> list[dict]:
 
     optional_map = {
         "finances": {
-            "id": "subFinances", "name": "Finances & Banking", "short_name": "Finances",
+            "id": "subFinances", "name": "Billing & Accounts", "short_name": "Accounts",
             "icon": "fa-wallet", "color": "emerald",
             "sub_apps": [
                 {"title": "Bank Accounts", "url": "/api/v1/finances/portal/bank-accounts/"},
@@ -69,7 +69,7 @@ def build_executive_modules(user) -> list[dict]:
             ],
         },
         "logistics": {
-            "id": "subLogistics", "name": "Logistics & Supply", "short_name": "Logistics",
+            "id": "subLogistics", "name": "Logistics", "short_name": "Logistics",
             "icon": "fa-truck-fast", "color": "purple",
             "sub_apps": [
                 {"title": "Return Pickups", "url": "/api/v1/logistics/portal/returns/"},
@@ -88,7 +88,7 @@ def build_executive_modules(user) -> list[dict]:
             ],
         },
         "customer_supports": {
-            "id": "subSupport", "name": "Customer Support", "short_name": "Support",
+            "id": "subSupport", "name": "Support", "short_name": "Support",
             "icon": "fa-headset", "color": "sky",
             "sub_apps": [{"title": "Support & Resolution Center", "url": "/api/v1/customer_supports/portal/"}],
         },
@@ -101,7 +101,7 @@ def build_executive_modules(user) -> list[dict]:
             ],
         },
         "systems": {
-            "id": "subSystems", "name": "Systems & AI Copilot", "short_name": "Systems",
+            "id": "subSystems", "name": "Systems", "short_name": "Systems",
             "icon": "fa-server", "color": "teal",
             "sub_apps": [{"title": "Systems Command Center", "url": "/api/v1/systems/portal/"}],
         },

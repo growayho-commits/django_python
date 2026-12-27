@@ -100,7 +100,7 @@ def _create_sales_invoice(user, customer_name, lines, notes=""):
 DESK_TYPE_META = {
     "CALL": ("Service Call Register", "New Service Call", "Log breakdown, warranty, or paid service calls anytime.", "calls"),
     "REPORT": ("Service Reports", "New Service Report", "Completed field visits, timesheet, parts used, and customer sign-off.", "report"),
-    "INSTALLATION": ("Installation Reports", "New Installation Report", "One-time machine commissioning & warranty birth.", "installations"),
+    "INSTALLATION": ("Installations", "New Installation Report", "One-time machine commissioning & warranty birth.", "installations"),
     "AMC": ("AMC Contracts", "New AMC Contract", "Annual maintenance contracts, renewals, and visit tracking.", "amc"),
 }
 

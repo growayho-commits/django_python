@@ -165,7 +165,7 @@ def get_member_specific_modules() -> list[dict]:
     return [
         {
             "id": "subCatalogs",
-            "name": "Catalogs & Supply",
+            "name": "Products",
             "short_name": "Catalogs",
             "icon": "fa-boxes-stacked",
             "color": "indigo",

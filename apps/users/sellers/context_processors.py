@@ -18,7 +18,7 @@ def seller_navigation_context(request):
     enterprise_modules = sorted([
         {
             "id": "subCatalogs",
-            "name": "Catalogs & Supply",
+            "name": "Products",
             "short_name": "Catalogs",
             "icon": "fa-boxes-stacked",
             "color": "indigo",
@@ -32,7 +32,7 @@ def seller_navigation_context(request):
         },
         {
             "id": "subSupport",
-            "name": "Customer Support",
+            "name": "Support",
             "short_name": "Support",
             "icon": "fa-headset",
             "color": "sky",
@@ -43,7 +43,7 @@ def seller_navigation_context(request):
         {
             "id": "subFinances",
             "name": "Finances & Payouts",
-            "short_name": "Finances",
+            "short_name": "Accounts",
             "icon": "fa-wallet",
             "color": "emerald",
             "sub_apps": sorted([
