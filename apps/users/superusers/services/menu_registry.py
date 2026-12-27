@@ -16,21 +16,21 @@ def get_base_modules() -> dict[str, dict]:
     return {
         "catalogs": {
             "id": "subCatalogs",
-            "name": "Catalogs & Supply",
-            "short_name": "Catalogs",
+            "name": "Products",
+            "short_name": "Products",
             "icon": "fa-boxes-stacked",
             "color": "indigo",
             "badge": "Portal",
             "status": "Synced",
-            "description": "Catalogues, Categories, Bundles, Pricing & Wishlist",
+            "description": "Find Products, My Products, Categories & Bundles",
             "main_url": "/api/v1/catalogs/core_catalogs/workspace/",
-            "sub_apps": sorted([
-                {"title": "Bundles & Kits", "url": "/api/v1/catalogs/core_catalogs/bundles/"},
-                {"title": "Catalogue Marketplace", "url": "/api/v1/catalogs/core_catalogs/marketplace/"},
-                {"title": "Catalogue Wishlist", "url": "/api/v1/catalogs/core_catalogs/wishlist/"},
-                {"title": "Catalogue Workspace", "url": "/api/v1/catalogs/core_catalogs/workspace/"},
+            "sub_apps": [
+                {"title": "Find Products", "url": "/api/v1/catalogs/core_catalogs/marketplace/"},
+                {"title": "My Wishlist", "url": "/api/v1/catalogs/core_catalogs/wishlist/"},
+                {"title": "My Products", "url": "/api/v1/catalogs/core_catalogs/workspace/"},
                 {"title": "Categories", "url": "/api/v1/catalogs/core_catalogs/categories/"},
-            ], key=lambda x: x["title"]),
+                {"title": "Bundles & Kits", "url": "/api/v1/catalogs/core_catalogs/bundles/"},
+            ],
         },
         "support": {
             "id": "subSupport",

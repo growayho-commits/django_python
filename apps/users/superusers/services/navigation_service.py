@@ -126,14 +126,14 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
             {"title": "Seller Profile", "url": "/api/v1/users/sellers/profile/"},
         ]
         seller_catalog_module = dict(base["catalogs"])
-        seller_catalog_module["sub_apps"] = sorted([
-            {"title": "B2B Merchant Catalogues (Buy)", "url": "/api/v1/catalogs/core_catalogs/marketplace/?channel=b2b"},
-            {"title": "Bundles & Kits", "url": "/api/v1/catalogs/core_catalogs/bundles/"},
-            {"title": "Catalogue Marketplace", "url": "/api/v1/catalogs/core_catalogs/marketplace/"},
-            {"title": "Catalogue Wishlist", "url": "/api/v1/catalogs/core_catalogs/wishlist/"},
-            {"title": "Catalogue Workspace (Manage)", "url": "/api/v1/catalogs/core_catalogs/workspace/"},
+        seller_catalog_module["sub_apps"] = [
+            {"title": "Find Products", "url": "/api/v1/catalogs/core_catalogs/marketplace/"},
+            {"title": "B2B Wholesale", "url": "/api/v1/catalogs/core_catalogs/marketplace/?channel=b2b"},
+            {"title": "My Wishlist", "url": "/api/v1/catalogs/core_catalogs/wishlist/"},
+            {"title": "My Products", "url": "/api/v1/catalogs/core_catalogs/workspace/"},
             {"title": "Categories", "url": "/api/v1/catalogs/core_catalogs/categories/"},
-        ], key=lambda x: x["title"])
+            {"title": "Bundles & Kits", "url": "/api/v1/catalogs/core_catalogs/bundles/"},
+        ]
         seller_finances_module = _with_sub_apps(base["finances"], _FINANCES_SUB_APPS, keep_order=True)
         seller_professional_module = _with_sub_apps(base["professional"], _SERVICE_DESK_SUB_APPS, keep_order=True) if is_plugin_enabled(user, "service_desk") else base["professional"]
         enterprise_modules = [
@@ -151,13 +151,13 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
             {"title": "Merchant Profile", "url": "/api/v1/users/merchants/profile/"},
         ]
         merchant_catalog_module = dict(base["catalogs"])
-        merchant_catalog_module["sub_apps"] = sorted([
-            {"title": "Bundles & Kits", "url": "/api/v1/catalogs/core_catalogs/bundles/"},
-            {"title": "Catalogue Marketplace (Buy)", "url": "/api/v1/catalogs/core_catalogs/marketplace/"},
-            {"title": "Catalogue Wishlist", "url": "/api/v1/catalogs/core_catalogs/wishlist/"},
-            {"title": "Catalogue Workspace (Manage)", "url": "/api/v1/catalogs/core_catalogs/workspace/"},
+        merchant_catalog_module["sub_apps"] = [
+            {"title": "Find Products", "url": "/api/v1/catalogs/core_catalogs/marketplace/"},
+            {"title": "My Wishlist", "url": "/api/v1/catalogs/core_catalogs/wishlist/"},
+            {"title": "My Products", "url": "/api/v1/catalogs/core_catalogs/workspace/"},
             {"title": "Categories", "url": "/api/v1/catalogs/core_catalogs/categories/"},
-        ], key=lambda x: x["title"])
+            {"title": "Bundles & Kits", "url": "/api/v1/catalogs/core_catalogs/bundles/"},
+        ]
         enterprise_modules = [
             merchant_catalog_module, _standalone_purchases_module(), *([_standalone_manufacturing_module()] if is_plugin_enabled(user, "manufacturing") else []), base["support"], _with_sub_apps(base["finances"], _FINANCES_SUB_APPS, keep_order=True), base["logistics"],
             base["marketing"], base["professional"],
