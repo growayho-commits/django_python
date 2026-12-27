@@ -46,15 +46,16 @@ def _standalone_manufacturing_module():
 
 
 _SERVICE_DESK_SUB_APPS = [
-    {"title": "Service Call Register", "url": "/api/v1/professional_network/portal/desk/?type=CALL"},
-    {"title": "Service Reports", "url": "/api/v1/professional_network/portal/desk/?type=REPORT"},
     {"title": "Installation Reports", "url": "/api/v1/professional_network/portal/desk/?type=INSTALLATION"},
     {"title": "AMC Contracts", "url": "/api/v1/professional_network/portal/desk/?type=AMC"},
+    {"title": "Service Call Register", "url": "/api/v1/professional_network/portal/desk/?type=CALL"},
+    {"title": "Service Reports", "url": "/api/v1/professional_network/portal/desk/?type=REPORT"},
 ]
 
-def _with_sub_apps(base_module, extra_apps):
+def _with_sub_apps(base_module, extra_apps, keep_order=False):
     mod = dict(base_module)
-    mod["sub_apps"] = sorted(list(base_module["sub_apps"]) + extra_apps, key=lambda x: x["title"])
+    combined = list(base_module["sub_apps"]) + extra_apps
+    mod["sub_apps"] = combined if keep_order else sorted(combined, key=lambda x: x["title"])
     return mod
 
 
@@ -79,7 +80,7 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
         users_sub_apps = list(get_common_user_sub_apps(is_superuser=True)) + [{"title": "Manage Roles", "url": "/api/v1/users/superusers/manage-roles/"}]
         enterprise_modules = [
             base["catalogs"], base["support"], _with_sub_apps(base["finances"], _FINANCES_SUB_APPS), base["logistics"],
-            base["marketing"], _with_sub_apps(base["professional"], _SERVICE_DESK_SUB_APPS), _standalone_purchases_module(), _standalone_manufacturing_module(), _with_sub_apps(base["systems"], [{"title": "Plugin Manager (80/20 Slots)", "url": "/api/v1/systems/plugins/"}]),
+            base["marketing"], _with_sub_apps(base["professional"], _SERVICE_DESK_SUB_APPS, keep_order=True), _standalone_purchases_module(), _standalone_manufacturing_module(), _with_sub_apps(base["systems"], [{"title": "Plugin Manager (80/20 Slots)", "url": "/api/v1/systems/plugins/"}]),
             build_users_module(
                 "Full Control", "Restricted", "Governance Hub, Tree, Role Requests & Profile",
                 "/api/v1/users/superusers/network-tree/", users_sub_apps,
@@ -131,7 +132,7 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
             {"title": "Categories", "url": "/api/v1/catalogs/core_catalogs/categories/"},
         ], key=lambda x: x["title"])
         seller_finances_module = _with_sub_apps(base["finances"], _FINANCES_SUB_APPS)
-        seller_professional_module = _with_sub_apps(base["professional"], _SERVICE_DESK_SUB_APPS) if is_plugin_enabled(user, "service_desk") else base["professional"]
+        seller_professional_module = _with_sub_apps(base["professional"], _SERVICE_DESK_SUB_APPS, keep_order=True) if is_plugin_enabled(user, "service_desk") else base["professional"]
         enterprise_modules = [
             seller_catalog_module, _standalone_purchases_module(), *([_standalone_manufacturing_module()] if is_plugin_enabled(user, "manufacturing") else []), base["support"], seller_finances_module, base["logistics"],
             base["marketing"], seller_professional_module,
