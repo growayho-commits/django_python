@@ -610,7 +610,7 @@ def get_logistics_insights(user):
         "mode": "logistics",
         "prefix": "brxLogOv",
         "kpis": [
-            {"label": "Total Shipments", "value": str(ship_cnt), "sub": "Tracked parcels", "tone": "indigo", "url": "/api/v1/logistics/shipments/dashboard/"},
+            {"label": "Total Shipments", "value": str(ship_cnt), "sub": "Tracked parcels", "tone": "indigo", "url": "/api/v1/logistics/portal/"},
             {"label": "Open / In-Transit DCs", "value": str(len(open_dcs)), "sub": f"Outward: {len(out_dcs)}", "tone": "sky", "url": "/api/v1/finances/portal/sales/?type=DC"},
             {"label": "Returned DCs", "value": str(len(ret_dcs)), "sub": "Settled returnable", "tone": "emerald", "url": "/api/v1/finances/portal/sales/?type=DC"},
             {"label": "Total Challans", "value": str(len(dcs)), "sub": "Rule 55 transit", "tone": "amber", "url": "/api/v1/finances/portal/sales/?type=DC"},
