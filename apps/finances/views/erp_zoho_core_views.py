@@ -291,7 +291,41 @@ def erp_challan_print_view(request, pk):
 def erp_sales_doc_print_view(request, pk):
     doc = get_object_or_404(ERPSalesDocument, owner=request.user, pk=pk)
     profile = get_or_create_business_profile(request.user)
-    return render(request, "finances/erp_doc_print.html", {"doc": doc, "profile": profile})
+    service_notes = []
+    try:
+        from apps.catalogs.core_catalogs.models import CoreCatalogProfile
+        _cf = {f.name for f in CoreCatalogProfile._meta.get_fields()}
+        _okw = {k: request.user for k in ("owner", "seller", "user", "created_by") if k in _cf}
+        _okw = dict([next(iter(_okw.items()))]) if _okw else {}
+        _nf = "title" if "title" in _cf else ("name" if "name" in _cf else None)
+        if _nf:
+            for _ln in (getattr(doc, "items_json", None) or []):
+                _in = (_ln.get("name") or "").strip()
+                if not _in:
+                    continue
+                _cat = CoreCatalogProfile.objects.filter(**_okw, **{f"{_nf}__iexact": _in}).first()
+                if not _cat:
+                    continue
+                _wm = int(getattr(_cat, "warranty_months", 0) or 0)
+                _hb = (getattr(_cat, "service_handled_by", "SELF") or "SELF").upper()
+                if _hb == "THIRD_PARTY":
+                    _pn = (getattr(_cat, "service_provider_name", "") or "Authorized Brand Service").strip()
+                    _pp = (getattr(_cat, "service_provider_phone", "") or "").strip()
+                    _txt = f"{_in}: Service/Warranty by {_pn}" + (f" ({_pp})" if _pp else "")
+                    if _wm:
+                        _txt += f" — {_wm} Months Warranty"
+                    service_notes.append(_txt)
+                elif _wm or getattr(_cat, "requires_installation_service", False):
+                    _parts = []
+                    if _wm:
+                        _parts.append(f"{_wm} Months Warranty")
+                    if getattr(_cat, "requires_installation_service", False) and _hb == "SELF":
+                        _parts.append("In-House Installation")
+                    if _parts:
+                        service_notes.append(f"{_in}: " + " | ".join(_parts))
+    except Exception:
+        pass
+    return render(request, "finances/erp_doc_print.html", {"doc": doc, "profile": profile, "service_notes": service_notes})
 
 
 @login_required

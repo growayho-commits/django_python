@@ -1807,3 +1807,42 @@ document.addEventListener('click', function(e) {
 </script>
 
 {% endblock %}
+
+<div id="amcRenewalBanner" style="display:none;margin:10px 0 12px;padding:10px 14px;border-radius:10px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;font-size:12px;font-weight:700;align-items:center;justify-content:space-between;gap:10px;">
+  <span id="amcRenewalText">AMC Renewal Alert</span>
+  <button type="button" onclick="if(typeof switchDeskTab==='function')switchDeskTab('amc')" style="background:#d97706;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;">View AMC</button>
+</div>
+<script>
+window.printMachineQrSticker = function(prod, serial, code) {
+  var w = window.open('', '_blank', 'width=380,height=280');
+  if (!w) return;
+  var esc = function(s){ return String(s||'').replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  w.document.write('<!doctype html><html><head><title>QR Sticker</title><style>body{font-family:Arial,sans-serif;margin:12px;text-align:center}.box{border:2px dashed #0f172a;padding:12px;border-radius:8px;display:inline-block;min-width:240px}.t{font-size:14px;font-weight:800}.s{font-size:12px;margin-top:4px;color:#334155}.c{font-size:11px;margin-top:6px;padding:4px 8px;background:#f1f5f9;border-radius:4px;font-family:monospace;font-weight:700}@media print{button{display:none}}</style></head><body><div class="box"><div class="t">' + esc(prod || 'Machine') + '</div><div class="s">SN: ' + esc(serial || '-') + '</div><div class="c">ID / QR: ' + esc(code || serial || '-') + '</div></div><div style="margin-top:10px;"><button onclick="window.print()">Print Sticker</button></div></body></html>');
+  w.document.close();
+};
+(function(){
+  try {
+    fetch('/api/v1/professional_network/api/desk/', {credentials:'same-origin'})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){
+        if (!d) return;
+        var list = d.amcs || d.amc_contracts || [];
+        var now = new Date(); now.setHours(0,0,0,0);
+        var exp = list.filter(function(a){
+          if (!a || !a.end_date || String(a.status||'').toUpperCase() === 'RENEWED') return false;
+          var dt = new Date(a.end_date);
+          var diff = Math.round((dt - now) / 86400000);
+          return diff >= 0 && diff <= 30;
+        });
+        if (exp.length > 0) {
+          var b = document.getElementById('amcRenewalBanner');
+          var t = document.getElementById('amcRenewalText');
+          if (b && t) {
+            t.textContent = exp.length + ' AMC Contract(s) expiring within 30 days — follow up for renewal.';
+            b.style.display = 'flex';
+          }
+        }
+      }).catch(function(){});
+  } catch (e) {}
+})();
+</script>
