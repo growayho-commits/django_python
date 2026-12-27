@@ -161,7 +161,7 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
         ]
         enterprise_modules = [
             merchant_catalog_module, _standalone_purchases_module(), *([_standalone_manufacturing_module()] if is_plugin_enabled(user, "manufacturing") else []), base["support"], _with_sub_apps(base["finances"], _FINANCES_SUB_APPS, keep_order=True), base["logistics"],
-            base["marketing"], base["professional"],
+            base["marketing"], (_with_sub_apps(base["professional"], _SERVICE_DESK_SUB_APPS, keep_order=True) if is_plugin_enabled(user, "service_desk") else base["professional"]),
             build_users_module(
                 "Merchant", "Active", "Profile, Network Tree & Merchant Portal",
                 "/api/v1/users/merchants/overview/", users_sub_apps,

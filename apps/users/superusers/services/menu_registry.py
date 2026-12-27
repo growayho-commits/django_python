@@ -145,7 +145,7 @@ def build_users_module(badge: str, status: str, description: str, main_url: str,
 def get_executive_marketplace_module() -> dict:
     return {
         "id": "subMarketplace",
-        "name": "Catalogue Marketplace",
+        "name": "Marketplace",
         "short_name": "Marketplace",
         "icon": "fa-store",
         "color": "amber",
@@ -154,7 +154,7 @@ def get_executive_marketplace_module() -> dict:
         "description": "Browse & Purchase Approved Catalogues",
         "main_url": "/api/v1/catalogs/core_catalogs/marketplace/",
         "sub_apps": [
-            {"title": "Browse Catalogues", "url": "/api/v1/catalogs/core_catalogs/marketplace/"},
+            {"title": "Find Products", "url": "/api/v1/catalogs/core_catalogs/marketplace/"},
             {"title": "My Cart", "url": "/api/v1/marketing_leads/carts/my-cart/"},
             {"title": "My Wishlist", "url": "/api/v1/catalogs/core_catalogs/wishlist/"},
         ],
@@ -174,13 +174,13 @@ def get_member_specific_modules() -> list[dict]:
             "description": "Browse Marketplace Catalogues & Wishlists",
             "main_url": "/api/v1/catalogs/core_catalogs/marketplace/",
             "sub_apps": [
-                {"title": "Browse Catalogues", "url": "/api/v1/catalogs/core_catalogs/marketplace/"},
+                {"title": "Find Products", "url": "/api/v1/catalogs/core_catalogs/marketplace/"},
                 {"title": "My Wishlist", "url": "/api/v1/catalogs/core_catalogs/wishlist/"},
             ],
         },
         {
             "id": "subOrders",
-            "name": "Orders & Shopping",
+            "name": "Orders & Offers",
             "short_name": "Orders",
             "icon": "fa-cart-shopping",
             "color": "amber",
@@ -189,11 +189,11 @@ def get_member_specific_modules() -> list[dict]:
             "description": "Cart, Checkout, Orders & Notifications",
             "main_url": "/api/v1/marketing_leads/orders/my-orders/",
             "sub_apps": [
-                {"title": "B2B RFQ Quotes", "url": "/api/v1/marketing_leads/customer_leads/portal/"},
+                {"title": "Customer Leads", "url": "/api/v1/marketing_leads/customer_leads/portal/"},
                 {"title": "Checkout", "url": "/api/v1/marketing_leads/checkout_flows/portal/"},
                 {"title": "My Cart", "url": "/api/v1/marketing_leads/carts/my-cart/"},
                 {"title": "My Orders", "url": "/api/v1/marketing_leads/orders/my-orders/"},
-                {"title": "Notifications Inbox", "url": "/api/v1/marketing_leads/push_notifications/portal/"},
+                {"title": "Push Alerts", "url": "/api/v1/marketing_leads/push_notifications/portal/"},
             ],
         },
     ]
