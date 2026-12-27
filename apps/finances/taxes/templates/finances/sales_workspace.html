@@ -79,7 +79,6 @@
 {% endblock %}
 
 {% block master_body %}
-{% if not list_type %}{% include "components/brovex_overview_tabs.html" with ov=insights %}{% endif %}
 {% if list_type != "DC" %}
 <div class="flex flex-wrap items-center justify-end gap-2 mb-2 px-1">
   <a href="/api/v1/finances/portal/sales/new/?type=DC" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold">+ Sample / Trial DC (Before Quote)</a>

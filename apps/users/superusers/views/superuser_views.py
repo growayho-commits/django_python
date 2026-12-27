@@ -1,3 +1,4 @@
+from apps.finances.services.overview_insights_service import get_hybrid_overview_insights
 from apps.users.superusers.selectors.portal_selectors import SuperuserPortalSelector
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -60,7 +61,7 @@ def role_dashboard_redirect(request):
 
 @login_required
 def dashboard_view(request):
-    return render(request, 'superusers/dashboard.html')
+    return render(request, 'superusers/dashboard.html', {'insights': get_hybrid_overview_insights(request.user)})
 
 
 class SuperuserProfileCreateOrUpdateView(LoginRequiredMixin, TemplateView):
@@ -68,7 +69,10 @@ class SuperuserProfileCreateOrUpdateView(LoginRequiredMixin, TemplateView):
 
 
 def _render_tab(request, tab_name):
-    return render(request, 'superusers/dashboard.html', {'active_tab': tab_name})
+    ctx = {'active_tab': tab_name}
+    if tab_name == 'overview':
+        ctx['insights'] = get_hybrid_overview_insights(request.user)
+    return render(request, 'superusers/dashboard.html', ctx)
 
 
 @login_required
