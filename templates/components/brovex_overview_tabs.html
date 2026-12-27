@@ -40,9 +40,9 @@ Usage: {% include "components/brovex_overview_tabs.html" with ov=insights %}
     </div>
 
     <!-- Interactive Chart + Donut & Pipeline -->
-    <div class="grid grid-cols-1 {% if ov.funnel %}lg:grid-cols-3{% endif %} gap-4">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <!-- 6-Month Interactive SVG Chart (Bar / Line Toggle) -->
-      <div class="{% if ov.funnel %}lg:col-span-2{% endif %} rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs relative">
+      <div class="lg:col-span-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs relative">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">{{ ov.chart_title }}</h3>
@@ -83,8 +83,7 @@ Usage: {% include "components/brovex_overview_tabs.html" with ov=insights %}
         </div>
       </div>
 
-      {% if ov.funnel %}
-      <!-- Right Column: Revenue Mix Donut + Sales & DC Pipeline Funnel -->
+      <!-- Right Column: Revenue Mix Donut + Optional Sales & DC Pipeline Funnel -->
       <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs flex flex-col justify-between gap-4">
         <!-- Donut Mix Summary -->
         <div class="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -106,6 +105,7 @@ Usage: {% include "components/brovex_overview_tabs.html" with ov=insights %}
           </div>
         </div>
 
+        {% if ov.funnel %}
         <!-- Conversion Funnel -->
         <div class="space-y-2.5">
           <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Sales &amp; DC Pipeline</h3>
@@ -121,8 +121,10 @@ Usage: {% include "components/brovex_overview_tabs.html" with ov=insights %}
           </a>
           {% endfor %}
         </div>
+        {% else %}
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">Live 6-month split updates automatically as new activity is recorded.</p>
+        {% endif %}
       </div>
-      {% endif %}
     </div>
   </div>
 
