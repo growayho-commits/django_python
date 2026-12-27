@@ -15,71 +15,21 @@
 {% block master_body %}
 <form method="post" action="/api/v1/catalogs/core_catalogs/workspace/" enctype="multipart/form-data" id="brxFullCatForm" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-6 pb-28">
   {% csrf_token %}
+  {% with urole=request.user.role|default:""|lower %}
   <input type="hidden" name="edit_catalogue_id" value="{% if item %}{{ item.pk }}{% endif %}">
   <input type="hidden" name="listing_mode" id="cf_listing_mode" value="{% if item %}{{ item.listing_mode|default:'pos_only' }}{% else %}pos_only{% endif %}">
+  {% if request.user.is_superuser or urole != "member" and urole != "executive" %}
 
-
-  {% with urole=request.user.role|default:""|lower %}
-  {% if not request.user.is_superuser %}
-    {% if urole == "member" or urole == "executive" %}
-    <div class="mb-4 p-4 rounded-xl border border-emerald-400 bg-emerald-50 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <div class="text-sm font-extrabold text-emerald-900">Your role ({{ urole|title }}) lists Services only</div>
-        <div class="text-xs text-emerald-800">Add your service category, SAC code, charges &amp; service area without product HSN/stock fields.</div>
-      </div>
-      <a href="/api/v1/professional_network/portal/workspace/new/" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">Open Service Entry &rarr;</a>
-    </div>
-    {% endif %}
-  {% endif %}
-  <!-- Combined Checkbox Extend Bar -->
-  <div id="brxEntryModeBar" class="mb-4 p-3 rounded-xl border border-indigo-200 bg-indigo-50/60 dark:bg-slate-900/60 dark:border-indigo-900">
-    <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 mb-2">Tick what you need (expand together)</div>
-    <div class="flex flex-wrap items-center gap-2">
-      <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-600 bg-indigo-600 text-white text-xs font-bold">
-        &#10003; Core Product (POS)
+  <div class="rounded-xl border border-indigo-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 overflow-hidden mb-3">
+    <label class="flex items-center justify-between gap-2 px-4 py-3 cursor-pointer select-none bg-indigo-50/60 dark:bg-slate-800/70">
+      <span class="flex items-center gap-2.5">
+        <input type="checkbox" id="brxP1Chk" onchange="toggleBrxPart('brxP1')" {% if request.user.is_superuser or urole != "member" and urole != "executive" %}checked{% endif %} class="w-4 h-4 rounded">
+        <span class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100">1. POS Core (Basic Identity, Price, GST & Stock)</span>
       </span>
-      <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-bold cursor-pointer select-none">
-        <input type="checkbox" id="brxChkService" onchange="syncBrxCombinedSections()" {% if catalogue.requires_installation_service or catalogue.amc_eligible or catalogue.service_sac_code %}checked{% endif %} class="rounded">
-        Service &amp; Warranty (SAC &middot; AMC)
-      </label>
-      <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-bold cursor-pointer select-none">
-        <input type="checkbox" id="brxChkOnline" onchange="syncBrxCombinedSections()" {% if not request.user.is_superuser and urole == "merchant" %}checked{% elif item.listing_mode == "online_only" or item.listing_mode == "both" %}checked{% endif %} class="rounded">
-        Online / B2B (Shipping &middot; MOQ &middot; 3D)
-      </label>
-      <a href="/api/v1/professional_network/portal/workspace/new/" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-emerald-500 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 text-xs font-bold">
-        Service Only (No Product) &rarr;
-      </a>
-    </div>
-  </div>
-  <script>
-    window.syncBrxCombinedSections = function() {
-      var chkSvc = document.getElementById('brxChkService');
-      var chkOnl = document.getElementById('brxChkOnline');
-      var sec5 = document.getElementById('brxSec5Wrap');
-      var sec6 = document.getElementById('brxSec6Wrap');
-      var onlineCb = document.querySelector('input[name="sell_online"], input[name="is_online"], #cf_sell_online');
-      var lm = document.getElementById('cf_listing_mode');
-      var submitBtn = document.getElementById('cfSubmitBtn');
-      var svcOn = !!(chkSvc && chkSvc.checked);
-      var onlOn = !!(chkOnl && chkOnl.checked);
-      if (sec5) sec5.style.display = svcOn ? 'block' : 'none';
-      if (sec6) { sec6.style.display = onlOn ? 'block' : 'none'; if (onlOn) sec6.open = true; }
-      if (onlineCb) onlineCb.checked = onlOn;
-      if (lm) lm.value = (onlOn && svcOn) ? 'both' : (onlOn ? 'online_only' : (svcOn ? 'both' : 'pos_only'));
-      if (submitBtn) {
-        if (onlOn && svcOn) submitBtn.textContent = 'Save Product + Online + Service';
-        else if (onlOn) submitBtn.textContent = 'Save & Publish';
-        else if (svcOn) submitBtn.textContent = 'Save Product + Service';
-        else submitBtn.textContent = 'Save POS Item';
-      }
-    };
-    document.addEventListener('DOMContentLoaded', function() {
-      if (window.syncBrxCombinedSections) window.syncBrxCombinedSections();
-    });
-  </script>
-{% if not request.user.is_superuser and urole == 'merchant' %}<script>document.addEventListener('DOMContentLoaded',function(){if(window.setBrxEntryMode)setBrxEntryMode('online_b2b');});</script>{% endif %}
-  {% endwith %}
-  <!-- 1. Basic Identity & Listing Mode -->
+      <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Essential 30-sec entry</span>
+    </label>
+    <div id="brxP1Body" class="p-4 border-t border-slate-200 dark:border-slate-700 space-y-4">
+      <!-- 1. Basic Identity & Listing Mode -->
   <div>
     <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-3">1. Basic Identity &amp; Category</div>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -134,7 +84,22 @@
     </div>
   </div>
 
-  <!-- 3. Barcode & Internal Code -->
+  
+    </div>
+  </div>
+  {% endif %}
+  {% if request.user.is_superuser or urole != "member" and urole != "executive" %}
+
+  <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 overflow-hidden mb-3">
+    <label class="flex items-center justify-between gap-2 px-4 py-3 cursor-pointer select-none bg-slate-50/60 dark:bg-slate-800/70">
+      <span class="flex items-center gap-2.5">
+        <input type="checkbox" id="brxP2Chk" onchange="toggleBrxPart('brxP2')" {% if item.barcode_gtin or item.sku %}checked{% endif %} class="w-4 h-4 rounded">
+        <span class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100">2. Barcode (GS1), SKU, Variants & Product Photo</span>
+      </span>
+      <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Optional · Tick to expand</span>
+    </label>
+    <div id="brxP2Body" class="p-4 border-t border-slate-200 dark:border-slate-700 space-y-4">
+      <!-- 3. Barcode & Internal Code -->
   <div class="border-t border-slate-200 dark:border-slate-800 pt-5">
     <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-3">3. Barcode (GS1) &amp; Internal SKU</div>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -171,7 +136,21 @@
   <!-- Sticky Action Bar (matches Party & Purchase Gold Standard) -->
   <div class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 px-4 py-3 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
     
-    <!-- 5. Service & Warranty (Optional · Separate SAC Code) -->
+    
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="rounded-xl border border-emerald-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 overflow-hidden mb-3">
+    <label class="flex items-center justify-between gap-2 px-4 py-3 cursor-pointer select-none bg-emerald-50/60 dark:bg-slate-800/70">
+      <span class="flex items-center gap-2.5">
+        <input type="checkbox" id="brxP3Chk" onchange="toggleBrxPart('brxP3')" {% if not request.user.is_superuser and urole == "member" or not request.user.is_superuser and urole == "executive" or catalogue.requires_installation_service or catalogue.amc_eligible or catalogue.service_sac_code %}checked{% endif %} class="w-4 h-4 rounded">
+        <span class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100">3. Service & Warranty (Separate SAC Code · AMC)</span>
+      </span>
+      <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Optional · Tick to expand</span>
+    </label>
+    <div id="brxP3Body" class="p-4 border-t border-slate-200 dark:border-slate-700 space-y-4">
+      <!-- 5. Service & Warranty (Optional · Separate SAC Code) -->
     <div id="brxSec5Wrap" style="display:none;" class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 dark:bg-slate-900/40 dark:border-emerald-800 space-y-3">
       <div>
         <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">5. Service &amp; Warranty <span class="font-normal normal-case text-emerald-700">(Optional)</span></div>
@@ -224,11 +203,23 @@
       </script>
     </div>
 
-    <!-- 6. Medium / Online, B2B & Media Details (Collapsible for POS Speed) -->
-    <details id="brxSec6Wrap" style="display:none;" class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40">
-      <summary class="cursor-pointer text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200 select-none">
-        6. Online / B2B / Shipping &amp; Media Details <span class="font-normal normal-case text-slate-500">(Optional — Amazon / Flipkart / Meesho / Alibaba parity)</span>
-      </summary>
+    
+    </div>
+  </div>
+  {% if request.user.is_superuser or urole != "member" and urole != "executive" %}
+
+  <div class="rounded-xl border border-indigo-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 overflow-hidden mb-3">
+    <label class="flex items-center justify-between gap-2 px-4 py-3 cursor-pointer select-none bg-indigo-50/60 dark:bg-slate-800/70">
+      <span class="flex items-center gap-2.5">
+        <input type="checkbox" id="brxP4Chk" onchange="toggleBrxPart('brxP4')" {% if not request.user.is_superuser and urole == "merchant" or item.listing_mode == "online_only" or item.listing_mode == "both" %}checked{% endif %} class="w-4 h-4 rounded">
+        <span class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100">4. Online / B2B / Shipping & 3D Media</span>
+      </span>
+      <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Amazon / Flipkart / Meesho / Alibaba</span>
+    </label>
+    <div id="brxP4Body" class="p-4 border-t border-slate-200 dark:border-slate-700 space-y-4">
+      <!-- 6. Medium / Online, B2B & Media Details (Collapsible for POS Speed) -->
+    <div class="space-y-3">
+      
       <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div>
           <label class="text-xs font-bold text-slate-600">Brand Name</label>
@@ -282,7 +273,59 @@
           <textarea name="description" rows="2" placeholder="Key product details, specs, usage..." class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">{{ catalogue.description|default:'' }}</textarea>
         </div>
       </div>
-    </details>
+    </div>
+
+
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="rounded-xl border border-emerald-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 overflow-hidden mb-3">
+    <label class="flex items-center justify-between gap-2 px-4 py-3 cursor-pointer select-none bg-emerald-50/60 dark:bg-slate-800/70">
+      <span class="flex items-center gap-2.5">
+        <input type="checkbox" id="brxP5Chk" onchange="toggleBrxPart('brxP5')" {% if not request.user.is_superuser and urole == "member" or not request.user.is_superuser and urole == "executive" %}checked{% endif %} class="w-4 h-4 rounded">
+        <span class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100">5. Standalone Service Only (AC Repair, AMC, Consulting)</span>
+      </span>
+      <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">No HSN / Stock needed</span>
+    </label>
+    <div id="brxP5Body" class="p-4 border-t border-slate-200 dark:border-slate-700 space-y-4">
+      
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="text-sm font-extrabold text-emerald-900 dark:text-emerald-300">No Product Sale (Service Only)</div>
+          <div class="text-xs text-slate-600 dark:text-slate-300">For AC Repair, Plumber, Electrician, AMC Visit or Consulting — uses Service Category &amp; SAC Code without HSN/Stock/Shipping.</div>
+        </div>
+        <a href="/api/v1/professional_network/portal/workspace/new/" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Open Service Entry &rarr;</a>
+      </div>
+
+    </div>
+  </div>
+  {% endwith %}
+
+  <script>
+    window.toggleBrxPart = function(id) {
+      var chk = document.getElementById(id + 'Chk');
+      var body = document.getElementById(id + 'Body');
+      if (chk && body) body.style.display = chk.checked ? 'block' : 'none';
+      // Sync listing_mode & submit button label automatically
+      var p3 = document.getElementById('brxP3Chk');
+      var p4 = document.getElementById('brxP4Chk');
+      var lm = document.getElementById('cf_listing_mode');
+      var btn = document.getElementById('cfSubmitBtn');
+      var onl = !!(p4 && p4.checked);
+      var svc = !!(p3 && p3.checked);
+      if (lm) lm.value = (onl && svc) ? 'both' : (onl ? 'online_only' : (svc ? 'both' : 'pos_only'));
+      if (btn) {
+        if (onl && svc) btn.textContent = 'Save Product + Online + Service';
+        else if (onl) btn.textContent = 'Save & Publish';
+        else if (svc) btn.textContent = 'Save Product + Service';
+        else btn.textContent = 'Save POS Item';
+      }
+    };
+    document.addEventListener('DOMContentLoaded', function() {
+      ['brxP1','brxP2','brxP3','brxP4','brxP5'].forEach(function(id){ toggleBrxPart(id); });
+    });
+  </script>
 
 <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-end gap-2">
       <a href="/api/v1/catalogs/core_catalogs/workspace/" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</a>
