@@ -1241,6 +1241,16 @@ async function submitDocSender() {
   }
 })();
 </script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const t = new URLSearchParams(window.location.search).get("tab");
+  if (t && document.getElementById("tab-" + t) && typeof showErpTab === "function") {
+    const btn = Array.from(document.querySelectorAll(".erp-tab")).find(b => (b.getAttribute("onclick") || "").includes("'" + t + "'"));
+    showErpTab(t, btn || null);
+  }
+});
+</script>
 {% endblock %}
 
 <!-- PART 1E: ACCOUNTANT, PROJECTS, PRICE LISTS, VAULT & WORKFLOWS -->

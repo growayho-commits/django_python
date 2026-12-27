@@ -21,8 +21,9 @@ def _standalone_purchases_module():
         "desc": "PO, Vendor Bills, Debit Notes & Online Orders",
         "url": "/api/v1/purchases/portal/",
         "sub_apps": [
-                        {"title": "Purchase Orders", "url": "/api/v1/purchases/portal/?doc=po"},
+            {"title": "Purchase Orders", "url": "/api/v1/purchases/portal/?doc=po"},
             {"title": "Vendor Bills", "url": "/api/v1/purchases/portal/?doc=bill"},
+            {"title": "Expenses", "url": "/api/v1/finances/portal/erp/?tab=purchase"},
             {"title": "Debit Notes", "url": "/api/v1/purchases/portal/?doc=debit_note"},
         ],
     }
@@ -67,10 +68,13 @@ _FINANCES_SUB_APPS = [
     {"title": "Sales Bills", "url": "/api/v1/finances/portal/sales/?type=INVOICE"},
     {"title": "Credit Notes", "url": "/api/v1/finances/portal/sales/?type=CREDIT_NOTE"},
     {"title": "POS & Khata", "url": "/api/v1/users/sellers/pos-khata/"},
+    {"title": "Payments", "url": "/api/v1/finances/portal/erp/?tab=bank"},
+    {"title": "Recurring Bills", "url": "/api/v1/finances/portal/erp/?tab=bank#recurring"},
     {"title": "Bank Accounts", "url": "/api/v1/finances/portal/bank-accounts/"},
     {"title": "Payout Ledger", "url": "/api/v1/finances/portal/payouts/"},
     {"title": "Escrow Balance", "url": "/api/v1/finances/portal/escrow/"},
     {"title": "Loyalty Wallet", "url": "/api/v1/finances/portal/wallet/"},
+    {"title": "GST (GSTR-1/3B)", "url": "/api/v1/finances/portal/erp/?tab=reports"},
     {"title": "Account Reports", "url": "/api/v1/finances/portal/accounting/"},
     {"title": "Sender Settings", "url": "/api/v1/finances/portal/sender-settings/"},
 ]
