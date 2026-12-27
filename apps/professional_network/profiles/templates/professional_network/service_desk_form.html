@@ -59,14 +59,34 @@
         var ph = form.querySelector('[name="customer_phone"]');
         var ad = form.querySelector('[name="site_address"]');
         if (ph && !ph.value.trim() && (r.phone || r.customer_phone)) ph.value = r.phone || r.customer_phone;
-        if (ad && !ad.value.trim() && (r.address || r.site_address)) ad.value = r.address || r.site_address;
+        var _a = r.address || r.site_address || r.billing_address || r.shipping_address || ""; if (ad && _a) ad.value = _a;
         break;
       }
     }
   });
 
   window.toggleCallAmc = function () {};
-  window.brxSyncSupplySourceUI = function () {};
+  window.brxSyncSupplySourceUI = function () {
+    var sel = document.getElementById("instSupplySource");
+    var src = (sel ? sel.value : "OUR_SUPPLY") || "OUR_SUPPLY";
+    var inv = document.getElementById("instOurInvoiceWrap");
+    var ven = document.getElementById("instVendorWrap");
+    var oth = document.getElementById("instOtherSupplierWrap");
+    var exi = document.getElementById("instExistingWrap");
+    if (inv) inv.style.display = (src === "OUR_SUPPLY" || src === "OUR_SUPPLY_OTHER_VENDOR") ? "block" : "none";
+    if (ven) ven.style.display = (src === "OUR_SUPPLY_OTHER_VENDOR") ? "block" : "none";
+    if (oth) oth.style.display = (src === "OTHER_SUPPLY") ? "block" : "none";
+    if (exi) exi.style.display = (src === "EXISTING_MACHINE") ? "block" : "none";
+    document.querySelectorAll("#instExtraMachines .m-warr").forEach(function (w) {
+      if (src === "OTHER_SUPPLY" || src === "EXISTING_MACHINE") {
+        w.value = 0; w.readOnly = true;
+      } else {
+        if (w.readOnly || w.value === "0") w.value = 12;
+        w.readOnly = false;
+      }
+    });
+    if (typeof window.brxSyncInstMachines === "function") window.brxSyncInstMachines();
+  };
   window.brxSyncInstStatusUI = function () {};
   window.brxSyncCallStatusUI = function () {};
 
@@ -83,7 +103,24 @@
       '<button type="button" class="text-xs font-bold text-rose-600 px-2 py-1">Remove</button>';
     row.querySelector("button").onclick = function () { row.remove(); window.brxSyncInstMachines(); };
     row.querySelectorAll("input").forEach(function (inp) { inp.addEventListener("input", window.brxSyncInstMachines); });
+    var mName = row.querySelector(".m-name");
+    var mModel = row.querySelector(".m-model");
+    if (mName && mModel) {
+      mName.addEventListener("change", function () {
+        var val = mName.value.trim().toLowerCase();
+        var items = (window._DESK_CACHE && window._DESK_CACHE.erp_items) || [];
+        for (var i = 0; i < items.length; i++) {
+          var it = items[i] || {};
+          if (String(it.name || "").trim().toLowerCase() === val && !mModel.value.trim()) {
+            mModel.value = it.sku || it.model_no || "";
+            break;
+          }
+        }
+        window.brxSyncInstMachines();
+      });
+    }
     wrap.appendChild(row);
+    if (typeof window.brxSyncSupplySourceUI === "function") window.brxSyncSupplySourceUI();
     window.brxSyncInstMachines();
   };
 
@@ -381,6 +418,15 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (typeof window.brxSyncSupplySourceUI === "function") window.brxSyncSupplySourceUI();
+  var _s = document.getElementById("instSupplySource");
+  if (_s) _s.addEventListener("change", function () { window.brxSyncSupplySourceUI(); });
+});
+</script>
+
 {% endblock %}
 {% block page_title %}New Service Desk Entry
 <script>
@@ -442,14 +488,34 @@ document.addEventListener("DOMContentLoaded", function () {
         var ph = form.querySelector('[name="customer_phone"]');
         var ad = form.querySelector('[name="site_address"]');
         if (ph && !ph.value.trim() && (r.phone || r.customer_phone)) ph.value = r.phone || r.customer_phone;
-        if (ad && !ad.value.trim() && (r.address || r.site_address)) ad.value = r.address || r.site_address;
+        var _a = r.address || r.site_address || r.billing_address || r.shipping_address || ""; if (ad && _a) ad.value = _a;
         break;
       }
     }
   });
 
   window.toggleCallAmc = function () {};
-  window.brxSyncSupplySourceUI = function () {};
+  window.brxSyncSupplySourceUI = function () {
+    var sel = document.getElementById("instSupplySource");
+    var src = (sel ? sel.value : "OUR_SUPPLY") || "OUR_SUPPLY";
+    var inv = document.getElementById("instOurInvoiceWrap");
+    var ven = document.getElementById("instVendorWrap");
+    var oth = document.getElementById("instOtherSupplierWrap");
+    var exi = document.getElementById("instExistingWrap");
+    if (inv) inv.style.display = (src === "OUR_SUPPLY" || src === "OUR_SUPPLY_OTHER_VENDOR") ? "block" : "none";
+    if (ven) ven.style.display = (src === "OUR_SUPPLY_OTHER_VENDOR") ? "block" : "none";
+    if (oth) oth.style.display = (src === "OTHER_SUPPLY") ? "block" : "none";
+    if (exi) exi.style.display = (src === "EXISTING_MACHINE") ? "block" : "none";
+    document.querySelectorAll("#instExtraMachines .m-warr").forEach(function (w) {
+      if (src === "OTHER_SUPPLY" || src === "EXISTING_MACHINE") {
+        w.value = 0; w.readOnly = true;
+      } else {
+        if (w.readOnly || w.value === "0") w.value = 12;
+        w.readOnly = false;
+      }
+    });
+    if (typeof window.brxSyncInstMachines === "function") window.brxSyncInstMachines();
+  };
   window.brxSyncInstStatusUI = function () {};
   window.brxSyncCallStatusUI = function () {};
 
@@ -466,7 +532,24 @@ document.addEventListener("DOMContentLoaded", function () {
       '<button type="button" class="text-xs font-bold text-rose-600 px-2 py-1">Remove</button>';
     row.querySelector("button").onclick = function () { row.remove(); window.brxSyncInstMachines(); };
     row.querySelectorAll("input").forEach(function (inp) { inp.addEventListener("input", window.brxSyncInstMachines); });
+    var mName = row.querySelector(".m-name");
+    var mModel = row.querySelector(".m-model");
+    if (mName && mModel) {
+      mName.addEventListener("change", function () {
+        var val = mName.value.trim().toLowerCase();
+        var items = (window._DESK_CACHE && window._DESK_CACHE.erp_items) || [];
+        for (var i = 0; i < items.length; i++) {
+          var it = items[i] || {};
+          if (String(it.name || "").trim().toLowerCase() === val && !mModel.value.trim()) {
+            mModel.value = it.sku || it.model_no || "";
+            break;
+          }
+        }
+        window.brxSyncInstMachines();
+      });
+    }
     wrap.appendChild(row);
+    if (typeof window.brxSyncSupplySourceUI === "function") window.brxSyncSupplySourceUI();
     window.brxSyncInstMachines();
   };
 
@@ -761,6 +844,15 @@ document.addEventListener("DOMContentLoaded", function () {
     stEl.value = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
     window.brxCalcAmcEndDate();
   }
+});
+</script>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (typeof window.brxSyncSupplySourceUI === "function") window.brxSyncSupplySourceUI();
+  var _s = document.getElementById("instSupplySource");
+  if (_s) _s.addEventListener("change", function () { window.brxSyncSupplySourceUI(); });
 });
 </script>
 
@@ -1231,14 +1323,34 @@ document.addEventListener("DOMContentLoaded", () => {
         var ph = form.querySelector('[name="customer_phone"]');
         var ad = form.querySelector('[name="site_address"]');
         if (ph && !ph.value.trim() && (r.phone || r.customer_phone)) ph.value = r.phone || r.customer_phone;
-        if (ad && !ad.value.trim() && (r.address || r.site_address)) ad.value = r.address || r.site_address;
+        var _a = r.address || r.site_address || r.billing_address || r.shipping_address || ""; if (ad && _a) ad.value = _a;
         break;
       }
     }
   });
 
   window.toggleCallAmc = function () {};
-  window.brxSyncSupplySourceUI = function () {};
+  window.brxSyncSupplySourceUI = function () {
+    var sel = document.getElementById("instSupplySource");
+    var src = (sel ? sel.value : "OUR_SUPPLY") || "OUR_SUPPLY";
+    var inv = document.getElementById("instOurInvoiceWrap");
+    var ven = document.getElementById("instVendorWrap");
+    var oth = document.getElementById("instOtherSupplierWrap");
+    var exi = document.getElementById("instExistingWrap");
+    if (inv) inv.style.display = (src === "OUR_SUPPLY" || src === "OUR_SUPPLY_OTHER_VENDOR") ? "block" : "none";
+    if (ven) ven.style.display = (src === "OUR_SUPPLY_OTHER_VENDOR") ? "block" : "none";
+    if (oth) oth.style.display = (src === "OTHER_SUPPLY") ? "block" : "none";
+    if (exi) exi.style.display = (src === "EXISTING_MACHINE") ? "block" : "none";
+    document.querySelectorAll("#instExtraMachines .m-warr").forEach(function (w) {
+      if (src === "OTHER_SUPPLY" || src === "EXISTING_MACHINE") {
+        w.value = 0; w.readOnly = true;
+      } else {
+        if (w.readOnly || w.value === "0") w.value = 12;
+        w.readOnly = false;
+      }
+    });
+    if (typeof window.brxSyncInstMachines === "function") window.brxSyncInstMachines();
+  };
   window.brxSyncInstStatusUI = function () {};
   window.brxSyncCallStatusUI = function () {};
 
@@ -1255,7 +1367,24 @@ document.addEventListener("DOMContentLoaded", () => {
       '<button type="button" class="text-xs font-bold text-rose-600 px-2 py-1">Remove</button>';
     row.querySelector("button").onclick = function () { row.remove(); window.brxSyncInstMachines(); };
     row.querySelectorAll("input").forEach(function (inp) { inp.addEventListener("input", window.brxSyncInstMachines); });
+    var mName = row.querySelector(".m-name");
+    var mModel = row.querySelector(".m-model");
+    if (mName && mModel) {
+      mName.addEventListener("change", function () {
+        var val = mName.value.trim().toLowerCase();
+        var items = (window._DESK_CACHE && window._DESK_CACHE.erp_items) || [];
+        for (var i = 0; i < items.length; i++) {
+          var it = items[i] || {};
+          if (String(it.name || "").trim().toLowerCase() === val && !mModel.value.trim()) {
+            mModel.value = it.sku || it.model_no || "";
+            break;
+          }
+        }
+        window.brxSyncInstMachines();
+      });
+    }
     wrap.appendChild(row);
+    if (typeof window.brxSyncSupplySourceUI === "function") window.brxSyncSupplySourceUI();
     window.brxSyncInstMachines();
   };
 
@@ -1550,6 +1679,15 @@ document.addEventListener("DOMContentLoaded", function () {
     stEl.value = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
     window.brxCalcAmcEndDate();
   }
+});
+</script>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (typeof window.brxSyncSupplySourceUI === "function") window.brxSyncSupplySourceUI();
+  var _s = document.getElementById("instSupplySource");
+  if (_s) _s.addEventListener("change", function () { window.brxSyncSupplySourceUI(); });
 });
 </script>
 

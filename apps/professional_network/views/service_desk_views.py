@@ -205,10 +205,42 @@ def service_desk_api(request):
         ]
         ERPParty = apps.get_model("taxes", "ERPParty")
         ERPSalesDocument = apps.get_model("taxes", "ERPSalesDocument")
+        def _party_addr(p):
+            base = (getattr(p, "address", "") or getattr(p, "billing_address", "") or getattr(p, "shipping_address", "") or "").strip()
+            parts = [base] if base else []
+            for fn in ("city", "state", "pincode"):
+                v = str(getattr(p, fn, "") or "").strip()
+                if v and v.lower() not in " ".join(parts).lower():
+                    parts.append(v)
+            return ", ".join(parts)
+
         customers = [
-            {"id": p.id, "name": p.name, "phone": p.phone or ""}
+            {"id": p.id, "name": p.name, "phone": p.phone or "", "address": _party_addr(p)}
             for p in ERPParty.objects.filter(owner=user).order_by("name")[:300]
         ]
+        # Merge Marketplace Catalogue products into erp_items for machine/part picklists
+        try:
+            Catalogue = apps.get_model("core_catalogs", "Catalogue")
+            seen_names = {str(it.get("name") or "").strip().lower() for it in erp_items}
+            cat_qs = Catalogue.objects.all().order_by("name")[:300]
+            if not getattr(user, "is_superuser", False) and hasattr(Catalogue, "seller"):
+                cat_qs = Catalogue.objects.filter(seller=user).order_by("name")[:300]
+            for c in cat_qs:
+                nm = str(getattr(c, "name", "") or "").strip()
+                if not nm or nm.lower() in seen_names:
+                    continue
+                seen_names.add(nm.lower())
+                erp_items.append({
+                    "id": f"cat-{c.id}",
+                    "name": nm,
+                    "sku": str(getattr(c, "sku", "") or getattr(c, "code", "") or "").strip(),
+                    "sale_price": float(getattr(c, "base_price", 0) or 0),
+                    "gst_rate": float(getattr(c, "gst_rate", 0) or 0),
+                    "stock_qty": 0.0,
+                    "source": "CATALOGUE",
+                })
+        except Exception:
+            pass
         invoices = [
             {"doc_number": d.doc_number, "party_name": d.party_name or ""}
             for d in ERPSalesDocument.objects.filter(owner=user).order_by("-id")[:200]
