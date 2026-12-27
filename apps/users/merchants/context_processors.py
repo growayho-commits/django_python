@@ -88,7 +88,7 @@ def merchants_navigation_context(request):
         },
         {
             "id": "subUsers",
-            "name": "Users & Governance",
+            "name": "Users & Roles",
             "short_name": "Users",
             "icon": "fa-users-gear",
             "color": "rose",

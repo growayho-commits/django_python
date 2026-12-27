@@ -94,12 +94,12 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
     elif current_role == "executive":
         activities = get_executive_activities(user)
         users_sub_apps = common_user_sub_apps + [
-            {"title": "Executive Dashboard", "url": "/api/v1/users/executives/dashboard/"},
+            {"title": "My Dashboard", "url": "/api/v1/users/executives/dashboard/"},
         ]
         if "merchants" in activities or "merchant" in activities:
-            users_sub_apps.append({"title": "Merchants Portal", "url": "/api/v1/users/merchants/overview/"})
+            users_sub_apps.append({"title": "Merchants", "url": "/api/v1/users/merchants/overview/"})
         if "marketing_leads" in activities:
-            users_sub_apps.append({"title": "Sellers Portal", "url": "/api/v1/users/sellers/overview/"})
+            users_sub_apps.append({"title": "Sellers", "url": "/api/v1/users/sellers/overview/"})
 
         enterprise_modules = [
             build_users_module(
@@ -123,7 +123,7 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
 
     elif current_role == "seller":
         users_sub_apps = common_user_sub_apps + [
-            {"title": "Seller Overview", "url": "/api/v1/users/sellers/overview/"},
+            {"title": "Seller Home", "url": "/api/v1/users/sellers/overview/"},
             {"title": "Seller Profile", "url": "/api/v1/users/sellers/profile/"},
         ]
         seller_catalog_module = dict(base["catalogs"])
@@ -148,7 +148,7 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
 
     elif current_role == "merchant":
         users_sub_apps = common_user_sub_apps + [
-            {"title": "Merchant Overview", "url": "/api/v1/users/merchants/overview/"},
+            {"title": "Merchant Home", "url": "/api/v1/users/merchants/overview/"},
             {"title": "Merchant Profile", "url": "/api/v1/users/merchants/profile/"},
         ]
         merchant_catalog_module = dict(base["catalogs"])
@@ -170,7 +170,7 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
 
     else:  # member
         users_sub_apps = common_user_sub_apps + [
-            {"title": "Member Dashboard", "url": "/api/v1/users/members/dashboard/"},
+            {"title": "Member Home", "url": "/api/v1/users/members/dashboard/"},
             {"title": "Member Profile", "url": "/api/v1/users/members/profile/"},
         ]
         enterprise_modules = get_member_specific_modules() + [

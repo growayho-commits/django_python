@@ -75,7 +75,7 @@ def member_navigation_context(request):
         },
         {
             "id": "subUsers",
-            "name": "Users & Governance",
+            "name": "Users & Roles",
             "short_name": "Account",
             "icon": "fa-users-gear",
             "color": "rose",

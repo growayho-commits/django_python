@@ -1,14 +1,14 @@
 def get_common_user_sub_apps(is_superuser: bool = False) -> list[dict]:
     items = [
-        {"title": "Common Profile & Address", "url": "/api/v1/users/superusers/common-profile/"},
+        {"title": "My Profile", "url": "/api/v1/users/superusers/common-profile/"},
         {
-            "title": "Governance & Hierarchy Hub" if is_superuser else "Network & Referral Tree",
+            "title": "User Tree" if is_superuser else "Referral Tree",
             "url": "/api/v1/users/superusers/network-tree/",
         },
-        {"title": "Register New User", "url": "/api/v1/users/superusers/in-account-register/"},
+        {"title": "Add User", "url": "/api/v1/users/superusers/in-account-register/"},
     ]
     if not is_superuser:
-        items.append({"title": "Role Upgrade Request", "url": "/api/v1/users/superusers/role-request/submit/"})
+        items.append({"title": "Upgrade Role", "url": "/api/v1/users/superusers/role-request/submit/"})
     return items
 
 
@@ -130,7 +130,7 @@ def get_base_modules() -> dict[str, dict]:
 def build_users_module(badge: str, status: str, description: str, main_url: str, sub_apps: list[dict]) -> dict:
     return {
         "id": "subUsers",
-        "name": "Users & Governance",
+        "name": "Users & Roles",
         "short_name": "Users",
         "icon": "fa-users-gear",
         "color": "rose",
@@ -138,7 +138,7 @@ def build_users_module(badge: str, status: str, description: str, main_url: str,
         "status": status,
         "description": description,
         "main_url": main_url,
-        "sub_apps": sorted(sub_apps, key=lambda x: x["title"]),
+        "sub_apps": sub_apps,
     }
 
 

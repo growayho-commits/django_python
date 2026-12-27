@@ -39,7 +39,7 @@ def build_executive_modules(user) -> list[dict]:
             ], key=lambda x: x["title"]),
         },
         {
-            "id": "subUsers", "name": "Users & Governance", "short_name": "Users",
+            "id": "subUsers", "name": "Users & Roles", "short_name": "Users",
             "icon": "fa-users-gear", "color": "rose",
             "sub_apps": sorted(common_sub_apps, key=lambda x: x["title"]),
         },
