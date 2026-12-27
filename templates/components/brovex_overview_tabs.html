@@ -1,0 +1,141 @@
+{% comment %}
+Reusable Brovex 3-Tab Overview Strip (Overview · Getting Started · Recent Updates)
+Zero external CDN dependencies — responsive Light/Dark bar & funnel charts.
+Usage: {% include "components/brovex_overview_tabs.html" with ov=insights %}
+{% endcomment %}
+{% if ov %}
+<div class="brx-ov-wrap space-y-4 mb-6" data-ov-prefix="{{ ov.prefix }}">
+  <!-- Tab Bar -->
+  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+    <div class="flex flex-wrap items-center gap-1.5" role="tablist">
+      <button type="button" data-ov-btn="overview" onclick="brxSwitchOvTab('{{ ov.prefix }}','overview',this)"
+              class="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold shadow-xs">Overview</button>
+      <button type="button" data-ov-btn="start" onclick="brxSwitchOvTab('{{ ov.prefix }}','start',this)"
+              class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold">
+        Getting Started <span class="ml-1 px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px]">{{ ov.setup_done }}/{{ ov.setup_total }}</span>
+      </button>
+      <button type="button" data-ov-btn="updates" onclick="brxSwitchOvTab('{{ ov.prefix }}','updates',this)"
+              class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold">Recent Updates</button>
+    </div>
+    <span class="text-[11px] font-bold text-slate-400">Live Data · Brovex</span>
+  </div>
+
+  <!-- Tab 1: Overview (KPI Cards + Graphs) -->
+  <div data-ov-panel="overview" class="space-y-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      {% for k in ov.kpis %}
+      <a href="{{ k.url }}" class="block rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 hover:border-indigo-300 transition shadow-xs">
+        <div class="text-xs font-bold text-slate-500 uppercase tracking-wide">{{ k.label }}</div>
+        <div class="text-xl font-black text-slate-900 dark:text-white mt-1">{{ k.value }}</div>
+        <div class="text-[11px] text-slate-500 mt-1">{{ k.sub }}</div>
+      </a>
+      {% endfor %}
+    </div>
+
+    <div class="grid grid-cols-1 {% if ov.funnel %}lg:grid-cols-3{% endif %} gap-4">
+      <!-- 6-Month Bar Chart (Pure CSS/HTML, zero CDN) -->
+      <div class="{% if ov.funnel %}lg:col-span-2{% endif %} rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">{{ ov.chart_title }}</h3>
+          <div class="flex items-center gap-3 text-[11px] font-bold text-slate-500">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-600 inline-block"></span>{{ ov.chart_a_label }}</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span>{{ ov.chart_b_label }}</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-6 gap-2 items-end h-40 pt-4 border-b border-slate-100 dark:border-slate-800">
+          {% for bar in ov.series %}
+          <div class="flex flex-col items-center justify-end h-full gap-1">
+            <div class="flex items-end justify-center gap-1 w-full h-32">
+              <div title="{{ ov.chart_a_label }}: ₹{{ bar.a|floatformat:0 }}" style="height:{{ bar.a_pct }}%;" class="w-3 sm:w-4 rounded-t-md bg-indigo-600 transition-all"></div>
+              <div title="{{ ov.chart_b_label }}: ₹{{ bar.b|floatformat:0 }}" style="height:{{ bar.b_pct }}%;" class="w-3 sm:w-4 rounded-t-md bg-emerald-500 transition-all"></div>
+            </div>
+            <span class="text-[10px] font-bold text-slate-500">{{ bar.label }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% if ov.funnel %}
+      <!-- Hybrid Conversion Funnel -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-2.5">
+        <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Sales &amp; DC Pipeline</h3>
+        {% for f in ov.funnel %}
+        <a href="{{ f.url }}" class="block group">
+          <div class="flex items-center justify-between text-xs font-bold mb-1">
+            <span class="text-slate-600 dark:text-slate-300 group-hover:text-indigo-600">{{ f.label }}</span>
+            <span class="text-slate-900 dark:text-white">{{ f.count }}</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div style="width:{{ f.pct }}%;" class="h-full rounded-full {{ f.color }}"></div>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Tab 2: Getting Started -->
+  <div data-ov-panel="start" style="display:none;" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Getting Started Checklist</h3>
+        <p class="text-xs text-slate-500">Auto-checked from your live Brovex data ({{ ov.setup_pct }}% complete).</p>
+      </div>
+      <div class="w-36 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+        <div style="width:{{ ov.setup_pct }}%;" class="h-full rounded-full bg-emerald-500"></div>
+      </div>
+    </div>
+    <div class="divide-y divide-slate-100 dark:divide-slate-800">
+      {% for st in ov.setup_steps %}
+      <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-start gap-2.5">
+          <span class="mt-0.5 w-5 h-5 inline-flex items-center justify-center rounded-full text-[11px] font-black {% if st.done %}bg-emerald-100 text-emerald-700{% else %}bg-slate-100 text-slate-400{% endif %}">{% if st.done %}&#10003;{% else %}&bull;{% endif %}</span>
+          <div>
+            <div class="text-xs sm:text-sm font-bold {% if st.done %}line-through text-slate-400{% else %}text-slate-900 dark:text-white{% endif %}">{{ st.title }}</div>
+            <div class="text-[11px] text-slate-500">{{ st.desc }}</div>
+          </div>
+        </div>
+        {% if not st.done %}
+        <a href="{{ st.url }}" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">{{ st.cta }}</a>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Tab 3: Recent Updates -->
+  <div data-ov-panel="updates" style="display:none;" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-2">
+    <h3 class="text-sm font-extrabold text-slate-900 dark:text-white mb-2">Recent Brovex Updates</h3>
+    <div class="divide-y divide-slate-100 dark:divide-slate-800">
+      {% for u in ov.updates %}
+      <div class="py-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-extrabold">{{ u.tag }}</span>
+          <span class="text-[11px] font-bold text-slate-400">{{ u.date }}</span>
+          <span class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">{{ u.title }}</span>
+        </div>
+        <p class="text-xs text-slate-500 mt-0.5">{{ u.desc }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+<script>
+if (!window.brxSwitchOvTab) {
+  window.brxSwitchOvTab = function (prefix, tab, btn) {
+    var wrap = document.querySelector('[data-ov-prefix="' + prefix + '"]');
+    if (!wrap) return;
+    wrap.querySelectorAll('[data-ov-panel]').forEach(function (p) {
+      p.style.display = (p.dataset.ovPanel === tab) ? "" : "none";
+    });
+    wrap.querySelectorAll('[data-ov-btn]').forEach(function (b) {
+      var active = (b.dataset.ovBtn === tab);
+      b.className = active
+        ? "px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold shadow-xs"
+        : "px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold";
+    });
+  };
+}
+</script>
+{% endif %}

@@ -17,7 +17,10 @@ def overview_view(request):
     total_products = products_qs.filter(is_active=True).count()
     low_stock_count = sum(1 for inv in inventories_qs if inv.is_low_stock or inv.stock_quantity <= 0)
 
+    from apps.finances.services.overview_insights_service import get_hybrid_overview_insights
+    insights = get_hybrid_overview_insights(request.user)
     return render(request, 'sellers/overview.html', {
+        'insights': insights,
         'active_tab': 'overview',
         'total_products': total_products,
         'low_stock_count': low_stock_count,

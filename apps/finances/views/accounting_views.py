@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from apps.finances.services.accounting_service import AccountingService
+from apps.finances.services.overview_insights_service import get_accounting_insights
 from apps.finances.taxes.models.accounting_models import JournalEntry
 from apps.users.sellers.models.seller_profile import SellerProfile
 from apps.users.superusers.services.role_request_service import get_user_current_role
@@ -48,4 +49,5 @@ def accounting_portal_view(request):
     sid = request.GET.get("seller_id") if role == "superuser" else None
     sellers = SellerProfile.objects.select_related("user").all()[:100] if role == "superuser" else []
     data = AccountingService.get_accounting_dashboard(request.user, role, sid)
-    return render(request, "finances/accounting_portal.html", {"role": role, "data": data, "heads_choices": JournalEntry.ACCOUNT_HEADS, "sellers": sellers, "selected_seller_id": sid or ""})
+    insights = get_accounting_insights(request.user, role)
+    return render(request, "finances/accounting_portal.html", {"role": role, "data": data, "insights": insights, "heads_choices": JournalEntry.ACCOUNT_HEADS, "sellers": sellers, "selected_seller_id": sid or ""})
