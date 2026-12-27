@@ -47,9 +47,9 @@ def _standalone_manufacturing_module():
 
 
 _SERVICE_DESK_SUB_APPS = [
+    {"title": "Call Register", "url": "/api/v1/professional_network/portal/desk/?type=CALL"},
     {"title": "Installations", "url": "/api/v1/professional_network/portal/desk/?type=INSTALLATION"},
     {"title": "AMC Contracts", "url": "/api/v1/professional_network/portal/desk/?type=AMC"},
-    {"title": "Call Register", "url": "/api/v1/professional_network/portal/desk/?type=CALL"},
     {"title": "Visit Reports", "url": "/api/v1/professional_network/portal/desk/?type=REPORT"},
 ]
 
@@ -68,10 +68,10 @@ _FINANCES_SUB_APPS = [
     {"title": "Credit Notes", "url": "/api/v1/finances/portal/sales/?type=CREDIT_NOTE"},
     {"title": "POS & Khata", "url": "/api/v1/users/sellers/pos-khata/"},
     {"title": "Bank Accounts", "url": "/api/v1/finances/portal/bank-accounts/"},
-    {"title": "Account Reports", "url": "/api/v1/finances/portal/accounting/"},
     {"title": "Payout Ledger", "url": "/api/v1/finances/portal/payouts/"},
     {"title": "Escrow Balance", "url": "/api/v1/finances/portal/escrow/"},
     {"title": "Loyalty Wallet", "url": "/api/v1/finances/portal/wallet/"},
+    {"title": "Account Reports", "url": "/api/v1/finances/portal/accounting/"},
     {"title": "Sender Settings", "url": "/api/v1/finances/portal/sender-settings/"},
 ]
 
@@ -181,4 +181,17 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
             ),
         ]
 
-    return sorted(enterprise_modules, key=lambda x: x["name"])
+    workflow_order = {
+        "Products": 1,
+        "Marketplace": 1,
+        "Purchases": 2,
+        "Productions": 3,
+        "Orders & Offers": 4,
+        "Billing & Accounts": 5,
+        "Logistics": 6,
+        "Services": 7,
+        "Supports": 8,
+        "Users & Roles": 9,
+        "Systems": 10,
+    }
+    return sorted(enterprise_modules, key=lambda x: (workflow_order.get(x["name"], 99), x["name"]))

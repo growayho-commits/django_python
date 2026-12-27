@@ -88,10 +88,10 @@ def get_base_modules() -> dict[str, dict]:
             "description": "Cart, Checkout, Orders, B2B RFQ, Coupons & Alerts",
             "main_url": "/api/v1/marketing_leads/orders/my-orders/",
             "sub_apps": [
+                {"title": "Customer Leads", "url": "/api/v1/marketing_leads/customer_leads/portal/"},
+                {"title": "My Orders", "url": "/api/v1/marketing_leads/orders/my-orders/"},
                 {"title": "My Cart", "url": "/api/v1/marketing_leads/carts/my-cart/"},
                 {"title": "Checkout", "url": "/api/v1/marketing_leads/checkout_flows/portal/"},
-                {"title": "My Orders", "url": "/api/v1/marketing_leads/orders/my-orders/"},
-                {"title": "Customer Leads", "url": "/api/v1/marketing_leads/customer_leads/portal/"},
                 {"title": "Coupons & Offers", "url": "/api/v1/marketing_leads/coupons_discounts/portal/"},
                 {"title": "Push Alerts", "url": "/api/v1/marketing_leads/push_notifications/portal/"},
             ],
