@@ -569,24 +569,30 @@ def _auto_create_service_calls_from_invoice(user, doc):
             pphone = (getattr(q, "service_provider_phone", "") or "").strip()
             third_party_notes.append(f"{iname}: {pname}" + (f" ({pphone})" if pphone else ""))
             continue
-        issue_text = f"Installation required ({doc_no}): {iname}"
-        if ServiceCall.objects.filter(owner=user, source="INVOICE", issue_summary__iexact=issue_text).exists():
+        # SELF: avoid duplicate calls for same Invoice + Product
+        if ServiceCall.objects.filter(owner=user, source="INVOICE", sales_doc_no=doc_no, product_name__iexact=iname).exists():
             continue
         kwargs = {"owner": user, "source": "INVOICE"}
         if "record_kind" in sc_fields:
             kwargs["record_kind"] = "CALL"
         if "status" in sc_fields:
             kwargs["status"] = "OPEN"
+        if "call_type" in sc_fields:
+            kwargs["call_type"] = "INSTALLATION"
         if "customer_name" in sc_fields:
             kwargs["customer_name"] = party_name[:150]
         if "customer_phone" in sc_fields:
             kwargs["customer_phone"] = party_phone[:32]
-        if "model_no" in sc_fields:
-            kwargs["model_no"] = iname[:120]
-        if "issue_summary" in sc_fields:
-            kwargs["issue_summary"] = issue_text[:250]
-        if "call_number" in sc_fields:
-            kwargs["call_number"] = f"CALL-INV-{doc.pk}-{ServiceCall.objects.filter(owner=user).count() + 1}"
+        if "product_name" in sc_fields:
+            kwargs["product_name"] = iname[:150]
+        if "sales_doc_no" in sc_fields:
+            kwargs["sales_doc_no"] = doc_no[:60]
+        if "invoice_doc_no" in sc_fields:
+            kwargs["invoice_doc_no"] = doc_no[:60]
+        if "complaint" in sc_fields:
+            kwargs["complaint"] = f"Installation required ({doc_no}): {iname}"[:250]
+        if "call_no" in sc_fields:
+            kwargs["call_no"] = f"CALL-INV-{doc.pk}-{ServiceCall.objects.filter(owner=user).count() + 1}"[:60]
         ServiceCall.objects.create(**kwargs)
         created_count += 1
     return created_count, third_party_notes
