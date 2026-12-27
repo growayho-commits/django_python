@@ -130,6 +130,55 @@
     <button type="reset" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold text-slate-700 dark:text-slate-200">Clear</button>
     <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold">{% if party %}Update Party{% else %}Save Party{% endif %}</button>
   </div>
+
+  <div class="mt-4 bg-indigo-50/60 border border-indigo-200 rounded-xl p-3 space-y-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <div class="text-xs font-extrabold text-indigo-900">Contact Persons <span class="font-normal text-indigo-700">(Multiple Phones &amp; Emails)</span></div>
+        <div class="text-[11px] text-slate-600">Add Purchase, Accounts, or Maintenance contacts for quotes, bills &amp; service calls.</div>
+      </div>
+      <button type="button" onclick="brxAddPartyContactRow()" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer">+ Add Contact Person</button>
+    </div>
+    <input type="hidden" name="contacts_json" id="partyContactsJson" value="[]">
+    <div id="partyContactsWrap" class="space-y-1.5"></div>
+  </div>
+  <script>
+  function brxAddPartyContactRow(c) {
+    const wrap = document.getElementById("partyContactsWrap");
+    if (!wrap) return;
+    const d = c || {};
+    const row = document.createElement("div");
+    row.className = "grid grid-cols-1 md:grid-cols-12 gap-1.5 bg-white border border-indigo-100 rounded-lg p-2 brx-cp-row";
+    row.innerHTML = `
+      <input class="md:col-span-3 border rounded px-2 py-1.5 text-xs cp-name" placeholder="Contact Name" value="${String(d.name || "").replace(/"/g, "&quot;")}">
+      <input class="md:col-span-3 border rounded px-2 py-1.5 text-xs cp-phone" placeholder="Phone / WhatsApp" value="${String(d.whatsapp_number || "").replace(/"/g, "&quot;")}">
+      <input class="md:col-span-4 border rounded px-2 py-1.5 text-xs cp-email" placeholder="Email Address" type="email" value="${String(d.email || "").replace(/"/g, "&quot;")}">
+      <label class="md:col-span-1 flex items-center gap-1 text-[11px] text-slate-700 justify-center"><input type="checkbox" class="cp-primary rounded" ${d.is_primary ? "checked" : ""}> 1st</label>
+      <button type="button" onclick="this.parentElement.remove()" class="md:col-span-1 text-rose-600 font-bold text-sm cursor-pointer">&times;</button>`;
+    wrap.appendChild(row);
+  }
+  function brxSerializePartyContacts() {
+    const out = [];
+    document.querySelectorAll(".brx-cp-row").forEach(row => {
+      const name = row.querySelector(".cp-name").value.trim();
+      const whatsapp_number = row.querySelector(".cp-phone").value.trim();
+      const email = row.querySelector(".cp-email").value.trim();
+      const is_primary = row.querySelector(".cp-primary").checked;
+      if (name || whatsapp_number || email) out.push({ name, whatsapp_number, email, is_primary });
+    });
+    const hidden = document.getElementById("partyContactsJson");
+    if (hidden) hidden.value = JSON.stringify(out);
+  }
+  document.addEventListener("DOMContentLoaded", () => {
+    const form = document.getElementById("partyContactsJson")?.closest("form");
+    if (form) form.addEventListener("submit", brxSerializePartyContacts);
+    let existing = [];
+    try { existing = JSON.parse('{{ contacts_json|default:"[]"|escapejs }}'); } catch (e) { existing = []; }
+    if (Array.isArray(existing) && existing.length) {
+      existing.forEach(c => brxAddPartyContactRow(c));
+    }
+  });
+  </script>
 </form>
 
 <script>
