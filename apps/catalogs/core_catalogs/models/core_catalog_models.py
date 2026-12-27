@@ -120,6 +120,17 @@ class CoreCatalogProfile(models.Model):
     requires_installation_service = models.BooleanField(default=False)
     warranty_months = models.PositiveIntegerField(default=0)
     amc_eligible = models.BooleanField(default=False)
+    service_handled_by = models.CharField(
+        max_length=20,
+        choices=[
+            ("SELF", "Self (In-House Team)"),
+            ("THIRD_PARTY", "Third Party / Brand"),
+            ("NONE", "No Service Needed"),
+        ],
+        default="SELF",
+    )
+    service_provider_name = models.CharField(max_length=120, blank=True, default="")
+    service_provider_phone = models.CharField(max_length=32, blank=True, default="")
     weight_grams = models.PositiveIntegerField(default=500)
     length_cm = models.DecimalField(max_digits=7, decimal_places=2, default=10)
     width_cm = models.DecimalField(max_digits=7, decimal_places=2, default=10)

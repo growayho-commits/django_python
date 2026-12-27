@@ -200,6 +200,7 @@ class ServiceCall(models.Model):
             ("DIRECT", "Direct Call"),
             ("INSTALLATION", "From Installation"),
             ("VISIT_REPORT", "From Visit Report"),
+        ("INVOICE", "From Sales Bill"),
             ("ENQUIRY", "From Service Enquiry"),
         ],
         default="DIRECT",
