@@ -24,8 +24,8 @@ def checkout_portal_view(request):
         _bank = _get_platform_bank()
         return render(request, "checkout_flows/checkout_portal.html", {
             "summary": summary,
-            "addresses": addresses,
-            "default_address": default_addr,
+            "addresses": locals().get("addresses", []),
+            "default_address": locals().get("default_addr"),
             "razorpay_enabled": RazorpayGatewayService.is_configured(),
             "demo_payment_enabled": not RazorpayGatewayService.is_configured(),
             "platform_bank": _bank,
