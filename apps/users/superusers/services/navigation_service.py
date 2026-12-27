@@ -18,9 +18,12 @@ def _standalone_purchases_module():
         "icon": "fa-cart-flatbed",
         "color": "emerald",
         "status": "Active",
-        "desc": "PO, Vendor Bills, Debit Notes & Online Orders",
+        "desc": "Buy Cart, Place Order, My Orders, PO, Vendor Bills & Debit Notes",
         "url": "/api/v1/purchases/portal/",
         "sub_apps": [
+            {"title": "Buy Cart", "url": "/api/v1/marketing_leads/carts/my-cart/"},
+            {"title": "Place Order", "url": "/api/v1/marketing_leads/checkout_flows/portal/"},
+            {"title": "My Orders", "url": "/api/v1/marketing_leads/orders/my-orders/"},
             {"title": "Purchase Orders", "url": "/api/v1/purchases/portal/?doc=po"},
             {"title": "Vendor Bills", "url": "/api/v1/purchases/portal/?doc=bill"},
             {"title": "Expenses", "url": "/api/v1/finances/portal/erp/?tab=purchase"},
