@@ -4,7 +4,9 @@ from django.shortcuts import redirect, render
 
 @login_required
 def overview_view(request):
-    return render(request, 'merchants/overview.html', {'active_tab': 'overview'})
+    from apps.finances.services.overview_insights_service import get_role_area_insights
+    _brx_ov = get_role_area_insights(request.user, "merchant")
+    return render(request, 'merchants/overview.html', {"insights": _brx_ov, 'active_tab': 'overview'})
 
 
 @login_required

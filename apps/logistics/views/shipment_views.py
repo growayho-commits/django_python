@@ -159,7 +159,9 @@ def logistics_dashboard_view(request):
     )
     challans = ERPDeliveryChallan.objects.filter(owner=request.user)[:100]
     erp_items = ERPItem.objects.filter(owner=request.user, is_service=False)[:100]
-    return render(request, "logistics/logistics_dashboard.html", {
+    from apps.finances.services.overview_insights_service import get_role_area_insights
+    _brx_ov = get_role_area_insights(request.user, "logistics")
+    return render(request, "logistics/logistics_dashboard.html", {"insights": _brx_ov, 
         "can_manage": can_manage,
         "is_admin": is_admin,
         "shipments": shipments,

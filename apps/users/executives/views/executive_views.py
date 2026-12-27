@@ -1,3 +1,4 @@
+from apps.finances.services.overview_insights_service import get_role_area_insights
 from apps.users.executives.selectors.portal_selectors import ExecutivePortalSelector
 from django.http import HttpResponseForbidden
 from django.shortcuts import render
@@ -33,7 +34,7 @@ def executive_dashboard(request, required_activity=None):
         return HttpResponseForbidden('Access denied for this executive activity.')
 
     if 'text/html' in request.META.get('HTTP_ACCEPT', ''):
-        return render(request, 'executives/dashboard.html', {
+        return render(request, 'executives/dashboard.html', {"insights": get_role_area_insights(request.user, "executive"), 
             'profile': profile,
             'activities': profile.assigned_activities or [],
         })

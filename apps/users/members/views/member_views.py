@@ -1,3 +1,4 @@
+from apps.finances.services.overview_insights_service import get_role_area_insights
 from apps.users.members.selectors.portal_selectors import MemberPortalSelector
 from apps.users.members.services.portal_services import MemberPortalService
 from django.contrib import messages
@@ -80,6 +81,7 @@ def member_dashboard_view(request):
         'my_requests': my_requests,
         **_get_catalog_context(request),
     }
+    context["insights"] = get_role_area_insights(request.user, "member")
     return render(request, 'members/dashboard.html', context)
 
 

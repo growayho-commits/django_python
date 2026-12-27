@@ -567,3 +567,114 @@ def get_service_desk_insights(user):
         "setup_pct": int(round((done_cnt / max(1, len(steps))) * 100)),
         "updates": get_recent_updates(),
     }
+
+
+def get_logistics_insights(user):
+    months = _last_n_months(6)
+    dc_qs = ERPDeliveryChallan.objects.all() if getattr(user, "is_superuser", False) else ERPDeliveryChallan.objects.filter(owner=user)
+    dcs = list(dc_qs[:500])
+    out_dcs = [c for c in dcs if c.dc_direction == "OUTWARD"]
+    open_dcs = [c for c in dcs if (c.status or "").upper() in ("OPEN", "DRAFT", "PARTIAL", "DISPATCHED")]
+    ret_dcs = [c for c in dcs if (c.status or "").upper() == "RETURNED"]
+    ship_cnt = 0
+    try:
+        from django.apps import apps
+        Shipment = apps.get_model("shipments", "Shipment")
+        ship_cnt = Shipment.objects.count()
+    except Exception:
+        pass
+
+    out_m, ret_m = {}, {}
+    for c in dcs:
+        if c.dc_date:
+            k = (c.dc_date.year, c.dc_date.month)
+            if (c.status or "").upper() == "RETURNED":
+                ret_m[k] = ret_m.get(k, 0) + 1
+            else:
+                out_m[k] = out_m.get(k, 0) + 1
+
+    raw_series, max_val = [], 1
+    for y, m, lbl in months:
+        a, b = out_m.get((y, m), 0), ret_m.get((y, m), 0)
+        max_val = max(max_val, a, b)
+        raw_series.append({"label": lbl, "a": float(a), "b": float(b)})
+    series = [
+        {"label": r["label"], "a": r["a"], "b": r["b"],
+         "a_pct": min(100, int(round((r["a"] / max_val) * 100))) if r["a"] > 0 else 2,
+         "b_pct": min(100, int(round((r["b"] / max_val) * 100))) if r["b"] > 0 else 2}
+        for r in raw_series
+    ]
+    steps = _build_setup_steps(user)
+    done_cnt = sum(1 for s in steps if s["done"])
+    return {
+        "mode": "logistics",
+        "prefix": "brxLogOv",
+        "kpis": [
+            {"label": "Total Shipments", "value": str(ship_cnt), "sub": "Tracked parcels", "tone": "indigo", "url": "/api/v1/logistics/shipments/dashboard/"},
+            {"label": "Open / In-Transit DCs", "value": str(len(open_dcs)), "sub": f"Outward: {len(out_dcs)}", "tone": "sky", "url": "/api/v1/finances/portal/sales/?type=DC"},
+            {"label": "Returned DCs", "value": str(len(ret_dcs)), "sub": "Settled returnable", "tone": "emerald", "url": "/api/v1/finances/portal/sales/?type=DC"},
+            {"label": "Total Challans", "value": str(len(dcs)), "sub": "Rule 55 transit", "tone": "amber", "url": "/api/v1/finances/portal/sales/?type=DC"},
+        ],
+        "chart_title": "Dispatch & Return Activity (Last 6 Months)",
+        "chart_a_label": "Dispatched / Open",
+        "chart_b_label": "Returned",
+        "series": series,
+        "funnel": [],
+        "setup_steps": steps,
+        "setup_done": done_cnt,
+        "setup_total": len(steps),
+        "setup_pct": int(round((done_cnt / max(1, len(steps))) * 100)),
+        "updates": get_recent_updates(),
+    }
+
+
+def get_role_area_insights(user, area="merchant"):
+    if area == "logistics":
+        return get_logistics_insights(user)
+    if area == "merchant":
+        ov = get_hybrid_overview_insights(user)
+        ov["prefix"] = "brxMerOv"
+        ov["chart_title"] = "B2B Revenue Mix (Online Orders vs Direct Invoices)"
+        return ov
+    if area == "executive":
+        ov = get_hybrid_overview_insights(user)
+        ov["prefix"] = "brxExeOv"
+        ov["chart_title"] = "Territory Activity (Orders vs Direct Invoices)"
+        return ov
+    # member
+    months = _last_n_months(6)
+    ord_cnt, ord_val, ord_m = _safe_online_orders_summary(user)
+    raw_series, max_val = [], Decimal("1.00")
+    for y, m, lbl in months:
+        a = ord_m.get((y, m), Decimal("0.00"))
+        max_val = max(max_val, a)
+        raw_series.append({"label": lbl, "a": float(a), "b": 0.0})
+    series = [
+        {"label": r["label"], "a": r["a"], "b": 0.0,
+         "a_pct": min(100, int(round((r["a"] / float(max_val)) * 100))) if r["a"] > 0 else 2,
+         "b_pct": 0}
+        for r in raw_series
+    ]
+    return {
+        "mode": "member",
+        "prefix": "brxMemOv",
+        "kpis": [
+            {"label": "My Orders", "value": str(ord_cnt), "sub": f"Spend: ₹{ord_val:,.0f}", "tone": "indigo", "url": "/api/v1/orders/"},
+            {"label": "Wishlist", "value": "View", "sub": "Saved products", "tone": "rose", "url": "/api/v1/catalogs/core_catalogs/wishlist/"},
+            {"label": "Wallet & Rewards", "value": "View", "sub": "Loyalty balance", "tone": "emerald", "url": "/api/v1/finances/portal/wallet/"},
+            {"label": "Help & Support", "value": "Open", "sub": "Tickets & enquiries", "tone": "sky", "url": "/api/v1/support/tickets/"},
+        ],
+        "chart_title": "My Order Spend (Last 6 Months)",
+        "chart_a_label": "Orders",
+        "chart_b_label": "Savings",
+        "series": series,
+        "funnel": [],
+        "setup_steps": [
+            {"done": ord_cnt > 0, "title": "Place Your First Order", "desc": "Browse verified Sellers & Merchants on Brovex.", "url": "/api/v1/catalogs/core_catalogs/marketplace/", "cta": "Shop Now"},
+            {"done": True, "title": "Explore Your Member Dashboard", "desc": "Track orders, wishlist, wallet, and support in one place.", "url": "/api/v1/users/members/dashboard/", "cta": "Dashboard"},
+        ],
+        "setup_done": 2 if ord_cnt > 0 else 1,
+        "setup_total": 2,
+        "setup_pct": 100 if ord_cnt > 0 else 50,
+        "updates": get_recent_updates(),
+    }
