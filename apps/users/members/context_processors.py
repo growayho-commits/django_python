@@ -44,7 +44,7 @@ def member_navigation_context(request):
         {
             "id": "subSupport",
             "name": "Helpdesk & Live Chat",
-            "short_name": "Support",
+            "short_name": "Supports",
             "icon": "fa-headset",
             "color": "sky",
             "sub_apps": [

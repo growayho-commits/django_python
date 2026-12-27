@@ -78,7 +78,7 @@
   #bc-mic-btn, #bc-ask-btn { font-size: 12px !important; padding: 7px 11px !important; }
 }
 </style>
-<div id="brovex-copilot-fab" style="position:fixed;bottom:14px;right:18px;z-index:9998;">
+<div id="brovex-copilot-fab" style="display:none !important;position:fixed;bottom:14px;right:18px;z-index:9998;">
   <button type="button" onclick="toggleBrovexCopilot()" style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#0b1120 0%,#172554 100%);color:#fef3c7;border:1.5px solid #d4af37;padding:7px 14px;border-radius:999px;font-weight:700;letter-spacing:.3px;box-shadow:0 8px 20px rgba(11,17,32,.35);cursor:pointer;">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f5d061" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20"/><path d="M4 15l2-9 6 5 6-5 2 9z"/></svg>
     <span>Support</span>
@@ -192,4 +192,21 @@ async function askBrovexCopilot(preset, makeTicket) {
     }
   } catch (e) {}
 })();
+
+document.addEventListener("click", function(e) {
+  const link = e.target.closest('a[href="#open-support"]');
+  if (!link) return;
+  e.preventDefault();
+  if (typeof toggleBrovexCopilot === "function") toggleBrovexCopilot();
+});
+window.addEventListener("hashchange", function() {
+  if (window.location.hash === "#open-support" && typeof toggleBrovexCopilot === "function") {
+    toggleBrovexCopilot();
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+  }
+});
+if (window.location.hash === "#open-support" && typeof toggleBrovexCopilot === "function") {
+  toggleBrovexCopilot();
+  history.replaceState(null, "", window.location.pathname + window.location.search);
+}
 </script>

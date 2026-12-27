@@ -34,8 +34,8 @@ def get_base_modules() -> dict[str, dict]:
         },
         "support": {
             "id": "subSupport",
-            "name": "Support",
-            "short_name": "Support",
+            "name": "Supports",
+            "short_name": "Supports",
             "icon": "fa-headset",
             "color": "sky",
             "badge": "Help Desk",
@@ -44,6 +44,7 @@ def get_base_modules() -> dict[str, dict]:
             "main_url": "/api/v1/customer_supports/portal/",
             "sub_apps": [
                 {"title": "Help Center", "url": "/api/v1/customer_supports/portal/"},
+                {"title": "Live Chat", "url": "#open-support"},
             ],
         },
         "finances": {

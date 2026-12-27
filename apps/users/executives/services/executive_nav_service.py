@@ -88,7 +88,7 @@ def build_executive_modules(user) -> list[dict]:
             ],
         },
         "customer_supports": {
-            "id": "subSupport", "name": "Support", "short_name": "Support",
+            "id": "subSupport", "name": "Supports", "short_name": "Supports",
             "icon": "fa-headset", "color": "sky",
             "sub_apps": [{"title": "Support & Resolution Center", "url": "/api/v1/customer_supports/portal/"}],
         },

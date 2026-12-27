@@ -30,8 +30,8 @@ def _standalone_purchases_module():
 
 def _standalone_manufacturing_module():
     return {
-        "name": "Manufacturing",
-        "short_name": "Manufacturing",
+        "name": "Productions",
+        "short_name": "Productions",
         "key": "manufacturing",
         "icon": "fa-industry",
         "color": "amber",
