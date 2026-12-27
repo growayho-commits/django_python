@@ -391,6 +391,36 @@ def service_desk_api(request):
             _ref_extra = (payload.get("other_supplier_ref") or payload.get("existing_ref") or "").strip()
             if _ref_extra and _ref_extra not in _notes:
                 _notes = f"Ref: {_ref_extra}" + (f" | {_notes}" if _notes else "")
+            # Enforce unique Serial No & QR Code per owner (Model No may repeat)
+            from apps.professional_network.models.service_desk import InstalledMachine as _IM_CHK
+            _seen_sn, _seen_qr = set(), set()
+            _chk_rows = []
+            if _serial_no:
+                _chk_rows.append((_serial_no, ""))
+            for _m in _extra:
+                if isinstance(_m, dict):
+                    _chk_rows.append((str(_m.get("serial_no") or "").strip(), str(_m.get("existing_qr_data") or "").strip()))
+            for _sn, _qr in _chk_rows:
+                if _sn:
+                    _sn_l = _sn.lower()
+                    if _sn_l in _seen_sn:
+                        return JsonResponse({"ok": False, "error": f"Already added: Duplicate serial number '{_sn}' in this form."}, status=400)
+                    _seen_sn.add(_sn_l)
+                    _dup_m = _IM_CHK.objects.select_related("report").filter(report__owner=user, serial_no__iexact=_sn).first()
+                    if _dup_m:
+                        return JsonResponse({"ok": False, "error": f"Already added: Serial number '{_sn}' exists in {_dup_m.report.report_no} ({_dup_m.report.customer_name})."}, status=400)
+                    _dup_r = InstallationReport.objects.filter(owner=user, serial_number__iexact=_sn).first()
+                    if _dup_r:
+                        return JsonResponse({"ok": False, "error": f"Already added: Serial number '{_sn}' exists in {_dup_r.report_no} ({_dup_r.customer_name})."}, status=400)
+                if _qr:
+                    _qr_l = _qr.lower()
+                    if _qr_l in _seen_qr:
+                        return JsonResponse({"ok": False, "error": f"Already added: Duplicate QR code '{_qr}' in this form."}, status=400)
+                    _seen_qr.add(_qr_l)
+                    _dup_q = _IM_CHK.objects.select_related("report").filter(report__owner=user, existing_qr_data__iexact=_qr).first()
+                    if _dup_q:
+                        return JsonResponse({"ok": False, "error": f"Already added: QR code '{_qr}' exists in {_dup_q.report.report_no} ({_dup_q.report.customer_name})."}, status=400)
+
             obj = InstallationReport.objects.create(
                 owner=user,
                 customer_name=(payload.get("customer_name") or "").strip() or "Customer",
