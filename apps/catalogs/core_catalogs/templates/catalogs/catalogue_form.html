@@ -19,13 +19,24 @@
   <input type="hidden" name="listing_mode" id="cf_listing_mode" value="{% if item %}{{ item.listing_mode|default:'pos_only' }}{% else %}pos_only{% endif %}">
 
 
+
+  {% with _urole=request.user.role|default:""|lower %}
+  {% if not request.user.is_superuser and _urole == "member" or not request.user.is_superuser and _urole == "executive" %}
+  <div class="mb-4 p-4 rounded-xl border border-emerald-400 bg-emerald-50 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <div class="text-sm font-extrabold text-emerald-900">Your role ({{ _urole|title }}) lists Services only</div>
+      <div class="text-xs text-emerald-800">Add your service category, SAC code, charges &amp; service area without product HSN/stock fields.</div>
+    </div>
+    <a href="/api/v1/professional_network/portal/workspace/new/" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">Open Service Entry &rarr;</a>
+  </div>
+  {% endif %}
   <!-- 4-Mode Unified Entry Selector -->
   <div id="brxEntryModeBar" class="mb-4 p-3 rounded-xl border border-indigo-200 bg-indigo-50/60 dark:bg-slate-900/60 dark:border-indigo-900">
     <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 mb-2">What are you adding? (Choose 1 Mode)</div>
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
-      <button type="button" data-mode="pos_only" onclick="setBrxEntryMode('pos_only')" class="brx-mode-btn px-3 py-2 rounded-lg border text-xs font-bold text-left transition cursor-pointer border-indigo-600 bg-indigo-600 text-white">
+      {% if request.user.is_superuser or _urole != "merchant" %}<button type="button" data-mode="pos_only" onclick="setBrxEntryMode('pos_only')" class="brx-mode-btn px-3 py-2 rounded-lg border text-xs font-bold text-left transition cursor-pointer border-indigo-600 bg-indigo-600 text-white">
         1. POS Product<div class="text-[10px] font-normal opacity-90">Offline quick entry</div>
-      </button>
+      </button>{% endif %}
       <button type="button" data-mode="product_service" onclick="setBrxEntryMode('product_service')" class="brx-mode-btn px-3 py-2 rounded-lg border text-xs font-bold text-left transition cursor-pointer border-slate-300 bg-white text-slate-700">
         2. Product + Service<div class="text-[10px] font-normal opacity-75">Warranty · SAC · AMC</div>
       </button>
@@ -69,6 +80,8 @@
       }
     };
   </script>
+  {% if not request.user.is_superuser and _urole == 'merchant' %}<script>document.addEventListener('DOMContentLoaded',function(){if(window.setBrxEntryMode)setBrxEntryMode('online_b2b');});</script>{% endif %}
+  {% endwith %}
   <!-- 1. Basic Identity & Listing Mode -->
   <div>
     <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-3">1. Basic Identity &amp; Category</div>
