@@ -35,7 +35,7 @@
     <h3 style="margin:0 0 12px 0;">Recent POS Bills ({{ recent_bills|length }})</h3>
     {% if recent_bills %}
     <table class="w-full text-left border-collapse">
-      <thead><tr><th>Customer / Bill</th><th>Mode</th><th>Amount</th></tr></thead>
+      <thead><tr><th>Customer / Bill</th><th>Mode</th><th>Amount</th><th style="width:44px;text-align:right;"></th></tr></thead>
       <tbody>
         {% for b in recent_bills %}
         <tr class="brx-pos-row" data-search="{{ b.customer_name|default:''|lower }} {{ b.customer_phone|default:''|lower }} {{ b.payment_mode|default:''|lower }}">
@@ -45,6 +45,7 @@
           </td>
           <td>{{ b.payment_mode|default:"Cash"|title }}</td>
           <td style="font-weight:700;">&#8377;{{ b.total_amount|default:b.paid_amount|default:"0.00" }}</td>
+          <td style="text-align:right;"><button type="button" class="brx-icon-btn" aria-label="Row actions" title="Actions" onclick="brxPosRowMenu(event,'bill',this)">&#8942;</button></td>
         </tr>
         {% endfor %}
       </tbody>
@@ -58,12 +59,13 @@
     <h3 style="margin:0 0 12px 0;">Quick Items ({{ catalogues|length }})</h3>
     {% if catalogues %}
     <table class="w-full text-left border-collapse">
-      <thead><tr><th>Item</th><th>Price</th></tr></thead>
+      <thead><tr><th>Item</th><th>Price</th><th style="width:44px;text-align:right;"></th></tr></thead>
       <tbody>
         {% for c in catalogues %}
         <tr class="brx-pos-row" data-search="{{ c.name|default:''|lower }}">
           <td style="font-weight:700;">{{ c.name }}</td>
           <td style="font-weight:700;">&#8377;{{ c.base_price|default:"0.00" }}</td>
+          <td style="text-align:right;"><button type="button" class="brx-icon-btn" aria-label="Item actions" title="Actions" onclick="brxPosRowMenu(event,'item',this)">&#8942;</button></td>
         </tr>
         {% endfor %}
       </tbody>
@@ -177,8 +179,46 @@
   if (si) si.addEventListener("input", filterPos);
   document.addEventListener("brx:search", filterPos);
   document.addEventListener("brx:add", function () { window.location.href = "{% url 'users:sellers:pos_bill_new' %}"; });
+  var posMenuEl = null;
+  function closePosMenu() { if (posMenuEl) { posMenuEl.remove(); posMenuEl = null; } }
+  window.brxPosRowMenu = function (ev, kind, btn) {
+    ev.stopPropagation();
+    closePosMenu();
+    var m = document.createElement("div");
+    m.style.cssText = "position:fixed;z-index:9999;min-width:170px;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 10px 25px rgba(15,23,42,.15);padding:6px;font-size:13px;font-weight:600;";
+    if (document.documentElement.classList.contains("dark")) {
+      m.style.background = "#0f172a"; m.style.borderColor = "#334155"; m.style.color = "#f8fafc";
+    }
+    var items = kind === "bill"
+      ? [
+          { label: "+ New POS Bill", href: "{% url 'users:sellers:pos_bill_new' %}" },
+          { label: "+ Add Khata Entry", fn: function () { document.getElementById("brxPosKhataModal").hidden = false; } },
+          { label: "Sales Hub / Invoices", href: "/api/v1/finances/portal/sales/" },
+          { label: "Dispatch / Sample DC", href: "/api/v1/finances/portal/sales/new/?type=DC" },
+        ]
+      : [
+          { label: "+ Quick Bill Item", href: "{% url 'users:sellers:pos_bill_new' %}" },
+          { label: "Quotes / Invoices", href: "/api/v1/finances/portal/sales/" },
+          { label: "Dispatch / Sample DC", href: "/api/v1/finances/portal/sales/new/?type=DC" },
+        ];
+    items.forEach(function (it) {
+      var a = document.createElement(it.href ? "a" : "button");
+      if (it.href) { a.href = it.href; } else { a.type = "button"; a.onclick = function () { closePosMenu(); it.fn(); }; }
+      a.textContent = it.label;
+      a.style.cssText = "display:block;width:100%;text-align:left;padding:8px 10px;border-radius:8px;border:0;background:transparent;color:inherit;cursor:pointer;text-decoration:none;";
+      a.onmouseenter = function () { a.style.background = document.documentElement.classList.contains("dark") ? "#1e293b" : "#f1f5f9"; };
+      a.onmouseleave = function () { a.style.background = "transparent"; };
+      m.appendChild(a);
+    });
+    document.body.appendChild(m);
+    var r = btn.getBoundingClientRect();
+    m.style.top = Math.min(window.innerHeight - m.offsetHeight - 8, r.bottom + 6) + "px";
+    m.style.left = Math.max(8, r.right - m.offsetWidth) + "px";
+    posMenuEl = m;
+  };
+  document.addEventListener("click", closePosMenu);
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") { document.getElementById("brxPosModal").hidden = true; document.getElementById("brxPosKhataModal").hidden = true; }
+    if (e.key === "Escape") { closePosMenu(); document.getElementById("brxPosModal").hidden = true; document.getElementById("brxPosKhataModal").hidden = true; }
   });
   document.documentElement.classList.add("brx-ready");
 })();
