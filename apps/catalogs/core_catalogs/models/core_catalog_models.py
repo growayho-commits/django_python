@@ -131,6 +131,8 @@ class CoreCatalogProfile(models.Model):
     )
     service_provider_name = models.CharField(max_length=120, blank=True, default="")
     service_provider_phone = models.CharField(max_length=32, blank=True, default="")
+    service_sac_code = models.CharField(max_length=20, blank=True, default="")
+    service_category = models.CharField(max_length=100, blank=True, default="")
     weight_grams = models.PositiveIntegerField(default=500)
     length_cm = models.DecimalField(max_digits=7, decimal_places=2, default=10)
     width_cm = models.DecimalField(max_digits=7, decimal_places=2, default=10)

@@ -249,6 +249,24 @@ def catalogue_workspace_view(request, full_page_new=False):
             catalogue.service_handled_by = _shb if _shb in {"SELF", "THIRD_PARTY", "NONE"} else "SELF"
             catalogue.service_provider_name = (request.POST.get("service_provider_name") or "").strip()[:120]
             catalogue.service_provider_phone = (request.POST.get("service_provider_phone") or "").strip()[:32]
+            catalogue.service_sac_code = (request.POST.get("service_sac_code") or "").strip()[:20]
+            catalogue.service_category = (request.POST.get("service_category") or "").strip()[:100]
+            for _fn, _ml in [("brand_name",150),("return_policy",150),("country_of_origin",80),("in_box_contents",255),("demo_video_url",200)]:
+                if _fn in request.POST:
+                    _v = (request.POST.get(_fn) or "").strip()[:_ml]
+                    if _v or _fn in ("brand_name","in_box_contents","demo_video_url"):
+                        setattr(catalogue, _fn, _v)
+            if "description" in request.POST:
+                catalogue.description = (request.POST.get("description") or "").strip()
+            if "sample_available" in request.POST:
+                catalogue.sample_available = bool(request.POST.get("sample_available"))
+            for _ifn in ("min_order_quantity","lead_time_days","weight_grams"):
+                if (request.POST.get(_ifn) or "").strip().isdigit():
+                    setattr(catalogue, _ifn, max(0, int(request.POST.get(_ifn))))
+            for _dfn in ("length_cm","width_cm","height_cm"):
+                if (request.POST.get(_dfn) or "").strip():
+                    try: setattr(catalogue, _dfn, max(0, float(request.POST.get(_dfn))))
+                    except Exception: pass
             try:
                 catalogue.warranty_months = max(0, int(request.POST.get("warranty_months") or 0))
             except (TypeError, ValueError):
