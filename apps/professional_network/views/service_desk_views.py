@@ -329,40 +329,63 @@ def service_desk_api(request):
                     return JsonResponse({"ok": True, "id": obj.id, "updated": True})
 
         if action == "create_installation":
+            _supply = str(payload.get("supply_source") or "OUR_SUPPLY").strip() or "OUR_SUPPLY"
+            _raw_extra = payload.get("extra_machines_json") or payload.get("extra_machines") or "[]"
+            if isinstance(_raw_extra, str):
+                try:
+                    _extra = json.loads(_raw_extra or "[]")
+                except Exception:
+                    _extra = []
+            elif isinstance(_raw_extra, list):
+                _extra = _raw_extra
+            else:
+                _extra = []
+            _first_m = next((m for m in _extra if isinstance(m, dict) and str(m.get("product_name") or "").strip()), {})
+            _prod_name = (payload.get("product_name") or "").strip() or str(_first_m.get("product_name") or "").strip() or "Machine"
+            _serial_no = (payload.get("serial_number") or "").strip() or str(_first_m.get("serial_no") or "").strip()
+            _raw_warr = payload.get("warranty_months")
+            if _supply in ("OTHER_SUPPLY", "EXISTING_MACHINE"):
+                _warr_months = 0
+            elif _raw_warr in (None, ""):
+                _warr_months = int(_first_m.get("warranty_months") or 12)
+            else:
+                _warr_months = int(_raw_warr)
+            _notes = (payload.get("checklist_notes") or "").strip()
+            _ref_extra = (payload.get("other_supplier_ref") or payload.get("existing_ref") or "").strip()
+            if _ref_extra and _ref_extra not in _notes:
+                _notes = f"Ref: {_ref_extra}" + (f" | {_notes}" if _notes else "")
             obj = InstallationReport.objects.create(
                 owner=user,
                 customer_name=(payload.get("customer_name") or "").strip() or "Customer",
                 customer_phone=(payload.get("customer_phone") or "").strip(),
                 site_address=(payload.get("site_address") or "").strip(),
-                supply_source=request.POST.get("supply_source", "OUR_SUPPLY"),
-            vendor_name=request.POST.get("vendor_name", ""),
-            sales_doc_no=(payload.get("sales_doc_no") or "").strip(),
-                product_name=(payload.get("product_name") or "").strip() or "Product",
-                serial_number=(payload.get("serial_number") or "").strip(),
+                supply_source=_supply,
+                vendor_name=(payload.get("vendor_name") or "").strip(),
+                sales_doc_no=(payload.get("sales_doc_no") or "").strip(),
+                product_name=_prod_name,
+                serial_number=_serial_no,
                 installed_on=_parse_date(payload.get("installed_on"), date.today()),
-                warranty_months=int(payload.get("warranty_months") or 12),
+                warranty_months=_warr_months,
                 technician_name=(payload.get("technician_name") or "").strip(),
-                checklist_notes=(payload.get("checklist_notes") or "").strip(),
-                status=payload.get("status") or "INSTALLED",
+                checklist_notes=_notes,
+                status=(payload.get("status") or "INSTALLED").strip() or "INSTALLED",
             )
-
-        # Save extra machines into InstalledMachine (with auto QR machine_code)
-        try:
-            import json as _json
-            from apps.professional_network.models.service_desk import InstalledMachine as _IM
-            _extra = _json.loads(request.POST.get("extra_machines_json") or "[]")
-            for _m in _extra:
-                if _m.get("product_name"):
-                    _IM.objects.create(
-                        report=obj,
-                        product_name=_m["product_name"],
-                        model_no=_m.get("model_no", ""),
-                        serial_no=_m.get("serial_no", ""),
-                        warranty_months=int(_m.get("warranty_months") or 0),
-                        existing_qr_data=_m.get("existing_qr_data", ""),
-                    )
-        except Exception:
-            pass
+            # Save extra machines into InstalledMachine (with auto QR machine_code)
+            try:
+                from apps.professional_network.models.service_desk import InstalledMachine as _IM
+                for _m in _extra:
+                    if isinstance(_m, dict) and str(_m.get("product_name") or "").strip():
+                        _mw = 0 if _supply in ("OTHER_SUPPLY", "EXISTING_MACHINE") else int(_m.get("warranty_months") or 0)
+                        _IM.objects.create(
+                            report=obj,
+                            product_name=str(_m["product_name"]).strip(),
+                            model_no=str(_m.get("model_no") or "").strip(),
+                            serial_no=str(_m.get("serial_no") or "").strip(),
+                            warranty_months=_mw,
+                            existing_qr_data=str(_m.get("existing_qr_data") or "").strip(),
+                        )
+            except Exception:
+                pass
             return JsonResponse({"ok": True, "id": obj.id, "report_no": obj.report_no, "warranty_end_date": str(obj.warranty_end_date)})
 
         if action == "create_amc":
