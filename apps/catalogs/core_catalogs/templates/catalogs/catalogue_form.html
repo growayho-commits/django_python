@@ -175,7 +175,7 @@
             <input type="checkbox" name="sell_online" id="cf_sell_online" value="1" {% if item.listing_mode == 'online_only' or item.listing_mode == 'both' or not request.user.is_superuser and urole == 'merchant' %}checked{% endif %} onchange="syncBrxCatUI()">
             <span>Sell Online</span>
           </label>
-          <a href="/api/v1/professional_network/portal/workspace/new/" class="brx-btn-svc">+ Add SAC / Service &rarr;</a>
+          <button type="button" onclick="openBrxSvcSection()" class="brx-btn-svc">+ Add SAC / Service</button>
           <a href="/api/v1/catalogs/core_catalogs/workspace/" class="brx-btn-back">&larr; Back</a>
         </div>
       </div>
@@ -364,7 +364,7 @@
     </details>
 
     <!-- 4. SERVICE & WARRANTY (Separate SAC Code) -->
-    <details {% if item.requires_installation_service or item.amc_eligible or item.service_sac_code %}open{% endif %} class="brx-card brx-card-emerald">
+    <details id="brxSvcCard" {% if item.requires_installation_service or item.amc_eligible or item.service_sac_code %}open{% endif %} class="brx-card brx-card-emerald">
       <summary class="brx-card-head brx-card-head-emerald">
         <span class="brx-card-title brx-card-title-emerald">4. Service &amp; Warranty (Separate SAC Code)</span>
         <span class="brx-card-sub">Installation &middot; AMC &middot; Helpline &#9662;</span>
@@ -410,6 +410,10 @@
           <label>Warranty Terms / Summary</label>
           <input type="text" name="warranty_summary" value="{{ item.warranty_summary|default:'' }}" placeholder="e.g. 12 Months On-site Warranty" class="brx-in">
         </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding-top:8px; border-top:1px solid #d1fae5;">
+          <span style="font-size:11px; color:#065f46; font-weight:600;">Need a standalone Service listing (charges, service area &amp; photos)?</span>
+          <a href="/api/v1/professional_network/portal/workspace/new/" id="brxFullSvcLink" onclick="return goBrxFullSvc(this)" class="brx-btn-svc">Open Full Service Listing (SAC) &rarr;</a>
+        </div>
       </div>
     </details>
 
@@ -449,6 +453,27 @@
     if (btn) btn.textContent = online ? 'Save Online & POS' : 'Save POS Item';
     var onlineCard = document.getElementById('brxOnlineCard');
     if (online && onlineCard) onlineCard.open = true;
+  }
+  function openBrxSvcSection() {
+    var d = document.getElementById('brxSvcCard');
+    if (d) {
+      d.open = true;
+      d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      var sac = d.querySelector('input[name="service_sac_code"]');
+      if (sac) setTimeout(function() { sac.focus(); }, 250);
+    }
+  }
+  function goBrxFullSvc(a) {
+    var sac = (document.querySelector('input[name="service_sac_code"]')?.value || '').trim();
+    var cat = (document.querySelector('input[name="service_category"]')?.value || '').trim();
+    var nm = (document.getElementById('cf_name')?.value || '').trim();
+    var q = new URLSearchParams();
+    if (sac) q.set('sac', sac);
+    if (cat) q.set('category', cat);
+    if (nm) q.set('name', nm);
+    var qs = q.toString();
+    a.href = '/api/v1/professional_network/portal/workspace/new/' + (qs ? ('?' + qs) : '');
+    return true;
   }
   document.addEventListener('DOMContentLoaded', function() {
     toggleThirdPartyProvider();
