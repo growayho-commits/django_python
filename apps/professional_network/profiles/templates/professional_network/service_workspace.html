@@ -97,6 +97,11 @@
                         onclick="brxSvcAction('set_approval','{{ p.pk }}','rejected','')" style="color:#dc2626;">
                   Reject
                 </button>
+                <button type="button" class="brx-pop-item" role="menuitem"
+                        onclick="if(confirm('Delete service {{ p.skill_title|escapejs }}?')) brxSvcAction('delete_service','{{ p.pk }}','','');"
+                        style="color:#b91c1c;font-weight:700;border-top:1px solid var(--brx-border);margin-top:4px;padding-top:8px;">
+                  Delete
+                </button>
               </div>
             </div>
           </td>
