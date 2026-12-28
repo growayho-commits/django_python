@@ -104,7 +104,7 @@
   </div>
 </div>
 {% else %}
-<form method="post" action="/api/v1/catalogs/core_catalogs/workspace/" enctype="multipart/form-data" id="brxFullCatForm">
+<form method="post" action="/api/v1/catalogs/core_catalogs/workspace/" enctype="multipart/form-data" id="brxFullCatForm" onsubmit="return brxCatQcCheck(event)">
   {% csrf_token %}
   <input type="hidden" name="edit_catalogue_id" value="{% if item %}{{ item.pk }}{% endif %}">
   <input type="hidden" name="listing_mode" id="cf_listing_mode" value="{% if item %}{{ item.listing_mode|default:'pos_only' }}{% elif not request.user.is_superuser and urole == 'merchant' %}online_only{% else %}pos_only{% endif %}">
@@ -537,6 +537,23 @@
     toggleBrxService(!!document.getElementById('brxSvcChk')?.checked, false);
     toggleThirdPartyProvider();
     checkBrxPriceMrp();
+  }
+  function brxCatQcCheck(e) {
+    var btn = e && e.submitter ? e.submitter : null;
+    if (btn && btn.value === 'draft') return true;
+    var online = !!document.getElementById('cf_sell_online')?.checked;
+    if (!online) return true;
+    var pos = parseFloat(document.getElementById('cf_price')?.value || '0') || 0;
+    var onl = parseFloat(document.getElementById('cf_online_price')?.value || '0') || 0;
+    var price = onl > 0 ? onl : pos;
+    var imgs = document.querySelector('input[name="images"]')?.files?.length || 0;
+    var warns = [];
+    if (price <= 0) warns.push('Price is Rs.0');
+    if (imgs === 0 && !document.querySelector('input[name="edit_catalogue_id"]')?.value) warns.push('No product photo attached');
+    if (warns.length) {
+      return confirm('Online Listing QC Check:\n- ' + warns.join('\n- ') + '\n\nPOS will be ready immediately, and Online will wait for approval. Submit anyway?');
+    }
+    return true;
   }
   document.addEventListener('DOMContentLoaded', initBrxCatState);
 </script>

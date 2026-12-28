@@ -48,7 +48,7 @@
 </style>
 
 <div class="brx-svc-wrap">
-  <form id="brxServiceForm" method="POST" enctype="multipart/form-data">
+  <form id="brxServiceForm" method="POST" enctype="multipart/form-data" onsubmit="return brxSvcQcCheck()">
     {% csrf_token %}
     <input type="hidden" name="submit_mode" id="brxSvcSubmitMode" value="submit">
 
@@ -235,6 +235,21 @@
       img.src = URL.createObjectURL(file);
       box.appendChild(img);
     });
+  }
+  function brxSvcQcCheck() {
+    if ((document.getElementById('brxSvcSubmitMode')?.value || '') === 'draft') return true;
+    var quote = !!document.querySelector('input[name="get_best_quote"]')?.checked;
+    var fee = parseFloat(document.querySelector('input[name="starting_fee"]')?.value || '0') || 0;
+    var files = document.getElementById('brxSvcGallery')?.files?.length || 0;
+    var url = (document.querySelector('input[name="image_url"]')?.value || '').trim();
+    var existing = document.querySelectorAll('#brxSvcPreviewThumbs img').length;
+    var warns = [];
+    if (!quote && fee <= 0) warns.push('Starting Fee is Rs.0 (enable Get Best Quote or enter fee)');
+    if (files === 0 && !url && existing === 0) warns.push('No portfolio photo uploaded');
+    if (warns.length) {
+      return confirm('Service Listing QC Check:\n- ' + warns.join('\n- ') + '\n\nSubmit for approval anyway?');
+    }
+    return true;
   }
 </script>
 {% endblock %}
