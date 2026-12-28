@@ -1,129 +1,240 @@
 {% extends "master.html" %}
-{% block title %}{% if is_edit %}Edit Service{% else %}New Service{% endif %} — Brovex{% endblock %}
-{% block page_title %}{% if is_edit %}Edit Service{% else %}New Service{% endif %}{% endblock %}
+{% block title %}{% if is_edit %}Edit Service{% else %}New Service Listing{% endif %} — Brovex{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Service{% else %}New Service Listing{% endif %}{% endblock %}
 {% block master_body %}
-<div class="w-full max-w-none px-3 sm:px-4 pt-4 pb-32">
-  <div class="flex items-center justify-between gap-2 mb-4">
-    <div>
-      <a href="{% url 'professional_network:service_workspace' %}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-bold text-slate-800 mb-2">&larr; Back to Service Workspace</a>
-      <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">{% if is_edit %}Edit Service{% else %}Add New Service{% endif %}</h1>
-    </div>
-    {% if is_edit and prof %}
-      <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">{{ prof.get_approval_status_display }}</span>
-    {% endif %}
-  </div>
+<style>
+  .brx-svc-wrap { max-width: 1220px; margin: 0 auto; padding: 12px 12px 84px; }
+  .brx-svc-main { display: flex; flex-direction: column; gap: 10px; }
+  .brx-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px -6px rgba(15,23,42,.14); }
+  .dark .brx-card { background: #0f172a; border-color: #334155; }
+  .brx-card-em { border-color: #a7f3d0; }
+  .brx-head { padding: 9px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .brx-head-top { background: linear-gradient(135deg, #064e3b 0%, #0f172a 70%); color: #fff; }
+  .brx-head-sub { background: #ecfdf5; border-bottom: 1px solid #a7f3d0; color: #065f46; }
+  .dark .brx-head-sub { background: #064e3b; border-color: #065f46; color: #a7f3d0; }
+  .brx-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+  .brx-btn-back { padding: 5px 11px; border-radius: 8px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); color: #fff; font-size: 11px; font-weight: 700; text-decoration: none; }
+  .brx-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
 
-  <form id="brxServiceForm" method="POST" enctype="multipart/form-data" class="space-y-4">
+  .brx-g-title { display: grid; grid-template-columns: 2.2fr 1.2fr 0.8fr 1fr; gap: 9px; }
+  .brx-g-price { display: grid; grid-template-columns: 1fr 1fr 0.7fr 0.9fr 0.9fr 0.7fr; gap: 9px; }
+  .brx-g4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+  .brx-g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+  .brx-g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  @media (max-width: 1024px) {
+    .brx-g-title, .brx-g-price, .brx-g4, .brx-g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .brx-g-title, .brx-g-price, .brx-g4, .brx-g3, .brx-g2 { grid-template-columns: 1fr; }
+  }
+
+  .brx-f label { display: block; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 3px; white-space: nowrap; }
+  .dark .brx-f label { color: #cbd5e1; }
+  .brx-in, .brx-sel, .brx-ta { width: 100%; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 9px; font-size: 13px; color: #0f172a; background: #fff; outline: none; }
+  .dark .brx-in, .dark .brx-sel, .dark .brx-ta { background: #1e293b; border-color: #475569; color: #f1f5f9; }
+  .brx-in:focus, .brx-sel:focus, .brx-ta:focus { border-color: #059669; box-shadow: 0 0 0 2px rgba(5,150,105,.15); }
+  .brx-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .brx-chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #065f46; cursor: pointer; }
+  .dark .brx-chk { color: #a7f3d0; }
+
+  .brx-thumbs { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
+  .brx-thumb { width: 92px; height: 92px; border-radius: 10px; object-fit: cover; border: 1px solid #cbd5e1; background: #f8fafc; }
+
+  .brx-bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; background: rgba(255,255,255,.96); border-top: 1px solid #cbd5e1; padding: 9px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; box-shadow: 0 -4px 14px -8px rgba(15,23,42,.14); }
+  .dark .brx-bottom-bar { background: rgba(15,23,42,.96); border-color: #334155; }
+  .brx-btn { padding: 7px 14px; border-radius: 9px; font-size: 12px; font-weight: 700; cursor: pointer; border: 1px solid #cbd5e1; background: #fff; color: #334155; text-decoration: none; }
+  .brx-btn-draft { border-color: #f59e0b; color: #92400e; background: #fef3c7; }
+  .brx-btn-save { border: none; background: linear-gradient(135deg, #059669, #064e3b); color: #fff; font-weight: 800; padding: 7px 18px; }
+</style>
+
+<div class="brx-svc-wrap">
+  <form id="brxServiceForm" method="POST" enctype="multipart/form-data">
     {% csrf_token %}
     <input type="hidden" name="submit_mode" id="brxSvcSubmitMode" value="submit">
 
-    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div class="md:col-span-2">
-        <label class="block text-xs font-bold text-slate-700 mb-1">Service Title *</label>
-        <input type="text" name="skill_title" required value="{{ prof.skill_title|default:'' }}"
-               placeholder="e.g. AC Repair & Maintenance"
-               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-      </div>
-
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Category</label>
-        <select name="service_category_id"
-                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-          <option value="">Select category</option>
-          {% for cat in categories %}
-          <option value="{{ cat.pk }}" {% if prof and prof.service_category_id == cat.pk %}selected{% endif %}>{{ cat.name }}</option>
-          {% endfor %}
-        </select>
-      </div>
-
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">SAC / HSN Service Code</label>
-        <input type="text" name="hsn_service_code" value="{{ prof.hsn_service_code|default:'' }}"
-               placeholder="e.g. 998719"
-               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-      </div>
-
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Starting Fee (&#8377;)</label>
-        <input type="number" step="0.01" min="0" name="starting_fee" value="{{ prof.starting_fee|default:'0.00' }}"
-               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-      </div>
-
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Experience (Years)</label>
-        <input type="number" min="0" name="experience_years" value="{{ prof.experience_years|default:'1' }}"
-               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-      </div>
-
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">City</label>
-        <input type="text" name="city" value="{{ prof.city|default:'' }}"
-               placeholder="e.g. Coimbatore"
-               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-      </div>
-
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Pincode</label>
-        <input type="text" name="pincode" value="{{ prof.pincode|default:'' }}"
-               placeholder="e.g. 641001"
-               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-      </div>
-
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Delivery Scope</label>
-        <select name="delivery_scope"
-                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-          {% for val, lbl in scope_choices %}
-          <option value="{{ val }}" {% if prof and prof.delivery_scope == val %}selected{% elif not prof and val == 'district' %}selected{% endif %}>{{ lbl }}</option>
-          {% endfor %}
-        </select>
-      </div>
-
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Service Locations (comma-separated)</label>
-        <input type="text" name="delivery_locations_text" value="{{ delivery_locations_text|default:'' }}"
-               placeholder="Coimbatore, Tiruppur, Erode"
-               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-      </div>
-
-      <div class="md:col-span-2">
-        <label class="block text-xs font-bold text-slate-700 mb-1">Description *</label>
-        <textarea name="description" rows="4" required placeholder="Brief description of the service, scope, warranty..."
-                  class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">{{ prof.description|default:'' }}</textarea>
-      </div>
-
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Image URL (Optional)</label>
-        <input type="url" name="image_url" value="{{ prof.image_url|default:'' }}"
-               placeholder="https://..."
-               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-      </div>
-
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Service Photo / Gallery Upload</label>
-        <input type="file" name="gallery_files" accept="image/*" multiple
-               class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
-      </div>
-    </section>
-
-    <div class="brx-sticky-bar fixed bottom-0 left-0 right-0 z-[95] bg-white/95 backdrop-blur border-t border-slate-200 px-3 sm:px-6 py-3 shadow-lg">
-      <div class="w-full max-w-none flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <a href="{% url 'professional_network:service_workspace' %}" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50">Cancel</a>
-          <button type="button" onclick="document.getElementById('brxServiceForm').reset();" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50">Clear</button>
+    <div class="brx-svc-main">
+      <div class="brx-card brx-card-em">
+        <div class="brx-head brx-head-top">
+          <span class="brx-title">1. Service Listing (SAC Code, Pricing &amp; Coverage)</span>
+          <div style="display:flex; gap:8px; align-items:center;">
+            {% if is_edit and prof %}
+              <span style="padding:3px 9px; border-radius:999px; font-size:11px; font-weight:700; background:rgba(255,255,255,.18);">{{ prof.get_approval_status_display }}</span>
+            {% endif %}
+            <a href="{% url 'professional_network:service_workspace' %}" class="brx-btn-back">&larr; Back</a>
+          </div>
         </div>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="document.getElementById('brxSvcSubmitMode').value='draft'; document.getElementById('brxServiceForm').submit();"
-                  class="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 text-xs sm:text-sm font-bold text-amber-800 hover:bg-amber-100">Save as Draft</button>
-          <button type="button" onclick="window.print();"
-                  class="px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-100">Preview</button>
-          <button type="submit" onclick="document.getElementById('brxSvcSubmitMode').value='submit';"
-                  class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm">
-            {% if is_edit %}Update Service{% else %}Save &amp; Submit{% endif %}
-          </button>
+        <div class="brx-body">
+          <div class="brx-g-title">
+            <div class="brx-f">
+              <label>Service Title *</label>
+              <input type="text" name="skill_title" required value="{% if prof %}{{ prof.skill_title }}{% else %}{{ prefill_title|default:'' }}{% endif %}" placeholder="e.g. AC Installation, Repair &amp; Maintenance" class="brx-in" style="font-weight:600;">
+            </div>
+            <div class="brx-f">
+              <label>Service Category</label>
+              <select name="service_category_id" class="brx-sel">
+                <option value="">Select category</option>
+                {% for cat in categories %}
+                <option value="{{ cat.pk }}" {% if prof and prof.service_category_id == cat.pk %}selected{% endif %}>{{ cat.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="brx-f">
+              <label>SAC Code</label>
+              <input type="text" name="hsn_service_code" value="{% if prof %}{{ prof.hsn_service_code|default:'' }}{% else %}{{ prefill_sac|default:'' }}{% endif %}" placeholder="998719" class="brx-in brx-mono">
+            </div>
+            <div class="brx-f">
+              <label>Service Mode</label>
+              <select name="service_mode" class="brx-sel">
+                <option value="on_site" {% if prof.service_mode == 'on_site' or not prof %}selected{% endif %}>On-Site / Doorstep</option>
+                <option value="remote" {% if prof.service_mode == 'remote' %}selected{% endif %}>Remote / Online</option>
+                <option value="workshop" {% if prof.service_mode == 'workshop' %}selected{% endif %}>Workshop / In-Store</option>
+                <option value="amc" {% if prof.service_mode == 'amc' %}selected{% endif %}>Annual Contract (AMC)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="brx-g-price">
+            <div class="brx-f">
+              <label>Starting Fee (&#8377;)</label>
+              <input type="number" step="0.01" min="0" name="starting_fee" value="{{ prof.starting_fee|default:'0.00' }}" class="brx-in" style="font-weight:800; border-color:#059669; background:#ecfdf5;">
+            </div>
+            <div class="brx-f">
+              <label>Price Unit</label>
+              <select name="price_unit" class="brx-sel">
+                <option value="per_visit" {% if prof.price_unit == 'per_visit' or not prof %}selected{% endif %}>Per Visit</option>
+                <option value="per_hour" {% if prof.price_unit == 'per_hour' %}selected{% endif %}>Per Hour</option>
+                <option value="per_day" {% if prof.price_unit == 'per_day' %}selected{% endif %}>Per Day</option>
+                <option value="per_sqft" {% if prof.price_unit == 'per_sqft' %}selected{% endif %}>Per Sq.ft</option>
+                <option value="per_project" {% if prof.price_unit == 'per_project' %}selected{% endif %}>Per Project</option>
+                <option value="per_month" {% if prof.price_unit == 'per_month' %}selected{% endif %}>Per Month / AMC</option>
+                <option value="lump_sum" {% if prof.price_unit == 'lump_sum' %}selected{% endif %}>Lump Sum</option>
+              </select>
+            </div>
+            <div class="brx-f">
+              <label>GST (%)</label>
+              <select name="gst_percentage" class="brx-sel">
+                <option value="0" {% if prof.gst_percentage == 0 %}selected{% endif %}>0%</option>
+                <option value="5" {% if prof.gst_percentage == 5 %}selected{% endif %}>5%</option>
+                <option value="12" {% if prof.gst_percentage == 12 %}selected{% endif %}>12%</option>
+                <option value="18" {% if prof.gst_percentage == 18 or not prof %}selected{% endif %}>18%</option>
+              </select>
+            </div>
+            <div class="brx-f">
+              <label>Tax Mode</label>
+              <select name="is_tax_inclusive" class="brx-sel">
+                <option value="0" {% if not prof.is_tax_inclusive %}selected{% endif %}>GST Exclusive</option>
+                <option value="1" {% if prof.is_tax_inclusive %}selected{% endif %}>GST Inclusive</option>
+              </select>
+            </div>
+            <div class="brx-f">
+              <label>Visiting Charge (&#8377;)</label>
+              <input type="number" step="0.01" min="0" name="visiting_charge" value="{% if prof and prof.visiting_charge %}{{ prof.visiting_charge }}{% endif %}" placeholder="Optional" class="brx-in">
+            </div>
+            <div class="brx-f">
+              <label>Exp. (Years)</label>
+              <input type="number" min="0" name="experience_years" value="{{ prof.experience_years|default:'1' }}" class="brx-in">
+            </div>
+          </div>
+
+          <label class="brx-chk">
+            <input type="checkbox" name="get_best_quote" value="1" {% if prof.get_best_quote %}checked{% endif %}>
+            <span>Show &ldquo;Get Best Quote / Price on Request&rdquo; instead of fixed starting fee</span>
+          </label>
+
+          <div class="brx-g4">
+            <div class="brx-f"><label>City</label><input type="text" name="city" value="{{ prof.city|default:'' }}" placeholder="e.g. Coimbatore" class="brx-in"></div>
+            <div class="brx-f"><label>Pincode</label><input type="text" name="pincode" value="{{ prof.pincode|default:'' }}" placeholder="e.g. 641001" class="brx-in"></div>
+            <div class="brx-f">
+              <label>Service Coverage</label>
+              <select name="delivery_scope" class="brx-sel">
+                {% for val, lbl in scope_choices %}
+                <option value="{{ val }}" {% if prof and prof.delivery_scope == val %}selected{% elif not prof and val == 'district' %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="brx-f"><label>Service Locations / Districts</label><input type="text" name="delivery_locations_text" value="{{ delivery_locations_text|default:'' }}" placeholder="Coimbatore, Tiruppur, Erode" class="brx-in"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="brx-card">
+        <div class="brx-head brx-head-sub">
+          <span class="brx-title">2. Service Scope, Turnaround, Warranty &amp; Portfolio Photos</span>
+        </div>
+        <div class="brx-body">
+          <div class="brx-g3">
+            <div class="brx-f"><label>Turnaround / Response Time</label><input type="text" name="turnaround_time" value="{{ prof.turnaround_time|default:'' }}" placeholder="e.g. Same Day / 24 Hours" class="brx-in"></div>
+            <div class="brx-f"><label>Working Hours / Days</label><input type="text" name="working_hours" value="{{ prof.working_hours|default:'' }}" placeholder="e.g. Mon–Sat, 9 AM – 7 PM" class="brx-in"></div>
+            <div class="brx-f"><label>Service Warranty / Guarantee</label><input type="text" name="service_warranty" value="{{ prof.service_warranty|default:'' }}" placeholder="e.g. 30 Days Service Warranty" class="brx-in"></div>
+          </div>
+
+          <div class="brx-g2">
+            <div class="brx-f">
+              <label>What&rsquo;s Included (1 per line)</label>
+              <textarea name="whats_included" rows="2" placeholder="Inspection &amp; diagnosis&#10;Basic cleaning&#10;Testing after repair" class="brx-ta">{{ prof.whats_included|default:'' }}</textarea>
+            </div>
+            <div class="brx-f">
+              <label>What&rsquo;s Excluded (1 per line)</label>
+              <textarea name="whats_excluded" rows="2" placeholder="Spare parts cost extra&#10;Scaffolding / civil work" class="brx-ta">{{ prof.whats_excluded|default:'' }}</textarea>
+            </div>
+          </div>
+
+          <div class="brx-f">
+            <label>Full Service Description *</label>
+            <textarea name="description" rows="3" required placeholder="Explain your service process, tools, industries served &amp; experience..." class="brx-ta">{{ prof.description|default:'' }}</textarea>
+          </div>
+
+          <div class="brx-g3">
+            <div class="brx-f">
+              <label>Upload Portfolio Photos (Multiple)</label>
+              <input type="file" name="gallery_files" id="brxSvcGallery" accept="image/*" multiple onchange="previewBrxSvcPhotos(this)" class="brx-in" style="padding:4px 8px; font-size:12px;">
+            </div>
+            <div class="brx-f">
+              <label>Photo Caption (Before / After / Site)</label>
+              <input type="text" name="gallery_caption" placeholder="e.g. Split AC Installation — Coimbatore" class="brx-in">
+            </div>
+            <div class="brx-f">
+              <label>Demo Video / Work Showcase URL</label>
+              <input type="url" name="demo_video_url" value="{{ prof.demo_video_url|default:'' }}" placeholder="https://..." class="brx-in">
+            </div>
+          </div>
+
+          <div class="brx-f">
+            <label>Cover Image URL (Optional)</label>
+            <input type="url" name="image_url" value="{{ prof.image_url|default:'' }}" placeholder="https://..." class="brx-in">
+          </div>
+
+          <div id="brxSvcPreviewThumbs" class="brx-thumbs">
+            {% for m in gallery_items %}
+              {% if m.file %}<img src="{{ m.file.url }}" title="{{ m.caption }}" class="brx-thumb">{% endif %}
+            {% endfor %}
+          </div>
         </div>
       </div>
     </div>
+
+    <div class="brx-bottom-bar">
+      <a href="{% url 'professional_network:service_workspace' %}" class="brx-btn">Cancel</a>
+      <button type="button" onclick="document.getElementById('brxServiceForm').reset(); document.getElementById('brxSvcPreviewThumbs').innerHTML='';" class="brx-btn">Clear</button>
+      <button type="button" onclick="document.getElementById('brxSvcSubmitMode').value='draft'; document.getElementById('brxServiceForm').submit();" class="brx-btn brx-btn-draft">Save as Draft</button>
+      <button type="button" onclick="window.print();" class="brx-btn">Preview</button>
+      <button type="submit" onclick="document.getElementById('brxSvcSubmitMode').value='submit';" class="brx-btn brx-btn-save">{% if is_edit %}Update Service{% else %}Save &amp; Submit{% endif %}</button>
+    </div>
   </form>
 </div>
+
+<script>
+  function previewBrxSvcPhotos(input) {
+    var box = document.getElementById('brxSvcPreviewThumbs');
+    if (!box || !input.files) return;
+    Array.from(input.files).forEach(function(file) {
+      if (!file.type.startsWith('image/')) return;
+      var img = document.createElement('img');
+      img.className = 'brx-thumb';
+      img.title = file.name;
+      img.src = URL.createObjectURL(file);
+      box.appendChild(img);
+    });
+  }
+</script>
 {% endblock %}

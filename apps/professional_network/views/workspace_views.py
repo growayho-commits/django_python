@@ -212,6 +212,28 @@ def service_workspace_view(request):
 
 
 @login_required
+
+def _apply_part_a2_svc_fields(prof, request):
+    # PART_A2_SVC_FIELDS
+    from decimal import Decimal as _D
+    for _fn, _ml in [("service_mode",40),("price_unit",40),("turnaround_time",120),("working_hours",120),("service_warranty",180),("demo_video_url",500)]:
+        if hasattr(prof, _fn) and _fn in request.POST:
+            setattr(prof, _fn, (request.POST.get(_fn) or "").strip()[:_ml])
+    for _tf in ("whats_included", "whats_excluded"):
+        if hasattr(prof, _tf) and _tf in request.POST:
+            setattr(prof, _tf, (request.POST.get(_tf) or "").strip())
+    if hasattr(prof, "get_best_quote"):
+        prof.get_best_quote = bool(request.POST.get("get_best_quote"))
+    if hasattr(prof, "is_tax_inclusive"):
+        prof.is_tax_inclusive = (request.POST.get("is_tax_inclusive", "0") == "1")
+    if hasattr(prof, "gst_percentage") and request.POST.get("gst_percentage") not in (None, ""):
+        try: prof.gst_percentage = _D(str(request.POST.get("gst_percentage")).strip())
+        except Exception: pass
+    if hasattr(prof, "visiting_charge") and "visiting_charge" in request.POST:
+        _vc = (request.POST.get("visiting_charge") or "").strip()
+        try: prof.visiting_charge = _D(_vc) if _vc else None
+        except Exception: prof.visiting_charge = None
+
 def service_form_view(request, pk=None):
     """Full-Page Create/Edit Service view (replaces popup modal)."""
     prof = None
@@ -249,9 +271,11 @@ def service_form_view(request, pk=None):
             )
             if img_url:
                 prof.image_url = img_url[:500]
-                prof.save(update_fields=["image_url"])
+            _apply_part_a2_svc_fields(prof, request)
+            prof.save()
+            _cap = (request.POST.get("gallery_caption") or "").strip()[:200]
             for gf in request.FILES.getlist("gallery_files"):
-                ProfessionalMedia.objects.create(profile=prof, media_type="image", file=gf, caption=prof.skill_title[:200])
+                ProfessionalMedia.objects.create(profile=prof, media_type="image", file=gf, caption=_cap or prof.skill_title[:200])
             messages.success(request, f"Service '{prof.skill_title}' saved ({prof.get_approval_status_display()}).")
             return redirect("professional_network:service_workspace")
         else:
@@ -269,8 +293,10 @@ def service_form_view(request, pk=None):
             prof.description = description
             if img_url:
                 prof.image_url = img_url[:500]
+            _cap = (request.POST.get("gallery_caption") or "").strip()[:200]
             for gf in request.FILES.getlist("gallery_files"):
-                ProfessionalMedia.objects.create(profile=prof, media_type="image", file=gf, caption=prof.skill_title[:200])
+                ProfessionalMedia.objects.create(profile=prof, media_type="image", file=gf, caption=_cap or prof.skill_title[:200])
+            _apply_part_a2_svc_fields(prof, request)
             if is_draft:
                 prof.approval_status = "draft"
             else:
@@ -286,4 +312,7 @@ def service_form_view(request, pk=None):
         "categories": ServicePortalSelector.get_active_service_categories(),
         "scope_choices": SERVICE_SCOPE_CHOICES,
         "delivery_locations_text": delivery_locations_text,
+        "prefill_title": (request.GET.get("name") or "").strip(),
+        "prefill_sac": (request.GET.get("sac") or "").strip(),
+        "gallery_items": prof.media_items.all()[:12] if (prof and hasattr(prof, "media_items")) else [],
     })
