@@ -42,13 +42,28 @@ def bank_accounts_portal_view(request):
             is_primary = bool(request.POST.get("is_primary"))
             if holder and number and ifsc and bank_name:
                 try:
-                    FinancePortalService.add_bank_account(request.user, holder, number, ifsc, bank_name, is_primary)
+                    acc = FinancePortalService.add_bank_account(request.user, holder, number, ifsc, bank_name, is_primary)
+                    _upi = (request.POST.get("upi_id") or "").strip()[:120]
+                    _qr = request.FILES.get("upi_qr_image")
+                    if acc and (_upi or _qr):
+                        if _upi: acc.upi_id = _upi
+                        if _qr: acc.upi_qr_image = _qr
+                        acc.save()
                     messages.success(request, "Bank account added successfully.")
                 except IntegrityError:
                     messages.error(request, "This account number is already registered.")
         elif action == "set_primary":
             acc = FinancePortalService.set_primary_bank(request.user, request.POST.get("account_id"))
             messages.success(request, f"{acc.bank_name} set as primary.")
+        elif action == "update_upi":
+            from apps.finances.bank_accounts.models import BankAccountProfile
+            acc = BankAccountProfile.objects.filter(pk=request.POST.get("account_id")).first()
+            if acc and (request.user.is_superuser or getattr(acc, "owner_id", None) == request.user.id or getattr(acc, "user_id", None) == request.user.id):
+                acc.upi_id = (request.POST.get("upi_id") or "").strip()[:120]
+                if request.FILES.get("upi_qr_image"):
+                    acc.upi_qr_image = request.FILES["upi_qr_image"]
+                acc.save()
+                messages.success(request, f"UPI updated for {acc.bank_name}.")
         elif action == "delete_bank":
             FinancePortalService.delete_bank(request.user, request.POST.get("account_id"))
             messages.info(request, "Bank account removed.")
