@@ -78,7 +78,7 @@
   .dark .brx-chk { color: #e2e8f0; }
   .brx-btn-add { padding: 3px 10px; border-radius: 7px; border: 1px solid #c7d2fe; background: #eef2ff; color: #3730a3; font-size: 11px; font-weight: 700; cursor: pointer; text-transform: none; letter-spacing: 0; }
 
-  .brx-bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 95 !important; background: rgba(255,255,255,.96); border-top: 1px solid #cbd5e1; padding: 9px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; box-shadow: 0 -4px 14px -8px rgba(15,23,42,.14); }
+  .brx-bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 1050 !important; background: rgba(255,255,255,.96); border-top: 1px solid #cbd5e1; padding: 9px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; box-shadow: 0 -4px 14px -8px rgba(15,23,42,.14); }
   .dark .brx-bottom-bar { background: rgba(15,23,42,.96); border-color: #334155; }
   .brx-btn { padding: 7px 14px; border-radius: 9px; font-size: 12px; font-weight: 700; cursor: pointer; border: 1px solid #cbd5e1; background: #fff; color: #334155; text-decoration: none; }
   .brx-btn-draft { border-color: #818cf8; color: #3730a3; background: #eef2ff; }
@@ -421,9 +421,26 @@
     <a href="/api/v1/catalogs/core_catalogs/workspace/" class="brx-btn">Cancel</a>
     <button type="reset" onclick="setTimeout(initBrxCatState, 60)" class="brx-btn">Clear</button>
     <button type="submit" name="submit_mode" value="draft" class="brx-btn brx-btn-draft">Save as Draft</button>
+    {% if item %}<button type="button" onclick="brxDeleteCurrentCatalogue('{{ item.pk }}','{{ item.name|escapejs }}')" class="brx-btn brx-btn-del" style="margin-right:auto;">Delete</button>{% endif %}
     <button type="submit" name="submit_mode" value="" id="cfSubmitBtn" class="brx-btn brx-btn-save">Save POS Item</button>
   </div>
 </form>
+<script>
+function brxDeleteCurrentCatalogue(id, name) {
+  if (!confirm("Delete '" + name + "' permanently? (Linked items will be archived safely.)")) return;
+  var f = document.createElement("form");
+  f.method = "POST";
+  f.action = "/api/v1/catalogs/core_catalogs/workspace/";
+  var csrf = document.querySelector('input[name="csrfmiddlewaretoken"]');
+  if (csrf) { var c = document.createElement("input"); c.type = "hidden"; c.name = "csrfmiddlewaretoken"; c.value = csrf.value; f.appendChild(c); }
+  [["action", "delete_catalogue"], ["target_id", id]].forEach(function (kv) {
+    var i = document.createElement("input"); i.type = "hidden"; i.name = kv[0]; i.value = kv[1]; f.appendChild(i);
+  });
+  document.body.appendChild(f);
+  f.submit();
+}
+</script>
+
 
 <div id="brxScanModal" class="brx-scan-modal">
   <div class="brx-scan-box">

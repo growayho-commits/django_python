@@ -82,6 +82,21 @@ def catalogue_workspace_view(request, full_page_new=False):
 
     if request.method == "POST" and can_create:
         post_action = request.POST.get("action")
+        if post_action == "delete_catalogue":
+            cat = get_object_or_404(CoreCatalogProfile, pk=request.POST.get("target_id"))
+            if can_commission or cat.owner_id == request.user.id:
+                cat_name = cat.name
+                try:
+                    cat.delete()
+                    messages.success(request, f"Catalogue '{cat_name}' deleted.")
+                except Exception:
+                    cat.is_active = False
+                    cat.save(update_fields=["is_active"])
+                    messages.warning(request, f"Catalogue '{cat_name}' is linked to orders/bills, so it was archived instead.")
+            else:
+                messages.error(request, "You do not have permission to delete this catalogue.")
+            return redirect("catalogs:core_catalogs:catalogue_workspace")
+
         if post_action == "submit_catalogue_approval":
             cat = get_object_or_404(CoreCatalogProfile, pk=request.POST.get("target_id"))
             if can_commission or cat.owner_id == request.user.id:

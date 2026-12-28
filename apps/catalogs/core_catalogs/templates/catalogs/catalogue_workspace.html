@@ -711,6 +711,7 @@ function brxOpenCatalogueStandardMenu(btn) {
   var shareUrl = window.location.origin + d.viewUrl;
   var shareText = d.name + ' - Rs.' + d.price + ' ' + shareUrl;
   var extraItems = [];
+  extraItems.push({ key: 'delete_catalogue', label: 'Delete' });
   if (d.status === 'draft' || d.status === 'rejected' || d.status === 'reconsideration') {
     extraItems.push({ key: 'submit_approval', label: 'Submit for Approval' });
   }

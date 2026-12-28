@@ -55,6 +55,21 @@ def service_workspace_view(request):
                     ProfessionalMedia.objects.create(profile=prof, media_type="image", file=gf, caption=prof.skill_title[:200])
                 messages.success(request, f"Service '{prof.skill_title}' saved ({prof.get_approval_status_display()}).")
 
+        elif action == "delete_service":
+            prof = get_object_or_404(ProfessionalProfile, pk=request.POST.get("profile_id"))
+            if can_approve or request.user.is_superuser or prof.user_id == request.user.id:
+                sname = prof.skill_title
+                try:
+                    prof.delete()
+                    messages.success(request, f"Service '{sname}' deleted.")
+                except Exception:
+                    prof.is_active = False
+                    prof.save(update_fields=["is_active"])
+                    messages.warning(request, f"Service '{sname}' is linked to bookings, so it was archived instead.")
+            else:
+                messages.error(request, "You do not have permission to delete this service.")
+            return redirect(request.path)
+
         elif action == "edit_service":
             prof = get_object_or_404(ProfessionalProfile, pk=request.POST.get("profile_id"))
             if request.user.is_superuser or prof.user_id == request.user.id:
