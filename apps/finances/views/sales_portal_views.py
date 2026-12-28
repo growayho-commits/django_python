@@ -212,6 +212,32 @@ def sales_form_view(request, pk=None):
 
     parties = ERPParty.objects.filter(owner=request.user).order_by("name")[:300]
     picker_items = [{"name": i.name, "hsn": getattr(i, "hsn_code", "") or "", "rate": float(getattr(i, "sale_price", 0) or 0), "gst": float(getattr(i, "gst_rate", 18) or 18), "src": "ERP"} for i in ERPItem.objects.filter(owner=request.user).order_by("name")[:300] if i.name]
+    # BATCH3_MIXED_SAC_PICKER: allow Product (HSN) + Installation/Service (SAC) lines on ONE invoice
+    try:
+        from apps.catalogs.core_catalogs.models import CoreCatalogProfile as _CC_SAC
+        for _cp in _CC_SAC.objects.filter(owner=request.user, requires_installation_service=True).exclude(service_sac_code="")[:150]:
+            picker_items.append({
+                "name": f"Installation - {_cp.name}",
+                "hsn": (_cp.service_sac_code or "998719").strip(),
+                "rate": 0.0,
+                "gst": 18.0,
+                "src": "SERVICE_SAC",
+            })
+    except Exception:
+        pass
+    try:
+        from apps.professional_network.models import ProfessionalProfile as _PP_SAC
+        for _sp in _PP_SAC.objects.filter(user=request.user).order_by("skill_title")[:150]:
+            if _sp.skill_title:
+                picker_items.append({
+                    "name": f"Service - {_sp.skill_title}",
+                    "hsn": (getattr(_sp, "hsn_service_code", "") or "998719").strip(),
+                    "rate": float(getattr(_sp, "starting_fee", 0) or 0),
+                    "gst": float(getattr(_sp, "gst_percentage", 18) or 18),
+                    "src": "SERVICE_SAC",
+                })
+    except Exception:
+        pass
     try:
         from apps.catalogs.core_catalogs.models import CoreCatalogProfile
         cqs = CoreCatalogProfile.objects.all() if (request.user.is_superuser or request.user.is_staff) else CoreCatalogProfile.objects.filter(owner=request.user)
