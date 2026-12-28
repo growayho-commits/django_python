@@ -5,7 +5,7 @@
 {% block master_top %}
 <style>
   .brx-cat-wrap { max-width: 1280px; margin: 0 auto; }
-  .brx-main { display: flex; flex-direction: column; gap: 10px; padding-bottom: 74px; }
+  .brx-main { display: flex; flex-direction: column; gap: 10px; padding-bottom: 96px; }
 
   .brx-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px -6px rgba(15,23,42,.14); }
   .dark .brx-card { background: #0f172a; border-color: #334155; }
@@ -78,11 +78,14 @@
   .dark .brx-chk { color: #e2e8f0; }
   .brx-btn-add { padding: 3px 10px; border-radius: 7px; border: 1px solid #c7d2fe; background: #eef2ff; color: #3730a3; font-size: 11px; font-weight: 700; cursor: pointer; text-transform: none; letter-spacing: 0; }
 
-  .brx-bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; background: rgba(255,255,255,.96); border-top: 1px solid #cbd5e1; padding: 9px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; box-shadow: 0 -4px 14px -8px rgba(15,23,42,.14); }
+  .brx-bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 95 !important; background: rgba(255,255,255,.96); border-top: 1px solid #cbd5e1; padding: 9px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; box-shadow: 0 -4px 14px -8px rgba(15,23,42,.14); }
   .dark .brx-bottom-bar { background: rgba(15,23,42,.96); border-color: #334155; }
   .brx-btn { padding: 7px 14px; border-radius: 9px; font-size: 12px; font-weight: 700; cursor: pointer; border: 1px solid #cbd5e1; background: #fff; color: #334155; text-decoration: none; }
   .brx-btn-draft { border-color: #818cf8; color: #3730a3; background: #eef2ff; }
-  .brx-btn-save { border: none; background: linear-gradient(135deg, #312e81, #0f172a); color: #fff; font-weight: 800; padding: 7px 18px; }
+  .brx-btn-save { border: 1px solid #312e81 !important; background: #312e81 !important; color: #ffffff !important; font-weight: 800; padding: 8px 20px; }
+  .brx-btn-save:hover, .brx-btn-save:focus { background: #1e1b4b !important; color: #ffffff !important; opacity: 1 !important; }
+  .brx-btn-del { border: 1px solid #fca5a5 !important; background: #fef2f2 !important; color: #b91c1c !important; font-weight: 800; padding: 7px 14px; }
+  .brx-btn-del:hover { background: #fee2e2 !important; color: #991b1b !important; }
 
   .brx-scan-modal { display: none; position: fixed; inset: 0; z-index: 60; background: rgba(15,23,42,.72); align-items: center; justify-content: center; padding: 16px; }
   .brx-scan-box { background: #fff; border-radius: 14px; max-width: 420px; width: 100%; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.4); }
@@ -455,7 +458,8 @@
     if (body) body.style.display = isOpen ? 'flex' : 'none';
     if (st) st.textContent = isOpen ? 'Expanded' : 'Tick to expand';
     if (lm) lm.value = isOpen ? 'both' : 'pos_only';
-    if (btn) btn.textContent = isOpen ? 'Save Online & POS' : 'Save POS Item';
+    var isEdit = !!(document.querySelector('input[name="edit_catalogue_id"]')?.value);
+    if (btn) btn.textContent = isOpen ? (isEdit ? 'Update Online & POS' : 'Save Online & POS') : (isEdit ? 'Update POS Item' : 'Save POS Item');
   }
   function toggleBrxService(isOpen, shouldScroll) {
     var c1 = document.getElementById('brxTopSvcChk');
