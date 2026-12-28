@@ -1,3 +1,21 @@
+
+def _lookup_service_sac_code(user, product_name, default_sac="998719"):
+    """Return ONLY CoreCatalogProfile.service_sac_code (never product HSN)."""
+    pname = (product_name or "").strip()
+    if not pname:
+        return default_sac
+    try:
+        from apps.catalogs.core_catalogs.models import CoreCatalogProfile
+        obj = (
+            CoreCatalogProfile.objects.filter(owner=user, name__iexact=pname)
+            .only("service_sac_code")
+            .first()
+        )
+        sac = (getattr(obj, "service_sac_code", "") or "").strip() if obj else ""
+        return sac or default_sac
+    except Exception:
+        return default_sac
+
 import json
 from datetime import date
 from decimal import Decimal
@@ -701,8 +719,9 @@ def service_desk_api(request):
             if call.grand_total <= 0:
                 return JsonResponse({"ok": False, "error": "Amount is ₹0 (Warranty/AMC covered). Add spares or service charge to invoice."}, status=400)
             lines = []
+            svc_sac = _lookup_service_sac_code(request.user, call.product_name)
             if call.service_charge > 0:
-                lines.append({"name": f"Service Charge - {call.call_no} ({call.product_name})", "qty": 1, "rate": float(call.service_charge), "gst_rate": float(call.gst_rate)})
+                lines.append({"name": f"Service Charge - {call.call_no} ({call.product_name})", "qty": 1, "rate": float(call.service_charge), "gst_rate": float(call.gst_rate), "hsn_sac_code": svc_sac, "sac_code": svc_sac})
             if call.spare_amount > 0:
                 lines.append({"name": f"Spare: {call.spare_name or 'Parts'} ({call.call_no})", "qty": float(call.spare_qty or 1), "rate": float(call.spare_amount / max(call.spare_qty or Decimal("1"), Decimal("1"))), "gst_rate": float(call.gst_rate)})
             inv = _create_sales_invoice(user, call.customer_name, lines, notes=f"Service Call {call.call_no}")
