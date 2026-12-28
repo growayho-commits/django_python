@@ -31,13 +31,25 @@ async function loadAvailableSlots(d) {
     </div>
     {% endif %}
 
-    {% with g=prof.galleries.first %}
-    {% if g and g.file %}
-    <div class="h-44 sm:h-56 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 shadow-sm">
-        <img src="{{ g.file.url }}" alt="{{ prof.skill_title }}" class="w-full h-full object-cover">
+    <!-- PART_A3_SVC_DISPLAY: Multi-Photo Portfolio Gallery -->
+    {% if prof.galleries.all %}
+    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:10px;">
+        {% for g in prof.galleries.all %}
+            {% if g.file %}
+            <figure style="margin:0; border-radius:14px; overflow:hidden; border:1px solid #e2e8f0; background:#f8fafc;">
+                <a href="{{ g.file.url }}" target="_blank" rel="noopener">
+                    <img src="{{ g.file.url }}" alt="{{ g.caption|default:prof.skill_title }}" style="width:100%; height:170px; object-fit:cover; display:block;">
+                </a>
+                {% if g.caption %}<figcaption style="padding:5px 8px; font-size:11px; font-weight:600; color:#475569;">{{ g.caption }}</figcaption>{% endif %}
+            </figure>
+            {% endif %}
+        {% endfor %}
+    </div>
+    {% elif prof.image_url %}
+    <div style="height:220px; border-radius:16px; overflow:hidden; border:1px solid #e2e8f0; background:#f8fafc;">
+        <img src="{{ prof.image_url }}" alt="{{ prof.skill_title }}" style="width:100%; height:100%; object-fit:cover;">
     </div>
     {% endif %}
-    {% endwith %}
 
     <!-- Top Compact Summary Strip -->
     <div class="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -54,10 +66,41 @@ async function loadAvailableSlots(d) {
             </div>
         </div>
         <div class="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
-            <span class="text-2xl font-black text-emerald-600">&#8377;{{ prof.starting_fee }}</span>
+            {% if prof.get_best_quote %}
+            <span style="font-size:14px; font-weight:800; color:#047857; background:#d1fae5; padding:4px 10px; border-radius:999px;">Get Best Quote</span>
+            {% else %}
+            <span class="text-2xl font-black text-emerald-600">&#8377;{{ prof.starting_fee }}<small style="font-size:11px; font-weight:700; color:#64748b;"> / {{ prof.price_unit|default:"visit"|cut:"per_"|title }}</small></span>
+            {% endif %}
+            {% if prof.visiting_charge %}<span style="font-size:11px; color:#64748b; font-weight:600;">Visit: &#8377;{{ prof.visiting_charge }} &middot; GST {{ prof.gst_percentage|default:18 }}%{% if prof.is_tax_inclusive %} Incl.{% else %} Excl.{% endif %}</span>{% endif %}
             <span class="text-[11px] font-bold text-sky-700 dark:text-sky-400">{{ prof.service_warranty|default:"30-Day Warranty" }} &middot; {{ prof.response_sla|default:"15m Reply" }}</span>
         </div>
     </div>
+    {% if prof.turnaround_time or prof.working_hours or prof.whats_included or prof.whats_excluded or prof.demo_video_url or prof.service_mode %}
+    <div style="background:#fff; border:1px solid #cbd5e1; border-radius:14px; padding:14px 16px; display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; font-size:12px;">
+            {% if prof.service_mode %}<span style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; padding:3px 10px; border-radius:999px; font-weight:700;">Mode: {{ prof.service_mode|cut:"_"|title }}</span>{% endif %}
+            {% if prof.turnaround_time %}<span style="background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; padding:3px 10px; border-radius:999px; font-weight:700;">Turnaround: {{ prof.turnaround_time }}</span>{% endif %}
+            {% if prof.working_hours %}<span style="background:#f8fafc; color:#334155; border:1px solid #cbd5e1; padding:3px 10px; border-radius:999px; font-weight:700;">Hours: {{ prof.working_hours }}</span>{% endif %}
+            {% if prof.demo_video_url %}<a href="{{ prof.demo_video_url }}" target="_blank" rel="noopener" style="background:#fef3c7; color:#92400e; border:1px solid #fcd34d; padding:3px 10px; border-radius:999px; font-weight:700; text-decoration:none;">&#9654; Watch Work Demo</a>{% endif %}
+        </div>
+        {% if prof.whats_included or prof.whats_excluded %}
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; font-size:12px;">
+            {% if prof.whats_included %}
+            <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; padding:10px 12px;">
+                <div style="font-weight:800; color:#065f46; margin-bottom:4px;">What&rsquo;s Included</div>
+                <div style="white-space:pre-line; color:#064e3b;">{{ prof.whats_included }}</div>
+            </div>
+            {% endif %}
+            {% if prof.whats_excluded %}
+            <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:10px 12px;">
+                <div style="font-weight:800; color:#991b1b; margin-bottom:4px;">What&rsquo;s Excluded</div>
+                <div style="white-space:pre-line; color:#7f1d1d;">{{ prof.whats_excluded }}</div>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
 
     <!-- Unified 1-Page Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
