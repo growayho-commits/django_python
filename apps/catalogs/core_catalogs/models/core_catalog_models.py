@@ -81,6 +81,11 @@ class CoreCatalogProfile(models.Model):
     # Base Pricing & Order Limits
     mrp_price = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
     base_price = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
+    online_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, help_text="Separate online marketplace selling price (falls back to base_price)")
+    cost_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, help_text="Internal purchase/cost price for margin & break-even")
+    is_tax_inclusive = models.BooleanField(default=True, help_text="True = GST inclusive (POS/B2C), False = GST exclusive (B2B)")
+    manufacturer_details = models.CharField(max_length=250, blank=True, default="", help_text="Manufacturer / Packer / Importer name & city (Legal Metrology)")
+    default_vendor_name = models.CharField(max_length=160, blank=True, default="", help_text="Optional linked Supplier/Vendor from Party Master")
     min_order_quantity = models.PositiveIntegerField(default=1)
     max_order_quantity = models.PositiveIntegerField(blank=True, null=True)
 

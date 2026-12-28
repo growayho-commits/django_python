@@ -290,7 +290,76 @@ def catalogue_workspace_view(request, full_page_new=False):
                     catalogue.approval_status = "approved" if request.user.is_superuser else "pending"
             if catalogue.approval_status == "approved":
                 catalogue.is_active = True
+            # PART_A1_EXTRA_SAVE
+            from decimal import Decimal as _Dec
+            def _opt_dec(_val):
+                _s = (_val or '').strip()
+                if not _s: return None
+                try: return _Dec(_s)
+                except Exception: return None
+            if hasattr(catalogue, 'online_price') and 'online_price' in request.POST:
+                catalogue.online_price = _opt_dec(request.POST.get('online_price'))
+            if hasattr(catalogue, 'cost_price') and 'cost_price' in request.POST:
+                catalogue.cost_price = _opt_dec(request.POST.get('cost_price'))
+            if hasattr(catalogue, 'is_tax_inclusive'):
+                catalogue.is_tax_inclusive = (request.POST.get('is_tax_inclusive', '1') == '1')
+            if hasattr(catalogue, 'manufacturer_details') and 'manufacturer_details' in request.POST:
+                catalogue.manufacturer_details = (request.POST.get('manufacturer_details') or '').strip()[:250]
+            if hasattr(catalogue, 'default_vendor_name') and 'default_vendor_name' in request.POST:
+                catalogue.default_vendor_name = (request.POST.get('default_vendor_name') or '').strip()[:160]
+            if hasattr(catalogue, 'trade_channel') and request.POST.get('trade_channel'):
+                catalogue.trade_channel = request.POST.get('trade_channel').strip()
+            if hasattr(catalogue, 'delivery_scope') and request.POST.get('delivery_scope'):
+                catalogue.delivery_scope = request.POST.get('delivery_scope').strip()
+            if hasattr(catalogue, 'delivery_locations') and 'delivery_locations' in request.POST:
+                catalogue.delivery_locations = (request.POST.get('delivery_locations') or '').strip()
+            if hasattr(catalogue, 'dietary_type') and request.POST.get('dietary_type'):
+                catalogue.dietary_type = request.POST.get('dietary_type').strip()
+            if hasattr(catalogue, 'shelf_life_days') and request.POST.get('shelf_life_days') not in (None, ''):
+                try: catalogue.shelf_life_days = max(0, int(request.POST.get('shelf_life_days')))
+                except (TypeError, ValueError): pass
+            if hasattr(catalogue, 'subscription_discount_pct') and request.POST.get('subscription_discount_pct') not in (None, ''):
+                try: catalogue.subscription_discount_pct = float(request.POST.get('subscription_discount_pct'))
+                except (TypeError, ValueError): pass
+            if hasattr(catalogue, 'transport_included'):
+                catalogue.transport_included = bool(request.POST.get('transport_included'))
+            if hasattr(catalogue, 'is_expiry_tracked'):
+                catalogue.is_expiry_tracked = bool(request.POST.get('is_expiry_tracked'))
+            if hasattr(catalogue, 'model_3d_file') and request.FILES.get('model_3d_file'):
+                catalogue.model_3d_file = request.FILES['model_3d_file']
+            if 'key_features' in request.POST and not (request.POST.get('key_features_text') or '').strip():
+                catalogue.key_features = [x.strip() for x in request.POST.get('key_features', '').splitlines() if x.strip()][:8]
             catalogue.save()
+            # Save low_stock_threshold, Bulk Pricing Tiers & Key Specifications cleanly
+            try:
+                _lst = (request.POST.get('low_stock_threshold') or '').strip()
+                if _lst:
+                    from apps.catalogs.core_catalogs.models import InventoryProfile as _Inv
+                    _Inv.objects.filter(catalogue=catalogue).update(low_stock_threshold=max(0, int(_lst)))
+            except Exception:
+                pass
+            try:
+                from apps.catalogs.core_catalogs.models import PricingTierProfile as _Tier, SpecificationProfile as _Spec
+                _t_names = request.POST.getlist('tier_name')
+                _t_mins = request.POST.getlist('tier_min_qty')
+                _t_vals = request.POST.getlist('tier_value')
+                _t_types = request.POST.getlist('tier_adj_type')
+                for _idx in range(len(_t_mins)):
+                    _mn = (_t_mins[_idx] or '').strip()
+                    _vl = (_t_vals[_idx] if _idx < len(_t_vals) else '').strip()
+                    if _mn and _vl:
+                        _tn = (_t_names[_idx] if _idx < len(_t_names) else '').strip() or f'Bulk {_mn}+'
+                        _tp = (_t_types[_idx] if _idx < len(_t_types) else '').strip() or 'fixed_price'
+                        _Tier.objects.create(catalogue=catalogue, tier_name=_tn[:60], min_quantity=max(1, int(_mn)), adjustment_type=_tp, tier_value=_vl, is_active=True)
+                _s_keys = request.POST.getlist('spec_key')
+                _s_vals = request.POST.getlist('spec_value')
+                for _idx in range(min(len(_s_keys), len(_s_vals))):
+                    _sk = (_s_keys[_idx] or '').strip()
+                    _sv = (_s_vals[_idx] or '').strip()
+                    if _sk and _sv:
+                        _Spec.objects.create(catalogue=catalogue, spec_group='General', spec_key=_sk[:80], spec_value=_sv[:200], display_order=_idx)
+            except Exception:
+                pass
             CataloguePortalService.save_inline_catalogue_extras(
                 catalogue=catalogue,
                 request_user=request.user,
