@@ -1,3 +1,4 @@
+from apps.professional_network.views.service_desk_views import machine_qr_portal_view
 from django.urls import include, path
 
 from .views.professional_views import ProfessionalProfileViewSet, ServiceRequestViewSet
@@ -13,6 +14,7 @@ from .views.workspace_views import service_form_view
 app_name = 'professional_network'
 
 urlpatterns = [
+    path("portal/machine/<str:machine_code>/", machine_qr_portal_view, name="machine_qr_portal"),
     path('enquiries/', include('apps.professional_network.enquiries.urls')),
     path('profiles/', include('apps.professional_network.profiles.urls')),
     path('ratings/', include('apps.professional_network.ratings.urls')),

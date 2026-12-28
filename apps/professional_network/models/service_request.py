@@ -44,3 +44,38 @@ class ServiceRequest(models.Model):
         client_name = getattr(self.client, 'email', 'Client')
         prof_name = getattr(self.professional.user, 'email', 'Open BuyLead') if self.professional else 'Open BuyLead'
         return f"Request by {client_name} -> {prof_name} [{self.status}]"
+
+
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+
+@receiver(post_save, sender=ServiceRequest)
+def auto_call_on_booking_accept(sender, instance, **kwargs):
+    """Auto-create a ServiceCall in provider Call Register when booking is ACCEPTED."""
+    if str(getattr(instance, "status", "") or "").upper() != "ACCEPTED":
+        return
+    try:
+        from apps.professional_network.models.service_desk import ServiceCall
+        call_no = f"BK-{instance.pk}"
+        if ServiceCall.objects.filter(call_no=call_no).exists():
+            return
+        prof = getattr(instance, "professional", None)
+        owner = getattr(prof, "user", None) or getattr(instance, "client", None)
+        if not owner:
+            return
+        client = getattr(instance, "client", None)
+        cname = (getattr(client, "get_full_name", lambda: "")() or getattr(client, "email", "") or "Customer").strip()[:120]
+        cphone = str(getattr(client, "phone_number", "") or getattr(client, "mobile", "") or "")[:30]
+        ServiceCall.objects.create(
+            owner=owner,
+            call_no=call_no,
+            call_type="REPAIR",
+            customer_name=cname,
+            customer_phone=cphone,
+            product_name=str(getattr(instance, "title", "") or "Service Booking")[:160],
+            complaint=str(getattr(instance, "description", "") or getattr(instance, "title", "") or "")[:500],
+            status="OPEN",
+            source="ONLINE",
+        )
+    except Exception:
+        pass

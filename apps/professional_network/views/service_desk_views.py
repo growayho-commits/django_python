@@ -830,3 +830,52 @@ def _create_or_get_dc_for_record(request, record_type, record_id):
         "dc_number": dc.dc_number,
         "total_value": float(total_val),
     })
+
+
+def machine_qr_portal_view(request, machine_code):
+    """Public mobile-first QR page showing Warranty/AMC + 1-tap Raise Service Call."""
+    import uuid
+    from datetime import date
+    from django.shortcuts import get_object_or_404, render
+    from apps.professional_network.models.service_desk import InstalledMachine, AMCContract, ServiceCall
+
+    machine = get_object_or_404(InstalledMachine.objects.select_related("report", "report__owner"), machine_code=machine_code)
+    report = machine.report
+    today = date.today()
+    warranty_active = bool(machine.warranty_end_date and machine.warranty_end_date >= today)
+    active_amc = None
+    if report:
+        active_amc = AMCContract.objects.filter(
+            owner=report.owner, status="ACTIVE", end_date__gte=today
+        ).filter(installation_report=report).first()
+    if not active_amc and machine.serial_no and report:
+        active_amc = AMCContract.objects.filter(
+            owner=report.owner, status="ACTIVE", end_date__gte=today, serial_number__iexact=machine.serial_no
+        ).first()
+
+    created_call = None
+    if request.method == "POST" and report:
+        cname = (request.POST.get("customer_name") or report.customer_name or "Customer").strip()[:120]
+        cphone = (request.POST.get("customer_phone") or report.customer_phone or "").strip()[:30]
+        complaint = (request.POST.get("complaint") or "Service Request via Machine QR").strip()[:500]
+        created_call = ServiceCall.objects.create(
+            owner=report.owner,
+            call_no=f"QR-{uuid.uuid4().hex[:6].upper()}",
+            call_type="REPAIR",
+            customer_name=cname,
+            customer_phone=cphone,
+            product_name=machine.product_name[:160],
+            serial_number=(machine.serial_no or "")[:80],
+            amc_contract=active_amc,
+            complaint=complaint,
+            status="OPEN",
+            source="ONLINE",
+        )
+    return render(request, "professional_network/machine_qr_portal.html", {
+        "machine": machine,
+        "warranty_active": warranty_active,
+        "active_amc": active_amc,
+        "created_call": created_call,
+        "default_name": getattr(report, "customer_name", "") if report else "",
+        "default_phone": getattr(report, "customer_phone", "") if report else "",
+    })
