@@ -44,6 +44,10 @@
             <!-- Main Visual Stage -->
             <div id="visualStage" class="stage-3d zoom-wrap relative bg-gradient-to-br from-slate-100 to-amber-50/50 dark:from-slate-800 dark:to-slate-950 rounded-2xl border border-slate-200 dark:border-slate-700 h-56 sm:h-72 lg:h-[360px] flex items-center justify-center overflow-hidden select-none">
                 <div id="viewer3DCard" class="viewer-card-3d w-full h-full flex items-center justify-center">
+                    <!-- PART_A4_MODEL_3D -->
+                    {% if catalogue.model_3d_file %}
+                    <div class="glb-stage hidden w-full h-full"><model-viewer src="{{ catalogue.model_3d_file.url }}" poster="{% if medias %}{{ medias.0.media_url }}{% endif %}" loading="eager" alt="{{ catalogue.name }}" auto-rotate rotation-per-second="12deg" camera-controls ar shadow-intensity="1" class="w-full h-full"></model-viewer></div>
+                    {% endif %}
                     {% for m in medias %}{% if ".glb" in m.media_url|lower or ".gltf" in m.media_url|lower %}
                     <div class="glb-stage hidden w-full h-full"><model-viewer src="{{ m.media_url }}" poster="{% if medias %}{{ medias.0.media_url }}{% endif %}" loading="eager" alt="{{ catalogue.name }}" auto-rotate rotation-per-second="12deg" camera-controls shadow-intensity="1" class="w-full h-full"></model-viewer></div>
                     {% endif %}{% endfor %}
@@ -82,6 +86,13 @@
                     <img src="{{ m.media_url }}" alt="{{ m.alt_text|default:catalogue.name }}" class="w-full h-full object-cover">
                 </button>
                 {% endfor %}
+            </div>
+            {% endif %}
+            {% if catalogue.manufacturer_details or catalogue.country_of_origin %}
+            <div style="font-size:11px; color:#475569; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:6px 10px;">
+                {% if catalogue.country_of_origin %}<strong>Origin:</strong> {{ catalogue.country_of_origin }}{% endif %}
+                {% if catalogue.manufacturer_details %} &middot; <strong>Mfg/Packer:</strong> {{ catalogue.manufacturer_details }}{% endif %}
+                {% if catalogue.is_tax_inclusive %} &middot; <span style="color:#047857; font-weight:700;">Incl. of all taxes</span>{% else %} &middot; <span style="color:#3730a3; font-weight:700;">GST Extra</span>{% endif %}
             </div>
             {% endif %}
         </div>
