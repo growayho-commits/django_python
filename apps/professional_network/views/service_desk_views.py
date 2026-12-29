@@ -133,11 +133,20 @@ def _resolve_desk_type(request):
     return alias.get(raw, "")
 
 
+DESK_SLUG_MAP = {
+    "CALL": "calls",
+    "INSTALLATION": "installations",
+    "REPORT": "reports",
+    "AMC": "amc",
+}
+
+
 @login_required
-def service_desk_workspace_view(request):
+def service_desk_workspace_view(request, forced_type=None):
     from apps.finances.services.overview_insights_service import get_service_desk_insights
-    dtype = _resolve_desk_type(request)
+    dtype = forced_type or _resolve_desk_type(request)
     meta = DESK_TYPE_META.get(dtype)
+    slug = DESK_SLUG_MAP.get(dtype)
     ctx = {
         "insights": get_service_desk_insights(request.user),
         "desk_type": dtype,
@@ -145,21 +154,22 @@ def service_desk_workspace_view(request):
         "desk_subtitle": meta[2] if meta else "Split by workflow: Installation & AMC (one-time) · Service Calls & Reports (daily).",
         "desk_tab_key": meta[3] if meta else "",
         "desk_add_label": meta[1] if meta else "New Service Entry",
-        "desk_new_url": f"/api/v1/professional_network/portal/desk/new/?type={dtype}" if dtype else "/api/v1/professional_network/portal/desk/new/",
+        "desk_new_url": f"/api/v1/professional_network/portal/desk/{slug}/new/" if slug else "/api/v1/professional_network/portal/desk/new/",
     }
     return render(request, "professional_network/service_desk_workspace.html", ctx)
 
 
 @login_required
-def service_desk_form_view(request):
-    dtype = _resolve_desk_type(request)
+def service_desk_form_view(request, forced_type=None):
+    dtype = forced_type or _resolve_desk_type(request)
     meta = DESK_TYPE_META.get(dtype)
+    slug = DESK_SLUG_MAP.get(dtype)
     return render(request, "professional_network/service_desk_form.html", {
         "locked_type": dtype,
         "form_title": meta[1] if meta else "Service Desk Entry",
         "form_subtitle": meta[2] if meta else "Create Service Call, Installation, Service Report, or AMC Contract.",
         "back_label": meta[0] if meta else "Service Desk",
-        "back_url": f"/api/v1/professional_network/portal/desk/?type={dtype}" if dtype else "/api/v1/professional_network/portal/desk/",
+        "back_url": f"/api/v1/professional_network/portal/desk/{slug}/" if slug else "/api/v1/professional_network/portal/desk/",
     })
 
 

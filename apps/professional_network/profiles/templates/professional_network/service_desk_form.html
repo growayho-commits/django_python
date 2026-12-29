@@ -1961,3 +1961,10 @@ document.addEventListener("DOMContentLoaded", () => {
 </script>
 
 {% endblock %}
+
+{% if locked_type %}
+<style id="HIDE_TABS_WHEN_LOCKED">
+  /* Dedicated standalone page mode: hide combined 4-type switcher tabs */
+  [data-desk-type-tab], .desk-type-tabs, #deskTypeTabs { display: none !important; }
+</style>
+{% endif %}

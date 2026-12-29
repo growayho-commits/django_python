@@ -51,10 +51,10 @@ def _standalone_manufacturing_module():
 
 
 _SERVICE_DESK_SUB_APPS = [
-    {"title": "Call Register", "url": "/api/v1/professional_network/portal/desk/?type=CALL"},
-    {"title": "Installations", "url": "/api/v1/professional_network/portal/desk/?type=INSTALLATION"},
-    {"title": "AMC Contracts", "url": "/api/v1/professional_network/portal/desk/?type=AMC"},
-    {"title": "Visit Reports", "url": "/api/v1/professional_network/portal/desk/?type=REPORT"},
+    {"title": "Call Register", "url": "/api/v1/professional_network/portal/desk/calls/"},
+    {"title": "Installations", "url": "/api/v1/professional_network/portal/desk/installations/"},
+    {"title": "AMC Contracts", "url": "/api/v1/professional_network/portal/desk/amc/"},
+    {"title": "Visit Reports", "url": "/api/v1/professional_network/portal/desk/reports/"},
 ]
 
 def _with_sub_apps(base_module, extra_apps, keep_order=False):
