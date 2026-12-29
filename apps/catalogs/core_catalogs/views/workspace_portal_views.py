@@ -164,6 +164,8 @@ def _normalize_cat_post(post_data):
 
 
 def _save_brx_commission_pricing(catalogue, request):
+    if not getattr(catalogue, 'pk', None):
+        return
     from decimal import Decimal, InvalidOperation
     from apps.catalogs.pricing_extras.models.pricing_extra_profile import PricingExtraProfile
 
@@ -302,7 +304,7 @@ def catalogue_workspace_view(request, full_page_new=False):
                 qs_edit = qs_edit.filter(owner=request.user)
             edit_instance = qs_edit.first()
         # GS1 vs Internal/Manufacturer Code Separation (never block local/custom barcodes)
-        post_data = request.POST.copy()
+        post_data = _normalize_cat_post(request.POST)
         raw_gtin = (post_data.get("barcode_gtin") or "").strip()
         if raw_gtin:
             gs1_ok, gs1_code, gs1_msg = validate_gs1_gtin(raw_gtin)
@@ -436,8 +438,6 @@ def catalogue_workspace_view(request, full_page_new=False):
                     catalogue.approval_status = "approved" if request.user.is_superuser else "pending"
             if catalogue.approval_status == "approved":
                 catalogue.is_active = True
-            _save_brx_commission_pricing(catalogue, request)
-            _sync_brx_professional_service(catalogue, request)
             # PART_A1_EXTRA_SAVE
             from decimal import Decimal as _Dec
             def _opt_dec(_val):
@@ -478,6 +478,8 @@ def catalogue_workspace_view(request, full_page_new=False):
             if 'key_features' in request.POST and not (request.POST.get('key_features_text') or '').strip():
                 catalogue.key_features = [x.strip() for x in request.POST.get('key_features', '').splitlines() if x.strip()][:8]
             catalogue.save()
+            _save_brx_commission_pricing(catalogue, request)
+            _sync_brx_professional_service(catalogue, request)
             # Save low_stock_threshold, Bulk Pricing Tiers & Key Specifications cleanly
             try:
                 _lst = (request.POST.get('low_stock_threshold') or '').strip()
