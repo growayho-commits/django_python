@@ -881,6 +881,7 @@ def machine_qr_portal_view(request, machine_code):
             status="OPEN",
             source="ONLINE",
         )
+        created_call.machines.add(machine)
     return render(request, "professional_network/machine_qr_portal.html", {
         "machine": machine,
         "warranty_active": warranty_active,

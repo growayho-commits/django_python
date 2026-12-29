@@ -555,7 +555,7 @@ def _auto_create_service_calls_from_invoice(user, doc):
         return created_count, third_party_notes
     try:
         from apps.catalogs.core_catalogs.models import CoreCatalogProfile
-        from apps.professional_network.models.service_desk import ServiceCall
+        from apps.professional_network.models.service_desk import ServiceCall, InstallationReport
     except Exception:
         return created_count, third_party_notes
 
@@ -619,6 +619,31 @@ def _auto_create_service_calls_from_invoice(user, doc):
             kwargs["complaint"] = f"Installation required ({doc_no}): {iname}"[:250]
         if "call_no" in sc_fields:
             kwargs["call_no"] = f"CALL-INV-{doc.pk}-{ServiceCall.objects.filter(owner=user).count() + 1}"[:60]
-        ServiceCall.objects.create(**kwargs)
+        call_obj = ServiceCall.objects.create(**kwargs)
+        try:
+            ir_fields = {f.name for f in InstallationReport._meta.get_fields()}
+            if not InstallationReport.objects.filter(owner=user, linked_call=call_obj).exists():
+                ir_kwargs = {"owner": user}
+                if "linked_call" in ir_fields:
+                    ir_kwargs["linked_call"] = call_obj
+                if "report_no" in ir_fields:
+                    ir_kwargs["report_no"] = f"INST-INV-{doc.pk}-{InstallationReport.objects.filter(owner=user).count() + 1}"[:60]
+                if "customer_name" in ir_fields:
+                    ir_kwargs["customer_name"] = party_name[:150]
+                if "customer_phone" in ir_fields:
+                    ir_kwargs["customer_phone"] = party_phone[:32]
+                if "product_name" in ir_fields:
+                    ir_kwargs["product_name"] = iname[:160]
+                if "warranty_months" in ir_fields:
+                    ir_kwargs["warranty_months"] = int(getattr(q, "warranty_months", 12) or 12)
+                if "status" in ir_fields:
+                    ir_kwargs["status"] = "DRAFT"
+                if "notes" in ir_fields:
+                    ir_kwargs["notes"] = f"Auto-created from Invoice {doc_no} ({iname})"[:250]
+                elif "remarks" in ir_fields:
+                    ir_kwargs["remarks"] = f"Auto-created from Invoice {doc_no} ({iname})"[:250]
+                InstallationReport.objects.create(**ir_kwargs)
+        except Exception:
+            pass
         created_count += 1
     return created_count, third_party_notes
