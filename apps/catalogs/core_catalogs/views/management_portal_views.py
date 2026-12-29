@@ -35,10 +35,26 @@ def manage_categories_view(request):
             name = request.POST.get("name", "").strip()
             if name:
                 try:
-                    CataloguePortalService.create_unique_category(name, request.POST.get("description", "").strip())
+                    cat_obj = CataloguePortalService.create_unique_category(name, request.POST.get("description", "").strip())
+                    parent_id = (request.POST.get("parent_id") or "").strip()
+                    if parent_id.isdigit() and cat_obj is not None:
+                        parent_obj = CategoryProfile.objects.filter(pk=int(parent_id)).first()
+                        if parent_obj and parent_obj.pk != cat_obj.pk:
+                            cat_obj.parent = parent_obj
+                            cat_obj.save(update_fields=["parent"])
                     messages.success(request, f"Category '{name}' created.")
                 except IntegrityError:
                     messages.error(request, f"Category '{name}' already exists.")
+        elif action == "delete_category":
+            cat = get_object_or_404(CategoryProfile, pk=request.POST.get("category_id"))
+            cname = cat.name
+            try:
+                cat.delete()
+                messages.success(request, f"Category '{cname}' deleted.")
+            except Exception:
+                cat.is_active = False
+                cat.save(update_fields=["is_active"])
+                messages.warning(request, f"Category '{cname}' is in use, so it was deactivated instead.")
         elif action == "toggle_category":
             cat = get_object_or_404(CategoryProfile, pk=request.POST.get("category_id"))
             cat.is_active = not cat.is_active
