@@ -255,9 +255,21 @@ def manufacturing_form_view(request, forced_mode=None):
                 names.add(nm)
     except Exception:
         pass
+    mode = (forced_mode or request.GET.get("mode") or "").strip().lower()
+    if mode in MFG_MODE_META:
+        p_title, lock_mode, lock_dir, back_url, back_label = MFG_MODE_META[mode]
+    else:
+        p_title, lock_mode, lock_dir, back_url, back_label = (
+            "New BOM / Job Work DC", "", "", "/api/v1/manufacturing/portal/", "Back to Manufacturing"
+        )
     return render(request, "manufacturing/manufacturing_form.html", {
-        "page_title": "New BOM / Job Work DC",
+        "page_title": p_title,
         "active_nav": "manufacturing",
+        "forced_mode": mode if mode in MFG_MODE_META else "",
+        "lock_mode": lock_mode,
+        "lock_dir": lock_dir,
+        "back_url": back_url,
+        "back_label": back_label,
         "items": items,
         "parties": parties,
         "picker_names": sorted(names),
