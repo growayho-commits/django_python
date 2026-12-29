@@ -1,22 +1,26 @@
 {% extends "master.html" %}
-{% block title %}New BOM / Job Work DC | Brovex{% endblock %}
-{% block topbar_title %}New BOM / Job Work DC{% endblock %}
+{% block title %}{{ page_title|default:'New BOM / Job Work DC' }} | Brovex{% endblock %}
+{% block topbar_title %}{{ page_title|default:'New BOM / Job Work DC' }}{% endblock %}
 
 {% block master_top %}
 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
   <div>
-    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100">New BOM / Job Work DC</h1>
+    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100">{{ page_title|default:'New BOM / Job Work DC' }}</h1>
     <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Create a Job Work Delivery Challan (Outward / Inward) or a Bill of Materials (BOM) recipe.</p>
   </div>
-  <a href="{% url 'manufacturing:manufacturing_workspace' %}" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">&larr; Back to Manufacturing</a>
+  <a href="{{ back_url|default:'/api/v1/manufacturing/portal/' }}" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">&larr; {{ back_label|default:'Back to Manufacturing' }}</a>
 </div>
 {% endblock %}
 
 {% block master_body %}
+<style id="brxMfgFont22">
+  #mfgFullForm input, #mfgFullForm select, #mfgFullForm textarea { font-size: 22px !important; min-height: 52px; }
+  {% if lock_mode %}#mfgDocTypeSec { display: none !important; }{% endif %}
+</style>
 <form id="mfgFullForm" class="space-y-4 pb-24">
   {% csrf_token %}
 
-  <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5">
+  <section id="mfgDocTypeSec" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5">
     <h2 class="text-sm font-extrabold text-slate-800 dark:text-slate-100 mb-3">1. Document Type</h2>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <button type="button" id="btnModeJw" onclick="setMfgMode('jw')" class="px-4 py-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 text-left">
@@ -200,3 +204,15 @@ document.getElementById("mfgFullForm").addEventListener("submit", async function
 });
 </script>
 {% endblock %}
+
+<script id="BRX_LOCK_MFG_MODE">
+(function(){
+  const lm = "{{ lock_mode|default:'' }}";
+  const ld = "{{ lock_dir|default:'' }}";
+  if (lm && typeof setMfgMode === "function") setMfgMode(lm);
+  if (ld) {
+    const sel = document.getElementById("jw_direction");
+    if (sel) { sel.value = ld; sel.setAttribute("data-locked", "1"); }
+  }
+})();
+</script>

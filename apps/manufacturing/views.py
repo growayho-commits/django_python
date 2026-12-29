@@ -21,7 +21,7 @@ def _dec(val, default="0.00"):
 
 
 @login_required
-def manufacturing_workspace_view(request):
+def manufacturing_workspace_view(request, forced_tab=None):
     if not can_access_manufacturing(request.user):
         raise PermissionDenied("Manufacturing access required.")
     from apps.finances.services.overview_insights_service import get_manufacturing_insights
@@ -178,8 +178,15 @@ def manufacturing_api(request):
     return JsonResponse({"ok": False, "error": "Unknown action"}, status=400)
 
 
+MFG_MODE_META = {
+    "bom": ("New BOM Recipe", "bom", "", "/api/v1/manufacturing/portal/bom/", "Back to BOM Master"),
+    "job_out": ("New Job Work Out DC", "jw", "OUTWARD", "/api/v1/manufacturing/portal/job-out/", "Back to Job Work Out"),
+    "job_in": ("New Job Work In DC", "jw", "INWARD", "/api/v1/manufacturing/portal/job-in/", "Back to Job Work In"),
+}
+
+
 @login_required
-def manufacturing_form_view(request):
+def manufacturing_form_view(request, forced_mode=None):
     if not can_access_manufacturing(request.user):
         raise PermissionDenied("Manufacturing access required.")
     ERPItem = apps.get_model("taxes", "ERPItem")
@@ -199,7 +206,7 @@ def manufacturing_form_view(request):
         pass
     return render(request, "manufacturing/manufacturing_form.html", {
         "page_title": "New BOM / Job Work DC",
-        "active_nav": "manufacturing",
+        "active_nav": "manufacturing", "forced_tab": forced_tab or "",
         "items": items,
         "parties": parties,
         "picker_names": sorted(names),

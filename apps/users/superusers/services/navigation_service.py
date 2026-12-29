@@ -43,9 +43,9 @@ def _standalone_manufacturing_module():
         "desc": "BOM Master & Job Work Out / In",
         "url": "/api/v1/manufacturing/portal/",
         "sub_apps": [
-            {"title": "BOM Master", "url": "/api/v1/manufacturing/portal/"},
-            {"title": "Job Work Out", "url": "/api/v1/manufacturing/portal/?tab=job_out"},
-            {"title": "Job Work In", "url": "/api/v1/manufacturing/portal/?tab=job_in"},
+            {"title": "BOM Master", "url": "/api/v1/manufacturing/portal/bom/"},
+            {"title": "Job Work Out", "url": "/api/v1/manufacturing/portal/job-out/"},
+            {"title": "Job Work In", "url": "/api/v1/manufacturing/portal/job-in/"},
         ],
     }
 
