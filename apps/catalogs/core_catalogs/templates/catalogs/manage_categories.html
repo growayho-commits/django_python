@@ -1,62 +1,171 @@
 {% extends "master.html" %}
 
-{% block title %}Manage Categories | Brovex{% endblock %}
+{% block title %}Catalogue Categories | Brovex{% endblock %}
+{% block topbar_title %}Catalogue Categories{% endblock %}
+
+{% block master_top %}
+<div id="brxCatgCards" role="tablist" aria-label="Category Filters"
+     style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;width:100%;">
+  <button type="button" class="brx-smart-card is-active" data-catfilter="all">
+    <span class="brx-card-label">Total Categories</span>
+    <span class="brx-card-value" id="catCntAll">{{ categories|length }}</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-catfilter="active">
+    <span class="brx-card-label">Active</span>
+    <span class="brx-card-value" id="catCntAct" style="color:#059669;">0</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-catfilter="inactive">
+    <span class="brx-card-label">Inactive</span>
+    <span class="brx-card-value" id="catCntInact" style="color:#64748b;">0</span>
+  </button>
+</div>
+{% endblock %}
 
 {% block master_search %}
-{% include "search.html" with search_id="brxCatgSearch" search_placeholder="Search categories by name or description..." %}
+  {% include "search.html" with search_id="brxCatgSearch" placeholder="Search categories by name or description..." add_label="Add Category" %}
 {% endblock %}
 
 {% block master_body %}
-<div class="brx-fluid py-3 space-y-4">
-    <div class="flex items-center justify-between bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-        <div>
-            <h2 class="text-2xl font-extrabold text-slate-900 dark:text-slate-100">Catalogue Categories</h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400">Organize B2B and B2C catalogues under clean categories.</p>
-        </div>
-        <a href="{% url 'catalogs:core_catalogs:catalogue_workspace' %}" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl">Back to Workspace</a>
-    </div>
-
-    {% if messages %}
-    <div class="space-y-2">
-        {% for message in messages %}
-        <div class="p-3 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">{{ message }}</div>
-        {% endfor %}
-    </div>
-    {% endif %}
-
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-        <h3 class="text-lg font-bold mb-4">Add Category</h3>
-        <form method="POST" class="grid grid-cols-1 md:grid-cols-12 gap-3 text-sm">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="create_category">
-            <input type="text" name="name" required placeholder="Category Name (e.g., Electronics, Hardware)" class="md:col-span-4 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <input type="text" name="description" placeholder="Short description (optional)" class="md:col-span-6 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-            <button type="submit" class="md:col-span-2 py-2.5 bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold rounded-xl cursor-pointer">Create</button>
-        </form>
-    </div>
-
-    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-        <h3 class="text-lg font-bold mb-4">All Categories ({{ categories|length }})</h3>
-        <div class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
-            {% for cat in categories %}
-            <div class="py-3 flex items-center justify-between gap-4">
-                <div>
-                    <p class="font-bold">{{ cat.name }} <span class="text-xs font-mono text-slate-400">/{{ cat.slug }}</span></p>
-                    <p class="text-xs text-slate-500">{{ cat.description|default:"No description" }}</p>
-                </div>
-                <form method="POST" class="inline m-0">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="toggle_category">
-                    <input type="hidden" name="category_id" value="{{ cat.pk }}">
-                    <button type="submit" class="px-3 py-1 rounded-full text-xs font-bold cursor-pointer {% if cat.is_active %}bg-emerald-100 text-emerald-700{% else %}bg-slate-200 text-slate-600{% endif %}">
-                        {% if cat.is_active %}Active{% else %}Inactive{% endif %}
-                    </button>
-                </form>
-            </div>
-            {% empty %}
-            <p class="text-sm text-slate-500">No categories created yet.</p>
-            {% endfor %}
-        </div>
-    </div>
+{% if messages %}
+<div class="space-y-2 mb-3">
+  {% for message in messages %}
+  <div class="p-3 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">{{ message }}</div>
+  {% endfor %}
 </div>
+{% endif %}
+
+<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
+  <table class="w-full text-sm text-left" id="brxCatgTable">
+    <thead class="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs uppercase">
+      <tr>
+        <th class="px-4 py-2.5">Category Name</th>
+        <th class="px-4 py-2.5">Slug</th>
+        <th class="px-4 py-2.5">Description</th>
+        <th class="px-4 py-2.5 text-right">Status</th>
+      </tr>
+    </thead>
+    <tbody id="brxCatgBody" class="divide-y divide-slate-100 dark:divide-slate-800">
+      {% for cat in categories %}
+      <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50"
+          data-cat-row
+          data-cat-status="{% if cat.is_active %}active{% else %}inactive{% endif %}"
+          data-cat-search="{{ cat.name|lower }} {{ cat.slug|lower }} {{ cat.description|default:''|lower }}">
+        <td class="px-4 py-3 font-bold text-slate-900 dark:text-slate-100">{{ cat.name }}</td>
+        <td class="px-4 py-3 font-mono text-xs text-slate-400">/{{ cat.slug }}</td>
+        <td class="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{{ cat.description|default:"No description" }}</td>
+        <td class="px-4 py-3 text-right">
+          <form method="POST" class="inline m-0">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="toggle_category">
+            <input type="hidden" name="category_id" value="{{ cat.pk }}">
+            <button type="submit" class="px-3 py-1 rounded-full text-xs font-bold cursor-pointer {% if cat.is_active %}bg-emerald-100 text-emerald-700{% else %}bg-slate-200 text-slate-600{% endif %}">
+              {% if cat.is_active %}Active{% else %}Inactive{% endif %}
+            </button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr id="brxCatgEmpty">
+        <td colspan="4" class="px-4 py-10 text-center text-slate-400">No categories created yet. Click <strong>+</strong> to add one.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{# Hidden Add Category form opened via master.html popup on + button #}
+<div id="brxCatgModalNode" style="display:none;">
+  <form method="POST" id="brxCatgAddForm" class="space-y-4 text-sm">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="create_category">
+    <div>
+      <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Category Name *</label>
+      <input type="text" name="name" required placeholder="e.g., Electronics, Hardware"
+             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Short Description (optional)</label>
+      <input type="text" name="description" placeholder="Short description"
+             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" data-brx-modal-close class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-bold text-xs">Cancel</button>
+      <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold text-xs cursor-pointer">Create Category</button>
+    </div>
+  </form>
+</div>
+
+<script>
+(function(){
+  const rows = Array.from(document.querySelectorAll("[data-cat-row]"));
+  let activeFilter = "all";
+  let searchQ = "";
+
+  function updateCounts(){
+    const act = rows.filter(r => r.getAttribute("data-cat-status") === "active").length;
+    const inact = rows.length - act;
+    const set = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
+    set("catCntAll", rows.length);
+    set("catCntAct", act);
+    set("catCntInact", inact);
+  }
+
+  function applyFilters(){
+    const q = searchQ.trim().toLowerCase();
+    let shown = 0;
+    rows.forEach(r => {
+      const st = r.getAttribute("data-cat-status");
+      const hay = r.getAttribute("data-cat-search") || "";
+      const ok = (activeFilter === "all" || st === activeFilter) && (!q || hay.includes(q));
+      r.style.display = ok ? "" : "none";
+      if(ok) shown++;
+    });
+    const empty = document.getElementById("brxCatgEmpty");
+    if(empty) empty.style.display = shown === 0 ? "" : "none";
+  }
+
+  function openAddModal(){
+    const node = document.getElementById("brxCatgModalNode");
+    if(!node) return;
+    if(window.BrovexMasterUI && typeof window.BrovexMasterUI.openNodePopup === "function"){
+      window.BrovexMasterUI.openNodePopup(node, "Add Category", "Organize B2B and B2C catalogues.");
+      return;
+    }
+    const modal = document.getElementById("brxMasterModal");
+    const body = document.getElementById("brxMasterModalBody");
+    const title = document.getElementById("brxMasterModalTitle");
+    if(modal && body){
+      if(title) title.textContent = "Add Category";
+      body.innerHTML = node.innerHTML;
+      modal.hidden = false;
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    const f = e.target.closest("[data-catfilter]");
+    if(f){
+      document.querySelectorAll("[data-catfilter]").forEach(b => b.classList.remove("is-active"));
+      f.classList.add("is-active");
+      activeFilter = f.getAttribute("data-catfilter") || "all";
+      applyFilters();
+      return;
+    }
+    if(e.target.closest('[data-brx-gemini-bar="brxCatgSearch"] [data-brx-action="add"]')){
+      e.preventDefault();
+      openAddModal();
+    }
+  });
+
+  document.addEventListener("input", (e) => {
+    if(e.target.closest('[data-brx-gemini-bar="brxCatgSearch"]')){
+      searchQ = e.target.value || "";
+      applyFilters();
+    }
+  });
+
+  document.addEventListener("brx:add", () => openAddModal());
+
+  updateCounts();
+})();
+</script>
 {% endblock %}
