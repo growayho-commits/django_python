@@ -105,7 +105,7 @@ def _sync_brx_professional_service(catalogue, request):
         "hsn_service_code": sac or "998719",
         "description": desc,
         "starting_fee": _d("svc_starting_fee", "0.00"),
-        "price_unit": (request.POST.get("svc_price_unit") or "per visit").strip()[:40],
+        "price_unit": (request.POST.get("svc_price_unit") or "per_visit").strip()[:40],
         "get_best_quote": request.POST.get("svc_get_best_quote") == "1",
         "gst_percentage": _d("svc_gst_percentage", "18.00"),
         "is_tax_inclusive": request.POST.get("svc_is_tax_inclusive") == "1",
@@ -138,6 +138,29 @@ def _sync_brx_professional_service(catalogue, request):
             )
     except Exception as exc:
         print("WARN _sync_brx_professional_service:", exc)
+
+
+
+def _normalize_cat_post(post_data):
+    """Ensure legacy/cached form values & blank defaults match CoreCatalogProfile choices."""
+    d = post_data.copy()
+    u = (d.get("unit") or "").strip().lower()
+    unit_map = {"pcs": "pc", "piece": "pc", "pieces": "pc", "nos": "pc", "no": "pc", "l": "ltr", "litre": "ltr", "liter": "ltr", "kgs": "kg", "boxes": "box", "sets": "set"}
+    if u in unit_map:
+        d["unit"] = unit_map[u]
+    elif not u:
+        d["unit"] = "pc"
+    ds = (d.get("delivery_scope") or "").strip().lower()
+    ds_map = {"pan_india": "all_india", "pan-india": "all_india", "local": "pincode", "india": "all_india"}
+    if ds in ds_map:
+        d["delivery_scope"] = ds_map[ds]
+    elif not ds:
+        d["delivery_scope"] = "all_india"
+    if not (d.get("weight_grams") or "").strip():
+        d["weight_grams"] = "500"
+    if not (d.get("moq") or "").strip():
+        d["moq"] = "1"
+    return d
 
 
 def _save_brx_commission_pricing(catalogue, request):

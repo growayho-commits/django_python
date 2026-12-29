@@ -152,7 +152,7 @@
           <div class="brx-field">
             <label for="cf_unit">Unit</label>
             <select name="unit" id="cf_unit" class="brx-sel">
-              <option value="pcs" {% if item.unit == 'pcs' or not item.unit %}selected{% endif %}>Pcs</option>
+              <option value="pc" {% if item.unit == 'pc' or not item.unit %}selected{% endif %}>Pcs</option>
               <option value="kg" {% if item.unit == 'kg' %}selected{% endif %}>Kg</option>
               <option value="box" {% if item.unit == 'box' %}selected{% endif %}>Box</option>
               <option value="ltr" {% if item.unit == 'ltr' %}selected{% endif %}>Ltr</option>
@@ -283,11 +283,11 @@
             <div class="brx-field">
               <label>Price Unit</label>
               <select name="svc_price_unit" class="brx-sel">
-                <option value="per visit">Per Visit</option>
-                <option value="per unit">Per Unit</option>
-                <option value="per hour">Per Hour</option>
-                <option value="per project">Per Project</option>
-                <option value="per year">Per Year (AMC)</option>
+                <option value="per_visit">Per Visit</option>
+                <option value="per_unit">Per Unit</option>
+                <option value="per_hour">Per Hour</option>
+                <option value="per_project">Per Project</option>
+                <option value="per_year">Per Year (AMC)</option>
               </select>
             </div>
             <div class="brx-field">
@@ -317,8 +317,8 @@
               <select name="svc_delivery_scope" class="brx-sel">
                 <option value="district">District</option>
                 <option value="state">State</option>
-                <option value="pan_india">Pan-India</option>
-                <option value="local">Local / City</option>
+                <option value="all_india">Pan-India</option>
+                <option value="pincode">Specific Pincode(s) / Local</option>
               </select>
             </div>
             <div class="brx-field">
@@ -492,7 +492,7 @@
           <div class="brx-field">
             <label>Delivery Scope</label>
             <select name="delivery_scope" class="brx-sel">
-              <option value="pan_india" {% if item.delivery_scope == 'pan_india' or not item.delivery_scope %}selected{% endif %}>Pan-India</option>
+              <option value="all_india" {% if item.delivery_scope == 'all_india' or not item.delivery_scope %}selected{% endif %}>Pan-India</option>
               <option value="state" {% if item.delivery_scope == 'state' %}selected{% endif %}>State-wide</option>
               <option value="local" {% if item.delivery_scope == 'local' %}selected{% endif %}>Local / City</option>
               <option value="export" {% if item.delivery_scope == 'export' %}selected{% endif %}>Export</option>
