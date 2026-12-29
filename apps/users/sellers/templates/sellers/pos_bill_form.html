@@ -2,84 +2,272 @@
 {% block title %}New POS Bill | Brovex{% endblock %}
 {% block topbar_title %}New POS Bill{% endblock %}
 
-{% block master_top %}
-<div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-  <div>
-    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100">New POS Bill</h1>
-    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Create a fast walk-in Cash, UPI, Card, or Khata credit bill.</p>
-  </div>
-  <a href="{% url 'users:sellers:pos_khata' %}" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">&larr; Back to POS &amp; Khata</a>
-</div>
-{% endblock %}
-
 {% block master_body %}
-<form method="POST" action="{% url 'users:sellers:pos_khata' %}" class="space-y-4 pb-24">
-  {% csrf_token %}
-  <input type="hidden" name="action" value="create_pos_bill">
+<style>
+  .bpos-wrap { max-width: 1180px; margin: 0 auto; padding: 10px 10px 96px; font-family: system-ui, -apple-system, sans-serif; }
+  .bpos-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .bpos-title { font-size: 20px; font-weight: 800; color: #0f172a; margin: 0; }
+  .dark .bpos-title { color: #f8fafc; }
+  .bpos-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; box-shadow: 0 2px 8px -6px rgba(15,23,42,.12); }
+  .dark .bpos-card { background: #0f172a; border-color: #334155; }
+  .bpos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  .bpos-lbl { display: block; font-size: 11px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 3px; }
+  .dark .bpos-lbl { color: #cbd5e1; }
+  .bpos-in, .bpos-sel { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; background: #fff; color: #0f172a; }
+  .dark .bpos-in, .dark .bpos-sel { background: #1e293b; border-color: #475569; color: #f8fafc; }
+  .bpos-table-wrap { overflow-x: auto; }
+  .bpos-tbl { width: 100%; border-collapse: collapse; min-width: 720px; }
+  .bpos-tbl th { text-align: left; font-size: 11px; font-weight: 800; color: #334155; background: #f1f5f9; padding: 8px 6px; border-bottom: 1px solid #cbd5e1; }
+  .dark .bpos-tbl th { background: #1e293b; color: #e2e8f0; border-color: #334155; }
+  .bpos-tbl td { padding: 6px 5px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+  .dark .bpos-tbl td { border-color: #1e293b; }
+  .bpos-num { text-align: right; font-variant-numeric: tabular-nums; }
+  .bpos-qty { width: 70px; text-align: center; font-weight: 800; }
+  .bpos-rm { border: 1px solid #fca5a5; background: #fef2f2; color: #b91c1c; border-radius: 7px; padding: 4px 9px; font-weight: 800; cursor: pointer; }
+  .bpos-totals { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; }
+  .bpos-sum { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; font-weight: 700; color: #334155; }
+  .dark .bpos-sum { color: #e2e8f0; }
+  .bpos-grand { font-size: 20px; font-weight: 900; color: #312e81; }
+  .dark .bpos-grand { color: #a5b4fc; }
+  .bpos-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 1050 !important; background: rgba(255,255,255,.97); border-top: 1px solid #cbd5e1; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; box-shadow: 0 -4px 14px -8px rgba(15,23,42,.18); }
+  .dark .bpos-bar { background: rgba(15,23,42,.97); border-color: #334155; }
+  .bpos-btn { padding: 8px 15px; border-radius: 9px; font-size: 13px; font-weight: 700; border: 1px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer; text-decoration: none; }
+  .bpos-save { background: #312e81 !important; border-color: #312e81 !important; color: #fff !important; font-weight: 800; padding: 9px 22px; }
+  .bpos-save:hover { background: #1e1b4b !important; }
+</style>
 
-  <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
-    <h2 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">1. Customer &amp; Item</h2>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Customer Name</label>
-        <input type="text" name="customer_name" placeholder="Walk-in" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Customer Phone</label>
-        <input type="text" name="customer_phone" placeholder="Mobile #" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
-      </div>
-      <div class="sm:col-span-2">
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Select Catalogue Item</label>
-        <select name="catalogue_id" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
-          <option value="">Or type custom item below</option>
-          {% for c in catalogues %}<option value="{{ c.pk }}">{{ c.name }} (&#8377;{{ c.base_price }})</option>{% endfor %}
-        </select>
-      </div>
-      <div class="sm:col-span-2">
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Custom Item Name</label>
-        <input type="text" name="custom_item_name" placeholder="Item name if not in catalogue" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
-      </div>
+<div class="bpos-wrap">
+  <div class="bpos-head">
+    <div>
+      <h1 class="bpos-title">New POS Bill</h1>
+      <span style="font-size:12px;color:#64748b;">Scan barcode or pick item &rarr; auto-adds next line &amp; live GST total.</span>
     </div>
-  </section>
-
-  <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
-    <h2 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">2. Pricing &amp; Payment</h2>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-      <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Quantity</label>
-        <input type="number" min="1" name="quantity" value="1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Unit Price (&#8377;)</label>
-        <input type="number" step="0.01" min="0" name="unit_price" value="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Discount (&#8377;)</label>
-        <input type="number" step="0.01" min="0" name="discount_amount" value="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Paid Amount (&#8377;)</label>
-        <input type="number" step="0.01" min="0" name="paid_amount" value="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Payment Mode</label>
-        <select name="payment_mode" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
-          <option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option><option value="khata">Khata / Credit</option>
-        </select>
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Note</label>
-        <input type="text" name="note" placeholder="Optional note" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
-      </div>
-    </div>
-  </section>
-
-  <div class="fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur px-4 py-3">
-    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-end gap-2">
-      <a href="{% url 'users:sellers:pos_khata' %}" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">Cancel</a>
-      <button type="reset" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">Clear</button>
-      <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold">Save Bill</button>
-    </div>
+    <a href="{% url 'users:sellers:pos_khata' %}" class="bpos-btn">&larr; POS &amp; Khata</a>
   </div>
-</form>
+
+  <form method="POST" action="" id="bposForm" onsubmit="return bposBeforeSubmit()">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="create_pos_bill">
+    <input type="hidden" name="pos_items_json" id="pos_items_json" value="[]">
+
+    <div class="bpos-card">
+      <div class="bpos-grid">
+        <div>
+          <label class="bpos-lbl">Customer Name</label>
+          <input type="text" name="customer_name" value="Walk-in Cash" placeholder="Walk-in Cash" class="bpos-in">
+        </div>
+        <div>
+          <label class="bpos-lbl">Customer Phone</label>
+          <input type="text" name="customer_phone" placeholder="Mobile # (optional)" class="bpos-in">
+        </div>
+        <div>
+          <label class="bpos-lbl">Payment Mode</label>
+          <select name="payment_mode" id="bpos_pay_mode" class="bpos-sel">
+            <option value="cash">Cash</option>
+            <option value="upi">UPI / QR</option>
+            <option value="card">Card</option>
+            <option value="khata">Khata / Credit</option>
+          </select>
+        </div>
+        <div>
+          <label class="bpos-lbl">Discount (&#8377;)</label>
+          <input type="number" step="0.01" min="0" name="discount_amount" id="bpos_discount" value="0.00" oninput="bposRecalc()" class="bpos-in">
+        </div>
+        <div>
+          <label class="bpos-lbl">Paid Amount (&#8377;)</label>
+          <input type="number" step="0.01" min="0" name="paid_amount" id="bpos_paid" placeholder="Auto = Total" oninput="bposRecalc()" class="bpos-in">
+        </div>
+      </div>
+    </div>
+
+    <div class="bpos-card">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+        <span style="font-size:13px;font-weight:800;color:#312e81;">Billing Items (Rapid Scan / Auto-Next-Line)</span>
+        <button type="button" onclick="bposAddRow(true)" class="bpos-btn" style="padding:5px 12px;font-size:12px;">+ Add Line</button>
+      </div>
+      <div class="bpos-table-wrap">
+        <table class="bpos-tbl">
+          <thead>
+            <tr>
+              <th style="width:32px;">#</th>
+              <th style="width:280px;">Barcode / Search Product</th>
+              <th>Item Name &amp; HSN</th>
+              <th style="width:86px;text-align:center;">Qty</th>
+              <th style="width:110px;text-align:right;">Rate (&#8377;)</th>
+              <th style="width:74px;text-align:right;">GST %</th>
+              <th style="width:115px;text-align:right;">Total (&#8377;)</th>
+              <th style="width:44px;text-align:center;"></th>
+            </tr>
+          </thead>
+          <tbody id="bposRows"></tbody>
+        </table>
+      </div>
+      <div class="bpos-totals">
+        <div class="bpos-sum">
+          <span>Lines: <b id="bposLineCount">0</b></span>
+          <span>Subtotal: <b id="bposSub">&#8377;0.00</b></span>
+          <span>GST (incl.): <b id="bposGst">&#8377;0.00</b></span>
+          <span>Balance/Change: <b id="bposBal">&#8377;0.00</b></span>
+        </div>
+        <div class="bpos-grand">Grand Total: <span id="bposGrand">&#8377;0.00</span></div>
+      </div>
+    </div>
+
+    <datalist id="bposCatList">
+      {% for c in catalogues %}
+        <option value="{{ c.name }}" data-id="{{ c.pk }}">{% if c.barcode_gtin %}{{ c.barcode_gtin }} · {% endif %}{{ c.sku }} · &#8377;{{ c.base_price }}</option>
+      {% endfor %}
+    </datalist>
+
+    <div class="bpos-bar">
+      <div style="font-size:14px;font-weight:900;color:#312e81;">Total: <span id="bposBarGrand">&#8377;0.00</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a href="{% url 'users:sellers:pos_khata' %}" class="bpos-btn">Cancel</a>
+        <button type="button" onclick="bposReset()" class="bpos-btn">Clear</button>
+        <button type="submit" class="bpos-btn bpos-save">Save Bill</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<script>
+const BPOS_CATALOG = {{ catalogues_json|safe }};
+let bposSeq = 0;
+
+function bposFind(q) {
+  const s = (q || "").trim().toLowerCase();
+  if (!s) return null;
+  return BPOS_CATALOG.find(c =>
+    (c.barcode && c.barcode.toLowerCase() === s) ||
+    (c.sku && c.sku.toLowerCase() === s) ||
+    c.name.toLowerCase() === s
+  ) || null;
+}
+
+function bposAddRow(shouldFocus) {
+  bposSeq += 1;
+  const tr = document.createElement("tr");
+  tr.dataset.row = bposSeq;
+  tr.innerHTML = `
+    <td class="bpos-idx" style="font-size:12px;color:#64748b;font-weight:700;"></td>
+    <td><input type="text" list="bposCatList" class="bpos-in bpos-scan" placeholder="Scan barcode or type name..." autocomplete="off"></td>
+    <td>
+      <input type="hidden" class="bpos-cat-id" value="">
+      <input type="text" class="bpos-in bpos-name" placeholder="Item name (or custom)">
+      <span class="bpos-hsn" style="font-size:10px;color:#64748b;"></span>
+    </td>
+    <td style="text-align:center;"><input type="number" min="1" value="1" class="bpos-in bpos-qty"></td>
+    <td><input type="number" step="0.01" min="0" value="0.00" class="bpos-in bpos-num bpos-rate"></td>
+    <td><input type="number" step="0.01" min="0" value="0" class="bpos-in bpos-num bpos-gst-in"></td>
+    <td class="bpos-num bpos-line-tot" style="font-weight:800;">&#8377;0.00</td>
+    <td style="text-align:center;"><button type="button" class="bpos-rm" title="Remove">&times;</button></td>
+  `;
+  document.getElementById("bposRows").appendChild(tr);
+
+  const scan = tr.querySelector(".bpos-scan");
+  const applyMatch = (jumpNext) => {
+    const val = scan.value.trim();
+    if (!val) return;
+    const hit = bposFind(val);
+    if (hit) {
+      // Repeat scan: bump Qty +1 on existing row!
+      const dup = Array.from(document.querySelectorAll("#bposRows tr")).find(
+        r => r !== tr && r.querySelector(".bpos-cat-id").value === String(hit.id)
+      );
+      if (dup) {
+        const qEl = dup.querySelector(".bpos-qty");
+        qEl.value = (parseInt(qEl.value || "1", 10) + 1);
+        scan.value = "";
+        bposRecalc();
+        scan.focus();
+        return;
+      }
+      tr.querySelector(".bpos-cat-id").value = hit.id;
+      tr.querySelector(".bpos-name").value = hit.name;
+      tr.querySelector(".bpos-hsn").textContent = hit.hsn ? ("HSN: " + hit.hsn) : "";
+      tr.querySelector(".bpos-rate").value = hit.price.toFixed(2);
+      tr.querySelector(".bpos-gst-in").value = hit.gst.toFixed(2);
+      bposRecalc();
+      if (jumpNext && tr === document.querySelector("#bposRows tr:last-child")) {
+        bposAddRow(true);
+      }
+    } else if (jumpNext) {
+      tr.querySelector(".bpos-name").value = val;
+      bposRecalc();
+      tr.querySelector(".bpos-rate").focus();
+    }
+  };
+  scan.addEventListener("change", () => applyMatch(true));
+  scan.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); applyMatch(true); }
+  });
+  ["input", "change"].forEach(ev => {
+    tr.querySelector(".bpos-qty").addEventListener(ev, bposRecalc);
+    tr.querySelector(".bpos-rate").addEventListener(ev, bposRecalc);
+    tr.querySelector(".bpos-gst-in").addEventListener(ev, bposRecalc);
+    tr.querySelector(".bpos-name").addEventListener(ev, bposRecalc);
+  });
+  tr.querySelector(".bpos-rm").addEventListener("click", () => {
+    tr.remove();
+    if (!document.querySelector("#bposRows tr")) bposAddRow(false);
+    bposRecalc();
+  });
+  bposRecalc();
+  if (shouldFocus) scan.focus();
+}
+
+function bposRecalc() {
+  let sub = 0, gstSum = 0, count = 0;
+  document.querySelectorAll("#bposRows tr").forEach((tr, idx) => {
+    tr.querySelector(".bpos-idx").textContent = idx + 1;
+    const name = tr.querySelector(".bpos-name").value.trim();
+    const qty = Math.max(1, parseInt(tr.querySelector(".bpos-qty").value || "1", 10));
+    const rate = Math.max(0, parseFloat(tr.querySelector(".bpos-rate").value || "0"));
+    const gst = Math.max(0, parseFloat(tr.querySelector(".bpos-gst-in").value || "0"));
+    const line = name ? qty * rate : 0;
+    if (name) {
+      count += 1;
+      sub += line;
+      gstSum += gst > 0 ? (line * gst / (100 + gst)) : 0;
+    }
+    tr.querySelector(".bpos-line-tot").textContent = "₹" + line.toFixed(2);
+  });
+  const disc = Math.max(0, parseFloat(document.getElementById("bpos_discount").value || "0"));
+  const grand = Math.max(0, sub - disc);
+  const paidRaw = document.getElementById("bpos_paid").value.trim();
+  const paid = paidRaw === "" ? grand : Math.max(0, parseFloat(paidRaw || "0"));
+  const bal = grand - paid;
+  document.getElementById("bposLineCount").textContent = count;
+  document.getElementById("bposSub").textContent = "₹" + sub.toFixed(2);
+  document.getElementById("bposGst").textContent = "₹" + gstSum.toFixed(2);
+  document.getElementById("bposGrand").textContent = "₹" + grand.toFixed(2);
+  document.getElementById("bposBarGrand").textContent = "₹" + grand.toFixed(2);
+  document.getElementById("bposBal").textContent = (bal >= 0 ? "Due ₹" : "Change ₹") + Math.abs(bal).toFixed(2);
+}
+
+function bposBeforeSubmit() {
+  const items = [];
+  document.querySelectorAll("#bposRows tr").forEach(tr => {
+    const cid = tr.querySelector(".bpos-cat-id").value || null;
+    const name = tr.querySelector(".bpos-name").value.trim();
+    const qty = Math.max(1, parseInt(tr.querySelector(".bpos-qty").value || "1", 10));
+    const rate = Math.max(0, parseFloat(tr.querySelector(".bpos-rate").value || "0"));
+    if (cid || name) {
+      items.push({ catalogue_id: cid, item_name: name, quantity: qty, unit_price: rate.toFixed(2) });
+    }
+  });
+  if (!items.length) { alert("Please scan or add at least one item."); return false; }
+  document.getElementById("pos_items_json").value = JSON.stringify(items);
+  return true;
+}
+
+function bposReset() {
+  document.getElementById("bposRows").innerHTML = "";
+  document.getElementById("bpos_discount").value = "0.00";
+  document.getElementById("bpos_paid").value = "";
+  bposAddRow(true);
+}
+
+document.addEventListener("DOMContentLoaded", () => bposAddRow(true));
+</script>
 {% endblock %}
