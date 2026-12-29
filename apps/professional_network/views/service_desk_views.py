@@ -539,23 +539,24 @@ def service_desk_api(request):
             })
 
         if action == "create_amc":
-            inst_id = payload.get("installation_report_id")
-            if not inst_id:
-                return JsonResponse({"ok": False, "error": "Installation Report is required before creating an AMC Contract."}, status=400)
-            try:
-                inst_obj = InstallationReport.objects.filter(owner=user, id=int(inst_id)).first()
-            except Exception:
-                inst_obj = None
-            if not inst_obj:
-                return JsonResponse({"ok": False, "error": "Selected Installation Report was not found."}, status=400)
+            inst_id = (payload.get("installation_report_id") or "").strip()
+            inst_obj = None
+            if inst_id:
+                try:
+                    inst_obj = InstallationReport.objects.filter(owner=user, id=int(inst_id)).first()
+                except Exception:
+                    inst_obj = None
+            cname = (payload.get("customer_name") or "").strip() or (inst_obj.customer_name if inst_obj else "")
+            if not cname:
+                return JsonResponse({"ok": False, "error": "Customer Name is required."}, status=400)
 
             obj = AMCContract.objects.create(
                 owner=user,
                 installation_report=inst_obj,
-                customer_name=(payload.get("customer_name") or "").strip() or inst_obj.customer_name,
-                customer_phone=(payload.get("customer_phone") or "").strip() or inst_obj.customer_phone,
-                product_name=(payload.get("product_name") or "").strip() or inst_obj.product_name,
-                serial_number=(payload.get("serial_number") or "").strip() or inst_obj.serial_number,
+                customer_name=cname,
+                customer_phone=(payload.get("customer_phone") or "").strip() or (inst_obj.customer_phone if inst_obj else ""),
+                product_name=(payload.get("product_name") or "").strip() or (inst_obj.product_name if inst_obj else ""),
+                serial_number=(payload.get("serial_number") or "").strip() or (inst_obj.serial_number if inst_obj else ""),
                 start_date=_parse_date(payload.get("start_date"), date.today()),
                 end_date=_parse_date(payload.get("end_date"), None),
                 contract_amount=_dec(payload.get("contract_amount")),
