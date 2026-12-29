@@ -1,0 +1,161 @@
+{% extends "master.html" %}
+{% load static %}
+
+{% block title %}AMC Contracts | Brovex{% endblock %}
+{% block topbar_title %}AMC Contracts{% endblock %}
+
+{% block master_top %}
+<div id="brxAmcCards" role="tablist" aria-label="AMC Contract Filters"
+     style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;width:100%;">
+  <button type="button" class="brx-smart-card is-active" data-afilter="all">
+    <span class="brx-card-label">Total Contracts</span>
+    <span class="brx-card-value" id="amcCntAll">0</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-afilter="active">
+    <span class="brx-card-label">Active</span>
+    <span class="brx-card-value" id="amcCntAct" style="color:#059669;">0</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-afilter="expiring">
+    <span class="brx-card-label">Expiring (30 Days)</span>
+    <span class="brx-card-value" id="amcCntExp" style="color:#e11d48;">0</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-afilter="expired">
+    <span class="brx-card-label">Expired</span>
+    <span class="brx-card-value" id="amcCntOld" style="color:#64748b;">0</span>
+  </button>
+</div>
+{% endblock %}
+
+{% block master_search %}
+  {% include "search.html" with search_id="brxAmcSearch" placeholder="Search AMC No, Customer, Product, Serial, Invoice..." add_href=desk_new_url add_label="New AMC Contract" %}
+{% endblock %}
+
+{% block master_body %}
+<div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
+  <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+    <a href="/api/v1/professional_network/portal/desk/calls/" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">Service Calls</a>
+    <a href="/api/v1/professional_network/portal/desk/installations/" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">Installations</a>
+    <a href="/api/v1/professional_network/portal/desk/reports/" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">Service Reports</a>
+    <a href="/api/v1/professional_network/portal/desk/amc/" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white">AMC Contracts</a>
+  </div>
+  <a href="{{ desk_new_url|default:'/api/v1/professional_network/portal/desk/amc/new/' }}"
+     class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">
+    + New AMC Contract
+  </a>
+</div>
+
+<div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+  <table class="w-full text-sm text-left" id="brxAmcTable">
+    <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+      <tr>
+        <th class="px-3 py-2.5">AMC No</th>
+        <th class="px-3 py-2.5">Customer</th>
+        <th class="px-3 py-2.5">Product / Serial</th>
+        <th class="px-3 py-2.5">Validity</th>
+        <th class="px-3 py-2.5">Status</th>
+        <th class="px-3 py-2.5 text-right">Manage</th>
+      </tr>
+    </thead>
+    <tbody id="brxAmcBody" class="divide-y divide-slate-100">
+      <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Loading AMC Contracts...</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+(function(){
+  const DESK_API = "/api/v1/professional_network/api/desk/";
+  const NEW_URL = "{{ desk_new_url|default:'/api/v1/professional_network/portal/desk/amc/new/' }}";
+  let allRows = [];
+  let activeFilter = "all";
+  let searchQ = "";
+
+  function esc(v){
+    return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+  function getCsrf(){
+    const m = document.cookie.match(/csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+  function daysLeft(dateStr){
+    if(!dateStr) return null;
+    const d = new Date(dateStr);
+    if(isNaN(d.getTime())) return null;
+    return Math.ceil((d.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  }
+  function updateCounts(){
+    const set = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
+    set("amcCntAll", allRows.length);
+    set("amcCntAct", allRows.filter(r => String(r.status || "").toUpperCase() === "ACTIVE" && (daysLeft(r.end_date) == null || daysLeft(r.end_date) >= 0)).length);
+    set("amcCntExp", allRows.filter(r => { const dl = daysLeft(r.end_date); return dl !== null && dl >= 0 && dl <= 30; }).length);
+    set("amcCntOld", allRows.filter(r => { const dl = daysLeft(r.end_date); return (dl !== null && dl < 0) || String(r.status || "").toUpperCase() === "EXPIRED"; }).length);
+  }
+  function render(){
+    const body = document.getElementById("brxAmcBody");
+    if(!body) return;
+    const q = searchQ.trim().toLowerCase();
+    const rows = allRows.filter(r => {
+      const dl = daysLeft(r.end_date);
+      const st = String(r.status || "").toUpperCase();
+      if(activeFilter === "active" && !(st === "ACTIVE" && (dl == null || dl >= 0))) return false;
+      if(activeFilter === "expiring" && !(dl !== null && dl >= 0 && dl <= 30)) return false;
+      if(activeFilter === "expired" && !((dl !== null && dl < 0) || st === "EXPIRED")) return false;
+      if(!q) return true;
+      return [r.amc_no, r.contract_no, r.customer_name, r.customer_phone, r.product_name, r.serial_number, r.invoice_doc_no].join(" ").toLowerCase().includes(q);
+    });
+    if(!rows.length){
+      body.innerHTML = '<tr><td colspan="6" class="px-4 py-10 text-center text-slate-400">No AMC contracts yet. Click <strong>+ New AMC Contract</strong> to add one.</td></tr>';
+      return;
+    }
+    body.innerHTML = rows.map(r => {
+      const st = String(r.status || "ACTIVE").toUpperCase();
+      const badge = st === "ACTIVE"
+        ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">'+esc(st)+'</span>'
+        : '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">'+esc(st)+'</span>';
+      const val = (r.start_date || "—") + " → " + (r.end_date || "—");
+      return '<tr class="hover:bg-slate-50">'
+        + '<td class="px-3 py-2.5 font-bold text-indigo-700">'+esc(r.amc_no || r.contract_no || ("AMC-"+r.id))+'</td>'
+        + '<td class="px-3 py-2.5"><div class="font-semibold text-slate-800">'+esc(r.customer_name || "—")+'</div><div class="text-xs text-slate-400">'+esc(r.customer_phone || "")+'</div></td>'
+        + '<td class="px-3 py-2.5"><div class="text-slate-800">'+esc(r.product_name || "—")+'</div><div class="text-xs text-slate-400">'+esc(r.serial_number || "")+'</div></td>'
+        + '<td class="px-3 py-2.5 text-xs text-slate-600">'+esc(val)+'</td>'
+        + '<td class="px-3 py-2.5">'+badge+'</td>'
+        + '<td class="px-3 py-2.5 text-right whitespace-nowrap space-x-1">'
+          + '<a href="'+NEW_URL+'?edit='+encodeURIComponent(r.id)+'" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100">Edit</a>'
+          + '<a href="/api/v1/professional_network/portal/desk/calls/new/" class="px-2.5 py-1 rounded-lg border border-sky-200 bg-sky-50 text-xs font-bold text-sky-700 hover:bg-sky-100">+ Call</a>'
+          + '<button type="button" data-del-amc="'+esc(r.id)+'" class="px-2 py-1 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50">Delete</button>'
+        + '</td></tr>';
+    }).join("");
+  }
+  async function load(){
+    try {
+      const res = await fetch(DESK_API, {credentials: "same-origin"});
+      const data = await res.json();
+      allRows = Array.isArray(data.amcs) ? data.amcs : (Array.isArray(data.amc_contracts) ? data.amc_contracts : []);
+      updateCounts();
+      render();
+    } catch(e){
+      const body = document.getElementById("brxAmcBody");
+      if(body) body.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-rose-500">Failed to load AMC contracts.</td></tr>';
+    }
+  }
+  document.addEventListener("click", async (e) => {
+    const f = e.target.closest("[data-afilter]");
+    if(f){
+      document.querySelectorAll("[data-afilter]").forEach(b => b.classList.remove("is-active"));
+      f.classList.add("is-active");
+      activeFilter = f.getAttribute("data-afilter") || "all";
+      render(); return;
+    }
+    const d = e.target.closest("[data-del-amc]");
+    if(d){
+      if(!confirm("Delete this AMC Contract?")) return;
+      await fetch(DESK_API, {method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json","X-CSRFToken":getCsrf()}, body:JSON.stringify({action:"delete", kind:"AMC", id:d.getAttribute("data-del-amc")})});
+      load();
+    }
+  });
+  document.addEventListener("input", (e) => { if(e.target.closest('[data-brx-gemini-bar="brxAmcSearch"]')){ searchQ = e.target.value || ""; render(); } });
+  document.addEventListener("brx:add", () => { window.location.href = NEW_URL; });
+  load();
+})();
+</script>
+{% endblock %}

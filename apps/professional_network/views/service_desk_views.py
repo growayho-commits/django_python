@@ -156,7 +156,14 @@ def service_desk_workspace_view(request, forced_type=None):
         "desk_add_label": meta[1] if meta else "New Service Entry",
         "desk_new_url": f"/api/v1/professional_network/portal/desk/{slug}/new/" if slug else "/api/v1/professional_network/portal/desk/new/",
     }
-    return render(request, "professional_network/service_desk_workspace.html", ctx)
+    _tpl_map = {
+        "CALL": "professional_network/desk_calls_workspace.html",
+        "INSTALLATION": "professional_network/desk_installations_workspace.html",
+        "REPORT": "professional_network/desk_reports_workspace.html",
+        "AMC": "professional_network/desk_amc_workspace.html",
+    }
+    tpl = _tpl_map.get(dtype, "professional_network/service_desk_workspace.html")
+    return render(request, tpl, ctx)
 
 
 @login_required

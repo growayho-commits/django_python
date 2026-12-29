@@ -1,0 +1,153 @@
+{% extends "master.html" %}
+{% load static %}
+
+{% block title %}Service Reports | Brovex{% endblock %}
+{% block topbar_title %}Service Reports{% endblock %}
+
+{% block master_top %}
+<div id="brxRepCards" role="tablist" aria-label="Service Report Filters"
+     style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;width:100%;">
+  <button type="button" class="brx-smart-card is-active" data-rfilter="all">
+    <span class="brx-card-label">Total Reports</span>
+    <span class="brx-card-value" id="repCntAll">0</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-rfilter="completed">
+    <span class="brx-card-label">Completed</span>
+    <span class="brx-card-value" id="repCntDone" style="color:#059669;">0</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-rfilter="pending">
+    <span class="brx-card-label">Open / Draft</span>
+    <span class="brx-card-value" id="repCntPend" style="color:#d97706;">0</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-rfilter="invoiced">
+    <span class="brx-card-label">With Invoice</span>
+    <span class="brx-card-value" id="repCntInv" style="color:#2563eb;">0</span>
+  </button>
+</div>
+{% endblock %}
+
+{% block master_search %}
+  {% include "search.html" with search_id="brxRepSearch" placeholder="Search Report No, Customer, Product, Serial, Technician..." add_href=desk_new_url add_label="New Service Report" %}
+{% endblock %}
+
+{% block master_body %}
+<div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
+  <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+    <a href="/api/v1/professional_network/portal/desk/calls/" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">Service Calls</a>
+    <a href="/api/v1/professional_network/portal/desk/installations/" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">Installations</a>
+    <a href="/api/v1/professional_network/portal/desk/reports/" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white">Service Reports</a>
+    <a href="/api/v1/professional_network/portal/desk/amc/" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">AMC Contracts</a>
+  </div>
+  <a href="{{ desk_new_url|default:'/api/v1/professional_network/portal/desk/reports/new/' }}"
+     class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">
+    + New Service Report
+  </a>
+</div>
+
+<div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+  <table class="w-full text-sm text-left" id="brxRepTable">
+    <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+      <tr>
+        <th class="px-3 py-2.5">Report No</th>
+        <th class="px-3 py-2.5">Customer</th>
+        <th class="px-3 py-2.5">Product / Serial</th>
+        <th class="px-3 py-2.5">Invoice</th>
+        <th class="px-3 py-2.5">Status</th>
+        <th class="px-3 py-2.5 text-right">Manage</th>
+      </tr>
+    </thead>
+    <tbody id="brxRepBody" class="divide-y divide-slate-100">
+      <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Loading Service Reports...</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+(function(){
+  const DESK_API = "/api/v1/professional_network/api/desk/";
+  const NEW_URL = "{{ desk_new_url|default:'/api/v1/professional_network/portal/desk/reports/new/' }}";
+  let allRows = [];
+  let activeFilter = "all";
+  let searchQ = "";
+
+  function esc(v){
+    return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+  function getCsrf(){
+    const m = document.cookie.match(/csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+  function updateCounts(){
+    const set = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
+    set("repCntAll", allRows.length);
+    set("repCntDone", allRows.filter(r => ["CLOSED","COMPLETED","RESOLVED"].includes(String(r.status || "").toUpperCase())).length);
+    set("repCntPend", allRows.filter(r => ["OPEN","PENDING","DRAFT","IN_PROGRESS"].includes(String(r.status || "").toUpperCase())).length);
+    set("repCntInv", allRows.filter(r => !!(r.invoice_doc_no || r.sales_doc_no)).length);
+  }
+  function render(){
+    const body = document.getElementById("brxRepBody");
+    if(!body) return;
+    const q = searchQ.trim().toLowerCase();
+    const rows = allRows.filter(r => {
+      const st = String(r.status || "").toUpperCase();
+      if(activeFilter === "completed" && !["CLOSED","COMPLETED","RESOLVED"].includes(st)) return false;
+      if(activeFilter === "pending" && !["OPEN","PENDING","DRAFT","IN_PROGRESS"].includes(st)) return false;
+      if(activeFilter === "invoiced" && !(r.invoice_doc_no || r.sales_doc_no)) return false;
+      if(!q) return true;
+      return [r.call_no, r.customer_name, r.customer_phone, r.product_name, r.serial_number, r.technician_name, r.invoice_doc_no, r.sales_doc_no].join(" ").toLowerCase().includes(q);
+    });
+    if(!rows.length){
+      body.innerHTML = '<tr><td colspan="6" class="px-4 py-10 text-center text-slate-400">No service reports yet. Click <strong>+ New Service Report</strong> to create one.</td></tr>';
+      return;
+    }
+    body.innerHTML = rows.map(r => {
+      const st = String(r.status || "COMPLETED").toUpperCase();
+      const badge = ["CLOSED","COMPLETED","RESOLVED"].includes(st)
+        ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">'+esc(st)+'</span>'
+        : '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">'+esc(st)+'</span>';
+      return '<tr class="hover:bg-slate-50">'
+        + '<td class="px-3 py-2.5 font-bold text-indigo-700">'+esc(r.call_no || ("REP-"+r.id))+'</td>'
+        + '<td class="px-3 py-2.5"><div class="font-semibold text-slate-800">'+esc(r.customer_name || "—")+'</div><div class="text-xs text-slate-400">'+esc(r.customer_phone || "")+'</div></td>'
+        + '<td class="px-3 py-2.5"><div class="text-slate-800">'+esc(r.product_name || "—")+'</div><div class="text-xs text-slate-400">'+esc(r.serial_number || "")+'</div></td>'
+        + '<td class="px-3 py-2.5 text-xs text-slate-600">'+esc(r.invoice_doc_no || r.sales_doc_no || "—")+'</td>'
+        + '<td class="px-3 py-2.5">'+badge+'</td>'
+        + '<td class="px-3 py-2.5 text-right whitespace-nowrap space-x-1">'
+          + '<a href="'+NEW_URL+'?edit='+encodeURIComponent(r.id)+'" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100">Edit</a>'
+          + '<button type="button" data-del-rep="'+esc(r.id)+'" class="px-2 py-1 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50">Delete</button>'
+        + '</td></tr>';
+    }).join("");
+  }
+  async function load(){
+    try {
+      const res = await fetch(DESK_API, {credentials: "same-origin"});
+      const data = await res.json();
+      const raw = Array.isArray(data.calls) ? data.calls : [];
+      allRows = raw.filter(r => String(r.record_kind || "").toUpperCase() === "REPORT" || String(r.source || "").toUpperCase() === "VISIT_REPORT");
+      updateCounts();
+      render();
+    } catch(e){
+      const body = document.getElementById("brxRepBody");
+      if(body) body.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-rose-500">Failed to load service reports.</td></tr>';
+    }
+  }
+  document.addEventListener("click", async (e) => {
+    const f = e.target.closest("[data-rfilter]");
+    if(f){
+      document.querySelectorAll("[data-rfilter]").forEach(b => b.classList.remove("is-active"));
+      f.classList.add("is-active");
+      activeFilter = f.getAttribute("data-rfilter") || "all";
+      render(); return;
+    }
+    const d = e.target.closest("[data-del-rep]");
+    if(d){
+      if(!confirm("Delete this Service Report?")) return;
+      await fetch(DESK_API, {method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json","X-CSRFToken":getCsrf()}, body:JSON.stringify({action:"delete", kind:"REPORT", id:d.getAttribute("data-del-rep")})});
+      load();
+    }
+  });
+  document.addEventListener("input", (e) => { if(e.target.closest('[data-brx-gemini-bar="brxRepSearch"]')){ searchQ = e.target.value || ""; render(); } });
+  document.addEventListener("brx:add", () => { window.location.href = NEW_URL; });
+  load();
+})();
+</script>
+{% endblock %}

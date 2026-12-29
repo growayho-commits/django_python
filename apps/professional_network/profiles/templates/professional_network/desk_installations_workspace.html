@@ -1,0 +1,197 @@
+{% extends "master.html" %}
+{% load static %}
+
+{% block title %}Installations | Brovex{% endblock %}
+{% block topbar_title %}Installations{% endblock %}
+
+{% block master_top %}
+<div id="brxInstCards" role="tablist" aria-label="Installation Filters"
+     style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;width:100%;">
+  <button type="button" class="brx-smart-card is-active" data-ifilter="all">
+    <span class="brx-card-label">Total Installations</span>
+    <span class="brx-card-value" id="instCntAll">0</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-ifilter="draft">
+    <span class="brx-card-label">Draft / Pending</span>
+    <span class="brx-card-value" id="instCntDraft" style="color:#d97706;">0</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-ifilter="warranty">
+    <span class="brx-card-label">Under Warranty</span>
+    <span class="brx-card-value" id="instCntWarr" style="color:#059669;">0</span>
+  </button>
+  <button type="button" class="brx-smart-card" data-ifilter="expiring">
+    <span class="brx-card-label">Expiring (30 Days)</span>
+    <span class="brx-card-value" id="instCntExp" style="color:#e11d48;">0</span>
+  </button>
+</div>
+{% endblock %}
+
+{% block master_search %}
+  {% include "search.html" with search_id="brxInstSearch" placeholder="Search Report No, Customer, Product, Serial, Invoice..." add_href=desk_new_url add_label="New Installation Report" %}
+{% endblock %}
+
+{% block master_body %}
+<div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
+  <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+    <a href="/api/v1/professional_network/portal/desk/calls/" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">Service Calls</a>
+    <a href="/api/v1/professional_network/portal/desk/installations/" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white">Installations</a>
+    <a href="/api/v1/professional_network/portal/desk/reports/" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">Service Reports</a>
+    <a href="/api/v1/professional_network/portal/desk/amc/" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">AMC Contracts</a>
+  </div>
+  <a href="{{ desk_new_url|default:'/api/v1/professional_network/portal/desk/installations/new/' }}"
+     class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">
+    + New Installation Report
+  </a>
+</div>
+
+<div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+  <table class="w-full text-sm text-left" id="brxInstTable">
+    <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+      <tr>
+        <th class="px-3 py-2.5">Report No</th>
+        <th class="px-3 py-2.5">Customer</th>
+        <th class="px-3 py-2.5">Product / Serial</th>
+        <th class="px-3 py-2.5">Warranty</th>
+        <th class="px-3 py-2.5">Status</th>
+        <th class="px-3 py-2.5 text-right">Manage</th>
+      </tr>
+    </thead>
+    <tbody id="brxInstBody" class="divide-y divide-slate-100">
+      <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Loading Installations...</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+(function(){
+  const DESK_API = "/api/v1/professional_network/api/desk/";
+  const NEW_URL = "{{ desk_new_url|default:'/api/v1/professional_network/portal/desk/installations/new/' }}";
+  let allRows = [];
+  let activeFilter = "all";
+  let searchQ = "";
+
+  function esc(v){
+    return String(v == null ? "" : v)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+
+  function isExpiringSoon(dateStr){
+    if(!dateStr) return false;
+    const d = new Date(dateStr);
+    if(isNaN(d.getTime())) return false;
+    const diffDays = (d.getTime() - Date.now()) / (1000 * 60 * 60 * 24);
+    return diffDays >= 0 && diffDays <= 30;
+  }
+
+  function getCsrf(){
+    const m = document.cookie.match(/csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+
+  function updateCounts(){
+    const draft = allRows.filter(r => ["DRAFT","PENDING"].includes(String(r.status || "").toUpperCase())).length;
+    const warr = allRows.filter(r => r.is_under_warranty).length;
+    const exp = allRows.filter(r => isExpiringSoon(r.warranty_end_date)).length;
+    const set = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
+    set("instCntAll", allRows.length);
+    set("instCntDraft", draft);
+    set("instCntWarr", warr);
+    set("instCntExp", exp);
+  }
+
+  function render(){
+    const body = document.getElementById("brxInstBody");
+    if(!body) return;
+    const q = searchQ.trim().toLowerCase();
+    const rows = allRows.filter(r => {
+      const st = String(r.status || "").toUpperCase();
+      if(activeFilter === "draft" && !["DRAFT","PENDING"].includes(st)) return false;
+      if(activeFilter === "warranty" && !r.is_under_warranty) return false;
+      if(activeFilter === "expiring" && !isExpiringSoon(r.warranty_end_date)) return false;
+      if(!q) return true;
+      const hay = [r.report_no, r.customer_name, r.customer_phone, r.product_name, r.serial_number, r.invoice_doc_no, r.sales_doc_no, r.notes].join(" ").toLowerCase();
+      return hay.includes(q);
+    });
+
+    if(!rows.length){
+      body.innerHTML = '<tr><td colspan="6" class="px-4 py-10 text-center text-slate-400">No installation reports yet. Click <strong>+ New Installation Report</strong> to add one.</td></tr>';
+      return;
+    }
+
+    body.innerHTML = rows.map(r => {
+      const st = String(r.status || "COMPLETED").toUpperCase();
+      const stBadge = ["DRAFT","PENDING"].includes(st)
+        ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">'+esc(st)+'</span>'
+        : '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">'+esc(st)+'</span>';
+      const warrTxt = r.warranty_end_date
+        ? (r.is_under_warranty
+            ? '<span class="text-emerald-700 font-semibold">'+esc(r.warranty_end_date)+'</span>'
+            : '<span class="text-slate-400">Expired ('+esc(r.warranty_end_date)+')</span>')
+        : '<span class="text-slate-400">'+(r.warranty_months ? esc(r.warranty_months)+' mo' : '—')+'</span>';
+      const editUrl = NEW_URL + "?edit=" + encodeURIComponent(r.id);
+      const amcUrl = "/api/v1/professional_network/portal/desk/amc/new/?inst=" + encodeURIComponent(r.id);
+      const callUrl = "/api/v1/professional_network/portal/desk/calls/new/";
+      return '<tr class="hover:bg-slate-50">'
+        + '<td class="px-3 py-2.5 font-bold text-indigo-700">'+esc(r.report_no || ("INST-"+r.id))+'</td>'
+        + '<td class="px-3 py-2.5"><div class="font-semibold text-slate-800">'+esc(r.customer_name || "—")+'</div><div class="text-xs text-slate-400">'+esc(r.customer_phone || "")+'</div></td>'
+        + '<td class="px-3 py-2.5"><div class="text-slate-800">'+esc(r.product_name || "—")+'</div><div class="text-xs text-slate-400">'+esc(r.serial_number || "")+'</div></td>'
+        + '<td class="px-3 py-2.5 text-xs">'+warrTxt+'</td>'
+        + '<td class="px-3 py-2.5">'+stBadge+'</td>'
+        + '<td class="px-3 py-2.5 text-right whitespace-nowrap space-x-1">'
+          + '<a href="'+editUrl+'" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100">Edit</a>'
+          + '<a href="'+amcUrl+'" class="px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 text-xs font-bold text-indigo-700 hover:bg-indigo-100">+ AMC</a>'
+          + '<a href="'+callUrl+'" class="px-2.5 py-1 rounded-lg border border-sky-200 bg-sky-50 text-xs font-bold text-sky-700 hover:bg-sky-100">+ Call</a>'
+          + '<button type="button" data-del-inst="'+esc(r.id)+'" class="px-2 py-1 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50">Delete</button>'
+        + '</td></tr>';
+    }).join("");
+  }
+
+  async function load(){
+    try {
+      const res = await fetch(DESK_API, {credentials: "same-origin"});
+      const data = await res.json();
+      allRows = Array.isArray(data.installations) ? data.installations : [];
+      updateCounts();
+      render();
+    } catch(e) {
+      const body = document.getElementById("brxInstBody");
+      if(body) body.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-rose-500">Failed to load installations.</td></tr>';
+    }
+  }
+
+  document.addEventListener("click", async (e) => {
+    const fbtn = e.target.closest("[data-ifilter]");
+    if(fbtn){
+      document.querySelectorAll("[data-ifilter]").forEach(b => b.classList.remove("is-active"));
+      fbtn.classList.add("is-active");
+      activeFilter = fbtn.getAttribute("data-ifilter") || "all";
+      render();
+      return;
+    }
+    const db = e.target.closest("[data-del-inst]");
+    if(db){
+      const id = db.getAttribute("data-del-inst");
+      if(!confirm("Delete this Installation Report?")) return;
+      await fetch(DESK_API, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {"Content-Type": "application/json", "X-CSRFToken": getCsrf()},
+        body: JSON.stringify({action: "delete", kind: "INSTALLATION", id})
+      });
+      load();
+    }
+  });
+
+  document.addEventListener("input", (e) => {
+    if(e.target.closest('[data-brx-gemini-bar="brxInstSearch"]')){
+      searchQ = e.target.value || "";
+      render();
+    }
+  });
+
+  document.addEventListener("brx:add", () => { window.location.href = NEW_URL; });
+  load();
+})();
+</script>
+{% endblock %}
