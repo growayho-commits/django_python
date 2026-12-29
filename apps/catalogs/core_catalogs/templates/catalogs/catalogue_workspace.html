@@ -721,6 +721,12 @@ function brxOpenCatalogueStandardMenu(btn) {
 
   function handleAction(key) {
     if (window.BrovexActions && window.BrovexActions.closeMenu) window.BrovexActions.closeMenu();
+    if (key === 'delete_catalogue') {
+      if (confirm("Delete '" + d.name + "' permanently? (Linked items will be archived safely.)")) {
+        brxPostHidden(window.location.pathname, { action: 'delete_catalogue', target_id: d.id });
+      }
+      return;
+    }
     if (key === 'view') {
       if (window.BrovexActions && window.BrovexActions.openDetailDrawer) {
         window.BrovexActions.openDetailDrawer({
