@@ -164,6 +164,8 @@ def _normalize_cat_post(post_data):
 
 
 def _save_brx_commission_pricing(catalogue, request):
+    if not _can_manage_commissions(request.user):
+        return
     if not getattr(catalogue, 'pk', None):
         return
     from decimal import Decimal, InvalidOperation
@@ -479,7 +481,7 @@ def catalogue_workspace_view(request, full_page_new=False):
                 catalogue.key_features = [x.strip() for x in request.POST.get('key_features', '').splitlines() if x.strip()][:8]
             catalogue.save()
             _save_brx_commission_pricing(catalogue, request)
-            _sync_brx_professional_service(catalogue, request)
+            # A1: Keep Product form lightweight; public Service Directory is managed separately.
             # Save low_stock_threshold, Bulk Pricing Tiers & Key Specifications cleanly
             try:
                 _lst = (request.POST.get('low_stock_threshold') or '').strip()
