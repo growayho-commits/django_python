@@ -206,7 +206,7 @@ def manufacturing_form_view(request, forced_mode=None):
         pass
     return render(request, "manufacturing/manufacturing_form.html", {
         "page_title": "New BOM / Job Work DC",
-        "active_nav": "manufacturing", "forced_tab": forced_tab or "",
+        "active_nav": "manufacturing",
         "items": items,
         "parties": parties,
         "picker_names": sorted(names),
