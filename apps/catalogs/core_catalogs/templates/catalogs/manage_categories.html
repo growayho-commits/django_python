@@ -1,13 +1,13 @@
 {% extends "master.html" %}
 
-{% block title %}Catalogue Categories | Brovex{% endblock %}
-{% block topbar_title %}Catalogue Categories{% endblock %}
+{% block title %}Category & Sub Category | Brovex{% endblock %}
+{% block topbar_title %}Category & Sub Category{% endblock %}
 
 {% block master_top %}
 <div id="brxCatgCards" role="tablist" aria-label="Category Filters"
      style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;width:100%;">
   <button type="button" class="brx-smart-card is-active" data-catfilter="all">
-    <span class="brx-card-label">Total Categories</span>
+    <span class="brx-card-label">Category &amp; Sub Category</span>
     <span class="brx-card-value" id="catCntAll">{{ categories|length }}</span>
   </button>
   <button type="button" class="brx-smart-card" data-catfilter="active">
@@ -22,7 +22,7 @@
 {% endblock %}
 
 {% block master_search %}
-  {% include "search.html" with search_id="brxCatgSearch" placeholder="Search categories by name or description..." add_label="Add Category" %}
+  {% include "search.html" with search_id="brxCatgSearch" placeholder="Search category or sub category..." add_label="Add Category / Sub Category" %}
 {% endblock %}
 
 {% block master_body %}
@@ -38,7 +38,7 @@
   <table class="w-full text-sm text-left" id="brxCatgTable">
     <thead class="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs uppercase">
       <tr>
-        <th class="px-4 py-2.5">Category Name</th>
+        <th class="px-4 py-2.5">Category / Sub Category</th>
         <th class="px-4 py-2.5">Slug</th>
         <th class="px-4 py-2.5">Description</th>
         <th class="px-4 py-2.5 text-right">Status</th>
@@ -72,7 +72,7 @@
       </tr>
       {% empty %}
       <tr id="brxCatgEmpty">
-        <td colspan="4" class="px-4 py-10 text-center text-slate-400">No categories created yet. Click <strong>+</strong> to add one.</td>
+        <td colspan="4" class="px-4 py-10 text-center text-slate-400">No category or sub category created yet. Click <strong>+</strong> to add one.</td>
       </tr>
       {% endfor %}
     </tbody>
@@ -85,16 +85,16 @@
     {% csrf_token %}
     <input type="hidden" name="action" value="create_category">
     <div>
-      <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Category Name *</label>
-      <input type="text" name="name" required placeholder="e.g., Electronics, Hardware"
+      <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Category / Sub Category Name *</label>
+      <input type="text" name="name" required placeholder="e.g., Electronics (or) Mobile Phones"
              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
     </div>
     <div>
-      <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Parent Category (optional — leave blank for Main Category)</label>
+      <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Main Category (optional — choose only for a Sub Category)</label>
       <select name="parent_id" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-        <option value="">— Main Category (Top Level) —</option>
+        <option value="">— Main Category —</option>
         {% for c in categories %}
-          <option value="{{ c.pk }}">{% if c.parent %}{{ c.parent.name }} &rsaquo; {% endif %}{{ c.name }}</option>
+          <option value="{{ c.pk }}">Sub Category of: {% if c.parent %}{{ c.parent.name }} &rsaquo; {% endif %}{{ c.name }}</option>
         {% endfor %}
       </select>
     </div>
@@ -105,7 +105,7 @@
     </div>
     <div class="flex justify-end gap-2 pt-2">
       <button type="button" data-brx-modal-close class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 font-bold text-xs">Cancel</button>
-      <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold text-xs cursor-pointer">Create Category</button>
+      <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-bold text-xs cursor-pointer">Save Category / Sub Category</button>
     </div>
   </form>
 </div>
@@ -143,14 +143,14 @@
     const node = document.getElementById("brxCatgModalNode");
     if(!node) return;
     if(window.BrovexMasterUI && typeof window.BrovexMasterUI.openNodePopup === "function"){
-      window.BrovexMasterUI.openNodePopup(node, "Add Category", "Organize B2B and B2C catalogues.");
+      window.BrovexMasterUI.openNodePopup(node, "Add Category / Sub Category", { sub: "Leave Main Category blank for a Main Category, or pick one to create a Sub Category." });
       return;
     }
     const modal = document.getElementById("brxMasterModal");
     const body = document.getElementById("brxMasterModalBody");
     const title = document.getElementById("brxMasterModalTitle");
     if(modal && body){
-      if(title) title.textContent = "Add Category";
+      if(title) title.textContent = "Add Category / Sub Category";
       body.innerHTML = node.innerHTML;
       modal.hidden = false;
     }
@@ -185,12 +185,3 @@
 </script>
 {% endblock %}
 
-<script id="brxSubFix">
-  document.addEventListener("DOMContentLoaded", function () {
-    document.querySelectorAll("*").forEach(function (el) {
-      if (el.children.length === 0 && (el.textContent || "").indexOf("function sub()") !== -1) {
-        el.textContent = "Create a Main Category or pick a Parent for a Sub Category.";
-      }
-    });
-  });
-</script>
