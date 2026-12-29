@@ -225,11 +225,58 @@
     </div>
 
     <!-- 2. ONLINE, B2B, PRICING, SHIPPING, SPECS, VARIANTS & MEDIA -->
+    <div class="brx-card brx-card-emerald" id="brxSvcCard">
+      <div class="brx-head brx-head-emerald">
+        <label class="brx-toggle-lbl brx-toggle-emerald">
+          <input type="checkbox" id="brxSvcChk" {% if item.requires_installation_service or item.amc_eligible or item.service_sac_code %}checked{% endif %} onchange="toggleBrxService(this.checked, false)">
+          <span class="brx-title brx-title-emerald">2. Service &amp; Warranty (Separate SAC Code)</span>
+        </label>
+        <span class="brx-sub" id="brxSvcState">Tick to expand</span>
+      </div>
+      <div class="brx-body" id="brxSvcBody" style="display:none;">
+        <div class="brx-checks">
+          <label class="brx-chk"><input type="checkbox" name="requires_installation_service" value="1" {% if item.requires_installation_service %}checked{% endif %}> Requires Installation Service</label>
+          <label class="brx-chk"><input type="checkbox" name="amc_eligible" value="1" {% if item.amc_eligible %}checked{% endif %}> Eligible for AMC Contract</label>
+        </div>
+        <div class="brx-row-svc">
+          <div class="brx-field"><label>Service SAC Code</label><input type="text" name="service_sac_code" id="cf_sac" value="{{ item.service_sac_code|default:'' }}" placeholder="e.g. 998719" class="brx-in brx-mono"></div>
+          <div class="brx-field">
+            <label>Service Category</label>
+            <input type="text" name="service_category" id="cf_svc_cat" list="brxSvcCatList" value="{{ item.service_category|default:'' }}" placeholder="Installation / Repair" class="brx-in">
+            <datalist id="brxSvcCatList">
+              <option value="Installation &amp; Commissioning">
+              <option value="Repair &amp; Maintenance">
+              <option value="AMC (Annual Maintenance)">
+              <option value="On-Site Inspection">
+            </datalist>
+          </div>
+          <div class="brx-field"><label>Warranty (Months)</label><input type="number" min="0" name="warranty_months" value="{{ item.warranty_months|default:0 }}" class="brx-in"></div>
+          <div class="brx-field">
+            <label for="id_service_handled_by">Handled By</label>
+            <select name="service_handled_by" id="id_service_handled_by" onchange="toggleThirdPartyProvider()" class="brx-sel">
+              <option value="SELF" {% if item.service_handled_by == 'SELF' or not item.service_handled_by %}selected{% endif %}>Self (In-House)</option>
+              <option value="THIRD_PARTY" {% if item.service_handled_by == 'THIRD_PARTY' %}selected{% endif %}>Third Party / Brand</option>
+              <option value="NONE" {% if item.service_handled_by == 'NONE' %}selected{% endif %}>No Service</option>
+            </select>
+          </div>
+        </div>
+        <div id="thirdPartyProviderWrap" class="brx-g2" style="display:{% if item.service_handled_by == 'THIRD_PARTY' %}grid{% else %}none{% endif %};">
+          <input type="text" name="service_provider_name" value="{{ item.service_provider_name|default:'' }}" placeholder="Third-Party / Brand Service Center (Party)" class="brx-in">
+          <input type="text" name="service_provider_phone" value="{{ item.service_provider_phone|default:'' }}" placeholder="Helpline / Phone Number" class="brx-in">
+        </div>
+        <div class="brx-field"><label>Warranty Terms / Summary</label><input type="text" name="warranty_summary" value="{{ item.warranty_summary|default:'' }}" placeholder="e.g. 12 Months On-site Warranty" class="brx-in"></div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding-top:8px; border-top:1px solid #d1fae5;">
+          <span style="font-size:11px; color:#065f46; font-weight:600;">Need a standalone Service listing (charges, portfolio photos &amp; service area)?</span>
+          <a href="/api/v1/professional_network/portal/workspace/new/" onclick="return goBrxFullSvc(this)" class="brx-btn-svc">Open Full Service Listing (SAC) &rarr;</a>
+        </div>
+      </div>
+    </div>
+
     <div class="brx-card brx-card-indigo">
       <div class="brx-head brx-head-indigo">
         <label class="brx-toggle-lbl">
           <input type="checkbox" id="brxOnlineChk" {% if item.listing_mode == 'online_only' or item.listing_mode == 'both' or not request.user.is_superuser and urole == 'merchant' %}checked{% endif %} onchange="toggleBrxOnline(this.checked)">
-          <span class="brx-title">2. Online Price Fixing, B2B, Shipping, Specs, Variants &amp; Media</span>
+          <span class="brx-title">3. Online Price Fixing, Commissions, B2B, Shipping, Specs, Variants &amp; Media</span>
         </label>
         <span class="brx-sub" id="brxOnlineState">Tick to expand</span>
       </div>
@@ -273,7 +320,65 @@
           </div>
         </div>
 
-        <div class="brx-subhead"><span>Shipping, Compliance &amp; FMCG</span></div>
+        
+        <!-- PART_COMM: Role-wise Commission & Charges (PricingExtraProfile) -->
+        <div id="brxCommCard" style="background:#f8fafc;border:1px solid #c7d2fe;border-radius:10px;padding:10px 12px;margin-top:8px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;">
+            <span style="font-size:11.5px;font-weight:800;color:#312e81;text-transform:uppercase;letter-spacing:.03em;">Role-wise Commission &amp; Extra Charges (Online)</span>
+            <span style="font-size:10.5px;color:#475569;">Saved to <strong>PricingExtraProfile</strong> &amp; auto-used in Checkout</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;">
+            <div>
+              <label style="display:block;font-size:10.5px;font-weight:700;color:#334155;margin-bottom:2px;">Company / Platform Comm.</label>
+              <div style="display:flex;gap:4px;">
+                <select name="superuser_commission_mode" id="cm_sup_mode" onchange="recalcBrxComm()" style="width:70px;padding:5px;border:1px solid #cbd5e1;border-radius:7px;font-size:11px;background:#fff;">
+                  <option value="percentage" {% if item.commission_pricing.superuser_commission_mode != 'fixed' %}selected{% endif %}>%</option>
+                  <option value="fixed" {% if item.commission_pricing.superuser_commission_mode == 'fixed' %}selected{% endif %}>₹</option>
+                </select>
+                <input type="number" step="0.01" min="0" name="superuser_commission_value" id="cm_sup_val" oninput="recalcBrxComm()" value="{{ item.commission_pricing.superuser_commission_value|default:'0' }}" placeholder="0.00" style="flex:1;min-width:0;padding:5px 7px;border:1px solid #cbd5e1;border-radius:7px;font-size:11.5px;background:#fff;">
+              </div>
+            </div>
+            <div>
+              <label style="display:block;font-size:10.5px;font-weight:700;color:#334155;margin-bottom:2px;">Executive Commission</label>
+              <div style="display:flex;gap:4px;">
+                <select name="executive_commission_mode" id="cm_exe_mode" onchange="recalcBrxComm()" style="width:70px;padding:5px;border:1px solid #cbd5e1;border-radius:7px;font-size:11px;background:#fff;">
+                  <option value="percentage" {% if item.commission_pricing.executive_commission_mode != 'fixed' %}selected{% endif %}>%</option>
+                  <option value="fixed" {% if item.commission_pricing.executive_commission_mode == 'fixed' %}selected{% endif %}>₹</option>
+                </select>
+                <input type="number" step="0.01" min="0" name="executive_commission_value" id="cm_exe_val" oninput="recalcBrxComm()" value="{{ item.commission_pricing.executive_commission_value|default:'0' }}" placeholder="0.00" style="flex:1;min-width:0;padding:5px 7px;border:1px solid #cbd5e1;border-radius:7px;font-size:11.5px;background:#fff;">
+              </div>
+            </div>
+            <div>
+              <label style="display:block;font-size:10.5px;font-weight:700;color:#334155;margin-bottom:2px;">Seller / Referral Comm.</label>
+              <div style="display:flex;gap:4px;">
+                <select name="seller_commission_mode" id="cm_sel_mode" onchange="recalcBrxComm()" style="width:70px;padding:5px;border:1px solid #cbd5e1;border-radius:7px;font-size:11px;background:#fff;">
+                  <option value="percentage" {% if item.commission_pricing.seller_commission_mode != 'fixed' %}selected{% endif %}>%</option>
+                  <option value="fixed" {% if item.commission_pricing.seller_commission_mode == 'fixed' %}selected{% endif %}>₹</option>
+                </select>
+                <input type="number" step="0.01" min="0" name="seller_commission_value" id="cm_sel_val" oninput="recalcBrxComm()" value="{{ item.commission_pricing.seller_commission_value|default:'0' }}" placeholder="0.00" style="flex:1;min-width:0;padding:5px 7px;border:1px solid #cbd5e1;border-radius:7px;font-size:11.5px;background:#fff;">
+              </div>
+            </div>
+            <div>
+              <label style="display:block;font-size:10.5px;font-weight:700;color:#334155;margin-bottom:2px;">Extra Handling Charge (₹)</label>
+              <input type="number" step="0.01" min="0" name="extra_handling_charge" id="cm_hand" oninput="recalcBrxComm()" value="{{ item.commission_pricing.extra_handling_charge|default:'0' }}" placeholder="0.00" style="width:100%;padding:5px 7px;border:1px solid #cbd5e1;border-radius:7px;font-size:11.5px;background:#fff;">
+            </div>
+            <div>
+              <label style="display:block;font-size:10.5px;font-weight:700;color:#334155;margin-bottom:2px;">Est. Delivery Charge (₹)</label>
+              <input type="number" step="0.01" min="0" name="estimated_delivery_charge" id="cm_delv" oninput="recalcBrxComm()" value="{{ item.commission_pricing.estimated_delivery_charge|default:'0' }}" placeholder="0.00" style="width:100%;padding:5px 7px;border:1px solid #cbd5e1;border-radius:7px;font-size:11.5px;background:#fff;">
+            </div>
+          </div>
+          <div id="brxCommLiveBar" style="margin-top:8px;padding:7px 10px;border-radius:8px;background:#eef2ff;border:1px solid #c7d2fe;display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;font-weight:700;color:#1e293b;">
+            <span>Selling: <b id="cmOutPrice" style="color:#312e81;">₹0.00</b></span>
+            <span>Company: <b id="cmOutSup">₹0.00</b></span>
+            <span>Executive: <b id="cmOutExe">₹0.00</b></span>
+            <span>Seller/Ref: <b id="cmOutSel">₹0.00</b></span>
+            <span>Total Comm: <b id="cmOutTot" style="color:#b45309;">₹0.00</b></span>
+            <span>Buyer Total: <b id="cmOutBuyer" style="color:#0f172a;">₹0.00</b></span>
+            <span>Seller Net Payout: <b id="cmOutNet" style="color:#047857;">₹0.00</b></span>
+          </div>
+        </div>
+
+<div class="brx-subhead"><span>Shipping, Compliance &amp; FMCG</span></div>
         <div class="brx-g6">
           <div class="brx-field"><label>Origin Country</label><input type="text" name="country_of_origin" value="{{ item.country_of_origin|default:'India' }}" class="brx-in"></div>
           <div class="brx-field"><label>Return Policy</label><input type="text" name="return_policy" value="{{ item.return_policy|default:'7 Days Replacement' }}" class="brx-in"></div>
@@ -368,53 +473,6 @@
     </div>
 
     <!-- 3. SERVICE & WARRANTY (Separate SAC Code) -->
-    <div class="brx-card brx-card-emerald" id="brxSvcCard">
-      <div class="brx-head brx-head-emerald">
-        <label class="brx-toggle-lbl brx-toggle-emerald">
-          <input type="checkbox" id="brxSvcChk" {% if item.requires_installation_service or item.amc_eligible or item.service_sac_code %}checked{% endif %} onchange="toggleBrxService(this.checked, false)">
-          <span class="brx-title brx-title-emerald">3. Service &amp; Warranty (Separate SAC Code)</span>
-        </label>
-        <span class="brx-sub" id="brxSvcState">Tick to expand</span>
-      </div>
-      <div class="brx-body" id="brxSvcBody" style="display:none;">
-        <div class="brx-checks">
-          <label class="brx-chk"><input type="checkbox" name="requires_installation_service" value="1" {% if item.requires_installation_service %}checked{% endif %}> Requires Installation Service</label>
-          <label class="brx-chk"><input type="checkbox" name="amc_eligible" value="1" {% if item.amc_eligible %}checked{% endif %}> Eligible for AMC Contract</label>
-        </div>
-        <div class="brx-row-svc">
-          <div class="brx-field"><label>Service SAC Code</label><input type="text" name="service_sac_code" id="cf_sac" value="{{ item.service_sac_code|default:'' }}" placeholder="e.g. 998719" class="brx-in brx-mono"></div>
-          <div class="brx-field">
-            <label>Service Category</label>
-            <input type="text" name="service_category" id="cf_svc_cat" list="brxSvcCatList" value="{{ item.service_category|default:'' }}" placeholder="Installation / Repair" class="brx-in">
-            <datalist id="brxSvcCatList">
-              <option value="Installation &amp; Commissioning">
-              <option value="Repair &amp; Maintenance">
-              <option value="AMC (Annual Maintenance)">
-              <option value="On-Site Inspection">
-            </datalist>
-          </div>
-          <div class="brx-field"><label>Warranty (Months)</label><input type="number" min="0" name="warranty_months" value="{{ item.warranty_months|default:0 }}" class="brx-in"></div>
-          <div class="brx-field">
-            <label for="id_service_handled_by">Handled By</label>
-            <select name="service_handled_by" id="id_service_handled_by" onchange="toggleThirdPartyProvider()" class="brx-sel">
-              <option value="SELF" {% if item.service_handled_by == 'SELF' or not item.service_handled_by %}selected{% endif %}>Self (In-House)</option>
-              <option value="THIRD_PARTY" {% if item.service_handled_by == 'THIRD_PARTY' %}selected{% endif %}>Third Party / Brand</option>
-              <option value="NONE" {% if item.service_handled_by == 'NONE' %}selected{% endif %}>No Service</option>
-            </select>
-          </div>
-        </div>
-        <div id="thirdPartyProviderWrap" class="brx-g2" style="display:{% if item.service_handled_by == 'THIRD_PARTY' %}grid{% else %}none{% endif %};">
-          <input type="text" name="service_provider_name" value="{{ item.service_provider_name|default:'' }}" placeholder="Third-Party / Brand Service Center (Party)" class="brx-in">
-          <input type="text" name="service_provider_phone" value="{{ item.service_provider_phone|default:'' }}" placeholder="Helpline / Phone Number" class="brx-in">
-        </div>
-        <div class="brx-field"><label>Warranty Terms / Summary</label><input type="text" name="warranty_summary" value="{{ item.warranty_summary|default:'' }}" placeholder="e.g. 12 Months On-site Warranty" class="brx-in"></div>
-        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding-top:8px; border-top:1px solid #d1fae5;">
-          <span style="font-size:11px; color:#065f46; font-weight:600;">Need a standalone Service listing (charges, portfolio photos &amp; service area)?</span>
-          <a href="/api/v1/professional_network/portal/workspace/new/" onclick="return goBrxFullSvc(this)" class="brx-btn-svc">Open Full Service Listing (SAC) &rarr;</a>
-        </div>
-      </div>
-    </div>
-
   </div>
 
   <div class="brx-bottom-bar">
@@ -582,3 +640,34 @@ function brxDeleteCurrentCatalogue(id, name) {
 {% endwith %}
 </div>
 {% endblock %}
+
+<script>
+function _brxCommAmt(base, mode, val) {
+  var v = parseFloat(val || 0) || 0;
+  return mode === 'fixed' ? v : (base * v / 100);
+}
+function recalcBrxComm() {
+  var baseEl = document.querySelector('input[name="online_price"]');
+  var posEl = document.querySelector('input[name="base_price"]');
+  var base = parseFloat((baseEl && baseEl.value) ? baseEl.value : (posEl ? posEl.value : 0)) || 0;
+  var sup = _brxCommAmt(base, document.getElementById('cm_sup_mode')?.value, document.getElementById('cm_sup_val')?.value);
+  var exe = _brxCommAmt(base, document.getElementById('cm_exe_mode')?.value, document.getElementById('cm_exe_val')?.value);
+  var sel = _brxCommAmt(base, document.getElementById('cm_sel_mode')?.value, document.getElementById('cm_sel_val')?.value);
+  var hand = parseFloat(document.getElementById('cm_hand')?.value || 0) || 0;
+  var delv = parseFloat(document.getElementById('cm_delv')?.value || 0) || 0;
+  var tot = sup + exe + sel;
+  var net = Math.max(0, base - tot);
+  var buyer = base + hand + delv;
+  var fmt = function (n) { return '₹' + n.toFixed(2); };
+  var set = function (id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
+  set('cmOutPrice', fmt(base)); set('cmOutSup', fmt(sup)); set('cmOutExe', fmt(exe));
+  set('cmOutSel', fmt(sel)); set('cmOutTot', fmt(tot)); set('cmOutBuyer', fmt(buyer)); set('cmOutNet', fmt(net));
+}
+document.addEventListener('DOMContentLoaded', function () {
+  ['input[name="online_price"]', 'input[name="base_price"]'].forEach(function (q) {
+    var el = document.querySelector(q);
+    if (el) el.addEventListener('input', recalcBrxComm);
+  });
+  recalcBrxComm();
+});
+</script>

@@ -71,6 +71,46 @@ def _missing_marketplace_fields(catalogue, files=None, media_urls_text=""):
     return missing
 
 @login_required
+
+def _save_brx_commission_pricing(catalogue, request):
+    from decimal import Decimal, InvalidOperation
+    from apps.catalogs.pricing_extras.models.pricing_extra_profile import PricingExtraProfile
+
+    def _dec(k):
+        raw = (request.POST.get(k) or "").strip()
+        if raw == "":
+            return Decimal("0.00")
+        try:
+            return max(Decimal("0.00"), Decimal(raw))
+        except InvalidOperation:
+            return Decimal("0.00")
+
+    def _mode(k):
+        m = (request.POST.get(k) or "percentage").strip().lower()
+        return m if m in {"percentage", "fixed"} else "percentage"
+
+    keys = [
+        "superuser_commission_value", "executive_commission_value",
+        "seller_commission_value", "extra_handling_charge", "estimated_delivery_charge",
+    ]
+    if any(k in request.POST for k in keys):
+        PricingExtraProfile.objects.update_or_create(
+            catalogue=catalogue,
+            defaults={
+                "configured_by": request.user,
+                "superuser_commission_mode": _mode("superuser_commission_mode"),
+                "superuser_commission_value": _dec("superuser_commission_value"),
+                "executive_commission_mode": _mode("executive_commission_mode"),
+                "executive_commission_value": _dec("executive_commission_value"),
+                "seller_commission_mode": _mode("seller_commission_mode"),
+                "seller_commission_value": _dec("seller_commission_value"),
+                "extra_handling_charge": _dec("extra_handling_charge"),
+                "estimated_delivery_charge": _dec("estimated_delivery_charge"),
+                "is_active": True,
+            },
+        )
+
+
 def catalogue_workspace_view(request, full_page_new=False):
     current_role = (get_user_current_role(request.user) or "member").lower()
     if request.user.is_superuser:
@@ -305,6 +345,7 @@ def catalogue_workspace_view(request, full_page_new=False):
                     catalogue.approval_status = "approved" if request.user.is_superuser else "pending"
             if catalogue.approval_status == "approved":
                 catalogue.is_active = True
+            _save_brx_commission_pricing(catalogue, request)
             # PART_A1_EXTRA_SAVE
             from decimal import Decimal as _Dec
             def _opt_dec(_val):
