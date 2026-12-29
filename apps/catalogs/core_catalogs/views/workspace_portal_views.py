@@ -72,6 +72,74 @@ def _missing_marketplace_fields(catalogue, files=None, media_urls_text=""):
 
 @login_required
 
+
+def _sync_brx_professional_service(catalogue, request):
+    """Auto-create or update linked ProfessionalProfile (SAC) when Service & Warranty is enabled on a Product."""
+    if not (
+        request.POST.get("svc_create_listing") == "1"
+        or getattr(catalogue, "requires_installation_service", False)
+        or getattr(catalogue, "amc_eligible", False)
+    ):
+        return
+    sac = (request.POST.get("service_sac_code") or getattr(catalogue, "service_sac_code", "") or "").strip()
+    if not (sac or request.POST.get("svc_starting_fee") or getattr(catalogue, "requires_installation_service", False) or getattr(catalogue, "amc_eligible", False)):
+        return
+    from decimal import Decimal, InvalidOperation
+    from apps.professional_network.profiles.models.skill_profile import ProfessionalProfile, ProfessionalMedia
+
+    def _d(k, default="0.00"):
+        raw = (request.POST.get(k) or "").strip()
+        if raw == "":
+            return Decimal(default) if default is not None else None
+        try:
+            return max(Decimal("0.00"), Decimal(raw))
+        except InvalidOperation:
+            return Decimal(default) if default is not None else None
+
+    owner = catalogue.owner or request.user
+    skill_title = (catalogue.name or "Service")[:180]
+    svc_cat_label = (getattr(catalogue, "service_category", "") or "Installation / Repair").strip()
+    desc = (catalogue.description or f"{svc_cat_label} service for {catalogue.name}").strip()
+
+    defaults = {
+        "hsn_service_code": sac or "998719",
+        "description": desc,
+        "starting_fee": _d("svc_starting_fee", "0.00"),
+        "price_unit": (request.POST.get("svc_price_unit") or "per visit").strip()[:40],
+        "get_best_quote": request.POST.get("svc_get_best_quote") == "1",
+        "gst_percentage": _d("svc_gst_percentage", "18.00"),
+        "is_tax_inclusive": request.POST.get("svc_is_tax_inclusive") == "1",
+        "visiting_charge": _d("svc_visiting_charge", None),
+        "service_mode": (request.POST.get("svc_service_mode") or "on_site").strip()[:40],
+        "delivery_scope": (request.POST.get("svc_delivery_scope") or "district").strip()[:40],
+        "city": (request.POST.get("svc_city") or "").strip()[:100],
+        "pincode": (request.POST.get("svc_pincode") or "").strip()[:20],
+        "turnaround_time": (request.POST.get("svc_turnaround_time") or "").strip()[:100],
+        "working_hours": (request.POST.get("svc_working_hours") or "").strip()[:100],
+        "whats_included": (request.POST.get("svc_whats_included") or "").strip(),
+        "whats_excluded": (request.POST.get("svc_whats_excluded") or "").strip(),
+        "service_warranty": (getattr(catalogue, "warranty_summary", "") or "").strip()[:200],
+        "demo_video_url": (request.POST.get("svc_demo_video_url") or "").strip()[:200],
+        "experience_years": 0,
+        "approval_status": "approved" if request.user.is_superuser else "pending",
+    }
+    try:
+        prof, _created = ProfessionalProfile.objects.update_or_create(
+            user=owner,
+            skill_title=skill_title,
+            defaults=defaults,
+        )
+        for gf in request.FILES.getlist("svc_gallery_files"):
+            ProfessionalMedia.objects.create(
+                profile=prof,
+                media_type="image",
+                file=gf,
+                caption=skill_title[:200],
+            )
+    except Exception as exc:
+        print("WARN _sync_brx_professional_service:", exc)
+
+
 def _save_brx_commission_pricing(catalogue, request):
     from decimal import Decimal, InvalidOperation
     from apps.catalogs.pricing_extras.models.pricing_extra_profile import PricingExtraProfile
@@ -346,6 +414,7 @@ def catalogue_workspace_view(request, full_page_new=False):
             if catalogue.approval_status == "approved":
                 catalogue.is_active = True
             _save_brx_commission_pricing(catalogue, request)
+            _sync_brx_professional_service(catalogue, request)
             # PART_A1_EXTRA_SAVE
             from decimal import Decimal as _Dec
             def _opt_dec(_val):
