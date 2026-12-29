@@ -31,19 +31,6 @@
 {% endblock %}
 
 {% block master_body %}
-<div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
-  <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
-    <a href="/api/v1/professional_network/portal/desk/calls/" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">Service Calls</a>
-    <a href="/api/v1/professional_network/portal/desk/installations/" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white">Installations</a>
-    <a href="/api/v1/professional_network/portal/desk/reports/" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">Service Reports</a>
-    <a href="/api/v1/professional_network/portal/desk/amc/" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">AMC Contracts</a>
-  </div>
-  <a href="{{ desk_new_url|default:'/api/v1/professional_network/portal/desk/installations/new/' }}"
-     class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">
-    + New Installation Report
-  </a>
-</div>
-
 <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
   <table class="w-full text-sm text-left" id="brxInstTable">
     <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
