@@ -1,10 +1,15 @@
 {% extends "master.html" %}
 {% load static %}
 
-{% block title %}Manufacturing — BOM &amp; Job Work | Brovex{% endblock %}
-{% block topbar_title %}Manufacturing (BOM &amp; Job Work){% endblock %}
+{% block title %}{{ ws_title|default:"Manufacturing — BOM & Job Work" }} | Brovex{% endblock %}
+{% block topbar_title %}{{ ws_title|default:"Manufacturing (BOM & Job Work)" }}{% endblock %}
 
 {% block master_top %}
+{% if locked_tab %}
+<style id="brxMfgLockCss">
+  #brxMfgCards [data-mfilter]:not([data-mfilter="{{ locked_tab }}"]) { display: none !important; }
+</style>
+{% endif %}
 <div id="brxMfgCards" role="tablist" aria-label="Manufacturing Filters"
      style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;width:100%;">
   <button type="button" class="brx-smart-card is-active" data-mfilter="all">
@@ -27,22 +32,22 @@
 {% endblock %}
 
 {% block master_search %}
-  {% include "search.html" with search_id="brxMfgSearch" placeholder="Search BOM, Job Work DC, Party, Material..." add_label="New BOM / Job Work" add_url="manufacturing:manufacturing_new" %}
+  {% include "search.html" with search_id="brxMfgSearch" placeholder=search_placeholder add_label=add_label add_url=add_url %}
 {% endblock %}
 
 {% block master_body %}
-<div class="flex flex-wrap items-center justify-end gap-2 mb-2 px-1" data-brx-dc-bar="BRX_DC_CHAIN_MFG">
+{% if show_dc_bar %}<div class="flex flex-wrap items-center justify-end gap-2 mb-2 px-1" data-brx-dc-bar="BRX_DC_CHAIN_MFG">
   <a href="/api/v1/finances/portal/erp/?tab=dc" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold">+ Job-Work DC (Sec 143)</a>
   <a href="/api/v1/finances/portal/sales/" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">Sales / Quotes / Invoices &rarr;</a>
-</div>
+</div>{% endif %}
 <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
   <table class="w-full text-sm text-left" id="brxMfgTable">
     <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
       <tr>
-        <th class="px-3 py-2.5">Ref No</th>
+        <th class="px-3 py-2.5">{{ col_ref|default:"Ref No" }}</th>
         <th class="px-3 py-2.5">Type</th>
-        <th class="px-3 py-2.5">Product / Party</th>
-        <th class="px-3 py-2.5">Detail</th>
+        <th class="px-3 py-2.5">{{ col_party|default:"Product / Party" }}</th>
+        <th class="px-3 py-2.5">{{ col_detail|default:"Detail" }}</th>
         <th class="px-3 py-2.5">Status</th>
         <th class="px-3 py-2.5 text-right">Manage</th>
       </tr>

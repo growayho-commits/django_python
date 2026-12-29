@@ -20,14 +20,65 @@ def _dec(val, default="0.00"):
         return Decimal(default)
 
 
+MFG_TAB_META = {
+    "bom": {
+        "ws_title": "BOM Master",
+        "search_placeholder": "Search BOM recipe, finished product, raw material...",
+        "add_label": "New BOM Recipe",
+        "add_url": "manufacturing:manufacturing_bom_new",
+        "col_ref": "BOM No",
+        "col_party": "Finished Product",
+        "col_detail": "Raw Material / Qty",
+        "empty_label": "No BOM recipes yet. Click + to add a BOM recipe.",
+        "show_dc_bar": False,
+    },
+    "job_out": {
+        "ws_title": "Job Work Out",
+        "search_placeholder": "Search Job Work Out DC, Party, Material...",
+        "add_label": "New Job Work Out DC",
+        "add_url": "manufacturing:manufacturing_job_out_new",
+        "col_ref": "DC No",
+        "col_party": "Job Worker / Party",
+        "col_detail": "Material / Qty",
+        "empty_label": "No Job Work Out DCs yet. Click + to create one.",
+        "show_dc_bar": True,
+    },
+    "job_in": {
+        "ws_title": "Job Work In",
+        "search_placeholder": "Search Job Work In DC, Party, Material...",
+        "add_label": "New Job Work In DC",
+        "add_url": "manufacturing:manufacturing_job_in_new",
+        "col_ref": "DC No",
+        "col_party": "Job Worker / Party",
+        "col_detail": "Material / Qty",
+        "empty_label": "No Job Work In DCs yet. Click + to create one.",
+        "show_dc_bar": True,
+    },
+}
+
+
 @login_required
 def manufacturing_workspace_view(request, forced_tab=None):
     if not can_access_manufacturing(request.user):
         raise PermissionDenied("Manufacturing access required.")
     from apps.finances.services.overview_insights_service import get_manufacturing_insights
+    tab = (forced_tab or request.GET.get("tab") or "all").strip().lower()
+    meta = MFG_TAB_META.get(tab, {
+        "ws_title": "Manufacturing (BOM & Job Work)",
+        "search_placeholder": "Search BOM, Job Work DC, Party, Material...",
+        "add_label": "New BOM / Job Work",
+        "add_url": "manufacturing:manufacturing_new",
+        "col_ref": "Ref No",
+        "col_party": "Product / Party",
+        "col_detail": "Detail",
+        "empty_label": "No manufacturing records yet. Click + to add BOM or Job Work DC.",
+        "show_dc_bar": True,
+    })
     return render(request, "manufacturing/manufacturing_workspace.html", {
-        "focus_tab": (request.GET.get("tab") or "all").strip().lower(),
+        "focus_tab": tab,
+        "locked_tab": tab if tab in MFG_TAB_META else "",
         "insights": get_manufacturing_insights(request.user),
+        **meta,
     })
 
 
