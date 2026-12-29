@@ -371,3 +371,19 @@
 })();
 </script>
 {% endblock %}
+
+<style id="brxSvcMenuClipFix">
+  .brx-row-menu { z-index: 9999 !important; max-height: 75vh !important; overflow-y: auto !important; }
+  .brx-row-menu .brx-pop-item { display: block !important; width: 100% !important; text-align: left !important; padding: 11px 14px !important; font-size: 16px !important; }
+  .brx-table-wrap, .brx-card-list, .brx-menu-wrap, tr, td { overflow: visible !important; }
+  @media (max-width: 768px) {
+    .brx-row-menu:not([hidden]) {
+      position: fixed !important; left: 14px !important; right: 14px !important; bottom: 16px !important;
+      top: auto !important; min-width: 0 !important; width: auto !important; border-radius: 16px !important;
+      padding: 10px !important; box-shadow: 0 -10px 40px rgba(15,23,42,.35) !important;
+      border: 1px solid #cbd5e1 !important; background: #fff !important; z-index: 9999 !important;
+    }
+    .dark .brx-row-menu:not([hidden]) { background: #0f172a !important; border-color: #334155 !important; }
+    .brx-row-menu .brx-pop-item { font-size: 18px !important; padding: 13px 16px !important; text-align: center !important; border-radius: 10px !important; }
+  }
+</style>
