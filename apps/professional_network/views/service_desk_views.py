@@ -23,7 +23,7 @@ from django.apps import apps
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.views.decorators.csrf import csrf_exempt
 from apps.professional_network.models.service_desk import AMCContract, InstallationReport, ServiceCall
 
@@ -143,8 +143,11 @@ DESK_SLUG_MAP = {
 
 @login_required
 def service_desk_workspace_view(request, forced_type=None):
+    if not forced_type:
+        _slug = DESK_SLUG_MAP.get(_resolve_desk_type(request), "calls")
+        return redirect(f"/api/v1/professional_network/portal/desk/{_slug}/")
     from apps.finances.services.overview_insights_service import get_service_desk_insights
-    dtype = forced_type or _resolve_desk_type(request)
+    dtype = forced_type
     meta = DESK_TYPE_META.get(dtype)
     slug = DESK_SLUG_MAP.get(dtype)
     ctx = {
@@ -168,7 +171,10 @@ def service_desk_workspace_view(request, forced_type=None):
 
 @login_required
 def service_desk_form_view(request, forced_type=None):
-    dtype = forced_type or _resolve_desk_type(request)
+    if not forced_type:
+        _slug = DESK_SLUG_MAP.get(_resolve_desk_type(request), "calls")
+        return redirect(f"/api/v1/professional_network/portal/desk/{_slug}/new/")
+    dtype = forced_type
     meta = DESK_TYPE_META.get(dtype)
     slug = DESK_SLUG_MAP.get(dtype)
     return render(request, "professional_network/service_desk_form.html", {
