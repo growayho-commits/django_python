@@ -1794,11 +1794,42 @@ function brxPickAmcInstallation(sel) {
   if (!rec) return;
   const f = document.getElementById("formAmc");
   if (!f) return;
-  const setVal = (n, v) => { const el = f.querySelector(`[name="${n}"]`); if (el && v && !el.value) el.value = v; };
+  const setVal = (n, v) => { const el = f.querySelector(`[name="${n}"]`); if (el) el.value = v || ""; };
   setVal("customer_name", rec.customer_name);
   setVal("customer_phone", rec.customer_phone);
   setVal("product_name", rec.product_name);
   setVal("serial_number", rec.serial_number);
+
+  // Fill visible machine rows inside #amcMachinesWrap
+  const wrap = document.getElementById("amcMachinesWrap");
+  const machines = Array.isArray(rec.machines) && rec.machines.length
+    ? rec.machines
+    : (rec.product_name ? [{ product_name: rec.product_name, serial_no: rec.serial_number || "" }] : []);
+
+  if (wrap && machines.length) {
+    wrap.innerHTML = "";
+    machines.forEach(function (m) {
+      const mName = m.product_name || m.name || rec.product_name || "";
+      const mSerial = m.serial_no || m.serial_number || "";
+      if (typeof window.brxAddAmcMachineRow === "function") {
+        window.brxAddAmcMachineRow(mName, mSerial);
+      }
+    });
+    // Fallback: if brxAddAmcMachineRow ignored args, populate created row inputs directly
+    const rows = wrap.querySelectorAll("div");
+    let ri = 0;
+    machines.forEach(function (m) {
+      const row = rows[ri++];
+      if (!row) return;
+      const inputs = row.querySelectorAll("input");
+      if (inputs[0] && !inputs[0].value) inputs[0].value = m.product_name || m.name || rec.product_name || "";
+      if (inputs[1] && !inputs[1].value) inputs[1].value = m.serial_no || m.serial_number || "";
+      inputs.forEach(function (inp) { inp.dispatchEvent(new Event("input", { bubbles: true })); });
+    });
+  }
+  if (typeof window.brxSyncAmcMachines === "function") window.brxSyncAmcMachines();
+  const cInp = f.querySelector('[name="customer_name"]');
+  if (cInp) cInp.dispatchEvent(new Event("change", { bubbles: true }));
 }
 async function brxLoadOpenCallsForReport() {
   const wrap = document.getElementById("vrOpenCallsWrap");
