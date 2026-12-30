@@ -292,11 +292,11 @@ def service_desk_api(request):
         ]
         # Merge Marketplace Catalogue products into erp_items for machine/part picklists
         try:
-            Catalogue = apps.get_model("core_catalogs", "Catalogue")
+            Catalogue = apps.get_model("core_catalogs", "CoreCatalogProfile")
             seen_names = {str(it.get("name") or "").strip().lower() for it in erp_items}
             cat_qs = Catalogue.objects.all().order_by("name")[:300]
-            if not getattr(user, "is_superuser", False) and hasattr(Catalogue, "seller"):
-                cat_qs = Catalogue.objects.filter(seller=user).order_by("name")[:300]
+            if not getattr(user, "is_superuser", False) and hasattr(Catalogue, "owner"):
+                cat_qs = Catalogue.objects.filter(owner=user).order_by("name")[:300]
             for c in cat_qs:
                 nm = str(getattr(c, "name", "") or "").strip()
                 if not nm or nm.lower() in seen_names:
