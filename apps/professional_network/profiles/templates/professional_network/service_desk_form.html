@@ -1336,8 +1336,9 @@ window.brxSubmitServiceReport = brxSubmitServiceReport;
 
 document.addEventListener("DOMContentLoaded", () => {
   const params = new URLSearchParams(window.location.search);
-  const type = "{{ locked_type|default:'' }}" || params.get("type") || "call";
-  switchDeskTab(type);
+  const _rawType = ("{{ locked_type|default:'' }}" || params.get("type") || "call").trim().toLowerCase();
+  const _typeAlias = { call: "call", calls: "call", installation: "inst", installations: "inst", inst: "inst", amc: "amc", report: "report", reports: "report" };
+  switchDeskTab(_typeAlias[_rawType] || "call");
 });
 </script>
 
