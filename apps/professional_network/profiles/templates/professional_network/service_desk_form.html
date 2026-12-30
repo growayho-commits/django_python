@@ -884,32 +884,9 @@ document.addEventListener("DOMContentLoaded", function () {
   <!-- CALL FORM -->
   <form id="formCall" onsubmit="return submitDeskForm(event, 'create_call')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
   <input type="hidden" name="record_kind" id="callRecordKind" value="{% if locked_type == 'REPORT' %}REPORT{% else %}CALL{% endif %}">
-  {% if locked_type != 'REPORT' %}
-  <div class="md:col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div id="callCoverBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700">
-        Select Customer / Machine to check Warranty &amp; AMC
-      </div>
-      <div class="flex items-center gap-1 text-[11px] font-bold">
-        <span class="text-slate-500 mr-1">Priority:</span>
-        <button type="button" data-prio="NORMAL" onclick="brxSetCallPriority(this)" class="brx-prio-btn px-2 py-0.5 rounded-full bg-indigo-600 text-white cursor-pointer">Normal</button>
-        <button type="button" data-prio="URGENT" onclick="brxSetCallPriority(this)" class="brx-prio-btn px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 cursor-pointer">Urgent</button>
-        <button type="button" data-prio="BREAKDOWN" onclick="brxSetCallPriority(this)" class="brx-prio-btn px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 cursor-pointer">Breakdown</button>
-      </div>
-    </div>
-    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-      <span class="text-slate-500 font-bold">Quick Issue:</span>
-      <button type="button" onclick="brxAddQuickIssue('Not Starting')" class="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 cursor-pointer">Not Starting</button>
-      <button type="button" onclick="brxAddQuickIssue('Oil Leak')" class="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 cursor-pointer">Oil Leak</button>
-      <button type="button" onclick="brxAddQuickIssue('Sensor Fault')" class="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 cursor-pointer">Sensor Fault</button>
-      <button type="button" onclick="brxAddQuickIssue('Noise / Vibration')" class="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 cursor-pointer">Noise / Vibration</button>
-      <button type="button" onclick="brxAddQuickIssue('Power Issue')" class="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 cursor-pointer">Power Issue</button>
-      <button type="button" onclick="brxAddQuickIssue('Calibration')" class="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 cursor-pointer">Calibration</button>
-    </div>
-  </div>
-  {% endif %}
   <input type="hidden" name="linked_call_ids" id="vrLinkedCallsJson" value="[]">
   <input type="hidden" name="new_calls" id="vrNewCallsJson" value="[]">
+
   {% if locked_type == 'REPORT' %}
   <div class="md:col-span-2 bg-indigo-50/70 border border-indigo-200 rounded-xl p-3 space-y-3">
     <div class="flex items-center justify-between">
@@ -946,17 +923,42 @@ document.addEventListener("DOMContentLoaded", function () {
     </div>
   </div>
   {% endif %}
-  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Call &amp; Customer Details</div>
-  
-  <div><label class="text-xs font-bold text-slate-600">Status</label><select name="status" id="callMainStatus" onchange="brxSyncCallStatusUI()" class="w-full border rounded-lg px-2.5 py-2 bg-white font-semibold">
-  <option value="SCHEDULED">Scheduled (Call Logged)</option>
-  <option value="PENDING">Pending (In Progress)</option>
-  <option value="COMPLETED">Completed (Resolved &amp; Verified)</option>
-</select></div>
-  <div id="dcAmcWrap" style="display:none;" class="md:col-span-2"><label class="text-xs font-bold text-slate-600">AMC Contract</label><select name="amc_contract_id" id="dcAmcSelect" class="w-full border rounded-lg px-2.5 py-2"></select></div>
-  <div><label class="text-xs font-bold text-slate-600">Customer Name *</label><input name="customer_name" list="dlDeskCustomers" autocomplete="off" required placeholder="Pick or type customer" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div><label class="text-xs font-bold text-slate-600">Phone</label><input name="customer_phone" placeholder="Auto-filled on pick" class="w-full border rounded-lg px-2.5 py-2"></div>
 
+  <!-- 1. CALL & CUSTOMER DETAILS -->
+  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Call &amp; Customer Details</div>
+  {% if locked_type != 'REPORT' %}
+  <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+    <div id="callCoverBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700">
+      Select Customer / Machine to check Warranty &amp; AMC
+    </div>
+    <div class="flex items-center gap-1 text-[11px] font-bold">
+      <span class="text-slate-500 mr-1">Priority:</span>
+      <button type="button" data-prio="NORMAL" onclick="brxSetCallPriority(this)" class="brx-prio-btn px-2.5 py-1 rounded-full bg-indigo-600 text-white cursor-pointer">Normal</button>
+      <button type="button" data-prio="URGENT" onclick="brxSetCallPriority(this)" class="brx-prio-btn px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 cursor-pointer">Urgent</button>
+      <button type="button" data-prio="BREAKDOWN" onclick="brxSetCallPriority(this)" class="brx-prio-btn px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 cursor-pointer">Breakdown</button>
+    </div>
+  </div>
+  {% endif %}
+  <div>
+    <label class="text-xs font-bold text-slate-600">Status</label>
+    <select name="status" id="callMainStatus" onchange="brxSyncCallStatusUI()" class="w-full border rounded-lg px-2.5 py-2 bg-white font-semibold">
+      <option value="SCHEDULED">Scheduled (Call Logged)</option>
+      <option value="PENDING">Pending (In Progress)</option>
+      <option value="COMPLETED">Completed (Resolved &amp; Verified)</option>
+    </select>
+  </div>
+  <div>
+    <label class="text-xs font-bold text-slate-600">Caller Name (Contact Person)</label>
+    <input type="text" name="caller_name" placeholder="Contact person name" class="w-full border rounded-lg px-2.5 py-2">
+  </div>
+  <div>
+    <label class="text-xs font-bold text-slate-600">Customer Name *</label>
+    <input name="customer_name" list="dlDeskCustomers" autocomplete="off" required placeholder="Pick or type customer" class="w-full border rounded-lg px-2.5 py-2">
+  </div>
+  <div>
+    <label class="text-xs font-bold text-slate-600">Phone</label>
+    <input name="customer_phone" placeholder="Auto-filled on pick" class="w-full border rounded-lg px-2.5 py-2">
+  </div>
   <div id="callMachinePickWrap" class="md:col-span-2 bg-indigo-50/60 border border-indigo-200 rounded-lg p-2.5" style="display:none;">
     <label class="text-xs font-bold text-indigo-900 block mb-1">Auto-Pick from Customer's Installed Machines (Warranty Auto-Sync)</label>
     <select id="callMachinePicker" onchange="brxApplyPickedMachine()" class="w-full border border-indigo-300 rounded-lg px-2.5 py-2 bg-white text-sm">
@@ -964,59 +966,100 @@ document.addEventListener("DOMContentLoaded", function () {
     </select>
   </div>
 
-  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1 mt-1">2. Machine, Invoice &amp; Technician</div>
-  <div><label class="text-xs font-bold text-slate-600">Product *</label><input name="product_name" list="dlDeskProducts" autocomplete="off" required placeholder="Pick or type product" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div><label class="text-xs font-bold text-slate-600">Serial Number</label><input name="serial_number" placeholder="SN / Machine ID" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div><label class="text-xs font-bold text-slate-600">Sales Invoice Ref</label><input name="sales_doc_no" list="dlDeskInvoices" autocomplete="off" placeholder="Pick or type INV No" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div><label class="text-xs font-bold text-slate-600">Technician</label><input name="technician_name" list="dlDeskTechnicians" autocomplete="off" placeholder="Pick or type technician" class="w-full border rounded-lg px-2.5 py-2"></div>
+  <!-- 2. MACHINE, ISSUE & TECHNICIAN -->
+  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1 mt-1">2. Machine, Issue &amp; Technician</div>
+  <div>
+    <label class="text-xs font-bold text-slate-600">Product / Machine *</label>
+    <input name="product_name" list="dlDeskProducts" autocomplete="off" required placeholder="Pick or type product" class="w-full border rounded-lg px-2.5 py-2">
+  </div>
+  <div>
+    <label class="text-xs font-bold text-slate-600">Serial Number</label>
+    <input name="serial_number" placeholder="SN / Machine ID" class="w-full border rounded-lg px-2.5 py-2">
+  </div>
+  <div>
+    <label class="text-xs font-bold text-slate-600">Machine Source</label>
+    <select name="machine_source" class="w-full border rounded-lg px-2.5 py-2 bg-white">
+      <option value="OUR_SALE">Our Sale</option>
+      <option value="OEM_WARRANTY">OEM Warranty (Authorized Partner)</option>
+      <option value="OUTSIDE_SALE">Outside Sale (External)</option>
+    </select>
+  </div>
+  <div>
+    <label class="text-xs font-bold text-slate-600">Service Type</label>
+    <select name="service_type" class="w-full border rounded-lg px-2.5 py-2 bg-white">
+      <option value="WARRANTY">Warranty Service</option>
+      <option value="AMC">AMC Visit</option>
+      <option value="PAID_CALL">Paid / On-Call Repair</option>
+      <option value="INSTALLATION">Installation</option>
+    </select>
+  </div>
+  <div>
+    <label class="text-xs font-bold text-slate-600">Sales Invoice Ref</label>
+    <input name="sales_doc_no" list="dlDeskInvoices" autocomplete="off" placeholder="Pick or type INV No" class="w-full border rounded-lg px-2.5 py-2">
+  </div>
+  <div>
+    <label class="text-xs font-bold text-slate-600">Technician</label>
+    <input name="technician_name" list="dlDeskTechnicians" autocomplete="off" placeholder="Pick or type technician" class="w-full border rounded-lg px-2.5 py-2">
+  </div>
+  <div id="dcAmcWrap" style="display:none;" class="md:col-span-2">
+    <label class="text-xs font-bold text-slate-600">AMC Contract</label>
+    <select name="amc_contract_id" id="dcAmcSelect" class="w-full border rounded-lg px-2.5 py-2 bg-white"></select>
+  </div>
+  {% if locked_type != 'REPORT' %}
+  <div class="md:col-span-2 flex flex-wrap items-center gap-1.5 text-[11px] bg-slate-50 border border-slate-200 rounded-lg p-2">
+    <span class="text-slate-500 font-bold">Quick Issue:</span>
+    <button type="button" onclick="brxAddQuickIssue('Not Starting')" class="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 cursor-pointer">Not Starting</button>
+    <button type="button" onclick="brxAddQuickIssue('Oil Leak')" class="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 cursor-pointer">Oil Leak</button>
+    <button type="button" onclick="brxAddQuickIssue('Sensor Fault')" class="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 cursor-pointer">Sensor Fault</button>
+    <button type="button" onclick="brxAddQuickIssue('Noise / Vibration')" class="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 cursor-pointer">Noise / Vibration</button>
+    <button type="button" onclick="brxAddQuickIssue('Power Issue')" class="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 cursor-pointer">Power Issue</button>
+    <button type="button" onclick="brxAddQuickIssue('Calibration')" class="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 cursor-pointer">Calibration</button>
+  </div>
+  {% endif %}
+  <div>
+    <label class="text-xs font-bold text-slate-600">Complaint / Issue Notes</label>
+    <textarea name="complaint" rows="2" placeholder="Describe issue reported by customer..." class="w-full border rounded-lg px-2.5 py-2"></textarea>
+  </div>
+  <div>
+    <label class="text-xs font-bold text-slate-600">Work Done / Resolution Notes</label>
+    <textarea name="work_done" rows="2" placeholder="What was repaired / checked / replaced..." class="w-full border rounded-lg px-2.5 py-2"></textarea>
+  </div>
 
-
-  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1 mt-1">3. Service Charge, Spare Part &amp; Billing</div>
-  <div><label class="text-xs font-bold text-slate-600">Service Charge (₹)</label><input name="service_charge" id="dcSvcCharge" type="number" step="0.01" value="0" oninput="calcCallTotal()" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div><label class="text-xs font-bold text-slate-600">GST Rate (%)</label><input name="gst_rate" id="dcGstRate" type="number" step="0.01" value="18" oninput="calcCallTotal()" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div><label class="text-xs font-bold text-slate-600">Spare Part (auto-deducts stock)</label><select name="spare_item_id" id="dcSpareSelect" onchange="calcCallTotal()" class="w-full border rounded-lg px-2.5 py-2"><option value="">-- No Spare --</option></select></div>
-  <div><label class="text-xs font-bold text-slate-600">Spare Qty</label><input name="spare_qty" id="dcSpareQty" type="number" step="1" min="0" value="0" oninput="calcCallTotal()" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div id="dcBillSummary" class="md:col-span-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs flex flex-wrap justify-between gap-2"><span>Service: <strong id="dcSumSvc">₹0.00</strong></span><span>Spare: <strong id="dcSumSpare">₹0.00</strong></span><span>GST: <strong id="dcSumGst">₹0.00</strong></span><span class="text-indigo-700 font-bold">Grand Total: <strong id="dcSumTotal">₹0.00</strong></span></div>
-  
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Caller Name</label>
-            <input type="text" name="caller_name" placeholder="Contact person name" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-          </div>
-        <div class="mb-3 mt-2">
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Work Done / Resolution Notes</label>
-          <textarea name="work_done" rows="2" placeholder="What was repaired / checked / replaced..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500"></textarea>
-        </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Machine Source</label>
-            <select name="machine_source" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-indigo-500">
-              <option value="OUR_SALE">Our Sale</option>
-              <option value="OEM_WARRANTY">OEM Warranty (Authorized Partner)</option>
-              <option value="OUTSIDE_SALE">Outside Sale (வெளியில் வாங்கியது)</option>
-            </select>
-          </div>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Service Type</label>
-            <select name="service_type" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-indigo-500">
-              <option value="WARRANTY">Warranty Service</option>
-              <option value="AMC">AMC Visit</option>
-              <option value="PAID_CALL">Paid / On-Call Repair</option>
-              <option value="INSTALLATION">Installation</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Billing To</label>
-            <select name="billing_to" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-indigo-500">
-              <option value="FREE_WARRANTY">Free Warranty (₹0)</option>
-              <option value="CUSTOMER">Customer (வாடிக்கையாளர்)</option>
-              <option value="MANUFACTURER">Manufacturer (OEM Claim)</option>
-            </select>
-          </div>
-        </div>
-<div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Complaint / Work Notes</label><textarea name="complaint" rows="2" placeholder="Describe issue, work done, or remarks..." class="w-full border rounded-lg px-2.5 py-2"></textarea></div>
-  <div class="md:col-span-2 flex justify-end gap-2 mt-1"><button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Save to Service Call Register</button></div>
+  <!-- 3. BILLING & SPARE PARTS -->
+  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1 mt-1">3. Billing &amp; Spare Parts</div>
+  <div>
+    <label class="text-xs font-bold text-slate-600">Billing To</label>
+    <select name="billing_to" class="w-full border rounded-lg px-2.5 py-2 bg-white">
+      <option value="FREE_WARRANTY">Free Warranty (₹0)</option>
+      <option value="CUSTOMER">Customer</option>
+      <option value="MANUFACTURER">Manufacturer (OEM Claim)</option>
+    </select>
+  </div>
+  <div>
+    <label class="text-xs font-bold text-slate-600">GST Rate (%)</label>
+    <input name="gst_rate" id="dcGstRate" type="number" step="0.01" value="18" oninput="calcCallTotal()" class="w-full border rounded-lg px-2.5 py-2">
+  </div>
+  <div>
+    <label class="text-xs font-bold text-slate-600">Service Charge (₹)</label>
+    <input name="service_charge" id="dcSvcCharge" type="number" step="0.01" value="0" oninput="calcCallTotal()" class="w-full border rounded-lg px-2.5 py-2">
+  </div>
+  <div>
+    <label class="text-xs font-bold text-slate-600">Spare Part (auto-deducts stock)</label>
+    <select name="spare_item_id" id="dcSpareSelect" onchange="calcCallTotal()" class="w-full border rounded-lg px-2.5 py-2 bg-white"><option value="">-- No Spare --</option></select>
+  </div>
+  <div>
+    <label class="text-xs font-bold text-slate-600">Spare Qty</label>
+    <input name="spare_qty" id="dcSpareQty" type="number" step="1" min="0" value="0" oninput="calcCallTotal()" class="w-full border rounded-lg px-2.5 py-2">
+  </div>
+  <div id="dcBillSummary" class="md:col-span-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs flex flex-wrap justify-between gap-2">
+    <span>Service: <strong id="dcSumSvc">₹0.00</strong></span>
+    <span>Spare: <strong id="dcSumSpare">₹0.00</strong></span>
+    <span>GST: <strong id="dcSumGst">₹0.00</strong></span>
+    <span class="text-indigo-700 font-bold">Grand Total: <strong id="dcSumTotal">₹0.00</strong></span>
+  </div>
+  <div class="md:col-span-2 flex justify-end gap-2 mt-1">
+    <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Save to Service Call Register</button>
+  </div>
 </form>
 <form id="formInst" style="display:none;" onsubmit="return submitDeskForm(event, 'create_installation')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
   <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Customer &amp; Site Details</div>
