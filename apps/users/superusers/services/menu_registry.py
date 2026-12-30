@@ -87,7 +87,7 @@ def get_base_modules() -> dict[str, dict]:
             "main_url": "/api/v1/marketing_leads/orders/my-orders/",
             "sub_apps": [
                 {"title": "Customer Leads", "url": "/api/v1/marketing_leads/customer_leads/portal/"},
-                {"title": "Received Orders", "url": "/api/v1/marketing_leads/orders/my-orders/"},
+                {"title": "Received Orders", "url": "/api/v1/marketing_leads/orders/my-orders/?scope=received"},
                 {"title": "Coupons & Offers", "url": "/api/v1/marketing_leads/coupons_discounts/portal/"},
                 {"title": "Push Alerts", "url": "/api/v1/marketing_leads/push_notifications/portal/"},
             ],

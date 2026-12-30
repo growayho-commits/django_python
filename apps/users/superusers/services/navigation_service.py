@@ -23,7 +23,7 @@ def _standalone_purchases_module():
         "sub_apps": [
             {"title": "Buy Cart", "url": "/api/v1/marketing_leads/carts/my-cart/"},
             {"title": "Place Order", "url": "/api/v1/marketing_leads/checkout_flows/portal/"},
-            {"title": "My Orders", "url": "/api/v1/marketing_leads/orders/my-orders/"},
+            {"title": "My Orders", "url": "/api/v1/marketing_leads/orders/my-orders/?scope=bought"},
             {"title": "Purchase Orders", "url": "/api/v1/purchases/portal/?doc=po"},
             {"title": "Vendor Bills", "url": "/api/v1/purchases/portal/?doc=bill"},
             {"title": "Expenses", "url": "/api/v1/finances/portal/erp/?tab=purchase"},
@@ -148,7 +148,9 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
             if act_key in activities:
                 if mod_key == "finances":
                     enterprise_modules.append(_standalone_sales_module())
-                enterprise_modules.append(base[mod_key])
+                    enterprise_modules.append(_with_sub_apps(base["finances"], _FINANCES_SUB_APPS, keep_order=True))
+                else:
+                    enterprise_modules.append(base[mod_key])
 
     elif current_role == "seller":
         users_sub_apps = common_user_sub_apps + [

@@ -33,8 +33,15 @@ def my_orders_view(request):
         .filter(Q(owner=request.user) | Q(party__email=request.user.email))
         .order_by("-doc_date", "-id")[:30]
     )
+    scope = (request.GET.get("scope") or "").strip().lower()
+    if scope == "bought":
+        incoming_orders = []
+        erp_sales_orders = []
+    elif scope == "received":
+        my_orders = []
     return render(request, "orders/my_orders.html", {
         "current_role": current_role,
+        "scope": scope,
         "my_orders": my_orders,
         "incoming_orders": incoming_orders,
         "erp_sales_orders": erp_sales_orders,
