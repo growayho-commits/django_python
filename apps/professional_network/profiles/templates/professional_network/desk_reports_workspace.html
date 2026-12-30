@@ -98,10 +98,12 @@
         + '<td class="px-3 py-2.5"><div class="text-slate-800">'+esc(r.product_name || "—")+'</div><div class="text-xs text-slate-400">'+esc(r.serial_number || "")+'</div></td>'
         + '<td class="px-3 py-2.5 text-xs text-slate-600">'+esc(r.invoice_doc_no || r.sales_doc_no || "—")+'</td>'
         + '<td class="px-3 py-2.5">'+badge+'</td>'
-        + '<td class="px-3 py-2.5 text-right whitespace-nowrap space-x-1">'
-          + '<a href="'+NEW_URL+'?edit='+encodeURIComponent(r.id)+'" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100">Edit</a>'
-          + '<button type="button" data-del-rep="'+esc(r.id)+'" class="px-2 py-1 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50">Delete</button>'
-        + '</td></tr>';
+        + '<td class="px-3 py-2.5 text-right whitespace-nowrap">'
+          + '<div class="brx-d3-wrap"><button type="button" class="brx-d3-btn" data-brx-d3-btn aria-label="Actions">&#8942;</button>'
+          + '<div class="brx-d3-pop">'
+          + '<a href="'+NEW_URL+'?edit='+encodeURIComponent(r.id)+'">Edit</a>'
+          + '<button type="button" class="is-danger" data-del-rep="'+esc(r.id)+'">Delete</button>'
+          + '</div></div></td></tr>';
     }).join("");
   }
   async function load(){
@@ -137,4 +139,47 @@
   load();
 })();
 </script>
+
+<style id="brxDesk3DotCss">
+  .brx-d3-wrap { position: relative; display: inline-block; }
+  .brx-d3-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid #e2e8f0; background: #fff; color: #334155; font-size: 18px; line-height: 1; font-weight: 900; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .brx-d3-btn:hover { background: #f1f5f9; }
+  .brx-d3-pop { display: none; position: fixed; z-index: 9999; min-width: 165px; background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; box-shadow: 0 12px 30px rgba(15,23,42,.18); padding: 6px; text-align: left; }
+  .brx-d3-pop.is-open { display: block; }
+  .brx-d3-pop a, .brx-d3-pop button { display: block; width: 100%; text-align: left; padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; color: #1e293b; text-decoration: none; border: 0; background: transparent; cursor: pointer; }
+  .brx-d3-pop a:hover, .brx-d3-pop button:hover { background: #f1f5f9; }
+  .brx-d3-pop .is-danger { color: #be123c; }
+  .brx-d3-pop .is-danger:hover { background: #fff1f2; }
+  @media (max-width: 768px) {
+    .brx-d3-pop.is-open { left: 12px !important; right: 12px !important; bottom: 14px !important; top: auto !important; min-width: auto; max-height: 75vh; overflow-y: auto; border-radius: 16px; padding: 10px; }
+    .brx-d3-pop a, .brx-d3-pop button { padding: 13px 14px; font-size: 16px; }
+  }
+</style>
+<script id="brxDesk3DotJs">
+(function () {
+  function closeAll() { document.querySelectorAll(".brx-d3-pop.is-open").forEach(function (m) { m.classList.remove("is-open"); }); }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-brx-d3-btn]");
+    if (btn) {
+      e.preventDefault(); e.stopPropagation();
+      var pop = btn.parentElement.querySelector(".brx-d3-pop");
+      var wasOpen = pop && pop.classList.contains("is-open");
+      closeAll();
+      if (pop && !wasOpen) {
+        pop.classList.add("is-open");
+        if (window.innerWidth > 768) {
+          var r = btn.getBoundingClientRect();
+          pop.style.top = Math.min(window.innerHeight - 160, r.bottom + 4) + "px";
+          pop.style.left = Math.max(8, r.right - 170) + "px";
+        }
+      }
+      return;
+    }
+    if (!e.target.closest(".brx-d3-pop")) closeAll();
+    else if (e.target.closest(".brx-d3-pop button, .brx-d3-pop a")) closeAll();
+  });
+  window.addEventListener("scroll", closeAll, true);
+})();
+</script>
+
 {% endblock %}

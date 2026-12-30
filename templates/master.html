@@ -23,7 +23,8 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
   {% block master_body %}{% endblock %}
 
   {# Global Auto-Close Popup Modal (Add / Edit / Scan / Print / Full-View Page Popup) #}
-  <div class="brx-modal-backdrop" id="brxMasterModal" role="dialog" aria-modal="true" aria-labelledby="brxMasterModalTitle" hidden>
+  <style id="brxModalHiddenFix">#brxMasterModal[hidden], #brxMasterModal [hidden] { display: none !important; }</style>
+<div class="brx-modal-backdrop" id="brxMasterModal" role="dialog" aria-modal="true" aria-labelledby="brxMasterModalTitle" hidden>
     <div class="brx-modal-card" id="brxMasterModalCard">
       <div class="brx-modal-header">
         <div style="min-width:0">
