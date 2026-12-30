@@ -767,12 +767,19 @@ def service_desk_api(request):
             return JsonResponse({"ok": True, "invoice_doc_no": inv.doc_number})
 
         if action == "delete":
-            kind = payload.get("kind")
+            kind = str(payload.get("kind") or "").strip().lower()
             obj_id = int(payload.get("id"))
-            model_map = {"installation": InstallationReport, "amc": AMCContract, "call": ServiceCall}
+            model_map = {
+                "installation": InstallationReport,
+                "installations": InstallationReport,
+                "amc": AMCContract,
+                "call": ServiceCall,
+                "report": ServiceCall,
+            }
             cls = model_map.get(kind)
             if cls:
-                cls.objects.filter(owner=user, id=obj_id).delete()
+                qs = cls.objects.all() if getattr(user, "is_superuser", False) else cls.objects.filter(owner=user)
+                qs.filter(id=obj_id).delete()
                 return JsonResponse({"ok": True})
 
     return JsonResponse({"ok": False, "error": "Unknown action"}, status=400)
