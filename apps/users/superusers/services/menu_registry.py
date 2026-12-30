@@ -49,17 +49,15 @@ def get_base_modules() -> dict[str, dict]:
         },
         "finances": {
             "id": "subFinances",
-            "name": "Billing & Accounts",
+            "name": "Accounts",
             "short_name": "Accounts",
             "icon": "fa-wallet",
             "color": "emerald",
             "badge": "Bills & GST",
             "status": "Secured",
-            "description": "Parties, Quotes, Orders, DCs, Sales Bills, POS, Banks & Accounts",
-            "main_url": "/api/v1/finances/portal/sales/?type=INVOICE",
-            "sub_apps": [
-                {"title": "Party Master", "url": "/api/v1/finances/portal/parties/"},
-            ],
+            "description": "Payments, Recurring, Banks, Payouts, Escrow, Wallet & GST Reports",
+            "main_url": "/api/v1/finances/portal/accounting/",
+            "sub_apps": [],
         },
         "logistics": {
             "id": "subLogistics",
@@ -79,7 +77,7 @@ def get_base_modules() -> dict[str, dict]:
         },
         "marketing": {
             "id": "subMarketing",
-            "name": "Orders & Offers",
+            "name": "Orders",
             "short_name": "Orders",
             "icon": "fa-bullhorn",
             "color": "amber",

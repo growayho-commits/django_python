@@ -64,13 +64,33 @@ def _with_sub_apps(base_module, extra_apps, keep_order=False):
     return mod
 
 
+def _standalone_sales_module():
+    return {
+        "id": "subSales",
+        "name": "Sales",
+        "short_name": "Sales",
+        "key": "sales",
+        "icon": "fa-file-invoice-dollar",
+        "color": "indigo",
+        "badge": "Billing",
+        "status": "Active",
+        "desc": "Parties, Price Quotes, Sales Orders, DCs, Sales Bills, Credit Notes & POS",
+        "description": "Parties, Price Quotes, Sales Orders, DCs, Sales Bills, Credit Notes & POS",
+        "url": "/api/v1/finances/portal/sales/?type=INVOICE",
+        "main_url": "/api/v1/finances/portal/sales/?type=INVOICE",
+        "sub_apps": [
+            {"title": "Party Master", "url": "/api/v1/finances/portal/parties/"},
+            {"title": "Price Quotes", "url": "/api/v1/finances/portal/sales/?type=QUOTE"},
+            {"title": "Sales Orders", "url": "/api/v1/finances/portal/sales/?type=SALES_ORDER"},
+            {"title": "Delivery Challan", "url": "/api/v1/finances/portal/sales/?type=DC"},
+            {"title": "Sales Bills", "url": "/api/v1/finances/portal/sales/?type=INVOICE"},
+            {"title": "Credit Notes", "url": "/api/v1/finances/portal/sales/?type=CREDIT_NOTE"},
+            {"title": "POS & Khata", "url": "/api/v1/users/sellers/pos-khata/"},
+        ],
+    }
+
+
 _FINANCES_SUB_APPS = [
-    {"title": "Price Quotes", "url": "/api/v1/finances/portal/sales/?type=QUOTE"},
-    {"title": "Sales Orders", "url": "/api/v1/finances/portal/sales/?type=SALES_ORDER"},
-    {"title": "Delivery Challan", "url": "/api/v1/finances/portal/sales/?type=DC"},
-    {"title": "Sales Bills", "url": "/api/v1/finances/portal/sales/?type=INVOICE"},
-    {"title": "Credit Notes", "url": "/api/v1/finances/portal/sales/?type=CREDIT_NOTE"},
-    {"title": "POS & Khata", "url": "/api/v1/users/sellers/pos-khata/"},
     {"title": "Payments", "url": "/api/v1/finances/portal/erp/?tab=bank"},
     {"title": "Recurring Bills", "url": "/api/v1/finances/portal/erp/?tab=bank#recurring"},
     {"title": "Bank Accounts", "url": "/api/v1/finances/portal/bank-accounts/"},
@@ -90,7 +110,7 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
     if current_role == "superuser":
         users_sub_apps = list(get_common_user_sub_apps(is_superuser=True)) + [{"title": "Manage Roles", "url": "/api/v1/users/superusers/manage-roles/"}]
         enterprise_modules = [
-            base["catalogs"], base["support"], _with_sub_apps(base["finances"], _FINANCES_SUB_APPS, keep_order=True), base["logistics"],
+            base["catalogs"], base["support"], _standalone_sales_module(), _with_sub_apps(base["finances"], _FINANCES_SUB_APPS, keep_order=True), base["logistics"],
             base["marketing"], _with_sub_apps(base["professional"], _SERVICE_DESK_SUB_APPS, keep_order=True), _standalone_purchases_module(), _standalone_manufacturing_module(), _with_sub_apps(base["systems"], [{"title": "Add-On Plugins", "url": "/api/v1/systems/plugins/"}]),
             build_users_module(
                 "Full Control", "Restricted", "Governance Hub, Tree, Role Requests & Profile",
@@ -126,6 +146,8 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
         ]
         for act_key, mod_key in activity_map:
             if act_key in activities:
+                if mod_key == "finances":
+                    enterprise_modules.append(_standalone_sales_module())
                 enterprise_modules.append(base[mod_key])
 
     elif current_role == "seller":
@@ -145,7 +167,7 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
         seller_finances_module = _with_sub_apps(base["finances"], _FINANCES_SUB_APPS, keep_order=True)
         seller_professional_module = _with_sub_apps(base["professional"], _SERVICE_DESK_SUB_APPS, keep_order=True) if is_plugin_enabled(user, "service_desk") else base["professional"]
         enterprise_modules = [
-            seller_catalog_module, _standalone_purchases_module(), *([_standalone_manufacturing_module()] if is_plugin_enabled(user, "manufacturing") else []), base["support"], seller_finances_module, base["logistics"],
+            seller_catalog_module, _standalone_purchases_module(), *([_standalone_manufacturing_module()] if is_plugin_enabled(user, "manufacturing") else []), base["support"], _standalone_sales_module(), seller_finances_module, base["logistics"],
             base["marketing"], seller_professional_module,
             build_users_module(
                 "Seller", "Active", "Profile, Network Tree & Seller Portal",
@@ -167,7 +189,7 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
             {"title": "Bundles & Kits", "url": "/api/v1/catalogs/core_catalogs/bundles/"},
         ]
         enterprise_modules = [
-            merchant_catalog_module, _standalone_purchases_module(), *([_standalone_manufacturing_module()] if is_plugin_enabled(user, "manufacturing") else []), base["support"], _with_sub_apps(base["finances"], _FINANCES_SUB_APPS, keep_order=True), base["logistics"],
+            merchant_catalog_module, _standalone_purchases_module(), *([_standalone_manufacturing_module()] if is_plugin_enabled(user, "manufacturing") else []), base["support"], _standalone_sales_module(), _with_sub_apps(base["finances"], _FINANCES_SUB_APPS, keep_order=True), base["logistics"],
             base["marketing"], (_with_sub_apps(base["professional"], _SERVICE_DESK_SUB_APPS, keep_order=True) if is_plugin_enabled(user, "service_desk") else base["professional"]),
             build_users_module(
                 "Merchant", "Active", "Profile, Network Tree & Merchant Portal",
@@ -193,12 +215,15 @@ def build_enterprise_modules(user, current_role: str) -> list[dict]:
         "Marketplace": 1,
         "Purchases": 2,
         "Productions": 3,
+        "Orders": 4,
         "Orders & Offers": 4,
-        "Billing & Accounts": 5,
-        "Logistics": 6,
-        "Services": 7,
-        "Supports": 8,
-        "Users & Roles": 9,
-        "Systems": 10,
+        "Sales": 5,
+        "Accounts": 6,
+        "Billing & Accounts": 6,
+        "Logistics": 7,
+        "Services": 8,
+        "Supports": 9,
+        "Users & Roles": 10,
+        "Systems": 11,
     }
     return sorted(enterprise_modules, key=lambda x: (workflow_order.get(x["name"], 99), x["name"]))
