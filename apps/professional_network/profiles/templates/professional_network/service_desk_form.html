@@ -931,11 +931,13 @@ document.addEventListener("DOMContentLoaded", function () {
     <div id="callCoverBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700">
       Select Customer / Machine to check Warranty &amp; AMC
     </div>
-    <div class="flex items-center gap-1 text-[11px] font-bold">
-      <span class="text-slate-500 mr-1">Priority:</span>
-      <button type="button" data-prio="NORMAL" onclick="brxSetCallPriority(this)" class="brx-prio-btn px-2.5 py-1 rounded-full bg-indigo-600 text-white cursor-pointer">Normal</button>
-      <button type="button" data-prio="URGENT" onclick="brxSetCallPriority(this)" class="brx-prio-btn px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 cursor-pointer">Urgent</button>
-      <button type="button" data-prio="BREAKDOWN" onclick="brxSetCallPriority(this)" class="brx-prio-btn px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 cursor-pointer">Breakdown</button>
+    <div class="flex items-center gap-2 text-xs font-bold">
+      <label for="callPrioritySel" class="text-slate-600">Priority:</label>
+      <select id="callPrioritySel" name="priority" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs font-bold text-slate-800">
+        <option value="NORMAL">Normal</option>
+        <option value="URGENT">Urgent</option>
+        <option value="BREAKDOWN">Breakdown</option>
+      </select>
     </div>
   </div>
   {% endif %}
