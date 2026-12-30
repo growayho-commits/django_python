@@ -572,13 +572,13 @@ def service_desk_api(request):
             valid_mids = [int(x) for x in raw_mids if str(x).isdigit()]
             if valid_mids:
                 obj.machines.set(_IM.objects.filter(report__owner=user, id__in=valid_mids))
-            else:
+            elif inst_obj:
                 obj.machines.set(inst_obj.machines.all())
             return JsonResponse({
                 "ok": True,
                 "id": obj.id,
                 "contract_no": obj.contract_no,
-                "installation_report_no": inst_obj.report_no,
+                "installation_report_no": inst_obj.report_no if inst_obj else "",
                 "machine_count": obj.machines.count(),
             })
 
