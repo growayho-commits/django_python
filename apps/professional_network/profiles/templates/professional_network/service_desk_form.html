@@ -1260,7 +1260,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 <script>
 const DESK_API = "{% url 'professional_network:service_desk_api' %}";
-const DESK_LIST_URL = "{% url 'professional_network:service_desk_workspace' %}";
+const DESK_LIST_URL = "{{ back_url|default:'/api/v1/professional_network/portal/desk/calls/' }}";
 
 function switchDeskTab(t) {
   t = String(t || "call").trim().toLowerCase();
@@ -1321,7 +1321,7 @@ async function submitDeskForm(e, action) {
   });
   const out = await res.json().catch(() => ({}));
   if (res.ok && out.ok !== false) {
-    window.location.href = DESK_LIST_URL;
+    window.location.href = "{{ back_url|default:'/api/v1/professional_network/portal/desk/calls/' }}" || DESK_LIST_URL;
   } else {
     alert(out.error || "Could not save entry. Please check required fields.");
   }
