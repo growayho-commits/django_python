@@ -23,7 +23,9 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
   {% block master_body %}{% endblock %}
 
   {# Global Auto-Close Popup Modal (Add / Edit / Scan / Print / Full-View Page Popup) #}
-  <style id="brxModalHiddenFix">#brxMasterModal[hidden], #brxMasterModal [hidden] { display: none !important; }</style>
+  <style id="brxModalHiddenFix">#brxMasterModal[hidden], #brxMasterModal [hidden] { display: none !important; }
+#brxMasterModalCard:has(#brxMasterModalBody.is-iframe-mode) #brxMasterModalFooter { display: none !important; }
+</style>
 <div class="brx-modal-backdrop" id="brxMasterModal" role="dialog" aria-modal="true" aria-labelledby="brxMasterModalTitle" hidden>
     <div class="brx-modal-card" id="brxMasterModalCard">
       <div class="brx-modal-header">
@@ -122,6 +124,10 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
     bodyEl.classList.add("is-iframe-mode");
     var loader = document.getElementById("brxPopupLoader");
     if (loader) loader.hidden = false;
+    if (url && (url.indexOf("/portal/desk/") !== -1 && url.indexOf("/new/") !== -1)) {
+      window.location.href = url;
+      return;
+    }
     bodyEl.innerHTML = '<iframe id="brxMasterPopupFrame" src="' + url + '" title="' + (title || "Popup") + '"></iframe>';
 
     var frame = document.getElementById("brxMasterPopupFrame");
@@ -514,6 +520,10 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
     var body = document.getElementById("brxMasterModalBody");
     var footer = document.getElementById("brxMasterModalFooter");
     if (!body || !footer) return;
+    if (body.classList.contains("is-iframe-mode") || body.querySelector("iframe")) {
+      footer.style.display = "none";
+      return;
+    }
     var hasContent = body.children.length > 0 && (body.textContent || "").trim().length > 0;
     if (!hasContent) {
       footer.style.display = "none";
