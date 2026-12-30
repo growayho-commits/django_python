@@ -1999,3 +1999,83 @@ document.addEventListener("DOMContentLoaded", () => {
   [data-desk-type-tab], .desk-type-tabs, #deskTypeTabs { display: none !important; }
 </style>
 {% endif %}
+
+<script id="BRX_DESK_EDIT_LOADER">
+(function () {
+  const params = new URLSearchParams(window.location.search);
+  const editId = (params.get("edit") || "").trim();
+  if (!editId) return;
+
+  const dtype = ("{{ locked_type|default:'' }}" || params.get("type") || "CALL").toUpperCase();
+  const map = {
+    CALL: { key: "calls", label: "Edit Service Call", formSel: "#formCall" },
+    INSTALLATION: { key: "installations", label: "Edit Installation Report", formSel: "#formInst, #formInstallation" },
+    AMC: { key: "amcs", label: "Edit AMC Contract", formSel: "#formAmc" },
+  };
+  const cfg = map[dtype];
+  if (!cfg) return;
+
+  function applyEdit(rec) {
+    const form = document.querySelector(cfg.formSel);
+    if (!form || !rec) return;
+
+    // Update page headings from New -> Edit
+    const tb = document.querySelector("h1, [data-brx-topbar-title]");
+    if (tb && /New /i.test(tb.textContent)) tb.textContent = tb.textContent.replace(/New /i, "Edit ");
+    document.title = cfg.label + " | Brovex";
+
+    // Ensure hidden edit_id field exists
+    let hid = form.querySelector('input[name="edit_id"]');
+    if (!hid) {
+      hid = document.createElement("input");
+      hid.type = "hidden";
+      hid.name = "edit_id";
+      form.appendChild(hid);
+    }
+    hid.value = String(rec.id);
+
+    // Populate matching inputs/selects/textareas
+    Object.keys(rec).forEach(function (k) {
+      const val = rec[k];
+      if (val === null || val === undefined || typeof val === "object") return;
+      const el = form.querySelector(`[name="${k}"]`);
+      if (!el || el.type === "file") return;
+      el.value = String(val);
+    });
+
+    // If AMC has machines / product_name, populate visible machine row
+    if (dtype === "AMC" && typeof window.brxAddAmcMachineRow === "function") {
+      const wrap = document.getElementById("amcMachinesWrap");
+      const list = (Array.isArray(rec.machines) && rec.machines.length)
+        ? rec.machines
+        : (rec.product_name ? [{ product_name: rec.product_name, serial_no: rec.serial_number || "" }] : []);
+      if (wrap && list.length) {
+        wrap.innerHTML = "";
+        list.forEach(function (m) {
+          window.brxAddAmcMachineRow(m.product_name || m.name || "", m.serial_no || m.serial_number || "");
+        });
+        const rows = wrap.querySelectorAll("div");
+        list.forEach(function (m, i) {
+          const row = rows[i];
+          if (!row) return;
+          const inputs = row.querySelectorAll("input");
+          if (inputs[0] && !inputs[0].value) inputs[0].value = m.product_name || m.name || "";
+          if (inputs[1] && !inputs[1].value) inputs[1].value = m.serial_no || m.serial_number || "";
+        });
+        if (typeof window.brxSyncAmcMachines === "function") window.brxSyncAmcMachines();
+      }
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", async function () {
+    try {
+      const res = await fetch("/api/v1/professional_network/api/desk/");
+      const data = await res.json();
+      const rec = (data[cfg.key] || []).find(function (x) { return String(x.id) === editId; });
+      if (rec) applyEdit(rec);
+    } catch (e) {
+      console.error("BRX_DESK_EDIT_LOADER error:", e);
+    }
+  });
+})();
+</script>
