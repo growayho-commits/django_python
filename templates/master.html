@@ -506,6 +506,31 @@ Any change made here AUTOMATICALLY updates EVERY child workspace using {% extend
   }, true);
 })();
 </script>
+
+<script id="brxDedupModalFooter">
+(function () {
+  function syncModalFooter() {
+    var body = document.getElementById("brxMasterModalBody");
+    var footer = document.getElementById("brxMasterModalFooter");
+    if (!body || !footer) return;
+    var hasContent = body.children.length > 0 && (body.textContent || "").trim().length > 0;
+    if (!hasContent) {
+      footer.style.display = "none";
+      return;
+    }
+    var innerBtns = body.querySelectorAll('button[type="submit"], button[data-brx-modal-close], input[type="submit"]');
+    footer.style.display = innerBtns.length > 0 ? "none" : "";
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    syncModalFooter();
+    var body = document.getElementById("brxMasterModalBody");
+    if (body && window.MutationObserver) {
+      new MutationObserver(syncModalFooter).observe(body, { childList: true, subtree: true });
+    }
+  });
+})();
+</script>
+
 {% endblock %}
 
 
