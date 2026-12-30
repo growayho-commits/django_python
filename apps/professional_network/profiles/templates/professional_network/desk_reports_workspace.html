@@ -176,7 +176,16 @@
       return;
     }
     if (!e.target.closest(".brx-d3-pop")) closeAll();
-    else if (e.target.closest(".brx-d3-pop button, .brx-d3-pop a")) closeAll();
+    else if (e.target.closest(".brx-d3-pop a")) {
+      var lnk = e.target.closest(".brx-d3-pop a");
+      var href = lnk.getAttribute("href");
+      closeAll();
+      if (href && href !== "#") {
+        e.preventDefault();
+        e.stopPropagation();
+        window.location.href = href;
+      }
+    } else if (e.target.closest(".brx-d3-pop button")) closeAll();
   });
   window.addEventListener("scroll", closeAll, true);
 })();
