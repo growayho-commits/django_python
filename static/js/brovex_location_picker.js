@@ -45,13 +45,25 @@
       const data = await resp.json();
       const first = Array.isArray(data) && data[0];
       if (first && first.Status === "Success" && Array.isArray(first.PostOffice) && first.PostOffice.length > 0) {
-        const po = first.PostOffice[0];
+        const po = first.PostOffice.find(x => x.DeliveryStatus === "Delivery") || first.PostOffice[0];
+        const names = [...new Set(first.PostOffice.map(x => (x.Name || "").trim()).filter(Boolean))];
+        const area = (po.Name || "").trim();
+        const taluk = (po.Block && po.Block !== "NA" ? po.Block : (po.Taluk && po.Taluk !== "NA" ? po.Taluk : "")).trim();
+        const district = (po.District || "").trim();
+        const state = (po.State || "").trim();
+        const fullParts = [area];
+        if (taluk && taluk.toLowerCase() !== area.toLowerCase()) fullParts.push(taluk);
+        if (district && district.toLowerCase() !== area.toLowerCase() && district.toLowerCase() !== taluk.toLowerCase()) fullParts.push(district);
+        if (state) fullParts.push(state);
         const res = {
           ok: true,
           pincode: clean,
-          district: po.District || po.Block || po.Name || "",
-          state: po.State || "",
-          taluk: po.Block || po.Taluk || ""
+          name: area,
+          taluk: taluk,
+          district: district,
+          state: state,
+          areas: names.slice(0, 6),
+          display: fullParts.filter(Boolean).join(", ")
         };
         PIN_CACHE[clean] = res;
         return res;
@@ -89,9 +101,9 @@
       hint.textContent = "Checking pincode...";
       const res = await lookupPincode(clean);
       if (res.ok) {
-        if (!cityEl.value.trim() && res.district) cityEl.value = res.district;
+        if (!cityEl.value.trim() && (res.name || res.district)) cityEl.value = res.name || res.district;
         hint.className = "brx-lp-msg brx-lp-ok";
-        hint.textContent = "✓ " + [res.district, res.state].filter(Boolean).join(", ");
+        hint.textContent = "✓ " + (res.display || [res.district, res.state].filter(Boolean).join(", "));
       } else {
         hint.className = "brx-lp-msg brx-lp-warn";
         hint.textContent = res.error || "Pincode not found";
@@ -159,18 +171,30 @@
 
     function renderChips(){
       const vals = getValues();
-      chips.innerHTML = vals.map((v, idx) =>
-        '<span class="brx-lp-chip">' +
-          v.replace(/&/g,"&amp;").replace(/</g,"&lt;") +
+      chips.innerHTML = vals.map((v, idx) => {
+        const cached = PIN_CACHE[v];
+        const label = (cached && cached.ok && cached.name) ? (v + " (" + cached.name + ")") : v;
+        return '<span class="brx-lp-chip" data-pin="' + v.replace(/"/g,"&quot;") + '">' +
+          '<span class="brx-lp-lbl">' + label.replace(/&/g,"&amp;").replace(/</g,"&lt;") + '</span>' +
           ' <button type="button" data-i="' + idx + '" aria-label="Remove">×</button>' +
-        '</span>'
-      ).join("");
+        '</span>';
+      }).join("");
       chips.querySelectorAll("button").forEach(btn => {
         btn.addEventListener("click", () => {
           const i = Number(btn.dataset.i);
           const next = getValues().filter((_, idx) => idx !== i);
           setValues(next);
         });
+      });
+      // Auto-resolve exact location names for existing 6-digit pincode chips
+      vals.forEach(v => {
+        if (/^\d{6}$/.test(v) && !PIN_CACHE[v]) {
+          lookupPincode(v).then(res => {
+            if (!res.ok || !res.name) return;
+            const span = chips.querySelector('.brx-lp-chip[data-pin="' + v + '"] .brx-lp-lbl');
+            if (span) span.textContent = v + " (" + res.name + ")";
+          });
+        }
       });
     }
 
@@ -253,7 +277,8 @@
           if (res.ok) {
             addValue(res.pincode, false);
             msg.className = "brx-lp-msg brx-lp-ok";
-            msg.textContent = "✓ Added " + res.pincode + " (" + [res.district, res.state].filter(Boolean).join(", ") + ")";
+            const moreAreas = res.areas && res.areas.length > 1 ? " | Areas: " + res.areas.slice(0, 4).join(", ") : "";
+            msg.textContent = "✓ Added " + res.pincode + " — " + (res.display || [res.district, res.state].filter(Boolean).join(", ")) + moreAreas;
             pinIn.value = "";
           } else if (res.offline) {
             addValue(clean, false);
