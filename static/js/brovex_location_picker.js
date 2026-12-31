@@ -1,10 +1,10 @@
-/* Brovex 4-Stage Cascading Location Picker (v20261231.9)
+/* Brovex 4-Stage Cascading Location Picker (v2026.12.31)
    - State / Multi-State: State dropdown -> multi-add chips
    - District / Multi-District: State -> District dropdown -> multi-add chips
    - Taluk: State -> District -> Taluk (live geo) dropdown -> multi-add chips
    - Pincode: Direct 6-digit Verify/Search AND State -> District -> Taluk -> Pincode cascade -> multi-add chips */
 (function(){
-  if (window.BrovexLocationPicker && window.BrovexLocationPicker.version === "20261231.9") return;
+  if (window.BrovexLocationPicker && window.BrovexLocationPicker.version === "2026.12.31") return;
 
   let INDIA_CACHE = null;
   let INDIA_PROMISE = null;
@@ -173,8 +173,8 @@
   }
 
   function initOfficePincodeAutofill(pinEl, cityEl){
-    if (!pinEl || !cityEl || pinEl.dataset.brxPinBound === "20261231.9") return;
-    pinEl.dataset.brxPinBound = "20261231.9";
+    if (!pinEl || !cityEl || pinEl.dataset.brxPinBound === "2026.12.31") return;
+    pinEl.dataset.brxPinBound = "2026.12.31";
     const hint = document.createElement("small");
     hint.className = "brx-lp-msg";
     hint.style.display = "block";
@@ -255,7 +255,7 @@
 
     function renderChips(){
       const vals = getValues();
-      chips.innerHTML = vals.map((v, idx) => {
+      chips.innerHTML = vals.map((v) => {
         const pname = /^\d{6}$/.test(v) ? getPinDisplayName(v) : "";
         const label = pname ? (v + " (" + pname + ")") : v;
         return '<span class="brx-lp-chip" data-pin="' + escHtml(v) + '">' +
@@ -357,7 +357,7 @@
         sel.className = "brx-lp-sel";
         sel.innerHTML = '<option value="">+ Select State / UT</option>' +
           states.map(s => '<option value="' + escHtml(s) + '">' + escHtml(s) + '</option>').join("");
-        sel.addEventListener("change", () => {
+        sel.addEventListener("change") => {
           if (sel.value) {
             addValue(sel.value);
             msg.className = "brx-lp-msg brx-lp-ok";
@@ -369,8 +369,7 @@
         return;
       }
 
-      // Common State -> District cascading dropdowns for District, Taluk & Pincode
-      const stSel = document.createElement("select");
+      // Common State -> District cascading dropdowns for District);
       stSel.className = "brx-lp-sel";
       stSel.innerHTML = '<option value="">1. State</option>' +
         states.map(s => '<option value="' + escHtml(s) + '">' + escHtml(s) + '</option>').join("");
@@ -412,7 +411,7 @@
 
       let distOffices = [];
 
-      distSel.addEventListener("change", async () => {
+      distSel.addEventListener("change") => {
         talukSel.innerHTML = '<option value="">Loading taluks...</option>';
         talukSel.disabled = true;
         subrow.style.display = "none";
@@ -451,7 +450,7 @@
       }
 
       // 4) PINCODE: Cascade (State -> District -> Taluk -> Pincode) AND Direct Pincode box
-      talukSel.addEventListener("change", async () => {
+      talukSel.addEventListener("change") => {
         if (!talukSel.value) return;
         const chosen = talukSel.value;
         let filtered = distOffices.filter(o => (o.taluk || o.name).toLowerCase() === chosen.toLowerCase());
@@ -517,5 +516,5 @@
     renderControls();
   }
 
-  window.BrovexLocationPicker = { version: "20261231.9", init, lookupPincode, searchGeo };
+  window.BrovexLocationPicker = { version: "2026.12.31", init, lookupPincode, searchGeo };
 })();
