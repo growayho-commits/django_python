@@ -145,14 +145,18 @@
             <div class="brx-f"><label>City</label><input type="text" name="city" value="{{ prof.city|default:'' }}" placeholder="e.g. Coimbatore" class="brx-in"></div>
             <div class="brx-f"><label>Pincode</label><input type="text" name="pincode" value="{{ prof.pincode|default:'' }}" placeholder="e.g. 641001" class="brx-in"></div>
             <div class="brx-f">
-              <label>Service Coverage</label>
-              <select name="delivery_scope" class="brx-sel">
+              <label>Service Coverage (Location Scope)</label>
+              <select name="delivery_scope" id="brxSvcScope" class="brx-sel" onchange="brxUpdateSvcScopeUI()">
                 {% for val, lbl in scope_choices %}
                 <option value="{{ val }}" {% if prof and prof.delivery_scope == val %}selected{% elif not prof and val == 'district' %}selected{% endif %}>{{ lbl }}</option>
                 {% endfor %}
               </select>
             </div>
-            <div class="brx-f"><label>Service Locations / Districts</label><input type="text" name="delivery_locations_text" value="{{ delivery_locations_text|default:'' }}" placeholder="Coimbatore, Tiruppur, Erode" class="brx-in"></div>
+            <div class="brx-f">
+              <label id="brxSvcLocLabel">Service Locations / Districts</label>
+              <input type="text" name="delivery_locations_text" id="brxSvcLocInput" value="{{ delivery_locations_text|default:'' }}" placeholder="Coimbatore, Tiruppur, Erode" class="brx-in" oninput="brxUpdateSvcScopeUI()">
+              <small id="brxSvcScopeStatus" style="display:block;margin-top:4px;font-size:12px;font-weight:600;color:#475569;"></small>
+            </div>
           </div>
         </div>
       </div>
@@ -252,4 +256,51 @@
     return true;
   }
 </script>
+
+<script id="BRX_SVC_SCOPE_UI">
+(function(){
+  const META = {
+    online: { label: "Service Areas (Optional — Online)", ph: "Available Online / Remote", unit: "area(s)", open: "Available Online / Remote (visible everywhere)." },
+    pincode: { label: "Allowed Pincode(s) *", ph: "641001, 641652, 600001", unit: "pincode(s)" },
+    taluk: { label: "Allowed Taluk(s) *", ph: "Tiruppur South, Avinashi, Sulur", unit: "taluk(s)" },
+    district: { label: "Allowed District *", ph: "Coimbatore", unit: "district" },
+    multi_district: { label: "Allowed Districts *", ph: "Coimbatore, Tiruppur, Erode", unit: "district(s)" },
+    state: { label: "Allowed State *", ph: "Tamil Nadu", unit: "state" },
+    multi_state: { label: "Allowed States *", ph: "Tamil Nadu, Kerala, Karnataka", unit: "state(s)" },
+    all_india: { label: "Service Locations (Optional)", ph: "All Over India (no restriction needed)", unit: "area(s)", open: "Serviceable All Over India (visible everywhere)." },
+    worldwide: { label: "Service Locations (Optional)", ph: "Worldwide (no restriction needed)", unit: "area(s)", open: "Serviceable Worldwide." }
+  };
+
+  window.brxUpdateSvcScopeUI = function(){
+    const sel = document.getElementById("brxSvcScope");
+    const inp = document.getElementById("brxSvcLocInput");
+    const lbl = document.getElementById("brxSvcLocLabel");
+    const st  = document.getElementById("brxSvcScopeStatus");
+    if (!sel || !inp || !lbl || !st) return;
+
+    const scope = (sel.value || "district").toLowerCase();
+    const meta = META[scope] || { label: "Service Locations *", ph: "Enter locations separated by commas", unit: "location(s)" };
+    lbl.textContent = meta.label;
+    inp.placeholder = meta.ph;
+
+    const parts = (inp.value || "").split(",").map(s => s.trim()).filter(Boolean);
+    if (meta.open) {
+      inp.style.opacity = "0.75";
+      st.style.color = "#15803d";
+      st.textContent = meta.open;
+    } else if (parts.length === 0) {
+      inp.style.opacity = "1";
+      st.style.color = "#b45309";
+      st.textContent = "Add at least 1 " + meta.unit + " so customers can find your service.";
+    } else {
+      inp.style.opacity = "1";
+      st.style.color = "#1d4ed8";
+      st.textContent = parts.length + " " + meta.unit + " covered: " + parts.slice(0, 4).join(", ") + (parts.length > 4 ? " ..." : "");
+    }
+  };
+
+  document.addEventListener("DOMContentLoaded", window.brxUpdateSvcScopeUI);
+})();
+</script>
+
 {% endblock %}
