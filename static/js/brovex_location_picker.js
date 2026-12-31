@@ -1,10 +1,11 @@
-/* Brovex Unified 7-8 Level Location Picker (v20261231.6) */
+/* Brovex Single-Source Live Geo Location Picker (v20261231.7)
+   Single authoritative source: https://api.postalpincode.in (pincode + postoffice endpoints)
+   Supports Pincode, Taluk, District, Multi-District, State, Multi-State with dropdown + edit + multi-add chips. */
 (function(){
-  if (window.BrovexLocationPicker && window.BrovexLocationPicker.version === "20261231.6") return;
+  if (window.BrovexLocationPicker && window.BrovexLocationPicker.version === "20261231.7") return;
 
-  let INDIA_CACHE = null;
-  let INDIA_PROMISE = null;
   const PIN_CACHE = {};
+  const QUERY_CACHE = {};
   const CUSTOM_LABELS_KEY = "brx_pin_custom_labels";
 
   function loadCustomLabels(){
@@ -41,14 +42,20 @@
     document.head.appendChild(st);
   }
 
-  function loadIndiaData(){
-    if (INDIA_CACHE) return Promise.resolve(INDIA_CACHE);
-    if (INDIA_PROMISE) return INDIA_PROMISE;
-    INDIA_PROMISE = fetch("/static/data/india_states_districts.json", {cache:"force-cache"})
-      .then(r => r.json())
-      .then(d => { INDIA_CACHE = d || {}; return INDIA_CACHE; })
-      .catch(() => { INDIA_CACHE = {}; return INDIA_CACHE; });
-    return INDIA_PROMISE;
+  function cleanTaluk(po){
+    const raw = (po.Block && po.Block !== "NA") ? po.Block : ((po.Taluk && po.Taluk !== "NA") ? po.Taluk : "");
+    return String(raw || "").trim();
+  }
+
+  function normalizePostOffices(list){
+    return (list || []).map(po => ({
+      name: String(po.Name || "").trim(),
+      taluk: cleanTaluk(po),
+      district: String(po.District || "").trim(),
+      state: String(po.State || "").trim(),
+      pincode: String(po.Pincode || "").trim(),
+      delivery: po.DeliveryStatus === "Delivery"
+    })).filter(x => x.name || x.district || x.state);
   }
 
   async function lookupPincode(pin){
@@ -60,32 +67,62 @@
       const data = await resp.json();
       const first = Array.isArray(data) && data[0];
       if (first && first.Status === "Success" && Array.isArray(first.PostOffice) && first.PostOffice.length > 0) {
-        const po = first.PostOffice.find(x => x.DeliveryStatus === "Delivery") || first.PostOffice[0];
-        const names = [...new Set(first.PostOffice.map(x => (x.Name || "").trim()).filter(Boolean))].sort();
-        const area = (po.Name || "").trim();
-        const taluk = (po.Block && po.Block !== "NA" ? po.Block : (po.Taluk && po.Taluk !== "NA" ? po.Taluk : "")).trim();
-        const district = (po.District || "").trim();
-        const state = (po.State || "").trim();
+        const offices = normalizePostOffices(first.PostOffice);
+        const po = offices.find(x => x.delivery) || offices[0];
         const fullParts = [];
-        [area, taluk, district, state].forEach(p => {
+        [po.name, po.taluk, po.district, po.state].forEach(p => {
           if (p && !fullParts.some(x => x.toLowerCase() === p.toLowerCase())) fullParts.push(p);
         });
         const res = {
           ok: true,
           pincode: clean,
-          name: area,
-          taluk: taluk,
-          district: district,
-          state: state,
-          areas: names,
+          name: po.name,
+          taluk: po.taluk,
+          district: po.district,
+          state: po.state,
+          offices: offices,
           display: fullParts.join(", ")
         };
         PIN_CACHE[clean] = res;
         return res;
       }
-      return { ok:false, error:"Pincode not found" };
+      return { ok:false, error:"No matching location found" };
     } catch (e) {
-      return { ok:false, offline:true, pincode:clean, error:"Offline — added unverified" };
+      return { ok:false, offline:true, pincode:clean, offices:[], error:"API offline — you can still type & add manually" };
+    }
+  }
+
+  async function searchGeo(query){
+    const q = String(query || "").trim();
+    if (!q) return { ok:false, error:"Type a pincode or place name" };
+    if (/^\d{6}$/.test(q)) return lookupPincode(q);
+
+    const key = q.toLowerCase();
+    if (QUERY_CACHE[key]) return QUERY_CACHE[key];
+    try {
+      const resp = await fetch("https://api.postalpincode.in/postoffice/" + encodeURIComponent(q));
+      const data = await resp.json();
+      const first = Array.isArray(data) && data[0];
+      if (first && first.Status === "Success" && Array.isArray(first.PostOffice) && first.PostOffice.length > 0) {
+        const offices = normalizePostOffices(first.PostOffice);
+        const po = offices.find(x => x.delivery) || offices[0];
+        const res = {
+          ok: true,
+          query: q,
+          name: po.name,
+          taluk: po.taluk,
+          district: po.district,
+          state: po.state,
+          pincode: po.pincode,
+          offices: offices,
+          display: [po.name, po.taluk, po.district, po.state].filter(Boolean).join(", ")
+        };
+        QUERY_CACHE[key] = res;
+        return res;
+      }
+      return { ok:false, error:"No matching location found for '" + q + "'" };
+    } catch (e) {
+      return { ok:false, offline:true, query:q, offices:[], error:"API offline — you can still type & add manually" };
     }
   }
 
@@ -101,9 +138,38 @@
     return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
   }
 
+  function buildScopeOptions(scope, offices){
+    const seen = new Set();
+    const out = [];
+    for (const o of (offices || [])) {
+      let val = "", lbl = "";
+      if (scope === "pincode") {
+        if (!o.pincode) continue;
+        val = o.pincode + "||" + (o.name || o.taluk || o.district);
+        lbl = o.pincode + " — " + [o.name, o.district].filter(Boolean).join(", ");
+      } else if (scope === "taluk") {
+        const t = o.taluk || o.name;
+        if (!t) continue;
+        val = t;
+        lbl = t + (o.district ? " (" + o.district + ")" : "");
+      } else if (scope === "district" || scope === "multi_district") {
+        if (!o.district) continue;
+        val = o.district;
+        lbl = o.district + (o.state ? " (" + o.state + ")" : "");
+      } else if (scope === "state" || scope === "multi_state") {
+        if (!o.state) continue;
+        val = o.state;
+        lbl = o.state;
+      }
+      const k = val.toLowerCase();
+      if (val && !seen.has(k)) { seen.add(k); out.push({ val, lbl }); }
+    }
+    return out.sort((a, b) => a.lbl.localeCompare(b.lbl));
+  }
+
   function initOfficePincodeAutofill(pinEl, cityEl){
-    if (!pinEl || !cityEl || pinEl.dataset.brxPinBound === "20261231.6") return;
-    pinEl.dataset.brxPinBound = "20261231.6";
+    if (!pinEl || !cityEl || pinEl.dataset.brxPinBound === "20261231.7") return;
+    pinEl.dataset.brxPinBound = "20261231.7";
     const hint = document.createElement("small");
     hint.className = "brx-lp-msg";
     hint.style.display = "block";
@@ -220,7 +286,16 @@
       });
     }
 
-    async function renderControls(){
+    const SCOPE_UI = {
+      pincode:        { ph: "Type 6-digit Pincode or Area (e.g. 636110 / Thammampatti)", btn: "Verify Geo", unit: "area" },
+      taluk:          { ph: "Type Taluk name or Pincode (e.g. Avinashi / 636110)",       btn: "Verify Geo", unit: "taluk" },
+      district:       { ph: "Type District name or Pincode (e.g. Tiruppur / 641652)",    btn: "Verify Geo", unit: "district" },
+      multi_district: { ph: "Type District name or Pincode (e.g. Salem / 636110)",       btn: "Verify Geo", unit: "district" },
+      state:          { ph: "Type State or Place / Pincode (e.g. Tamil Nadu / 641001)",  btn: "Verify Geo", unit: "state" },
+      multi_state:    { ph: "Type State or Place / Pincode (e.g. Kerala / 682001)",      btn: "Verify Geo", unit: "state" },
+    };
+
+    function renderControls(){
       const scope = (scopeSel.value || "all_india").toLowerCase();
       row.innerHTML = "";
       subrow.innerHTML = "";
@@ -236,143 +311,124 @@
       locInput.style.display = "";
       chips.style.display = "flex";
 
-      if (scope === "state" || scope === "multi_state") {
-        const data = await loadIndiaData();
-        const sel = document.createElement("select");
-        sel.className = "brx-lp-sel";
-        sel.innerHTML = '<option value="">+ Add State / UT</option>' +
-          Object.keys(data).sort().map(s => '<option value="' + escHtml(s) + '">' + escHtml(s) + '</option>').join("");
-        sel.addEventListener("change", () => {
-          if (sel.value) { addValue(sel.value); sel.value = ""; }
-        });
-        row.appendChild(sel);
-      } else if (scope === "district" || scope === "multi_district") {
-        const data = await loadIndiaData();
-        const stSel = document.createElement("select");
-        stSel.className = "brx-lp-sel";
-        stSel.innerHTML = '<option value="">1. Select State</option>' +
-          Object.keys(data).sort().map(s => '<option value="' + escHtml(s) + '">' + escHtml(s) + '</option>').join("");
-        const distSel = document.createElement("select");
-        distSel.className = "brx-lp-sel";
-        distSel.innerHTML = '<option value="">2. Add District</option>';
-        distSel.disabled = true;
+      const ui = SCOPE_UI[scope] || SCOPE_UI.pincode;
+      const qIn = document.createElement("input");
+      qIn.type = "text";
+      qIn.placeholder = ui.ph;
+      qIn.className = "brx-lp-in";
+      qIn.style.width = "310px";
+      qIn.style.maxWidth = "100%";
 
-        stSel.addEventListener("change", () => {
-          const list = data[stSel.value] || [];
-          distSel.innerHTML = '<option value="">2. Add District</option>' +
-            list.map(d => '<option value="' + escHtml(d) + '">' + escHtml(d) + '</option>').join("");
-          distSel.disabled = list.length === 0;
-        });
-        distSel.addEventListener("change", () => {
-          if (distSel.value) { addValue(distSel.value); distSel.value = ""; }
-        });
-        row.appendChild(stSel);
-        row.appendChild(distSel);
-      } else if (scope === "pincode") {
-        const pinIn = document.createElement("input");
-        pinIn.type = "text";
-        pinIn.maxLength = 6;
-        pinIn.placeholder = "6-digit Pincode (e.g. 636110)";
-        pinIn.className = "brx-lp-in";
-        pinIn.style.width = "205px";
-        const verifyBtn = document.createElement("button");
-        verifyBtn.type = "button";
-        verifyBtn.className = "brx-lp-btn";
-        verifyBtn.textContent = "Verify Pincode";
+      const vBtn = document.createElement("button");
+      vBtn.type = "button";
+      vBtn.className = "brx-lp-btn";
+      vBtn.textContent = ui.btn;
 
-        async function doVerify(){
-          const clean = (pinIn.value || "").replace(/\D/g, "").slice(0, 6);
-          subrow.innerHTML = "";
-          subrow.style.display = "none";
-          if (clean.length !== 6) {
-            msg.className = "brx-lp-msg brx-lp-err";
-            msg.textContent = "Enter a valid 6-digit pincode.";
-            return;
-          }
-          verifyBtn.disabled = true;
-          msg.className = "brx-lp-msg";
-          msg.textContent = "Checking pincode areas...";
-          const res = await lookupPincode(clean);
-          verifyBtn.disabled = false;
+      async function doSearch(){
+        const q = (qIn.value || "").trim();
+        subrow.innerHTML = "";
+        subrow.style.display = "none";
+        if (!q) {
+          msg.className = "brx-lp-msg brx-lp-err";
+          msg.textContent = "Enter a pincode or place name to search.";
+          return;
+        }
+        vBtn.disabled = true;
+        msg.className = "brx-lp-msg";
+        msg.textContent = "Searching live geo location...";
+        const res = await searchGeo(q);
+        vBtn.disabled = false;
 
-          if (!res.ok && !res.offline) {
-            msg.className = "brx-lp-msg brx-lp-err";
-            msg.textContent = res.error || "Pincode not found.";
-            return;
-          }
-
-          // Build Step 2: pick from all Post Offices OR edit custom place name before adding
-          subrow.style.display = "flex";
-          const areaSel = document.createElement("select");
-          areaSel.className = "brx-lp-sel";
-          const areaList = (res.areas && res.areas.length) ? res.areas : [];
-          areaSel.innerHTML = '<option value="">Choose area (' + areaList.length + ')</option>' +
-            areaList.map(a => '<option value="' + escHtml(a) + '">' + escHtml(a) + '</option>').join("");
-
-          const placeEdit = document.createElement("input");
-          placeEdit.type = "text";
-          placeEdit.className = "brx-lp-in";
-          placeEdit.style.width = "190px";
-          placeEdit.placeholder = "Edit place name...";
-          placeEdit.value = (getPinDisplayName(clean) || (res.ok ? res.name : "") || "");
-
-          areaSel.addEventListener("change", () => {
-            if (areaSel.value) placeEdit.value = areaSel.value;
-          });
-
-          const addBtn = document.createElement("button");
-          addBtn.type = "button";
-          addBtn.className = "brx-lp-btn brx-lp-btn-add";
-          addBtn.textContent = "+ Add " + clean;
-          addBtn.addEventListener("click", () => {
-            const chosenName = (placeEdit.value || "").trim();
-            if (chosenName) saveCustomLabel(clean, chosenName);
-            addValue(clean);
-            msg.className = "brx-lp-msg brx-lp-ok";
-            msg.textContent = "✓ Added " + clean + (chosenName ? " (" + chosenName + ")" : "");
-            pinIn.value = "";
-            subrow.innerHTML = "";
-            subrow.style.display = "none";
-          });
-
-          if (areaList.length) subrow.appendChild(areaSel);
-          subrow.appendChild(placeEdit);
-          subrow.appendChild(addBtn);
-
-          if (res.ok) {
-            msg.className = "brx-lp-msg brx-lp-ok";
-            msg.textContent = "Found " + clean + " — " + res.display + ". Choose or edit place name, then click + Add.";
-          } else {
-            msg.className = "brx-lp-msg brx-lp-warn";
-            msg.textContent = "Offline — type place name and click + Add.";
-          }
+        if (!res.ok && !res.offline) {
+          msg.className = "brx-lp-msg brx-lp-err";
+          msg.textContent = res.error || "No matching location found.";
+          return;
         }
 
-        verifyBtn.addEventListener("click", doVerify);
-        pinIn.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); doVerify(); } });
-        row.appendChild(pinIn);
-        row.appendChild(verifyBtn);
-      } else if (scope === "taluk") {
-        const tIn = document.createElement("input");
-        tIn.type = "text";
-        tIn.placeholder = "Type Taluk name & Add";
-        tIn.className = "brx-lp-in";
-        tIn.style.width = "190px";
+        const options = buildScopeOptions(scope, res.offices || []);
+        subrow.style.display = "flex";
+
+        const drop = document.createElement("select");
+        drop.className = "brx-lp-sel";
+        drop.style.maxWidth = "100%";
+        drop.innerHTML = '<option value="">Choose ' + ui.unit + ' (' + options.length + ')</option>' +
+          options.map(o => '<option value="' + escHtml(o.val) + '">' + escHtml(o.lbl) + '</option>').join("");
+
+        const editIn = document.createElement("input");
+        editIn.type = "text";
+        editIn.className = "brx-lp-in";
+        editIn.style.width = "190px";
+        editIn.placeholder = "Edit " + ui.unit + " name...";
+
+        let selectedPin = (/^\d{6}$/.test(q) ? q : "");
+        if (options.length > 0) {
+          if (scope === "pincode") {
+            const parts = options[0].val.split("||");
+            selectedPin = parts[0];
+            editIn.value = getPinDisplayName(selectedPin) || parts[1] || "";
+          } else {
+            editIn.value = options[0].val;
+          }
+        } else {
+          editIn.value = q;
+        }
+
+        drop.addEventListener("change", () => {
+          if (!drop.value) return;
+          if (scope === "pincode") {
+            const parts = drop.value.split("||");
+            selectedPin = parts[0];
+            editIn.value = parts[1] || "";
+          } else {
+            editIn.value = drop.value;
+          }
+        });
+
         const addBtn = document.createElement("button");
         addBtn.type = "button";
-        addBtn.className = "brx-lp-btn";
-        addBtn.textContent = "+ Add Taluk";
-        function doAddTaluk(){
-          const val = (tIn.value || "").trim();
-          if (!val) return;
-          addValue(val);
-          tIn.value = "";
+        addBtn.className = "brx-lp-btn brx-lp-btn-add";
+        addBtn.textContent = "+ Add";
+        addBtn.addEventListener("click", () => {
+          const edited = (editIn.value || "").trim();
+          if (!edited && !selectedPin) return;
+          if (scope === "pincode") {
+            const pinToAdd = selectedPin || (/^\d{6}$/.test(edited) ? edited : "");
+            if (!pinToAdd) {
+              msg.className = "brx-lp-msg brx-lp-err";
+              msg.textContent = "Please choose a pincode from the dropdown.";
+              return;
+            }
+            if (edited) saveCustomLabel(pinToAdd, edited);
+            addValue(pinToAdd);
+            msg.className = "brx-lp-msg brx-lp-ok";
+            msg.textContent = "✓ Added " + pinToAdd + (edited ? " (" + edited + ")" : "");
+          } else {
+            addValue(edited);
+            msg.className = "brx-lp-msg brx-lp-ok";
+            msg.textContent = "✓ Added " + edited;
+          }
+          qIn.value = "";
+          subrow.innerHTML = "";
+          subrow.style.display = "none";
+        });
+
+        if (options.length > 0) subrow.appendChild(drop);
+        subrow.appendChild(editIn);
+        subrow.appendChild(addBtn);
+
+        if (res.ok) {
+          msg.className = "brx-lp-msg brx-lp-ok";
+          msg.textContent = "Found " + options.length + " " + ui.unit + "(s) — choose or edit, then click + Add.";
+        } else {
+          msg.className = "brx-lp-msg brx-lp-warn";
+          msg.textContent = "Offline — edit manually and click + Add.";
         }
-        addBtn.addEventListener("click", doAddTaluk);
-        tIn.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); doAddTaluk(); } });
-        row.appendChild(tIn);
-        row.appendChild(addBtn);
       }
+
+      vBtn.addEventListener("click", doSearch);
+      qIn.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); doSearch(); } });
+      row.appendChild(qIn);
+      row.appendChild(vBtn);
     }
 
     locInput.addEventListener("input", renderChips);
@@ -381,5 +437,5 @@
     renderControls();
   }
 
-  window.BrovexLocationPicker = { version: "20261231.6", init, lookupPincode };
+  window.BrovexLocationPicker = { version: "20261231.7", init, lookupPincode, searchGeo };
 })();
