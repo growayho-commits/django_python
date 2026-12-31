@@ -400,12 +400,15 @@
           <div class="brx-field"><label>Height (cm)</label><input type="number" step="0.1" min="0" name="height_cm" value="{% if item and item.height_cm %}{{ item.height_cm }}{% endif %}" placeholder="10" class="brx-in"></div>
           <div class="brx-field"><label>Carton Qty</label><input type="number" min="1" name="master_carton_qty" value="{{ item.master_carton_qty|default:1 }}" class="brx-in"></div>
           <div class="brx-field">
-            <label>Delivery Scope</label>
-            <select name="delivery_scope" class="brx-sel">
-              <option value="all_india" {% if item.delivery_scope == 'all_india' or not item.delivery_scope %}selected{% endif %}>Pan-India</option>
-              <option value="state" {% if item.delivery_scope == 'state' %}selected{% endif %}>State-wide</option>
-              <option value="local" {% if item.delivery_scope == 'local' %}selected{% endif %}>Local / City</option>
-              <option value="export" {% if item.delivery_scope == 'export' %}selected{% endif %}>Export</option>
+            <label>Delivery Scope (7 Levels)</label>
+            <select name="delivery_scope" id="brxDeliveryScope" class="brx-sel" onchange="brxUpdateDeliveryScopeUI()">
+              <option value="pincode" {% if item.delivery_scope == 'pincode' %}selected{% endif %}>Specific Pincode(s)</option>
+              <option value="taluk" {% if item.delivery_scope == 'taluk' %}selected{% endif %}>Taluk Based</option>
+              <option value="district" {% if item.delivery_scope == 'district' %}selected{% endif %}>Single District</option>
+              <option value="multi_district" {% if item.delivery_scope == 'multi_district' %}selected{% endif %}>Multiple Districts</option>
+              <option value="state" {% if item.delivery_scope == 'state' %}selected{% endif %}>Single State</option>
+              <option value="multi_state" {% if item.delivery_scope == 'multi_state' %}selected{% endif %}>Multiple States</option>
+              <option value="all_india" {% if item.delivery_scope == 'all_india' or not item.delivery_scope %}selected{% endif %}>All Over India</option>
             </select>
           </div>
           <div class="brx-field">
@@ -419,7 +422,11 @@
           </div>
         </div>
         <div class="brx-g4">
-          <div class="brx-field"><label>Delivery Locations / Pincodes</label><input type="text" name="delivery_locations" value="{{ item.delivery_locations|default:'' }}" placeholder="Coimbatore, Chennai, 641001" class="brx-in"></div>
+          <div class="brx-field" id="brxDeliveryLocWrap">
+            <label id="brxDeliveryLocLabel">Delivery Locations / Pincodes</label>
+            <input type="text" name="delivery_locations" id="brxDeliveryLocInput" value="{{ item.delivery_locations|default:'' }}" placeholder="641001, 641652, 600001" class="brx-in" oninput="brxUpdateDeliveryScopeUI()">
+            <small id="brxDeliveryScopeStatus" style="display:block;margin-top:4px;font-size:12px;font-weight:600;color:#475569;"></small>
+          </div>
           <div class="brx-field"><label>Manufacturer / Packer (Legal Metrology)</label><input type="text" name="manufacturer_details" value="{{ item.manufacturer_details|default:'' }}" placeholder="Company Name, City" class="brx-in"></div>
           <div class="brx-field"><label>Certifications</label><input type="text" name="certifications" value="{{ item.certifications|default:'' }}" placeholder="ISI / BIS / FSSAI" class="brx-in"></div>
           <div class="brx-field"><label>Shelf Life (Days)</label><input type="number" min="0" name="shelf_life_days" value="{% if item and item.shelf_life_days %}{{ item.shelf_life_days }}{% endif %}" placeholder="e.g. 180" class="brx-in"></div>
@@ -646,6 +653,69 @@ function brxDeleteCurrentCatalogue(id, name) {
 {% endif %}
 {% endwith %}
 </div>
+
+<script id="BRX_DELIVERY_SCOPE_UI">
+(function(){
+  const META = {
+    pincode: { label: "Allowed Pincodes *", ph: "641001, 641652, 600001", unit: "pincode(s)" },
+    taluk: { label: "Allowed Taluk(s) *", ph: "Tiruppur South, Avinashi, Sulur", unit: "taluk(s)" },
+    district: { label: "Allowed District *", ph: "Coimbatore", unit: "district" },
+    multi_district: { label: "Allowed Districts *", ph: "Coimbatore, Tiruppur, Erode", unit: "district(s)" },
+    state: { label: "Allowed State *", ph: "Tamil Nadu", unit: "state" },
+    multi_state: { label: "Allowed States *", ph: "Tamil Nadu, Kerala, Karnataka", unit: "state(s)" },
+    all_india: { label: "Delivery Locations (Optional)", ph: "All Over India (no restriction needed)", unit: "area(s)" }
+  };
+
+  function normalizeInitialValue(inp){
+    if (!inp) return;
+    const raw = (inp.value || "").trim();
+    // Convert Python list repr like "['641001', '641652']" into clean comma-separated text
+    if (raw.startsWith("[") && raw.endsWith("]")) {
+      try {
+        const cleaned = raw.slice(1, -1).split(",")
+          .map(s => s.trim().replace(/^['"]|['"]$/g, ""))
+          .filter(Boolean)
+          .join(", ");
+        inp.value = cleaned;
+      } catch (e) {}
+    }
+  }
+
+  window.brxUpdateDeliveryScopeUI = function(){
+    const sel = document.getElementById("brxDeliveryScope");
+    const inp = document.getElementById("brxDeliveryLocInput");
+    const lbl = document.getElementById("brxDeliveryLocLabel");
+    const st  = document.getElementById("brxDeliveryScopeStatus");
+    if (!sel || !inp || !lbl || !st) return;
+
+    const scope = sel.value || "all_india";
+    const meta = META[scope] || META.all_india;
+    lbl.textContent = meta.label;
+    inp.placeholder = meta.ph;
+
+    const parts = (inp.value || "").split(",").map(s => s.trim()).filter(Boolean);
+    if (scope === "all_india") {
+      inp.style.opacity = "0.75";
+      st.style.color = "#15803d";
+      st.textContent = "Deliverable All Over India (visible to buyers everywhere).";
+    } else if (parts.length === 0) {
+      inp.style.opacity = "1";
+      st.style.color = "#b45309";
+      st.textContent = "Add at least 1 " + meta.unit + " so buyers can see delivery availability.";
+    } else {
+      inp.style.opacity = "1";
+      st.style.color = "#1d4ed8";
+      st.textContent = parts.length + " " + meta.unit + " covered: " + parts.slice(0, 4).join(", ") + (parts.length > 4 ? " ..." : "");
+    }
+  };
+
+  document.addEventListener("DOMContentLoaded", function(){
+    normalizeInitialValue(document.getElementById("brxDeliveryLocInput"));
+    window.brxUpdateDeliveryScopeUI();
+  });
+})();
+</script>
+
 {% endblock %}
 
 <script>

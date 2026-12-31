@@ -460,9 +460,14 @@ def catalogue_workspace_view(request, full_page_new=False):
             if hasattr(catalogue, 'trade_channel') and request.POST.get('trade_channel'):
                 catalogue.trade_channel = request.POST.get('trade_channel').strip()
             if hasattr(catalogue, 'delivery_scope') and request.POST.get('delivery_scope'):
-                catalogue.delivery_scope = request.POST.get('delivery_scope').strip()
-            if hasattr(catalogue, 'delivery_locations') and 'delivery_locations' in request.POST:
-                catalogue.delivery_locations = (request.POST.get('delivery_locations') or '').strip()
+                raw_scope = request.POST.get('delivery_scope').strip()
+                clamped_scope, was_clamped = enforce_intra_state_scope_for_seller(catalogue.owner or request.user, raw_scope)
+                catalogue.delivery_scope = clamped_scope
+                if was_clamped:
+                    messages.warning(request, "Without-GST / Composition sellers can supply intra-state only (Notification 34/2023). Delivery scope set to Single State.")
+            if hasattr(catalogue, 'delivery_locations') and ('delivery_locations' in request.POST or 'delivery_locations_text' in request.POST):
+                raw_locs = request.POST.get('delivery_locations') if 'delivery_locations' in request.POST else request.POST.get('delivery_locations_text')
+                catalogue.delivery_locations = [x.strip() for x in (raw_locs or '').split(',') if x.strip()]
             if hasattr(catalogue, 'dietary_type') and request.POST.get('dietary_type'):
                 catalogue.dietary_type = request.POST.get('dietary_type').strip()
             if hasattr(catalogue, 'shelf_life_days') and request.POST.get('shelf_life_days') not in (None, ''):
