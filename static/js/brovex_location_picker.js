@@ -196,7 +196,7 @@
           Object.keys(data).sort().map(s => '<option value="' + s + '">' + s + '</option>').join("");
         sel.addEventListener("change", () => {
           if (sel.value) {
-            addValue(sel.value, scope === "state");
+            addValue(sel.value, false);
             sel.value = "";
           }
         });
@@ -220,7 +220,7 @@
         });
         distSel.addEventListener("change", () => {
           if (distSel.value) {
-            addValue(distSel.value, scope === "district");
+            addValue(distSel.value, false);
             distSel.value = "";
           }
         });
