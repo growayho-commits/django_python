@@ -716,6 +716,19 @@ function brxDeleteCurrentCatalogue(id, name) {
 })();
 </script>
 
+<script src="/static/js/brovex_location_picker.js?v=20261231.1"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+  if (window.BrovexLocationPicker) {
+    window.BrovexLocationPicker.init({
+      scopeId: "brxDeliveryScope",
+      locId: "brxDeliveryLocInput",
+      statusId: "brxDeliveryScopeStatus",
+      onUpdate: window.brxUpdateDeliveryScopeUI
+    });
+  }
+});
+</script>
 {% endblock %}
 
 <script>

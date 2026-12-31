@@ -303,4 +303,19 @@
 })();
 </script>
 
+<script src="/static/js/brovex_location_picker.js?v=20261231.1"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+  if (window.BrovexLocationPicker) {
+    window.BrovexLocationPicker.init({
+      scopeId: "brxSvcScope",
+      locId: "brxSvcLocInput",
+      statusId: "brxSvcScopeStatus",
+      officePinName: "pincode",
+      officeCityName: "city",
+      onUpdate: window.brxUpdateSvcScopeUI
+    });
+  }
+});
+</script>
 {% endblock %}
