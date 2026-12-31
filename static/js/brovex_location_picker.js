@@ -1,5 +1,6 @@
+/* Brovex Unified 7-8 Level Location Picker (v20261231.5) */
 (function(){
-  if (window.BrovexLocationPicker) return;
+  if (window.BrovexLocationPicker && window.BrovexLocationPicker.version === "20261231.5") return;
 
   let INDIA_CACHE = null;
   let INDIA_PROMISE = null;
@@ -12,12 +13,13 @@
     st.textContent = `
       .brx-lp-wrap{margin-top:6px;display:flex;flex-direction:column;gap:6px}
       .brx-lp-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-      .brx-lp-sel,.brx-lp-in{padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;background:#fff;color:#0f172a;min-height:34px}
-      .brx-lp-btn{padding:6px 12px;border:none;border-radius:8px;font-size:12px;font-weight:700;background:#1d4ed8;color:#fff;cursor:pointer;min-height:34px}
+      .brx-lp-sel,.brx-lp-in{padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;background:#fff;color:#0f172a;min-height:36px}
+      .brx-lp-btn{padding:6px 12px;border:none;border-radius:8px;font-size:12px;font-weight:700;background:#1d4ed8;color:#fff;cursor:pointer;min-height:36px}
+      .brx-lp-btn-geo{background:#0f766e}
       .brx-lp-btn:disabled{opacity:.55;cursor:not-allowed}
-      .brx-lp-chips{display:flex;flex-wrap:wrap;gap:5px}
-      .brx-lp-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;font-size:12px;font-weight:600}
-      .brx-lp-chip button{border:none;background:transparent;color:#1e40af;font-size:14px;line-height:1;cursor:pointer;padding:0 1px}
+      .brx-lp-chips{display:flex;flex-wrap:wrap;gap:6px}
+      .brx-lp-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;font-size:12px;font-weight:600}
+      .brx-lp-chip button{border:none;background:transparent;color:#1e40af;font-size:15px;line-height:1;cursor:pointer;padding:0 2px}
       .brx-lp-msg{font-size:12px;font-weight:600;color:#475569}
       .brx-lp-ok{color:#15803d}
       .brx-lp-warn{color:#b45309}
@@ -36,6 +38,16 @@
     return INDIA_PROMISE;
   }
 
+  function getSavedGeo(){
+    return {
+      label: (localStorage.getItem("hm_custom_loc") || "").trim(),
+      pincode: (localStorage.getItem("hm_custom_pincode") || "").trim(),
+      area: (localStorage.getItem("hm_custom_area") || "").trim(),
+      district: (localStorage.getItem("hm_custom_district") || "").trim(),
+      state: (localStorage.getItem("hm_custom_state") || "").trim(),
+    };
+  }
+
   async function lookupPincode(pin){
     const clean = String(pin || "").replace(/\D/g, "").slice(0, 6);
     if (clean.length !== 6) return { ok:false, error:"Enter valid 6-digit pincode" };
@@ -51,10 +63,10 @@
         const taluk = (po.Block && po.Block !== "NA" ? po.Block : (po.Taluk && po.Taluk !== "NA" ? po.Taluk : "")).trim();
         const district = (po.District || "").trim();
         const state = (po.State || "").trim();
-        const fullParts = [area];
-        if (taluk && taluk.toLowerCase() !== area.toLowerCase()) fullParts.push(taluk);
-        if (district && district.toLowerCase() !== area.toLowerCase() && district.toLowerCase() !== taluk.toLowerCase()) fullParts.push(district);
-        if (state) fullParts.push(state);
+        const fullParts = [];
+        [area, taluk, district, state].forEach(p => {
+          if (p && !fullParts.some(x => x.toLowerCase() === p.toLowerCase())) fullParts.push(p);
+        });
         const res = {
           ok: true,
           pincode: clean,
@@ -63,7 +75,7 @@
           district: district,
           state: state,
           areas: names.slice(0, 6),
-          display: fullParts.filter(Boolean).join(", ")
+          display: fullParts.join(", ")
         };
         PIN_CACHE[clean] = res;
         return res;
@@ -82,9 +94,13 @@
     return s.split(",").map(x => x.trim()).filter(Boolean);
   }
 
+  function escHtml(s){
+    return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
   function initOfficePincodeAutofill(pinEl, cityEl){
-    if (!pinEl || !cityEl || pinEl.dataset.brxPinBound) return;
-    pinEl.dataset.brxPinBound = "1";
+    if (!pinEl || !cityEl || pinEl.dataset.brxPinBound === "20261231.5") return;
+    pinEl.dataset.brxPinBound = "20261231.5";
     const hint = document.createElement("small");
     hint.className = "brx-lp-msg";
     hint.style.display = "block";
@@ -103,7 +119,7 @@
       if (res.ok) {
         if (!cityEl.value.trim() && (res.name || res.district)) cityEl.value = res.name || res.district;
         hint.className = "brx-lp-msg brx-lp-ok";
-        hint.textContent = "✓ " + (res.display || [res.district, res.state].filter(Boolean).join(", "));
+        hint.textContent = "✓ " + res.display;
       } else {
         hint.className = "brx-lp-msg brx-lp-warn";
         hint.textContent = res.error || "Pincode not found";
@@ -118,14 +134,10 @@
     const statusEl = opts.statusId ? document.getElementById(opts.statusId) : null;
     if (!scopeSel || !locInput) return;
 
-    if (opts.officePinName && opts.officeCityName) {
-      initOfficePincodeAutofill(
-        document.querySelector('input[name="' + opts.officePinName + '"]'),
-        document.querySelector('input[name="' + opts.officeCityName + '"]')
-      );
-    }
+    const officePinEl = opts.officePinName ? document.querySelector('input[name="' + opts.officePinName + '"]') : null;
+    const officeCityEl = opts.officeCityName ? document.querySelector('input[name="' + opts.officeCityName + '"]') : null;
+    if (officePinEl && officeCityEl) initOfficePincodeAutofill(officePinEl, officeCityEl);
 
-    // Normalize legacy list repr if present
     locInput.value = parseList(locInput.value).join(", ");
 
     const wrap = document.createElement("div");
@@ -163,10 +175,9 @@
       if (typeof opts.onUpdate === "function") opts.onUpdate();
     }
 
-    function addValue(v, replace){
+    function addValue(v){
       if (!v) return;
-      const cur = getValues();
-      setValues(replace ? [v] : cur.concat([v]));
+      setValues(getValues().concat([v]));
     }
 
     function renderChips(){
@@ -174,19 +185,17 @@
       chips.innerHTML = vals.map((v, idx) => {
         const cached = PIN_CACHE[v];
         const label = (cached && cached.ok && cached.name) ? (v + " (" + cached.name + ")") : v;
-        return '<span class="brx-lp-chip" data-pin="' + v.replace(/"/g,"&quot;") + '">' +
-          '<span class="brx-lp-lbl">' + label.replace(/&/g,"&amp;").replace(/</g,"&lt;") + '</span>' +
+        return '<span class="brx-lp-chip" data-pin="' + escHtml(v) + '">' +
+          '<span class="brx-lp-lbl">' + escHtml(label) + '</span>' +
           ' <button type="button" data-i="' + idx + '" aria-label="Remove">×</button>' +
         '</span>';
       }).join("");
       chips.querySelectorAll("button").forEach(btn => {
         btn.addEventListener("click", () => {
           const i = Number(btn.dataset.i);
-          const next = getValues().filter((_, idx) => idx !== i);
-          setValues(next);
+          setValues(getValues().filter((_, idx) => idx !== i));
         });
       });
-      // Auto-resolve exact location names for existing 6-digit pincode chips
       vals.forEach(v => {
         if (/^\d{6}$/.test(v) && !PIN_CACHE[v]) {
           lookupPincode(v).then(res => {
@@ -212,17 +221,54 @@
       locInput.style.display = "";
       chips.style.display = "flex";
 
+      // 1-tap optional helper from base.html's one-time GPS location
+      const geo = getSavedGeo();
+      if (geo.pincode || geo.label) {
+        const useBtn = document.createElement("button");
+        useBtn.type = "button";
+        useBtn.className = "brx-lp-btn brx-lp-btn-geo";
+        useBtn.textContent = "📍 Use My Location" + (geo.label ? " (" + geo.label + ")" : "");
+        useBtn.addEventListener("click", async () => {
+          const g = getSavedGeo();
+          let val = "";
+          if (scope === "pincode") val = g.pincode;
+          else if (scope === "taluk") val = g.area || g.district;
+          else if (scope === "district" || scope === "multi_district") val = g.district;
+          else if (scope === "state" || scope === "multi_state") val = g.state;
+
+          if (g.pincode && (!val || officePinEl || officeCityEl)) {
+            const res = await lookupPincode(g.pincode);
+            if (res.ok) {
+              if (!val) {
+                if (scope === "pincode") val = res.pincode;
+                else if (scope === "taluk") val = res.name || res.taluk || res.district;
+                else if (scope === "district" || scope === "multi_district") val = res.district;
+                else if (scope === "state" || scope === "multi_state") val = res.state;
+              }
+              if (officePinEl && !officePinEl.value.trim()) officePinEl.value = res.pincode;
+              if (officeCityEl && !officeCityEl.value.trim()) officeCityEl.value = g.area || res.name || res.district;
+            }
+          }
+          if (val) {
+            addValue(val);
+            msg.className = "brx-lp-msg brx-lp-ok";
+            msg.textContent = "✓ Added from your saved location: " + val;
+          } else {
+            msg.className = "brx-lp-msg brx-lp-warn";
+            msg.textContent = "Tap the header location badge first to detect GPS.";
+          }
+        });
+        row.appendChild(useBtn);
+      }
+
       if (scope === "state" || scope === "multi_state") {
         const data = await loadIndiaData();
         const sel = document.createElement("select");
         sel.className = "brx-lp-sel";
-        sel.innerHTML = '<option value="">+ Select State / UT</option>' +
-          Object.keys(data).sort().map(s => '<option value="' + s + '">' + s + '</option>').join("");
+        sel.innerHTML = '<option value="">+ Add State / UT</option>' +
+          Object.keys(data).sort().map(s => '<option value="' + escHtml(s) + '">' + escHtml(s) + '</option>').join("");
         sel.addEventListener("change", () => {
-          if (sel.value) {
-            addValue(sel.value, false);
-            sel.value = "";
-          }
+          if (sel.value) { addValue(sel.value); sel.value = ""; }
         });
         row.appendChild(sel);
       } else if (scope === "district" || scope === "multi_district") {
@@ -230,23 +276,20 @@
         const stSel = document.createElement("select");
         stSel.className = "brx-lp-sel";
         stSel.innerHTML = '<option value="">1. Select State</option>' +
-          Object.keys(data).sort().map(s => '<option value="' + s + '">' + s + '</option>').join("");
+          Object.keys(data).sort().map(s => '<option value="' + escHtml(s) + '">' + escHtml(s) + '</option>').join("");
         const distSel = document.createElement("select");
         distSel.className = "brx-lp-sel";
-        distSel.innerHTML = '<option value="">2. Select District</option>';
+        distSel.innerHTML = '<option value="">2. Add District</option>';
         distSel.disabled = true;
 
         stSel.addEventListener("change", () => {
           const list = data[stSel.value] || [];
-          distSel.innerHTML = '<option value="">2. Select District</option>' +
-            list.map(d => '<option value="' + d + '">' + d + '</option>').join("");
+          distSel.innerHTML = '<option value="">2. Add District</option>' +
+            list.map(d => '<option value="' + escHtml(d) + '">' + escHtml(d) + '</option>').join("");
           distSel.disabled = list.length === 0;
         });
         distSel.addEventListener("change", () => {
-          if (distSel.value) {
-            addValue(distSel.value, false);
-            distSel.value = "";
-          }
+          if (distSel.value) { addValue(distSel.value); distSel.value = ""; }
         });
         row.appendChild(stSel);
         row.appendChild(distSel);
@@ -254,9 +297,9 @@
         const pinIn = document.createElement("input");
         pinIn.type = "text";
         pinIn.maxLength = 6;
-        pinIn.placeholder = "6-digit Pincode (e.g. 641001)";
+        pinIn.placeholder = "6-digit Pincode (e.g. 641652)";
         pinIn.className = "brx-lp-in";
-        pinIn.style.width = "190px";
+        pinIn.style.width = "200px";
         const addBtn = document.createElement("button");
         addBtn.type = "button";
         addBtn.className = "brx-lp-btn";
@@ -275,13 +318,13 @@
           const res = await lookupPincode(clean);
           addBtn.disabled = false;
           if (res.ok) {
-            addValue(res.pincode, false);
+            addValue(res.pincode);
+            const more = res.areas && res.areas.length > 1 ? " | Areas: " + res.areas.slice(0, 4).join(", ") : "";
             msg.className = "brx-lp-msg brx-lp-ok";
-            const moreAreas = res.areas && res.areas.length > 1 ? " | Areas: " + res.areas.slice(0, 4).join(", ") : "";
-            msg.textContent = "✓ Added " + res.pincode + " — " + (res.display || [res.district, res.state].filter(Boolean).join(", ")) + moreAreas;
+            msg.textContent = "✓ Added " + res.pincode + " — " + res.display + more;
             pinIn.value = "";
           } else if (res.offline) {
-            addValue(clean, false);
+            addValue(clean);
             msg.className = "brx-lp-msg brx-lp-warn";
             msg.textContent = "Added " + clean + " (API offline — unverified).";
             pinIn.value = "";
@@ -307,7 +350,7 @@
         function doAddTaluk(){
           const val = (tIn.value || "").trim();
           if (!val) return;
-          addValue(val, false);
+          addValue(val);
           tIn.value = "";
         }
         addBtn.addEventListener("click", doAddTaluk);
@@ -318,10 +361,10 @@
     }
 
     locInput.addEventListener("input", renderChips);
-    scopeSel.addEventListener("change", () => { renderControls(); });
+    scopeSel.addEventListener("change", renderControls);
     renderChips();
     renderControls();
   }
 
-  window.BrovexLocationPicker = { init, lookupPincode };
+  window.BrovexLocationPicker = { version: "20261231.5", init, lookupPincode, getSavedGeo };
 })();

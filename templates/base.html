@@ -385,9 +385,17 @@
                 const postal = addr.postcode || "";
                 const place = (area && city && area !== city) ? `${area}, ${city}` : (city || area || "");
                 if (!place) return null;
+                const state = addr.state || "";
+                const dist = addr.state_district || addr.county || addr.city || "";
+                if (area) localStorage.setItem("hm_custom_area", area);
+                if (dist) localStorage.setItem("hm_custom_district", dist);
+                if (state) localStorage.setItem("hm_custom_state", state);
                 return {
                     label: postal ? `${place} - ${postal}` : place,
                     postal: postal,
+                    area: area,
+                    district: dist,
+                    state: state,
                 };
             }
 
