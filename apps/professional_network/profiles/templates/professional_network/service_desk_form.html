@@ -1211,21 +1211,13 @@ document.addEventListener("DOMContentLoaded", function () {
   </div>
 </form>
 
-<form id="formAmc" style="display:none;" onsubmit="return submitDeskForm(event, 'create_amc')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-  <div class="md:col-span-2 bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-1.5">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <label class="text-xs font-extrabold text-emerald-900">Installation Report * <span class="font-normal text-emerald-700">(Required before AMC)</span></label>
-      <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white">Unlimited Visits Included</span>
-    </div>
-    <select name="installation_report_id" id="amcInstReportSel" onchange="brxPickAmcInstallation(this)" class="w-full border border-emerald-300 rounded-lg px-2.5 py-2 bg-white text-sm font-medium">
-      <option value="">Loading installations...</option>
-    </select>
-    <div id="amcInstMissingHint" class="text-[11px] text-rose-700 font-semibold hidden">No Installation Report found (optional for existing/external machines). <a href="/api/v1/professional_network/portal/desk/installations/new/" class="underline font-bold">Create Installation Report &rarr;</a></div>
-  </div>
-  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Customer &amp; Covered Machine</div>
+<form id="formAmc" style="display:none;" onsubmit="return submitDeskForm(event, 'create_amc')" class="grid grid-cols-1 gap-3 text-sm">
+  <!-- ESSENTIAL (Always Open) -->
+  <div class="text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Essential — Customer, Covered Machine &amp; Contract</div>
   <div><label class="text-xs font-bold text-slate-600">Customer Name *</label><input name="customer_name" list="dlDeskCustomers" autocomplete="off" required placeholder="Pick or type customer" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Phone</label><input name="customer_phone" placeholder="Auto-filled on pick" class="w-full border rounded-lg px-2.5 py-2"></div>
-    <div class="md:col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
+
+  <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
       <div>
         <div class="text-xs font-bold text-slate-800">Covered Machines / Products *</div>
@@ -1244,8 +1236,7 @@ document.addEventListener("DOMContentLoaded", function () {
     <input type="hidden" name="serial_number" id="amcSerialHidden">
     <input type="hidden" name="covered_machines_json" id="amcMachinesJson">
   </div>
-  
-  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1 mt-1">2. Contract Period &amp; Billing</div>
+
   <div>
     <label class="text-xs font-bold text-slate-600">Plan Duration</label>
     <select name="amc_duration_months" id="amcDurationSel" onchange="brxCalcAmcEndDate()" class="w-full border rounded-lg px-2.5 py-2 bg-white">
@@ -1257,26 +1248,44 @@ document.addEventListener("DOMContentLoaded", function () {
       <option value="custom">Custom End Date</option>
     </select>
   </div>
-  <div>
-    <label class="text-xs font-bold text-slate-600">Auto-Renewal Method</label>
-    <div class="flex items-center gap-2">
-      <select name="auto_renew" id="amcAutoRenewSel" class="w-full border rounded-lg px-2.5 py-2 bg-white">
-        <option value="0">Manual Renewal</option>
-        <option value="1">Auto-Renew on Expiry</option>
-      </select>
-      <select name="renew_reminder_days" title="Reminder before expiry" class="w-28 border rounded-lg px-2 py-2 bg-white text-xs">
-        <option value="7">7d alert</option>
-        <option value="15" selected>15d alert</option>
-        <option value="30">30d alert</option>
-      </select>
-    </div>
-  </div>
   <div><label class="text-xs font-bold text-slate-600">Start Date</label><input name="start_date" type="date" class="w-full border rounded-lg px-2.5 py-2" onchange="brxCalcAmcEndDate()"></div>
   <div><label class="text-xs font-bold text-slate-600">End Date</label><input name="end_date" type="date" class="w-full border rounded-lg px-2.5 py-2" oninput="var d=document.getElementById('amcDurationSel');if(d)d.value='custom';"></div>
   <div><label class="text-xs font-bold text-slate-600">Contract Amount (₹)</label><input name="contract_amount" type="number" step="0.01" value="0" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div><label class="text-xs font-bold text-slate-600">Visits Allowed (0 = Unlimited)</label><input name="visits_allowed" type="number" min="0" value="0" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div><label class="text-xs font-bold text-slate-600">Status</label><select name="status" class="w-full border rounded-lg px-2.5 py-2"><option value="ACTIVE">Active</option><option value="DRAFT">Draft</option><option value="EXPIRED">Expired</option></select></div>
-  <div class="md:col-span-2 flex justify-end gap-2 mt-1"><button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Save AMC Contract</button></div>
+  <div><label class="text-xs font-bold text-slate-600">Status</label><select name="status" class="w-full border rounded-lg px-2.5 py-2 bg-white"><option value="ACTIVE">Active</option><option value="DRAFT">Draft</option><option value="EXPIRED">Expired</option></select></div>
+
+  <!-- MEDIUM (Optional — Collapsed by default) -->
+  <details class="border border-emerald-200 rounded-xl p-3 bg-emerald-50/40 mt-1">
+    <summary class="cursor-pointer font-bold text-emerald-900 select-none">2. Medium Details — Installation Report Link, Auto-Renewal &amp; Visit Limit (Optional)</summary>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
+      <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="text-xs font-extrabold text-emerald-900">Installation Report <span class="font-normal text-emerald-700">(Optional for existing/external machines)</span></label>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white">Unlimited Visits Included</span>
+        </div>
+        <select name="installation_report_id" id="amcInstReportSel" onchange="brxPickAmcInstallation(this)" class="w-full border border-emerald-300 rounded-lg px-2.5 py-2 bg-white text-sm font-medium">
+          <option value="">Loading installations...</option>
+        </select>
+        <div id="amcInstMissingHint" class="text-[11px] text-rose-700 font-semibold hidden">No Installation Report found (optional for existing/external machines). <a href="/api/v1/professional_network/portal/desk/installations/new/" class="underline font-bold">Create Installation Report &rarr;</a></div>
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-600">Auto-Renewal Method</label>
+        <div class="flex items-center gap-2">
+          <select name="auto_renew" id="amcAutoRenewSel" class="w-full border rounded-lg px-2.5 py-2 bg-white">
+            <option value="0">Manual Renewal</option>
+            <option value="1">Auto-Renew on Expiry</option>
+          </select>
+          <select name="renew_reminder_days" title="Reminder before expiry" class="w-28 border rounded-lg px-2 py-2 bg-white text-xs">
+            <option value="7">7d alert</option>
+            <option value="15" selected>15d alert</option>
+            <option value="30">30d alert</option>
+          </select>
+        </div>
+      </div>
+      <div><label class="text-xs font-bold text-slate-600">Visits Allowed (0 = Unlimited)</label><input name="visits_allowed" type="number" min="0" value="0" class="w-full border rounded-lg px-2.5 py-2 bg-white"></div>
+    </div>
+  </details>
+
+  <div class="flex justify-end gap-2 mt-1"><button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Save AMC Contract</button></div>
 </form>
 </div>
 
