@@ -134,14 +134,6 @@
       <div class="brx-head brx-head-top">
         <span class="brx-title brx-title-light">1. POS Core (Identity, Pricing, GST &amp; Barcode)</span>
         <div class="brx-head-tools">
-          <label class="brx-pill">
-            <input type="checkbox" name="sell_online" id="cf_sell_online" value="1" {% if item.listing_mode == 'online_only' or item.listing_mode == 'both' or not request.user.is_superuser and urole == 'merchant' %}checked{% endif %} onchange="toggleBrxOnline(this.checked)">
-            <span>Sell Online</span>
-          </label>
-          <label class="brx-pill brx-pill-svc">
-            <input type="checkbox" id="brxTopSvcChk" {% if item.requires_installation_service or item.amc_eligible or item.service_sac_code %}checked{% endif %} onchange="toggleBrxService(this.checked, true)">
-            <span>Service &amp; Warranty</span>
-          </label>
           <a href="/api/v1/catalogs/core_catalogs/workspace/" class="brx-btn-back">&larr; Back</a>
         </div>
       </div>
@@ -295,7 +287,7 @@
     <div class="brx-card brx-card-indigo">
       <div class="brx-head brx-head-indigo">
         <label class="brx-toggle-lbl">
-          <input type="checkbox" id="brxOnlineChk" {% if item.listing_mode == 'online_only' or item.listing_mode == 'both' or not request.user.is_superuser and urole == 'merchant' %}checked{% endif %} onchange="toggleBrxOnline(this.checked)">
+          <input type="checkbox" name="sell_online" id="cf_sell_online" value="1" {% if item.listing_mode == 'online_only' or item.listing_mode == 'both' or not request.user.is_superuser and urole == 'merchant' %}checked{% endif %} onchange="toggleBrxOnline(this.checked)">
           <span class="brx-title">3. Sell Online (Price, Delivery &amp; Media)</span>
         </label>
         <span class="brx-sub" id="brxOnlineState">Tick to expand</span>
