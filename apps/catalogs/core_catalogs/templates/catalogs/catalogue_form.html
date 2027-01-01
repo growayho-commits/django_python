@@ -57,6 +57,24 @@
   }
 
   .brx-field label { display: block; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 3px; white-space: nowrap; }
+  /* Label + Input side-by-side on one single line (desktop/tablet) */
+  @media (min-width: 640px) {
+    .brx-field {
+      display: grid;
+      grid-template-columns: 230px minmax(0, 1fr);
+      align-items: center;
+      gap: 12px;
+    }
+    .brx-field > label {
+      margin-bottom: 0 !important;
+      white-space: normal !important;
+      line-height: 1.25;
+      text-align: left;
+    }
+    .brx-field:has(textarea) { align-items: start; }
+    .brx-field:has(textarea) > label { padding-top: 8px; }
+    #brxCommCard .brx-field { grid-template-columns: 190px minmax(0, 1fr); }
+  }
   .dark .brx-field label { color: #cbd5e1; }
   .brx-in, .brx-sel, .brx-ta { width: 100%; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 9px; font-size: 13px; color: #0f172a; background: #fff; outline: none; }
   .dark .brx-in, .dark .brx-sel, .dark .brx-ta { background: #1e293b; border-color: #475569; color: #f1f5f9; }
