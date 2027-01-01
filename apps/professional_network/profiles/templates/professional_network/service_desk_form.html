@@ -1065,110 +1065,95 @@ document.addEventListener("DOMContentLoaded", function () {
     <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Save to Service Call Register</button>
   </div>
 </form>
-<form id="formInst" style="display:none;" onsubmit="return submitDeskForm(event, 'create_installation')" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Customer &amp; Site Details</div>
+<form id="formInst" style="display:none;" onsubmit="return submitDeskForm(event, 'create_installation')" class="grid grid-cols-1 gap-3 text-sm">
+  <!-- ESSENTIAL (Always Open) -->
+  <div class="text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1">1. Essential — Customer, Machine &amp; Schedule</div>
   <div><label class="text-xs font-bold text-slate-600">Customer Name *</label><input name="customer_name" list="dlDeskCustomers" autocomplete="off" required placeholder="Pick or type customer" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Phone</label><input name="customer_phone" placeholder="Auto-filled on pick" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Site Address</label><input name="site_address" placeholder="Full installation address / landmark" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50 border rounded-lg p-2.5">
-    <div>
-      <label class="text-xs font-bold text-slate-700">Supply Source</label>
-      <select name="supply_source" id="instSupplySource" onchange="brxSyncSupplySourceUI()" class="w-full border rounded-lg px-2.5 py-2 bg-white">
-        <option value="OUR_SUPPLY">Supply from Our Invoice</option>
-        <option value="OUR_SUPPLY_OTHER_VENDOR">Our Supply — Installed by Other Vendor</option>
-        <option value="OTHER_SUPPLY">Supply from Others</option>
-        <option value="EXISTING_MACHINE">Existing Machine Entry</option>
-      </select>
-    </div>
-    <div id="instOurInvoiceWrap">
-      <label class="text-xs font-bold text-blue-700">Our Invoice No</label>
-      <input name="sales_doc_no" id="instInvoiceNo" list="dlDeskInvoices" autocomplete="off" placeholder="Pick or type Our INV No" class="w-full border border-blue-300 rounded-lg px-2.5 py-2 bg-white">
-    </div>
-    <div id="instVendorWrap" style="display:none;">
-      <label class="text-xs font-bold text-amber-700">Other Vendor Name (Installed By)</label>
-      <input name="vendor_name" id="instVendorName" placeholder="Vendor who installed" class="w-full border border-amber-300 rounded-lg px-2.5 py-2 bg-white">
-    </div>
-    <div id="instOtherSupplierWrap" style="display:none;">
-      <label class="text-xs font-bold text-slate-700">Third-Party Supplier / Bill Ref</label>
-      <input name="other_supplier_ref" placeholder="Supplier name / external bill no" class="w-full border rounded-lg px-2.5 py-2 bg-white">
-    </div>
-    <div id="instExistingWrap" style="display:none;">
-      <label class="text-xs font-bold text-slate-700">Approx. Purchase Year / Old Ref</label>
-      <input name="existing_ref" placeholder="e.g., 2023 / Old unit" class="w-full border rounded-lg px-2.5 py-2 bg-white">
-    </div>
-  </div>
-
-  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-indigo-600 border-b pb-1 mt-1">2. Machine, Warranty &amp; Technician</div>
-  
-  
-  
-  <div><label class="text-xs font-bold text-slate-600">Technician</label><input name="technician_name" list="dlDeskTechnicians" autocomplete="off" placeholder="Pick or type technician" class="w-full border rounded-lg px-2.5 py-2"></div>
-
+  <div><label class="text-xs font-bold text-slate-600">Site Address</label><input name="site_address" placeholder="Full installation address / landmark" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div>
-    <label class="text-xs font-bold text-slate-600">Additional Technicians</label>
-    <input name="additional_technicians" list="dlDeskTechnicians" autocomplete="off" placeholder="e.g., Kumar, Ravi (comma separated)" class="w-full border rounded-lg px-2.5 py-2">
+    <label class="text-xs font-bold text-slate-700">Supply Source</label>
+    <select name="supply_source" id="instSupplySource" onchange="brxSyncSupplySourceUI()" class="w-full border rounded-lg px-2.5 py-2 bg-white">
+      <option value="OUR_SUPPLY">Supply from Our Invoice</option>
+      <option value="OUR_SUPPLY_OTHER_VENDOR">Our Supply — Installed by Other Vendor</option>
+      <option value="OTHER_SUPPLY">Supply from Others</option>
+      <option value="EXISTING_MACHINE">Existing Machine Entry</option>
+    </select>
   </div>
-
+  <div id="instOurInvoiceWrap">
+    <label class="text-xs font-bold text-blue-700">Our Invoice No</label>
+    <input name="sales_doc_no" id="instInvoiceNo" list="dlDeskInvoices" autocomplete="off" placeholder="Pick or type Our INV No" class="w-full border border-blue-300 rounded-lg px-2.5 py-2 bg-white">
+  </div>
+  <div id="instVendorWrap" style="display:none;">
+    <label class="text-xs font-bold text-amber-700">Other Vendor Name (Installed By)</label>
+    <input name="vendor_name" id="instVendorName" placeholder="Vendor who installed" class="w-full border border-amber-300 rounded-lg px-2.5 py-2 bg-white">
+  </div>
+  <div id="instOtherSupplierWrap" style="display:none;">
+    <label class="text-xs font-bold text-slate-700">Third-Party Supplier / Bill Ref</label>
+    <input name="other_supplier_ref" placeholder="Supplier name / external bill no" class="w-full border rounded-lg px-2.5 py-2 bg-white">
+  </div>
+  <div id="instExistingWrap" style="display:none;">
+    <label class="text-xs font-bold text-slate-700">Approx. Purchase Year / Old Ref</label>
+    <input name="existing_ref" placeholder="e.g., 2023 / Old unit" class="w-full border rounded-lg px-2.5 py-2 bg-white">
+  </div>
+  <div><label class="text-xs font-bold text-slate-600">Technician</label><input name="technician_name" list="dlDeskTechnicians" autocomplete="off" placeholder="Pick or type technician" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Installed Date</label><input name="installed_on" type="date" class="w-full border rounded-lg px-2.5 py-2"></div>
-  
+  <div><label class="text-xs font-bold text-slate-600">Status</label><select name="status" id="instMainStatus" onchange="brxSyncInstStatusUI()" class="w-full border rounded-lg px-2.5 py-2 bg-white font-semibold">
+    <option value="SCHEDULED">Scheduled (Entry Only — Serial Optional)</option>
+    <option value="PENDING">Pending (In Progress — Save &amp; Continue)</option>
+    <option value="COMPLETED">Completed (Running &amp; Handed Over)</option>
+  </select></div>
 
-  <div class="md:col-span-2 border border-indigo-200 bg-indigo-50/40 rounded-lg p-3 mt-1">
+  <div class="border border-indigo-200 bg-indigo-50/40 rounded-lg p-3 mt-1">
     <div class="flex items-center justify-between mb-2">
-      <label class="text-xs font-bold text-indigo-900">Machines &amp; Individual Warranty (One Area — Auto-Add Row &amp; QR)</label>
+      <label class="text-xs font-bold text-indigo-900">Machines &amp; Individual Warranty (Auto-Add Row &amp; QR)</label>
       <button type="button" onclick="brxAddInstMachineRow()" class="text-xs px-2.5 py-1 rounded bg-indigo-600 text-white font-bold">+ Add Machine</button>
     </div>
     <div id="instExtraMachines" class="space-y-2"></div>
     <input type="hidden" name="extra_machines_json" id="instExtraMachinesJson" value="[]">
-    </div>
+  </div>
 
-  <div class="md:col-span-2 border border-emerald-200 bg-emerald-50/40 rounded-lg p-3 mt-1">
-    <div class="flex items-center justify-between mb-2">
-      <label class="text-xs font-bold text-emerald-900">Parts Used from Catalogue (For DC &amp; Billing)</label>
-      <button type="button" onclick="brxAddInstPartRow()" class="text-xs px-2.5 py-1 rounded bg-emerald-600 text-white font-bold">+ Add Part</button>
-    </div>
-    <div id="instPartsUsed" class="space-y-2"></div>
-    <input type="hidden" name="parts_used_json" id="instPartsUsedJson" value="[]">
-    </div>
-
-
-
-
-  <div><label class="text-xs font-bold text-slate-600">Status</label><select name="status" id="instMainStatus" onchange="brxSyncInstStatusUI()" class="w-full border rounded-lg px-2.5 py-2 bg-white font-semibold">
-  <option value="SCHEDULED">Scheduled (Entry Only — Serial Optional)</option>
-  <option value="PENDING">Pending (In Progress — Save &amp; Continue)</option>
-  <option value="COMPLETED">Completed (Running &amp; Handed Over)</option>
-</select></div>
-  
-  <div class="md:col-span-2 border border-sky-200 bg-sky-50/40 rounded-lg p-3 mt-1">
-    <div class="flex items-center justify-between mb-2">
-      <div class="flex items-center gap-3">
-        <label class="text-xs font-bold text-sky-900">3. Visit Log / Timesheet (In Time &amp; Out Time)</label>
-        <span id="instTotalHoursBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-600 text-white">Total: 0.00 hrs</span>
+  <!-- MEDIUM (Optional — Collapsed by default) -->
+  <details class="border border-slate-300 rounded-xl p-3 bg-slate-50/70 mt-1">
+    <summary class="cursor-pointer font-bold text-slate-800 select-none">2. Medium Details — Extra Technicians, Parts, Visit Log &amp; Sign-Off (Optional)</summary>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
+      <div>
+        <label class="text-xs font-bold text-slate-600">Additional Technicians</label>
+        <input name="additional_technicians" list="dlDeskTechnicians" autocomplete="off" placeholder="e.g., Kumar, Ravi (comma separated)" class="w-full border rounded-lg px-2.5 py-2 bg-white">
       </div>
-      <button type="button" onclick="brxAddVisitLogRow()" class="text-xs px-2.5 py-1 rounded bg-sky-600 text-white font-bold">+ Add Visit</button>
+      <div class="border border-emerald-200 bg-emerald-50/40 rounded-lg p-3">
+        <div class="flex items-center justify-between mb-2">
+          <label class="text-xs font-bold text-emerald-900">Parts Used from Catalogue (For DC &amp; Billing)</label>
+          <button type="button" onclick="brxAddInstPartRow()" class="text-xs px-2.5 py-1 rounded bg-emerald-600 text-white font-bold">+ Add Part</button>
+        </div>
+        <div id="instPartsUsed" class="space-y-2"></div>
+        <input type="hidden" name="parts_used_json" id="instPartsUsedJson" value="[]">
+      </div>
+      <div class="border border-sky-200 bg-sky-50/40 rounded-lg p-3">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-3">
+            <label class="text-xs font-bold text-sky-900">Visit Log / Timesheet (In Time &amp; Out Time)</label>
+            <span id="instTotalHoursBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-600 text-white">Total: 0.00 hrs</span>
+          </div>
+          <button type="button" onclick="brxAddVisitLogRow()" class="text-xs px-2.5 py-1 rounded bg-sky-600 text-white font-bold">+ Add Visit</button>
+        </div>
+        <div id="instVisitLogs" class="space-y-2"></div>
+        <input type="hidden" name="visit_logs_json" id="instVisitLogsJson" value="[]">
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-600">Customer Sign-Off Name</label>
+        <input name="signoff_name" placeholder="Authorized person at site" class="w-full border rounded-lg px-2.5 py-2 bg-white">
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-600">Handover / Completion Date</label>
+        <input type="date" name="completed_on" class="w-full border rounded-lg px-2.5 py-2 bg-white">
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-600">Checklist / Remarks</label>
+        <textarea name="checklist_notes" rows="2" placeholder="Power check, alignment, demo completed..." class="w-full border rounded-lg px-2.5 py-2 bg-white"></textarea>
+      </div>
     </div>
-    <div class="hidden md:grid md:grid-cols-12 gap-2 px-2 pb-1 text-[10px] font-bold uppercase text-slate-500">
-      <div class="col-span-2">Date</div>
-      <div class="col-span-2">Technician</div>
-      <div class="col-span-2">In Time</div>
-      <div class="col-span-2">Out Time</div>
-      <div class="col-span-1">Hrs</div>
-      <div class="col-span-2">Status</div>
-      <div class="col-span-1"></div>
-    </div>
-    <div id="instVisitLogs" class="space-y-2"></div>
-    <input type="hidden" name="visit_logs_json" id="instVisitLogsJson" value="[]">
-  </div>
-  <div>
-    <label class="text-xs font-bold text-slate-600">Customer Sign-Off Name</label>
-    <input name="signoff_name" placeholder="Authorized person at site" class="w-full border rounded-lg px-2.5 py-2">
-  </div>
-  <div>
-    <label class="text-xs font-bold text-slate-600">Handover / Completion Date</label>
-    <input type="date" name="completed_on" class="w-full border rounded-lg px-2.5 py-2">
-  </div>
-
-<div class="md:col-span-2"><label class="text-xs font-bold text-slate-600">Checklist / Remarks</label><textarea name="checklist_notes" rows="2" placeholder="Power check, alignment, demo completed..." class="w-full border rounded-lg px-2.5 py-2"></textarea></div>
+  </details>
   <div class="md:col-span-2 flex justify-end gap-2 mt-1">
   
 
