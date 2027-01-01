@@ -772,100 +772,127 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 <style id="brxCatFont22">
-  /* Extra-large responsive typography: Labels 30/32/36px, Titles 32/34/38px, Inputs 24/26/28px */
-  .brx-cat-wrap, .brx-main, .brx-card {
+  /* Ultra-high specificity responsive XL typography (cannot be overridden by master.html) */
+  body .brx-cat-wrap,
+  body .brx-cat-wrap .brx-main,
+  body .brx-cat-wrap .brx-card {
     width: 100% !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
     overflow-x: hidden !important;
   }
-  .brx-main, .brx-main *, .brx-bottom-bar, .brx-bottom-bar * {
-    font-size: 24px !important;
+  body .brx-cat-wrap .brx-main,
+  body .brx-cat-wrap .brx-main *,
+  body .brx-bottom-bar,
+  body .brx-bottom-bar * {
+    font-size: 26px !important;
     line-height: 1.35 !important;
     box-sizing: border-box !important;
   }
-  .brx-main .brx-title { font-size: 32px !important; font-weight: 800 !important; }
-  .brx-main label, .brx-main .brx-chk, .brx-main .brx-toggle-lbl {
-    font-size: 30px !important;
-    font-weight: 700 !important;
+  body .brx-cat-wrap .brx-main .brx-title { font-size: 34px !important; font-weight: 800 !important; }
+  body .brx-cat-wrap .brx-main label,
+  body .brx-cat-wrap .brx-main .brx-field > label,
+  body .brx-cat-wrap .brx-main .brx-chk,
+  body .brx-cat-wrap .brx-main .brx-toggle-lbl {
+    font-size: 32px !important;
+    font-weight: 800 !important;
     white-space: normal !important;
     word-break: break-word !important;
   }
-  .brx-main input[type="text"],
-  .brx-main input[type="number"],
-  .brx-main input[type="url"],
-  .brx-main input[type="file"],
-  .brx-main select,
-  .brx-main textarea,
-  .brx-main .brx-in,
-  .brx-main .brx-sel {
-    font-size: 24px !important;
-    min-height: 56px !important;
+  body .brx-cat-wrap .brx-main input[type="text"],
+  body .brx-cat-wrap .brx-main input[type="number"],
+  body .brx-cat-wrap .brx-main input[type="url"],
+  body .brx-cat-wrap .brx-main input[type="file"],
+  body .brx-cat-wrap .brx-main select,
+  body .brx-cat-wrap .brx-main textarea,
+  body .brx-cat-wrap .brx-main .brx-in,
+  body .brx-cat-wrap .brx-main .brx-sel {
+    font-size: 26px !important;
+    min-height: 60px !important;
     padding: 12px 14px !important;
     width: 100% !important;
     max-width: 100% !important;
   }
-  .brx-main input::placeholder, .brx-main textarea::placeholder { font-size: 24px !important; }
-  .brx-main input[type="checkbox"] { width: 28px !important; height: 28px !important; flex-shrink: 0; }
-  .brx-btn, .brx-btn-svc, .brx-btn-add, .brx-scan-btn, .brx-btn-back {
-    font-size: 24px !important;
+  body .brx-cat-wrap .brx-main input::placeholder,
+  body .brx-cat-wrap .brx-main textarea::placeholder { font-size: 26px !important; }
+  body .brx-cat-wrap .brx-main input[type="checkbox"] { width: 30px !important; height: 30px !important; flex-shrink: 0; }
+  body .brx-cat-wrap .brx-btn,
+  body .brx-cat-wrap .brx-btn-svc,
+  body .brx-cat-wrap .brx-btn-add,
+  body .brx-cat-wrap .brx-scan-btn,
+  body .brx-cat-wrap .brx-btn-back,
+  body .brx-bottom-bar button,
+  body .brx-bottom-bar a {
+    font-size: 26px !important;
     padding: 12px 20px !important;
-    min-height: 54px !important;
+    min-height: 58px !important;
   }
-  .brx-bottom-bar { flex-wrap: wrap !important; gap: 10px !important; }
-  .brx-wrap, .brx-main { padding-bottom: 140px !important; }
-  .brx-field { display: grid; grid-template-columns: 1fr; gap: 6px; }
-  #brxCommCard select[name$="_mode"] { width: 130px !important; flex-shrink: 0; }
+  body .brx-bottom-bar { flex-wrap: wrap !important; gap: 10px !important; }
+  body .brx-cat-wrap .brx-main { padding-bottom: 160px !important; }
+  body .brx-cat-wrap .brx-field { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  body #brxCommCard select[name$="_mode"] { width: 140px !important; flex-shrink: 0; }
 
   /* Tablet (640px - 1023px) */
   @media (min-width: 640px) {
-    .brx-main, .brx-main *, .brx-bottom-bar, .brx-bottom-bar * { font-size: 26px !important; }
-    .brx-main .brx-title { font-size: 34px !important; }
-    .brx-main label, .brx-main .brx-chk, .brx-main .brx-toggle-lbl { font-size: 32px !important; }
-    .brx-main input[type="text"],
-    .brx-main input[type="number"],
-    .brx-main input[type="url"],
-    .brx-main input[type="file"],
-    .brx-main select,
-    .brx-main textarea,
-    .brx-main .brx-in,
-    .brx-main .brx-sel {
-      font-size: 26px !important;
-      min-height: 60px !important;
+    body .brx-cat-wrap .brx-main,
+    body .brx-cat-wrap .brx-main *,
+    body .brx-bottom-bar,
+    body .brx-bottom-bar * { font-size: 28px !important; }
+    body .brx-cat-wrap .brx-main .brx-title { font-size: 38px !important; }
+    body .brx-cat-wrap .brx-main label,
+    body .brx-cat-wrap .brx-main .brx-field > label,
+    body .brx-cat-wrap .brx-main .brx-chk,
+    body .brx-cat-wrap .brx-main .brx-toggle-lbl { font-size: 36px !important; }
+    body .brx-cat-wrap .brx-main input[type="text"],
+    body .brx-cat-wrap .brx-main input[type="number"],
+    body .brx-cat-wrap .brx-main input[type="url"],
+    body .brx-cat-wrap .brx-main input[type="file"],
+    body .brx-cat-wrap .brx-main select,
+    body .brx-cat-wrap .brx-main textarea,
+    body .brx-cat-wrap .brx-main .brx-in,
+    body .brx-cat-wrap .brx-main .brx-sel {
+      font-size: 28px !important;
+      min-height: 64px !important;
     }
-    .brx-main input::placeholder, .brx-main textarea::placeholder { font-size: 26px !important; }
-    .brx-btn, .brx-btn-svc, .brx-btn-add, .brx-scan-btn, .brx-btn-back { font-size: 26px !important; min-height: 58px !important; }
-    .brx-field {
-      grid-template-columns: minmax(270px, 38%) minmax(0, 1fr) !important;
+    body .brx-cat-wrap .brx-main input::placeholder,
+    body .brx-cat-wrap .brx-main textarea::placeholder { font-size: 28px !important; }
+    body .brx-cat-wrap .brx-field {
+      grid-template-columns: minmax(290px, 40%) minmax(0, 1fr) !important;
       align-items: center;
-      gap: 14px;
+      gap: 16px;
     }
-    #brxCommCard .brx-field { grid-template-columns: minmax(250px, 36%) minmax(0, 1fr) !important; }
+    body #brxCommCard .brx-field { grid-template-columns: minmax(260px, 38%) minmax(0, 1fr) !important; }
   }
 
   /* Desktop (>= 1024px) */
   @media (min-width: 1024px) {
-    .brx-main, .brx-main *, .brx-bottom-bar, .brx-bottom-bar * { font-size: 28px !important; }
-    .brx-main .brx-title { font-size: 38px !important; }
-    .brx-main label, .brx-main .brx-chk, .brx-main .brx-toggle-lbl { font-size: 36px !important; }
-    .brx-main input[type="text"],
-    .brx-main input[type="number"],
-    .brx-main input[type="url"],
-    .brx-main input[type="file"],
-    .brx-main select,
-    .brx-main textarea,
-    .brx-main .brx-in,
-    .brx-main .brx-sel {
-      font-size: 28px !important;
-      min-height: 64px !important;
-      padding: 12px 16px !important;
+    body .brx-cat-wrap .brx-main,
+    body .brx-cat-wrap .brx-main *,
+    body .brx-bottom-bar,
+    body .brx-bottom-bar * { font-size: 30px !important; }
+    body .brx-cat-wrap .brx-main .brx-title { font-size: 42px !important; }
+    body .brx-cat-wrap .brx-main label,
+    body .brx-cat-wrap .brx-main .brx-field > label,
+    body .brx-cat-wrap .brx-main .brx-chk,
+    body .brx-cat-wrap .brx-main .brx-toggle-lbl { font-size: 40px !important; }
+    body .brx-cat-wrap .brx-main input[type="text"],
+    body .brx-cat-wrap .brx-main input[type="number"],
+    body .brx-cat-wrap .brx-main input[type="url"],
+    body .brx-cat-wrap .brx-main input[type="file"],
+    body .brx-cat-wrap .brx-main select,
+    body .brx-cat-wrap .brx-main textarea,
+    body .brx-cat-wrap .brx-main .brx-in,
+    body .brx-cat-wrap .brx-main .brx-sel {
+      font-size: 30px !important;
+      min-height: 70px !important;
+      padding: 14px 18px !important;
     }
-    .brx-main input::placeholder, .brx-main textarea::placeholder { font-size: 28px !important; }
-    .brx-btn, .brx-btn-svc, .brx-btn-add, .brx-scan-btn, .brx-btn-back { font-size: 28px !important; min-height: 62px !important; }
-    .brx-field {
-      grid-template-columns: minmax(380px, 38%) minmax(0, 1fr) !important;
-      gap: 18px;
+    body .brx-cat-wrap .brx-main input::placeholder,
+    body .brx-cat-wrap .brx-main textarea::placeholder { font-size: 30px !important; }
+    body .brx-cat-wrap .brx-field {
+      grid-template-columns: minmax(420px, 40%) minmax(0, 1fr) !important;
+      gap: 20px;
     }
-    #brxCommCard .brx-field { grid-template-columns: minmax(340px, 36%) minmax(0, 1fr) !important; }
+    body #brxCommCard .brx-field { grid-template-columns: minmax(360px, 38%) minmax(0, 1fr) !important; }
   }
 </style>
