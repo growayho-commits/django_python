@@ -824,6 +824,64 @@ document.addEventListener("DOMContentLoaded", function(){
       gap: 16px;
     }
   }
+
+  /* Amazon / Flipkart / Meesho 4-Tier Type-Based Input Widths (Desktop & Tablet) */
+  @media (min-width: 640px) {
+    /* XS: Short numbers, qty, GST, dimensions, unit, warranty months */
+    body .brx-cat-wrap .brx-main input[type="number"][name*="gst"],
+    body .brx-cat-wrap .brx-main input[type="number"][name*="stock"],
+    body .brx-cat-wrap .brx-main input[type="number"][name*="alert"],
+    body .brx-cat-wrap .brx-main input[type="number"][name*="moq"],
+    body .brx-cat-wrap .brx-main input[type="number"][name*="max_qty"],
+    body .brx-cat-wrap .brx-main input[type="number"][name*="weight"],
+    body .brx-cat-wrap .brx-main input[type="number"][name*="lead"],
+    body .brx-cat-wrap .brx-main input[type="number"][name*="length"],
+    body .brx-cat-wrap .brx-main input[type="number"][name*="width"],
+    body .brx-cat-wrap .brx-main input[type="number"][name*="height"],
+    body .brx-cat-wrap .brx-main input[type="number"][name*="carton"],
+    body .brx-cat-wrap .brx-main input[type="number"][name*="shelf"],
+    body .brx-cat-wrap .brx-main input[type="number"][name*="warranty"],
+    body .brx-cat-wrap .brx-main input[type="number"][name*="subscribe"],
+    body .brx-cat-wrap .brx-main select[name="unit"],
+    body .brx-cat-wrap .brx-main select[name*="gst"] {
+      max-width: 170px !important;
+    }
+
+    /* SM: Prices, HSN, SAC, extra charges & commission value rows */
+    body .brx-cat-wrap .brx-main #cf_price,
+    body .brx-cat-wrap .brx-main #cf_mrp,
+    body .brx-cat-wrap .brx-main #cf_online_price,
+    body .brx-cat-wrap .brx-main #cf_sac,
+    body .brx-cat-wrap .brx-main #cm_hand,
+    body .brx-cat-wrap .brx-main #cm_delv,
+    body .brx-cat-wrap .brx-main input[name*="cost"],
+    body .brx-cat-wrap .brx-main input[name*="hsn"],
+    body .brx-cat-wrap .brx-main input[name*="price"],
+    body .brx-cat-wrap .brx-main input[name*="mrp"],
+    body .brx-cat-wrap .brx-main input[name*="charge"] {
+      max-width: 240px !important;
+    }
+    body #brxCommCard .brx-field > div {
+      max-width: 270px !important;
+    }
+
+    /* MD: Standard text fields, SKU, barcode (+ scan), selects */
+    body .brx-cat-wrap .brx-main input[name="brand"],
+    body .brx-cat-wrap .brx-main input[name*="sku"],
+    body .brx-cat-wrap .brx-main input[name*="supplier"],
+    body .brx-cat-wrap .brx-main input[name*="origin"],
+    body .brx-cat-wrap .brx-main input[name*="return"],
+    body .brx-cat-wrap .brx-main input[name*="payment"],
+    body .brx-cat-wrap .brx-main select[name*="channel"],
+    body .brx-cat-wrap .brx-main select[name*="tax_mode"],
+    body .brx-cat-wrap .brx-main select[name*="dietary"],
+    body .brx-cat-wrap .brx-main select[name*="scope"],
+    body .brx-cat-wrap .brx-main select[name*="handled_by"],
+    body .brx-cat-wrap .brx-main select[name*="return"],
+    body .brx-cat-wrap .brx-main .brx-scan-group {
+      max-width: 420px !important;
+    }
+  }
 </style>
 
 <script>
