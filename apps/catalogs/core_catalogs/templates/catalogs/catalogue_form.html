@@ -228,51 +228,52 @@
     <div class="brx-card brx-card-emerald" id="brxSvcCard">
       <div class="brx-head brx-head-emerald">
         <label class="brx-toggle-lbl brx-toggle-emerald">
-          <input type="checkbox" id="brxSvcChk" {% if item.requires_installation_service or item.amc_eligible or item.service_sac_code %}checked{% endif %} onchange="toggleBrxService(this.checked, false)">
-          <span class="brx-title brx-title-emerald">2. Service &amp; Warranty (Separate SAC Code)</span>
+          <input type="checkbox" id="brxSvcChk" {% if item.requires_installation_service or item.amc_eligible or item.warranty_months %}checked{% endif %} onchange="toggleBrxService(this.checked, false)">
+          <span class="brx-title brx-title-emerald">2. Installation, Warranty &amp; AMC</span>
         </label>
-        <span class="brx-sub" id="brxSvcState">Tick to expand</span>
+        <span class="brx-sub" id="brxSvcState">Tick to enable</span>
       </div>
       <div class="brx-body" id="brxSvcBody" style="display:none;">
         <div class="brx-checks">
-          <label class="brx-chk"><input type="checkbox" name="requires_installation_service" value="1" {% if item.requires_installation_service %}checked{% endif %}> Requires Installation Service</label>
-          <label class="brx-chk"><input type="checkbox" name="amc_eligible" value="1" {% if item.amc_eligible %}checked{% endif %}> Eligible for AMC Contract</label>
+          <label class="brx-chk"><input type="checkbox" name="requires_installation_service" value="1" {% if item.requires_installation_service %}checked{% endif %}> Enable Installation (Auto-draft in Installation Report)</label>
+          <label class="brx-chk"><input type="checkbox" name="amc_eligible" value="1" {% if item.amc_eligible %}checked{% endif %}> Enable AMC Contract</label>
+          <label class="brx-chk"><input type="checkbox" id="brxWarrantyChk" {% if item.warranty_months %}checked{% endif %} onchange="var w=document.getElementById('brxWarrantyWrap');if(w)w.style.display=this.checked?'grid':'none';if(!this.checked){var m=document.querySelector('[name=warranty_months]');if(m)m.value=0;}"> Enable Warranty</label>
         </div>
-        <div class="brx-row-svc">
-          <div class="brx-field"><label>Service SAC Code</label><input type="text" name="service_sac_code" id="cf_sac" value="{{ item.service_sac_code|default:'' }}" placeholder="e.g. 998719" class="brx-in brx-mono"></div>
-          <div class="brx-field">
-            <label>Service Category</label>
-            <input type="text" name="service_category" id="cf_svc_cat" list="brxSvcCatList" value="{{ item.service_category|default:'' }}" placeholder="Installation / Repair" class="brx-in">
-            <datalist id="brxSvcCatList">
-              <option value="Installation &amp; Commissioning">
-              <option value="Repair &amp; Maintenance">
-              <option value="AMC (Annual Maintenance)">
-              <option value="On-Site Inspection">
-            </datalist>
-          </div>
+        <div id="brxWarrantyWrap" class="brx-g2" style="display:{% if item.warranty_months %}grid{% else %}none{% endif %}; margin-top:4px;">
           <div class="brx-field"><label>Warranty (Months)</label><input type="number" min="0" name="warranty_months" value="{{ item.warranty_months|default:0 }}" class="brx-in"></div>
-          <div class="brx-field">
-            <label for="id_service_handled_by">Handled By</label>
-            <select name="service_handled_by" id="id_service_handled_by" onchange="toggleThirdPartyProvider()" class="brx-sel">
-              <option value="SELF" {% if item.service_handled_by == 'SELF' or not item.service_handled_by %}selected{% endif %}>Self (In-House)</option>
-              <option value="THIRD_PARTY" {% if item.service_handled_by == 'THIRD_PARTY' %}selected{% endif %}>Third Party / Brand</option>
-              <option value="NONE" {% if item.service_handled_by == 'NONE' %}selected{% endif %}>No Service</option>
-            </select>
+          <div class="brx-field"><label>Warranty Terms / Summary</label><input type="text" name="warranty_summary" value="{{ item.warranty_summary|default:'' }}" placeholder="e.g. 12 Months On-site Warranty" class="brx-in"></div>
+        </div>
+        <div style="font-size:11.5px; color:#065f46; font-weight:600; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:9px; padding:6px 10px;">
+          Enabled flags auto-create Draft entries in Professional Network (Service Desk / Installation Report) on sale. Manage detailed services from Professional Network.
+        </div>
+        <details style="margin-top:4px; border:1px dashed #a7f3d0; border-radius:9px; padding:6px 10px;">
+          <summary style="cursor:pointer; font-size:12px; font-weight:700; color:#047857;">Optional: Service Override (Managed in Professional Network)</summary>
+          <div class="brx-row-svc" style="margin-top:8px;">
+            <div class="brx-field"><label>Service SAC Code</label><input type="text" name="service_sac_code" id="cf_sac" value="{{ item.service_sac_code|default:'' }}" placeholder="e.g. 998719" class="brx-in brx-mono"></div>
+            <div class="brx-field">
+              <label>Service Category</label>
+              <input type="text" name="service_category" id="cf_svc_cat" list="brxSvcCatList" value="{{ item.service_category|default:'' }}" placeholder="Installation / Repair" class="brx-in">
+              <datalist id="brxSvcCatList">
+                <option value="Installation &amp; Commissioning">
+                <option value="Repair &amp; Maintenance">
+                <option value="AMC (Annual Maintenance)">
+                <option value="On-Site Inspection">
+              </datalist>
+            </div>
+            <div class="brx-field">
+              <label for="id_service_handled_by">Handled By</label>
+              <select name="service_handled_by" id="id_service_handled_by" onchange="toggleThirdPartyProvider()" class="brx-sel">
+                <option value="SELF" {% if item.service_handled_by == 'SELF' or not item.service_handled_by %}selected{% endif %}>Self (In-House)</option>
+                <option value="THIRD_PARTY" {% if item.service_handled_by == 'THIRD_PARTY' %}selected{% endif %}>Third Party / Brand</option>
+                <option value="NONE" {% if item.service_handled_by == 'NONE' %}selected{% endif %}>No Service</option>
+              </select>
+            </div>
           </div>
-        </div>
-        <div id="thirdPartyProviderWrap" class="brx-g2" style="display:{% if item.service_handled_by == 'THIRD_PARTY' %}grid{% else %}none{% endif %};">
-          <input type="text" name="service_provider_name" value="{{ item.service_provider_name|default:'' }}" placeholder="Third-Party / Brand Service Center (Party)" class="brx-in">
-          <input type="text" name="service_provider_phone" value="{{ item.service_provider_phone|default:'' }}" placeholder="Helpline / Phone Number" class="brx-in">
-        </div>
-        <div class="brx-field"><label>Warranty Terms / Summary</label><input type="text" name="warranty_summary" value="{{ item.warranty_summary|default:'' }}" placeholder="e.g. 12 Months On-site Warranty" class="brx-in"></div>
-        <!-- A1_LIGHTWEIGHT_SVC_LINKS -->
-        <div style="margin-top:8px; padding:8px 12px; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:9px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
-          <span style="font-size:11.5px; color:#065f46; font-weight:600;">Sales automatically create Warranty / Installation drafts in <strong>Service Desk</strong>. Public listings live in Service Directory.</span>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <a href="/api/v1/professional_network/portal/desk/" class="brx-btn-svc" style="text-decoration:none;">Service Desk &rarr;</a>
-            <a href="/api/v1/professional_network/portal/workspace/new/" class="brx-btn-svc" style="text-decoration:none;">Service Directory &rarr;</a>
+          <div id="thirdPartyProviderWrap" class="brx-g2" style="display:{% if item.service_handled_by == 'THIRD_PARTY' %}grid{% else %}none{% endif %}; margin-top:6px;">
+            <input type="text" name="service_provider_name" value="{{ item.service_provider_name|default:'' }}" placeholder="Third-Party / Brand Service Center (Party)" class="brx-in">
+            <input type="text" name="service_provider_phone" value="{{ item.service_provider_phone|default:'' }}" placeholder="Helpline / Phone Number" class="brx-in">
           </div>
-        </div>
+        </details>
       </div>
     </div>
 
@@ -280,7 +281,7 @@
       <div class="brx-head brx-head-indigo">
         <label class="brx-toggle-lbl">
           <input type="checkbox" id="brxOnlineChk" {% if item.listing_mode == 'online_only' or item.listing_mode == 'both' or not request.user.is_superuser and urole == 'merchant' %}checked{% endif %} onchange="toggleBrxOnline(this.checked)">
-          <span class="brx-title">3. Online Price Fixing, Commissions, B2B, Shipping, Specs, Variants &amp; Media</span>
+          <span class="brx-title">3. Sell Online (Price, Delivery &amp; Media)</span>
         </label>
         <span class="brx-sub" id="brxOnlineState">Tick to expand</span>
       </div>
