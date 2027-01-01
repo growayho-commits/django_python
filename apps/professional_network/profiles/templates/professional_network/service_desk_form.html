@@ -1164,9 +1164,10 @@ document.addEventListener("DOMContentLoaded", function () {
   <input type="hidden" name="warranty_months" id="instTopWarrantyHidden" value="0">
 </form>
 
-<form id="formServiceReport" style="display:none;" onsubmit="return brxSubmitServiceReport(event)" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-emerald-700 border-b pb-1">1. Link Service Call &amp; Customer</div>
-  <div class="md:col-span-2 bg-emerald-50/60 border border-emerald-200 rounded-lg p-2.5">
+<form id="formServiceReport" style="display:none;" onsubmit="return brxSubmitServiceReport(event)" class="grid grid-cols-1 gap-3 text-sm">
+  <!-- ESSENTIAL (Always Open) -->
+  <div class="text-xs font-bold uppercase tracking-wider text-emerald-700 border-b pb-1">1. Essential — Call Link, Customer &amp; Resolution</div>
+  <div class="bg-emerald-50/60 border border-emerald-200 rounded-lg p-2.5">
     <label class="text-xs font-bold text-emerald-900 block mb-1">Link Call No from Service Call Register (Auto-Fill)</label>
     <select id="srCallPicker" name="edit_id" onchange="brxApplyCallToServiceReport()" class="w-full border border-emerald-300 rounded-lg px-2.5 py-2 bg-white text-sm">
       <option value="">-- Select Open / Pending Service Call --</option>
@@ -1176,22 +1177,10 @@ document.addEventListener("DOMContentLoaded", function () {
   <div><label class="text-xs font-bold text-slate-600">Phone</label><input name="customer_phone" placeholder="Auto-filled on pick" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Machine / Product *</label><input name="product_name" list="dlDeskProducts" required autocomplete="off" placeholder="Pick or type product" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Serial Number</label><input name="serial_number" placeholder="SN / Machine ID" class="w-full border rounded-lg px-2.5 py-2"></div>
-
-  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-emerald-700 border-b pb-1 mt-1">2. Technicians, Visit Time &amp; Resolution</div>
   <div><label class="text-xs font-bold text-slate-600">Lead Technician</label><input name="technician_name" list="dlDeskTechnicians" autocomplete="off" placeholder="Pick or type technician" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div><label class="text-xs font-bold text-slate-600">Additional Technicians</label><input name="additional_technicians" list="dlDeskTechnicians" autocomplete="off" placeholder="e.g., Kumar, Ravi" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div><label class="text-xs font-bold text-slate-600">Visit Date</label><input type="date" name="visit_date" id="srVisitDate" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div class="grid grid-cols-2 gap-2">
-    <div><label class="text-xs font-bold text-slate-600">In Time</label><input type="time" name="in_time" class="w-full border rounded-lg px-2 py-2"></div>
-    <div><label class="text-xs font-bold text-slate-600">Out Time</label><input type="time" name="out_time" class="w-full border rounded-lg px-2 py-2"></div>
-  </div>
   <div><label class="text-xs font-bold text-slate-600">Actual Problem Found</label><textarea name="actual_problem" rows="2" placeholder="Root cause diagnosed at site..." class="w-full border rounded-lg px-2.5 py-2"></textarea></div>
   <div><label class="text-xs font-bold text-slate-600">Work Done / Action Taken</label><textarea name="complaint" rows="2" placeholder="Repair, replacement, testing completed..." class="w-full border rounded-lg px-2.5 py-2"></textarea></div>
-
-  <div class="md:col-span-2 text-xs font-bold uppercase tracking-wider text-emerald-700 border-b pb-1 mt-1">3. Billing, Sign-Off &amp; Final Status</div>
-  <div><label class="text-xs font-bold text-slate-600">Service Charge (₹)</label><input type="number" step="0.01" name="service_charge" value="0" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div><label class="text-xs font-bold text-slate-600">GST Rate (%)</label><input type="number" step="0.01" name="gst_rate" value="18" class="w-full border rounded-lg px-2.5 py-2"></div>
-  <div><label class="text-xs font-bold text-slate-600">Customer Sign-Off Name</label><input name="signoff_name" placeholder="Authorized person at site" class="w-full border rounded-lg px-2.5 py-2"></div>
   <div>
     <label class="text-xs font-bold text-slate-600">Report Status</label>
     <select name="status" class="w-full border rounded-lg px-2.5 py-2 bg-white font-semibold">
@@ -1199,7 +1188,21 @@ document.addEventListener("DOMContentLoaded", function () {
       <option value="COMPLETED">Completed (Resolved &amp; Verified)</option>
     </select>
   </div>
-  <div class="md:col-span-2 flex justify-end gap-2 mt-1">
+
+  <!-- MEDIUM (Optional — Collapsed by default) -->
+  <details class="border border-emerald-200 rounded-xl p-3 bg-emerald-50/40 mt-1">
+    <summary class="cursor-pointer font-bold text-emerald-900 select-none">2. Medium Details — Extra Technicians, Time, Billing &amp; Sign-Off (Optional)</summary>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
+      <div><label class="text-xs font-bold text-slate-600">Additional Technicians</label><input name="additional_technicians" list="dlDeskTechnicians" autocomplete="off" placeholder="e.g., Kumar, Ravi" class="w-full border rounded-lg px-2.5 py-2 bg-white"></div>
+      <div><label class="text-xs font-bold text-slate-600">In Time</label><input type="time" name="in_time" class="w-full border rounded-lg px-2.5 py-2 bg-white"></div>
+      <div><label class="text-xs font-bold text-slate-600">Out Time</label><input type="time" name="out_time" class="w-full border rounded-lg px-2.5 py-2 bg-white"></div>
+      <div><label class="text-xs font-bold text-slate-600">Service Charge (₹)</label><input type="number" step="0.01" name="service_charge" value="0" class="w-full border rounded-lg px-2.5 py-2 bg-white"></div>
+      <div><label class="text-xs font-bold text-slate-600">GST Rate (%)</label><input type="number" step="0.01" name="gst_rate" value="18" class="w-full border rounded-lg px-2.5 py-2 bg-white"></div>
+      <div><label class="text-xs font-bold text-slate-600">Customer Sign-Off Name</label><input name="signoff_name" placeholder="Authorized person at site" class="w-full border rounded-lg px-2.5 py-2 bg-white"></div>
+    </div>
+  </details>
+
+  <div class="flex justify-end gap-2 mt-1">
     <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">Save Service Report</button>
   </div>
 </form>
