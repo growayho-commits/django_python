@@ -337,8 +337,6 @@ document.addEventListener("DOMContentLoaded", function() {
     <a href="{% url 'users:guest_services' %}" class="text-slate-600 dark:text-slate-300 flex flex-col items-center gap-0.5"><i class="fa-solid fa-briefcase text-sm"></i><span>Services</span></a>
     <a href="{% url 'common:auth_portal' %}" class="text-slate-700 dark:text-slate-200 flex flex-col items-center gap-0.5"><i class="fa-solid fa-right-to-bracket text-sm"></i><span>Login</span></a>
 </div>
-{% endblock %}
-
 
 <script>
 function liveGuestFilter(val) {
@@ -349,3 +347,4 @@ function liveGuestFilter(val) {
     });
 }
 </script>
+{% endblock %}

@@ -309,9 +309,8 @@
 
 {% block extra_js %}
 
-{% endblock %}
 
-    {% if service_cards %}
+{% if service_cards %}
     <div class="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
         <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Services in 3-Tier Pincode Order</h2>
@@ -362,3 +361,4 @@
   document.addEventListener("click", (e) => { if(!e.target.closest("#liveSearchInput") && !e.target.closest("#autocompleteDropdown")) box.classList.add("hidden"); });
 })();
 </script>
+{% endblock %}
