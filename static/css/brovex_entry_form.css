@@ -12,14 +12,25 @@ body .brx-svc-wrap .brx-g-title,
 body .brx-svc-wrap .brx-g-price,
 body .brx-svc-wrap .brx-g4,
 body .brx-svc-wrap .brx-g3,
-body .brx-svc-wrap .brx-g2,
+body .brx-svc-wrap .brx-g2 {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 10px !important;
+}
+
+/* Never override inline style="display:none;" used by tab switcher! */
 body #formCall,
 body #formInst,
 body #formServiceReport,
 body #formAmc {
-  display: grid !important;
   grid-template-columns: 1fr !important;
   gap: 10px !important;
+}
+body #formCall:not([style*="none"]),
+body #formInst:not([style*="none"]),
+body #formServiceReport:not([style*="none"]),
+body #formAmc:not([style*="none"]) {
+  display: grid !important;
 }
 
 body .brx-svc-wrap .brx-svc-main,
