@@ -73,24 +73,13 @@
     if (clean.length !== 6) return { ok:false, error:"Enter valid 6-digit pincode" };
     if (PIN_CACHE[clean]) return PIN_CACHE[clean];
     try {
-      var resp = await fetch("https://api.postalpincode.in/pincode/" + clean);
+      var resp = await fetch("/api/v1/common/geo/?pincode=" + encodeURIComponent(clean));
       var data = await resp.json();
-      var first = Array.isArray(data) && data[0];
-      if (first && first.Status === "Success" && Array.isArray(first.PostOffice) && first.PostOffice.length > 0) {
-        var offices = normalizePostOffices(first.PostOffice);
-        var po = offices.find(function(x){ return x.delivery; }) || offices[0];
-        var fullParts = [];
-        [po.name, po.taluk, po.district, po.state].forEach(function(p){
-          if (p && !fullParts.some(function(x){ return x.toLowerCase() === p.toLowerCase(); })) fullParts.push(p);
-        });
-        var res = {
-          ok: true, pincode: clean, name: po.name, taluk: po.taluk,
-          district: po.district, state: po.state, offices: offices, display: fullParts.join(", ")
-        };
-        PIN_CACHE[clean] = res;
-        return res;
+      if (data && data.ok) {
+        PIN_CACHE[clean] = data;
+        return data;
       }
-      return { ok:false, error:"No matching location found" };
+      return { ok:false, error:(data && data.error) || "No matching location found" };
     } catch (e) {
       return { ok:false, offline:true, pincode:clean, offices:[], error:"API offline — add manually" };
     }
@@ -103,21 +92,13 @@
     var key = q.toLowerCase();
     if (QUERY_CACHE[key]) return QUERY_CACHE[key];
     try {
-      var resp = await fetch("https://api.postalpincode.in/postoffice/" + encodeURIComponent(q));
+      var resp = await fetch("/api/v1/common/geo/?q=" + encodeURIComponent(q));
       var data = await resp.json();
-      var first = Array.isArray(data) && data[0];
-      if (first && first.Status === "Success" && Array.isArray(first.PostOffice) && first.PostOffice.length > 0) {
-        var offices = normalizePostOffices(first.PostOffice);
-        var po = offices.find(function(x){ return x.delivery; }) || offices[0];
-        var res = {
-          ok: true, query: q, name: po.name, taluk: po.taluk,
-          district: po.district, state: po.state, pincode: po.pincode,
-          offices: offices, display: [po.name, po.taluk, po.district, po.state].filter(Boolean).join(", ")
-        };
-        QUERY_CACHE[key] = res;
-        return res;
+      if (data && data.ok) {
+        QUERY_CACHE[key] = data;
+        return data;
       }
-      return { ok:false, error:"No matching location found for '" + q + "'" };
+      return { ok:false, error:(data && data.error) || ("No matching location found for '" + q + "'") };
     } catch (e) {
       return { ok:false, offline:true, query:q, offices:[], error:"API offline — add manually" };
     }
