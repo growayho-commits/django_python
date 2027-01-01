@@ -264,4 +264,13 @@ document.getElementById("hmCheckoutForm")?.addEventListener("submit", async func
     }).open();
 });
 </script>
+<script src="/static/js/brovex_address_autofill.js?v=2027.01.01"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (window.BrovexGeoAddress) {
+    window.BrovexGeoAddress.bindTextarea('textarea[name="shipping_address"]', { placeholder: "Delivery pincode (6 digits)" });
+    window.BrovexGeoAddress.bindTextarea('textarea[name="billing_address"]', { placeholder: "Billing pincode (6 digits)" });
+  }
+});
+</script>
 {% endblock %}

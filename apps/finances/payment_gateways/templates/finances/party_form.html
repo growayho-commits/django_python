@@ -204,4 +204,13 @@ if (sameCb && billTa && shipTa) {
   billTa.addEventListener("input", () => { if (sameCb.checked) shipTa.value = billTa.value; });
 }
 </script>
+<script src="/static/js/brovex_address_autofill.js?v=2027.01.01"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (window.BrovexGeoAddress) {
+    window.BrovexGeoAddress.bindTextarea("#pf_billing_addr", { placeholder: "Billing pincode (6 digits)" });
+    window.BrovexGeoAddress.bindTextarea("#pf_shipping_addr", { placeholder: "Shipping pincode (6 digits)" });
+  }
+});
+</script>
 {% endblock %}

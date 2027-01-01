@@ -92,4 +92,12 @@
         </div>
     </div>
 </div>
+<script src="/static/js/brovex_address_autofill.js?v=2027.01.01"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (window.BrovexGeoAddress) {
+    window.BrovexGeoAddress.bindFields({ pincode: "#id_pincode", city: "#id_city", state: "#id_state" });
+  }
+});
+</script>
 {% endblock %}
