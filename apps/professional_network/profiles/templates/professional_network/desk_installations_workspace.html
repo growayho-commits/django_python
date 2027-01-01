@@ -31,16 +31,16 @@
 {% endblock %}
 
 {% block master_body %}
-<div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
   <table class="w-full text-sm text-left" id="brxInstTable">
     <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
       <tr>
-        <th class="px-3 py-2.5">Report No</th>
-        <th class="px-3 py-2.5">Customer</th>
-        <th class="px-3 py-2.5">Product / Serial</th>
-        <th class="px-3 py-2.5">Warranty</th>
-        <th class="px-3 py-2.5">Status</th>
-        <th class="px-3 py-2.5 text-right">Manage</th>
+        <th class="px-2.5 py-2.5">Report</th>
+        <th class="px-2.5 py-2.5">Customer</th>
+        <th class="hidden md:table-cell px-2.5 py-2.5">Product / Serial</th>
+        <th class="hidden md:table-cell px-2.5 py-2.5">Warranty</th>
+        <th class="hidden sm:table-cell px-2.5 py-2.5">Status</th>
+        <th class="px-2 py-2.5 text-right w-14">⋮</th>
       </tr>
     </thead>
     <tbody id="brxInstBody" class="divide-y divide-slate-100">
@@ -120,15 +120,15 @@
       const amcUrl = "/api/v1/professional_network/portal/desk/amc/new/?inst=" + encodeURIComponent(r.id);
       const callUrl = "/api/v1/professional_network/portal/desk/calls/new/";
       return '<tr class="hover:bg-slate-50">'
-        + '<td class="px-3 py-2.5 font-bold text-indigo-700">'+esc(r.report_no || ("INST-"+r.id))+'</td>'
-        + '<td class="px-3 py-2.5"><div class="font-semibold text-slate-800">'+esc(r.customer_name || "—")+'</div><div class="text-xs text-slate-400">'+esc(r.customer_phone || "")+'</div></td>'
-        + '<td class="px-3 py-2.5"><div class="text-slate-800">'+esc(r.product_name || "—")+'</div><div class="text-xs text-slate-400">'+esc(r.serial_number || "")+'</div></td>'
-        + '<td class="px-3 py-2.5 text-xs">'+warrTxt+'</td>'
-        + '<td class="px-3 py-2.5">'+stBadge+'</td>'
+        + '<td class="px-2.5 py-2.5 align-top"><div class="font-bold text-indigo-700 text-xs sm:text-sm whitespace-nowrap">'+esc(r.report_no || ("INST-"+r.id))+'</div><div class="sm:hidden mt-1">'+stBadge+'</div></td>'
+        + '<td class="px-2.5 py-2.5 align-top min-w-0"><div class="font-semibold text-slate-800 text-xs sm:text-sm truncate">'+esc(r.customer_name || "—")+'</div><div class="text-[11px] text-slate-500">'+esc(r.customer_phone || "")+'</div><div class="md:hidden text-[11px] text-slate-600 mt-0.5 truncate">'+esc(r.product_name || "")+'</div></td>'
+        + '<td class="hidden md:table-cell px-2.5 py-2.5 align-top"><div class="text-slate-800">'+esc(r.product_name || "—")+'</div><div class="text-xs text-slate-400">'+esc(r.serial_number || "")+'</div></td>'
+        + '<td class="hidden md:table-cell px-2.5 py-2.5 align-top text-xs">'+warrTxt+'</td>'
+        + '<td class="hidden sm:table-cell px-2.5 py-2.5 align-top">'+stBadge+'</td>'
           + '<td class="px-3 py-2.5 text-right whitespace-nowrap relative">'
             + '<div class="inline-block relative text-left" data-inst-menu-wrap>'
               + '<button type="button" data-inst-menu-btn aria-label="Actions" class="w-8 h-8 inline-flex items-center justify-center rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-base font-bold leading-none">&#8942;</button>'
-              + '<div data-inst-row-menu hidden style="position:absolute;right:0;top:100%;margin-top:4px;min-width:165px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 10px 25px rgba(15,23,42,.15);padding:4px 0;z-index:9999;text-align:left;">'
+              + '<div data-inst-row-menu hidden style="position:fixed;min-width:165px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 10px 25px rgba(15,23,42,.18);padding:4px 0;z-index:99999;text-align:left;">'
                 + '<a href="'+editUrl+'" style="display:block;width:100%;text-align:left;padding:7px 12px;text-decoration:none;white-space:nowrap;" class="text-xs font-semibold text-slate-700 hover:bg-slate-50">Edit</a>'
                 + '<a href="'+amcUrl+'" style="display:block;width:100%;text-align:left;padding:7px 12px;text-decoration:none;white-space:nowrap;" class="text-xs font-semibold text-indigo-700 hover:bg-indigo-50">+ AMC</a>'
                 + '<a href="'+callUrl+'" style="display:block;width:100%;text-align:left;padding:7px 12px;text-decoration:none;white-space:nowrap;" class="text-xs font-semibold text-sky-700 hover:bg-sky-50">+ Call</a>'
@@ -159,6 +159,8 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeInstRowMenus();
   });
+  window.addEventListener("scroll", closeInstRowMenus, true);
+  window.addEventListener("resize", closeInstRowMenus);
 
   document.addEventListener("click", async (e) => {
     const mbtn = e.target.closest("[data-inst-menu-btn]");
@@ -168,7 +170,18 @@
       const menu = wrap ? wrap.querySelector("[data-inst-row-menu]") : null;
       const wasOpen = menu && !menu.hasAttribute("hidden");
       closeInstRowMenus();
-      if (menu && !wasOpen) menu.removeAttribute("hidden");
+      if (menu && !wasOpen) {
+        const rect = mbtn.getBoundingClientRect();
+        menu.removeAttribute("hidden");
+        const mw = menu.offsetWidth || 165;
+        const mh = menu.offsetHeight || 160;
+        let left = rect.right - mw;
+        if (left < 8) left = 8;
+        let top = rect.bottom + 4;
+        if (top + mh > window.innerHeight - 8) top = Math.max(8, rect.top - mh - 4);
+        menu.style.left = left + "px";
+        menu.style.top = top + "px";
+      }
       return;
     }
     if (!e.target.closest("[data-inst-row-menu]")) {
