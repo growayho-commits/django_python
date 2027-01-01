@@ -271,17 +271,26 @@ function bposReset() {
 document.addEventListener("DOMContentLoaded", () => bposAddRow(true));
 </script>
 
-<style id="brxPosFont22">
-  /* Min 22px readability floor for Billing-Feel POS */
+<style id="brxPosFontBalanced">
+  /* Balanced v2027.01.01 scale: 15px desktop / 16px mobile / 17px titles */
   .bpos-wrap, .bpos-wrap *, .bpos-bar, .bpos-bar * {
-    font-size: 22px !important;
-    line-height: 1.35 !important;
+    font-size: 15px !important;
+    line-height: 1.4 !important;
   }
-  .bpos-title, .bpos-grand, .bpos-grand span { font-size: 26px !important; font-weight: 900 !important; }
-  .bpos-in, .bpos-sel { min-height: 50px !important; padding: 10px 12px !important; font-size: 22px !important; }
-  .bpos-in::placeholder { font-size: 22px !important; }
+  .bpos-title, .bpos-grand, .bpos-grand span { font-size: 17px !important; font-weight: 800 !important; }
+  .bpos-in, .bpos-sel { min-height: 40px !important; padding: 7px 10px !important; font-size: 15px !important; }
+  .bpos-in::placeholder { font-size: 14px !important; }
   .bpos-qty { width: 90px !important; }
-  .bpos-btn, .bpos-save, .bpos-rm { font-size: 22px !important; min-height: 48px !important; padding: 10px 18px !important; }
-  .bpos-wrap { padding-bottom: 118px !important; }
+  .bpos-btn, .bpos-save, .bpos-rm { font-size: 15px !important; min-height: 38px !important; padding: 7px 14px !important; }
+  .bpos-wrap { padding-bottom: 110px !important; }
+  @media (max-width: 639px) {
+    .bpos-wrap, .bpos-wrap *, .bpos-bar, .bpos-bar *,
+    .bpos-in, .bpos-sel, .bpos-btn, .bpos-save, .bpos-rm {
+      font-size: 16px !important;
+    }
+    .bpos-in, .bpos-sel, .bpos-btn, .bpos-save, .bpos-rm {
+      min-height: 44px !important;
+    }
+  }
 </style>
 {% endblock %}
