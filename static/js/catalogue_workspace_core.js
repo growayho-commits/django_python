@@ -37,11 +37,11 @@ document.addEventListener("DOMContentLoaded", function() {
         const scopeVal = (scopeEl ? scopeEl.value : "").toLowerCase();
         if (/^\d{6}$/.test(val)) {
             try {
-                const res = await fetch(`https://api.postalpincode.in/pincode/${val}`);
+                const res = await fetch(`/api/v1/common/geo/?pincode=${val}`);
                 const data = await res.json();
-                if (data && data[0] && data[0].Status === "Success" && data[0].PostOffice && data[0].PostOffice.length) {
+                if (data && data.ok && Array.isArray(data.offices) && data.offices.length) {
                     if (scopeVal.includes("taluk")) {
-                        const blocks = [...new Set(data[0].PostOffice.map(po => po.Block || po.Name).filter(Boolean))];
+                        const blocks = [...new Set(data.offices.map(po => po.taluk || po.name).filter(Boolean))];
                         blocks.forEach(b => { if (!pinTags.includes(b)) pinTags.push(b); });
                     } else {
                         if (!pinTags.includes(val)) pinTags.push(val);

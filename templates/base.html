@@ -377,21 +377,20 @@
             }
 
             async function reverseGeocode(latitude, longitude) {
-                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${latitude}&lon=${longitude}`);
+                const res = await fetch(`/api/v1/common/geo/?lat=${latitude}&lon=${longitude}`);
                 const data = await res.json();
-                const addr = (data && data.address) || {};
-                const area = addr.suburb || addr.neighbourhood || addr.road || addr.village || addr.town || "";
-                const city = addr.city || addr.state_district || addr.county || addr.state || "";
-                const postal = addr.postcode || "";
-                const place = (area && city && area !== city) ? `${area}, ${city}` : (city || area || "");
+                if (!data || !data.ok) return null;
+                const area = data.area || data.name || "";
+                const dist = data.district || data.taluk || "";
+                const state = data.state || "";
+                const postal = data.pincode || "";
+                const place = (area && dist && area !== dist) ? `${area}, ${dist}` : (dist || area || data.display || "");
                 if (!place) return null;
-                const state = addr.state || "";
-                const dist = addr.state_district || addr.county || addr.city || "";
                 if (area) localStorage.setItem("hm_custom_area", area);
                 if (dist) localStorage.setItem("hm_custom_district", dist);
                 if (state) localStorage.setItem("hm_custom_state", state);
                 return {
-                    label: postal ? `${place} - ${postal}` : place,
+                    label: data.label || (postal ? `${place} - ${postal}` : place),
                     postal: postal,
                     area: area,
                     district: dist,
@@ -450,10 +449,10 @@
                                 if (val && /^\d{6}$/.test(val.trim())) {
                                     const clean = val.trim();
                                     try {
-                                        const res = await fetch(`https://api.postalpincode.in/pincode/${clean}`);
+                                        const res = await fetch(`/api/v1/common/geo/?pincode=${clean}`);
                                         const data = await res.json();
-                                        if (data && data[0] && data[0].Status === "Success" && data[0].PostOffice && data[0].PostOffice.length) {
-                                            applyLocation(`${data[0].PostOffice[0].Name} - ${clean}`, clean, null, null, "manual");
+                                        if (data && data.ok) {
+                                            applyLocation(data.label || `${data.name || clean} - ${clean}`, clean, null, null, "manual");
                                             return;
                                         }
                                     } catch (e) {}
