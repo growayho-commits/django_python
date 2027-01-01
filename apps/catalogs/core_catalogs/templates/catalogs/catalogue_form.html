@@ -772,13 +772,25 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 <style id="brxCatFont22">
-  /* Min 22px readability floor for Catalogue Add/Edit form */
-  .brx-main, .brx-main *, .brx-bottom-bar, .brx-bottom-bar * {
-    font-size: 22px !important;
-    line-height: 1.35 !important;
+  /* Extra-large responsive typography & fit: Mobile 24px / Tablet 26px / Desktop 28px */
+  .brx-cat-wrap, .brx-main, .brx-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
   }
-  .brx-main .brx-title { font-size: 24px !important; font-weight: 800 !important; }
-  .brx-main label, .brx-main .brx-chk, .brx-main .brx-toggle-lbl { font-size: 22px !important; font-weight: 700 !important; }
+  .brx-main, .brx-main *, .brx-bottom-bar, .brx-bottom-bar * {
+    font-size: 24px !important;
+    line-height: 1.35 !important;
+    box-sizing: border-box !important;
+  }
+  .brx-main .brx-title { font-size: 26px !important; font-weight: 800 !important; }
+  .brx-main label, .brx-main .brx-chk, .brx-main .brx-toggle-lbl {
+    font-size: 24px !important;
+    font-weight: 700 !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+  }
   .brx-main input[type="text"],
   .brx-main input[type="number"],
   .brx-main input[type="url"],
@@ -787,21 +799,73 @@ document.addEventListener('DOMContentLoaded', function () {
   .brx-main textarea,
   .brx-main .brx-in,
   .brx-main .brx-sel {
-    font-size: 22px !important;
-    min-height: 50px !important;
-    padding: 10px 12px !important;
+    font-size: 24px !important;
+    min-height: 56px !important;
+    padding: 12px 14px !important;
+    width: 100% !important;
+    max-width: 100% !important;
   }
-  .brx-main input[type="checkbox"] { width: 22px !important; height: 22px !important; flex-shrink: 0; }
-  .brx-main input::placeholder, .brx-main textarea::placeholder { font-size: 22px !important; }
-  .brx-btn, .brx-btn-svc, .brx-btn-add, .brx-scan-btn {
-    font-size: 22px !important;
-    padding: 10px 18px !important;
-    min-height: 48px !important;
+  .brx-main input::placeholder, .brx-main textarea::placeholder { font-size: 24px !important; }
+  .brx-main input[type="checkbox"] { width: 28px !important; height: 28px !important; flex-shrink: 0; }
+  .brx-btn, .brx-btn-svc, .brx-btn-add, .brx-scan-btn, .brx-btn-back {
+    font-size: 24px !important;
+    padding: 12px 20px !important;
+    min-height: 54px !important;
   }
-  .brx-wrap, .brx-main { padding-bottom: 110px !important; }
-  #brxCommCard select[name$="_mode"] { width: 112px !important; }
-  .brx-cat-wrap, .brx-main, .brx-card { width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; }
-  @media (min-width: 768px) {
-    .brx-field > label { font-size: 22px !important; }
+  .brx-bottom-bar { flex-wrap: wrap !important; gap: 10px !important; }
+  .brx-wrap, .brx-main { padding-bottom: 140px !important; }
+  .brx-field { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  #brxCommCard select[name$="_mode"] { width: 130px !important; flex-shrink: 0; }
+
+  /* Tablet (640px - 1023px) */
+  @media (min-width: 640px) {
+    .brx-main, .brx-main *, .brx-bottom-bar, .brx-bottom-bar * { font-size: 26px !important; }
+    .brx-main .brx-title { font-size: 28px !important; }
+    .brx-main label, .brx-main .brx-chk, .brx-main .brx-toggle-lbl { font-size: 26px !important; }
+    .brx-main input[type="text"],
+    .brx-main input[type="number"],
+    .brx-main input[type="url"],
+    .brx-main input[type="file"],
+    .brx-main select,
+    .brx-main textarea,
+    .brx-main .brx-in,
+    .brx-main .brx-sel {
+      font-size: 26px !important;
+      min-height: 60px !important;
+    }
+    .brx-main input::placeholder, .brx-main textarea::placeholder { font-size: 26px !important; }
+    .brx-btn, .brx-btn-svc, .brx-btn-add, .brx-scan-btn, .brx-btn-back { font-size: 26px !important; min-height: 58px !important; }
+    .brx-field {
+      grid-template-columns: minmax(250px, 36%) minmax(0, 1fr) !important;
+      align-items: center;
+      gap: 14px;
+    }
+    #brxCommCard .brx-field { grid-template-columns: minmax(230px, 34%) minmax(0, 1fr) !important; }
+  }
+
+  /* Desktop (>= 1024px) */
+  @media (min-width: 1024px) {
+    .brx-main, .brx-main *, .brx-bottom-bar, .brx-bottom-bar * { font-size: 28px !important; }
+    .brx-main .brx-title { font-size: 32px !important; }
+    .brx-main label, .brx-main .brx-chk, .brx-main .brx-toggle-lbl { font-size: 28px !important; }
+    .brx-main input[type="text"],
+    .brx-main input[type="number"],
+    .brx-main input[type="url"],
+    .brx-main input[type="file"],
+    .brx-main select,
+    .brx-main textarea,
+    .brx-main .brx-in,
+    .brx-main .brx-sel {
+      font-size: 28px !important;
+      min-height: 64px !important;
+      padding: 12px 16px !important;
+    }
+    .brx-main input::placeholder, .brx-main textarea::placeholder { font-size: 28px !important; }
+    .brx-btn, .brx-btn-svc, .brx-btn-add, .brx-scan-btn, .brx-btn-back { font-size: 28px !important; min-height: 62px !important; }
+    .brx-field {
+      grid-template-columns: minmax(360px, 36%) minmax(0, 1fr) !important;
+      gap: 18px;
+    }
+    #brxCommCard .brx-field { grid-template-columns: minmax(320px, 34%) minmax(0, 1fr) !important; }
   }
 </style>
