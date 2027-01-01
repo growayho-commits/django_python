@@ -10,6 +10,8 @@
 </div>
 {% endblock %}
 {% block master_body %}
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/brovex_entry_form.css' %}?v=2027.01.01">
 {% if not locked_type %}
 <div id="brxSalesTypePills" class="flex flex-wrap items-center gap-2 mb-3">
   <button type="button" data-stype="DC" onclick="brxSetSalesDocType('DC')" class="px-3 py-1.5 rounded-xl border text-xs font-bold">DC (Challan)</button>
@@ -20,7 +22,7 @@
   <a href="/api/v1/users/sellers/pos-khata/" class="px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-bold">POS Quick &nearr;</a>
 </div>
 {% endif %}
-<form method="POST" id="salesDocForm" class="space-y-2.5 pb-24">
+<form method="POST" id="salesDocForm" class="brx-entry-form space-y-2.5 pb-24">
   {% csrf_token %}
   <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2">
     <h2 class="text-sm font-extrabold">{% if locked_type == "DC" %}1. Challan Number &amp; Date{% else %}1. Document Details{% endif %}</h2>

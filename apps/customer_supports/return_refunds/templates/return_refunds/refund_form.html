@@ -3,13 +3,15 @@
 {% block topbar_title %}Request Return or Refund{% endblock %}
 
 {% block master_body %}
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/brovex_entry_form.css' %}?v=2027.01.01">
 <div class="brx-fluid py-4 max-w-2xl mx-auto">
   <div class="flex items-center justify-between gap-3 mb-4">
     <h1 class="text-xl font-extrabold text-slate-900 dark:text-white">Request Return or Refund</h1>
     <a href="/api/v1/customer_supports/portal/" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-200">&larr; Back to Supports</a>
   </div>
   <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-    <form method="post" class="needs-validation">
+    <form method="post" class="brx-entry-form needs-validation">
         {% csrf_token %}
         {{ form.as_p }}
         <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 cursor-pointer">Submit Request</button>

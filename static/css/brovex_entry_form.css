@@ -194,3 +194,86 @@ body #formCall, body #formInst, body #formServiceReport, body #formAmc {
       select[name*="type"]
     ) { max-width: 420px !important; }
 }
+
+
+/* Shared opt-in standard for remaining business forms (table-safe) — v2027.01.01 */
+body form.brx-entry-form {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  padding-bottom: 96px !important;
+}
+body form.brx-entry-form,
+body form.brx-entry-form label,
+body form.brx-entry-form p,
+body form.brx-entry-form small,
+body form.brx-entry-form .form-label,
+body form.brx-entry-form .form-text {
+  font-size: 15px !important;
+  line-height: 1.4 !important;
+}
+body form.brx-entry-form h2,
+body form.brx-entry-form h3,
+body form.brx-entry-form legend {
+  font-size: 17px !important;
+  font-weight: 800 !important;
+}
+body form.brx-entry-form label {
+  font-weight: 700 !important;
+}
+body form.brx-entry-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(table input),
+body form.brx-entry-form select:not(table select),
+body form.brx-entry-form textarea:not(table textarea) {
+  font-size: 16px !important;
+  min-height: 44px !important;
+  box-sizing: border-box !important;
+}
+body form.brx-entry-form input[type="checkbox"],
+body form.brx-entry-form input[type="radio"] {
+  width: 18px !important;
+  height: 18px !important;
+  flex-shrink: 0;
+}
+@media (min-width: 640px) {
+  body form.brx-entry-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(table input),
+  body form.brx-entry-form select:not(table select),
+  body form.brx-entry-form textarea:not(table textarea) {
+    font-size: 15px !important;
+    min-height: 42px !important;
+  }
+  body form.brx-entry-form :is(
+    input[type="number"][name*="qty"],
+    input[type="number"][name*="month"],
+    input[type="number"][name*="year"],
+    input[type="number"][name*="gst"],
+    input[type="number"][name*="tax"],
+    input[type="number"][name*="discount"],
+    input[name*="pincode"],
+    input[name*="pin_code"]
+  ):not(table input) { max-width: 170px !important; }
+  body form.brx-entry-form :is(
+    input[name*="fee"],
+    input[name*="charge"],
+    input[name*="price"],
+    input[name*="amount"],
+    input[name*="total"],
+    input[name*="cost"],
+    input[name*="sac"],
+    input[name*="hsn"],
+    input[name*="phone"],
+    input[name*="mobile"],
+    input[type="date"],
+    input[type="time"]
+  ):not(table input) { max-width: 240px !important; }
+  body form.brx-entry-form :is(
+    input[name="city"],
+    input[name="state"],
+    input[name*="serial"],
+    input[name*="model"],
+    input[name*="brand"],
+    select[name*="mode"],
+    select[name*="status"],
+    select[name*="priority"],
+    select[name*="type"]
+  ):not(table input):not(table select) { max-width: 420px !important; }
+}

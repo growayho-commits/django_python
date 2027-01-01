@@ -13,11 +13,13 @@
 {% endblock %}
 
 {% block master_body %}
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/brovex_entry_form.css' %}?v=2027.01.01">
 <style id="brxMfgFont22">
   #mfgFullForm input, #mfgFullForm select, #mfgFullForm textarea { font-size: 22px !important; min-height: 52px; }
   {% if lock_mode %}#mfgDocTypeSec { display: none !important; }{% endif %}
 </style>
-<form id="mfgFullForm" class="space-y-4 pb-24">
+<form id="mfgFullForm" class="brx-entry-form space-y-4 pb-24">
   {% csrf_token %}
 
   <section id="mfgDocTypeSec" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5">

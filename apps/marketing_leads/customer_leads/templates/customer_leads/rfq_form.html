@@ -13,7 +13,9 @@
 {% endblock %}
 
 {% block master_body %}
-<form method="POST" action="{% url 'marketing_leads:customer_leads:rfq_leads' %}" class="space-y-4 pb-24">
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/brovex_entry_form.css' %}?v=2027.01.01">
+<form method="POST" action="{% url 'marketing_leads:customer_leads:rfq_leads' %}" class="brx-entry-form space-y-4 pb-24">
   {% csrf_token %}
   <input type="hidden" name="action" value="submit_rfq">
 

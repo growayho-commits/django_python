@@ -13,7 +13,9 @@
 {% endblock %}
 
 {% block master_body %}
-<form method="post" id="brxFullPartyForm" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-6 pb-24">
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/brovex_entry_form.css' %}?v=2027.01.01">
+<form method="post" id="brxFullPartyForm" class="brx-entry-form rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-6 pb-24">
   {% csrf_token %}
 
   <!-- 1. Basic Identity -->
